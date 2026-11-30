@@ -115,6 +115,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up", "gmail-sending-limits"],
   },
   {
+    slug: "hubspot-mcp",
+    topic: "AI agents",
+    title: "HubSpot MCP server: what it does",
+    summary: "What HubSpot's MCP server reads and writes from Claude or ChatGPT, what it doesn't do, and how to fill HubSpot with outbound.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "gmail-mcp",
     topic: "AI agents",
     title: "Gmail MCP: email from your AI assistant",

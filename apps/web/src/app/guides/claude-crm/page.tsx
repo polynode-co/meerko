@@ -107,7 +107,8 @@ export default function Page() {
       <p>
         The account&apos;s admin connects first, then other users can. The server doesn&apos;t give access to custom Sensitive Data
         Properties. HubSpot also has a separate, local developer MCP server for building on its platform rather than working the CRM.
-        <Cite s={S.hubspot} />
+        <Cite s={S.hubspot} /> What it reads and writes, how to connect it, and what it leaves to an outbound tool are in the{" "}
+        <a href="/guides/hubspot-mcp" className={link}>HubSpot MCP guide</a>.
       </p>
 
       <H2 id="attio">Claude with Attio</H2>
