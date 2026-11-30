@@ -122,6 +122,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "clay-mcp",
+    topic: "AI agents",
+    title: "Clay MCP: what it does",
+    summary: "What Clay MCP does in Claude, ChatGPT and Codex, what it leaves to the Clay app, and an open-source option that also sends.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "gmail-mcp",
     topic: "AI agents",
     title: "Gmail MCP: email from your AI assistant",

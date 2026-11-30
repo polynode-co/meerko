@@ -3,7 +3,7 @@ import Image from "next/image";
 import { GhostButton, Kicker, LimeButton, LkPage, PaperButton, crumb, sectionTitle } from "@/components/lookout/kit";
 import { FaqGrid, LkBreadcrumbs, SourceList, SourceRef, wrap } from "@/components/lookout/marketing/ui";
 import { LogoMark } from "@/components/ui/brand";
-import { alternativeBySlug, alternatives } from "@/lib/content";
+import { alternativeBySlug, alternatives, guideBySlug } from "@/lib/content";
 import { CHECKED_ON } from "@/lib/sources";
 import { site } from "@/lib/site";
 
@@ -34,6 +34,8 @@ export interface Comparison {
   pricing?: { plans: { name: string; price: string; detail: string }[]; note: string; source: Source };
   /** Questions people search, answered from the sources above. */
   faq?: [string, string][];
+  /** Guide slugs (lib/content) about this competitor, linked next to the other comparisons. */
+  guides?: string[];
 }
 
 // Facts about Meerko, each with the page that shows it.
@@ -239,6 +241,19 @@ export function ComparePage({ c }: { c: Comparison }) {
                 </a>
               </li>
             ))}
+          {c.guides?.map(guideBySlug).map((g) => (
+            <li key={g.slug}>
+              <a href={`/guides/${g.slug}`} className={`${box} flex h-full items-center gap-3.5 px-[18px] py-4 transition hover:outline-lk-gray`}>
+                <span className="grid size-10 shrink-0 place-items-center bg-lk-paper">
+                  <BookOpen className="size-5 text-lk-ink" />
+                </span>
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[16px] font-semibold text-lk-fg">{g.title}</span>
+                  <span className="text-[15px] leading-snug text-lk-muted">{g.summary}</span>
+                </span>
+              </a>
+            </li>
+          ))}
           <li>
             <a href="/guides" className={`${box} flex h-full items-center gap-3.5 px-[18px] py-4 transition hover:outline-lk-gray`}>
               <span className="grid size-10 shrink-0 place-items-center bg-lk-paper">
