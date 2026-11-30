@@ -72,7 +72,12 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
     const request = consent.searchParams.get("request")!;
 
     const described = await json("/v1/oauth/requests/describe", { request }, session);
-    expect(await described.json()).toEqual({ client_name: "Claude Code", redirect_to: `127.0.0.1:${port}`, workspace: `OAuth ${run}` });
+    expect(await described.json()).toEqual({
+      client_name: "Claude Code",
+      redirect_to: `127.0.0.1:${port}`,
+      workspace: `OAuth ${run}`,
+      client_logo: { type: "known", app: "claude" },
+    });
 
     const decided = (await (await json("/v1/oauth/requests/decide", { request, approve: true }, session)).json()) as { redirect_to: string };
     const back = new URL(decided.redirect_to);
@@ -114,6 +119,37 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
     expect(refreshed.scope).toBe("meerko");
     // Leaves Connected apps as it found it.
     expect((await form("/oauth/revoke", { token: refreshed.access_token })).status).toBe(200);
+  });
+
+  it("keeps an https logo_uri and client_uri, and shows the logo on the consent page", async () => {
+    const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
+    const logoApp = createApp(db, {
+      secretBox: new SecretBox(randomBytes(32).toString("base64")),
+      appUrl: "https://app.example",
+      publicUrl: "https://api.example",
+      websiteFetch: {
+        resolve: async () => ["93.184.216.34"],
+        fetch: (async (url: string | URL) =>
+          url.toString() === `https://cdn.acme.example/${run}.png` ? new Response(png, { headers: { "content-type": "image/png" } }) : new Response(null, { status: 404 })) as typeof fetch,
+      },
+    });
+    const post = (path: string, body: unknown, token?: string) =>
+      logoApp.request(path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+    const registered = (await (
+      await post("/oauth/register", {
+        client_name: "Acme Agent",
+        redirect_uris: ["https://app.acme.example/cb"],
+        logo_uri: `https://cdn.acme.example/${run}.png`,
+        client_uri: "http://acme.example",
+      })
+    ).json()) as { client_id: string; logo_uri?: string; client_uri?: string };
+    clientIds.push(registered.client_id);
+    expect(registered.logo_uri).toBe(`https://cdn.acme.example/${run}.png`);
+    expect(registered.client_uri).toBeUndefined(); // http isn't kept
+    const q = new URLSearchParams({ response_type: "code", client_id: registered.client_id, redirect_uri: "https://app.acme.example/cb", code_challenge: "x", code_challenge_method: "S256" });
+    const request = new URL((await logoApp.request(`/oauth/authorize?${q}`)).headers.get("location")!).searchParams.get("request")!;
+    const described = (await (await post("/v1/oauth/requests/describe", { request }, session)).json()) as { client_logo: unknown };
+    expect(described.client_logo).toEqual({ type: "image", data_url: `data:image/png;base64,${Buffer.from(png).toString("base64")}` });
   });
 
   it("refuses unsafe redirect URIs and bad authorize requests", async () => {

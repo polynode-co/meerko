@@ -729,6 +729,9 @@ export const oauthClients = pgTable("oauth_clients", {
   id: id(),
   name: text("name").notNull(),
   redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  /** RFC 7591 `logo_uri` and `client_uri`, kept only when https: the consent page shows the app's logo from them. */
+  logoUri: text("logo_uri"),
+  clientUri: text("client_uri"),
   createdAt: createdAt(),
 });
 

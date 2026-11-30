@@ -6,7 +6,7 @@
  * (web, CLI, MCP) reads responses through.
  */
 import { z } from "zod";
-import { AGENT_INTENTS, BYOK_PROVIDERS, MAX_CREDIT_PACKS } from "@meerko/core";
+import { AGENT_INTENTS, BYOK_PROVIDERS, KNOWN_APPS, MAX_CREDIT_PACKS } from "@meerko/core";
 import { API_KEY_SCOPES, CRM_PROVIDERS, ROUTINE_RUN_OUTCOMES, ROUTINE_STATUSES, ROUTINE_TRIGGERS, ROUTINE_WHENS, STAGES } from "@meerko/db";
 
 // --- Requests ---
@@ -115,6 +115,13 @@ export const workspaceNameInput = z.object({ name: z.string().trim().min(1).max(
 export const switchWorkspaceInput = z.object({ workspace_id: z.string().describe("One of the ids from GET /workspaces") });
 export const oauthRequestInput = z.object({ request: z.string().min(1) });
 export const oauthDecideInput = oauthRequestInput.extend({ approve: z.boolean() });
+export const oauthClientLogo = z
+  .discriminatedUnion("type", [
+    z.object({ type: z.literal("known"), app: z.enum(KNOWN_APPS).describe("An app whose logo the dashboard ships") }),
+    z.object({ type: z.literal("image"), data_url: z.string().describe("The app's own logo or favicon, fetched and checked by the API, as a data: URL") }),
+  ])
+  .nullable()
+  .describe("The connecting app's logo; null shows a letter tile");
 export const createApiKeyInput = z.object({ name: z.string().trim().min(1).max(100), scope: z.enum(API_KEY_SCOPES).default("full") });
 export const digestInput = z.object({ enabled: z.boolean() });
 export const SIGNUP_ROLES = ["founder", "gtm", "agency", "other"] as const;

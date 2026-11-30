@@ -34,6 +34,7 @@ export * from "./pipeline.ts";
 export * from "./worker.ts";
 export * from "./tick-budget.ts";
 export * from "./oauth.ts";
+export * from "./oauth-logo.ts";
 export * from "./reviewer-links.ts";
 export * from "./sending/ramp.ts";
 export * from "./sending/mailbox-hold.ts";

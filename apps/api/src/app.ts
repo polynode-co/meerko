@@ -139,6 +139,7 @@ import {
   deleteTable,
   sequencePool,
   approveAuthorization,
+  clientLogo,
   denyAuthorization,
   describeAuthorization,
   exchangeOAuthCode,
@@ -313,7 +314,7 @@ export interface AppDeps {
   slackFetch?: typeof fetch;
   /** Overrides the HubSpot/Attio clients (tests). */
   crm?: CrmDeps;
-  /** Overrides fetch and DNS for /v1/websites/read (tests). */
+  /** Overrides fetch and DNS for /v1/websites/read and the consent page's app logos (tests). */
   websiteFetch?: { fetch?: typeof fetch; resolve?: (host: string) => Promise<string[]> };
   /** Builds a Firecrawl client for a workspace's own key (overridable in tests). */
   firecrawlForKey?: (apiKey: string) => FirecrawlClient;
@@ -978,16 +979,23 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   // Any requested `scope` is accepted and answered with the one we grant (§3.2.1 lets the server replace it).
   app.post("/oauth/register", async (c) => {
     if (!oauthEnabled()) return c.json({ error: "temporarily_unavailable", error_description: "OAuth isn't configured on this server" }, 503);
-    const body = (await c.req.json().catch(() => null)) as { client_name?: unknown; redirect_uris?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as { client_name?: unknown; redirect_uris?: unknown; logo_uri?: unknown; client_uri?: unknown } | null;
     const redirectUris = Array.isArray(body?.redirect_uris) ? body.redirect_uris.filter((u): u is string => typeof u === "string") : [];
     try {
-      const client = await registerOAuthClient(db, { name: typeof body?.client_name === "string" ? body.client_name : undefined, redirectUris });
+      const client = await registerOAuthClient(db, {
+        name: typeof body?.client_name === "string" ? body.client_name : undefined,
+        redirectUris,
+        logoUri: body?.logo_uri,
+        clientUri: body?.client_uri,
+      });
       return c.json(
         {
           client_id: client.id,
           client_id_issued_at: Math.floor(client.createdAt.getTime() / 1000),
           client_name: client.name,
           redirect_uris: client.redirectUris,
+          ...(client.logoUri ? { logo_uri: client.logoUri } : {}),
+          ...(client.clientUri ? { client_uri: client.clientUri } : {}),
           grant_types: ["authorization_code", "refresh_token"],
           response_types: ["code"],
           token_endpoint_auth_method: "none",
@@ -1215,7 +1223,15 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     const { request } = await parse(oauthRequestInput, await c.req.json().catch(() => ({})));
     try {
       const info = await describeAuthorization(db, box!, request);
-      return c.json({ client_name: info.clientName, redirect_to: info.redirectTo, workspace: c.var.workspaceName });
+      // Meerko's own hosts never stand for an app's logo.
+      const ownHosts = [new URL(issuer(c)).hostname, ...(deps.appUrl ? [new URL(deps.appUrl).hostname] : [])];
+      const logo = await clientLogo(info.client, { ...deps.websiteFetch, ownHosts });
+      return c.json({
+        client_name: info.clientName,
+        redirect_to: info.redirectTo,
+        workspace: c.var.workspaceName,
+        client_logo: logo?.type === "image" ? { type: "image" as const, data_url: logo.dataUrl } : logo,
+      });
     } catch (err) {
       if (err instanceof OAuthError) throw new HTTPException(400, { message: err.message });
       throw err;

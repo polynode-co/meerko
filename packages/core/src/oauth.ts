@@ -4,6 +4,7 @@
 // The person approves an app on the dashboard's consent page; the app then acts on that workspace.
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, lte, memberships, oauthClients, oauthCodes, oauthGrants, sql, users, workspaces, type Db } from "@meerko/db";
+import { clientDisplayName, httpsUri } from "./oauth-logo.ts";
 import type { SecretBox } from "./provider-keys.ts";
 
 const ACCESS_PREFIX = "mo_";
@@ -70,7 +71,11 @@ function redirectUriMatches(registered: string[], given: string) {
   });
 }
 
-export async function registerOAuthClient(db: Db, input: { name?: string; redirectUris: string[] }) {
+/**
+ * `logoUri` and `clientUri` are kept only when they're https URLs (RFC 7591 §2 lets the server ignore
+ * the rest): the consent page fetches the logo from them, never the browser.
+ */
+export async function registerOAuthClient(db: Db, input: { name?: string; redirectUris: string[]; logoUri?: unknown; clientUri?: unknown }) {
   if (input.redirectUris.length === 0 || input.redirectUris.length > 10) throw new OAuthError("invalid_redirect_uri", "Give 1 to 10 redirect_uris");
   const bad = input.redirectUris.find((u) => !isValidRedirectUri(u));
   if (bad) throw new OAuthError("invalid_redirect_uri", `Redirect URI not allowed: ${bad}`);
@@ -79,7 +84,10 @@ export async function registerOAuthClient(db: Db, input: { name?: string; redire
   await db
     .delete(oauthClients)
     .where(and(lte(oauthClients.createdAt, new Date(Date.now() - UNUSED_CLIENT_TTL_MS)), sql`not exists (select 1 from ${oauthGrants} where ${oauthGrants.clientId} = ${oauthClients.id})`));
-  const [client] = await db.insert(oauthClients).values({ name, redirectUris: input.redirectUris }).returning();
+  const [client] = await db
+    .insert(oauthClients)
+    .values({ name, redirectUris: input.redirectUris, logoUri: httpsUri(input.logoUri), clientUri: httpsUri(input.clientUri) })
+    .returning();
   return client!;
 }
 
@@ -139,13 +147,17 @@ function errorRedirect(redirectUri: string, error: string, description: string, 
   return url.toString();
 }
 
-/** What the consent page shows: which app is asking, and where it'll send you back. */
+/**
+ * What the consent page shows: which app is asking, and where it'll send you back. `client` is what
+ * clientLogo() needs to find its logo.
+ */
 export async function describeAuthorization(db: Db, box: SecretBox, sealed: string) {
   const req = openRequest(box, sealed);
   const client = await getOAuthClient(db, req.clientId);
   if (!client) throw new OAuthError("invalid_client", "This app is no longer registered. Start connecting again from your app.");
   const target = new URL(req.redirectUri);
-  return { clientName: client.name, redirectTo: target.protocol === "http:" || target.protocol === "https:" ? target.host : target.protocol.replace(/:$/, "") };
+  const redirectTo = target.protocol === "http:" || target.protocol === "https:" ? target.host : target.protocol.replace(/:$/, "");
+  return { clientName: clientDisplayName(client, redirectTo), redirectTo, client };
 }
 
 /** The person said yes: issues a one-time code and returns where to send their browser. */
