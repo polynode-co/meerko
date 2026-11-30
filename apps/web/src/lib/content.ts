@@ -129,6 +129,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["gmail-sending-limits", "email-deliverability"],
   },
   {
+    slug: "outlook-mcp",
+    topic: "AI agents",
+    title: "Outlook MCP: email from your AI assistant",
+    summary: "The ways to give Claude or ChatGPT access to Outlook, and how to send sequences and get replies back in chat.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "can-claude-send-emails",
     topic: "AI agents",
     title: "Can Claude send emails?",

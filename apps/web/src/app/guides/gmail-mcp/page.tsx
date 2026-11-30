@@ -152,7 +152,9 @@ export default function Page() {
       </ul>
       <p>
         It connects to Gmail and Google Workspace with an app password, sending through Gmail&apos;s SMTP server and reading replies over
-        IMAP. Outlook and Microsoft 365 connect with Sign in with Microsoft, and other providers over IMAP and SMTP. Details are in{" "}
+        IMAP. Outlook and Microsoft 365 connect with Sign in with Microsoft (see{" "}
+        <a href="/guides/outlook-mcp" className="text-accent hover:underline">Outlook MCP</a>), and other providers over IMAP and SMTP.
+        Details are in{" "}
         <a href="/docs/mailboxes" className="text-accent hover:underline">Mailboxes</a>. Once it&apos;s connected, ask your assistant:
       </p>
       <Sample title="Claude, ChatGPT or Claude Code">
