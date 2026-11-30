@@ -75,6 +75,7 @@ const instantlyVsSmartlead: Versus = {
       "Meerko runs outbound from the assistant you already use: it finds and verifies emails, sends sequences from your own Gmail, Outlook or IMAP mailboxes and drafts replies. It's open source; Meerko Cloud starts free and Pro is $49/mo.",
     ],
   ],
+  guides: ["instantly-mcp"],
 };
 
 export default function InstantlyVsSmartleadPage() {
