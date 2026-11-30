@@ -67,7 +67,8 @@ export default function Page() {
         asks Microsoft to send email as you and to read your mail, to spot replies. Some companies only let their IT admin approve
         apps; if Microsoft says you need an admin, ask them to approve Meerko once for everyone. Remove its access any time at{" "}
         <L href="https://myapps.microsoft.com">myapps.microsoft.com</L> (work accounts) or{" "}
-        <L href="https://account.live.com/consent/Manage">account.live.com</L> (personal accounts).
+        <L href="https://account.live.com/consent/Manage">account.live.com</L> (personal accounts). How this compares with other ways to
+        give your assistant Outlook is in the <L href="/guides/outlook-mcp">Outlook MCP</L> guide.
       </p>
       <p>
         Meerko only fetches in full the messages in threads it started or from people in your sequences; other mail is never stored or

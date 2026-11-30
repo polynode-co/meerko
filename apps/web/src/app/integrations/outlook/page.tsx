@@ -99,7 +99,8 @@ export default function OutlookIntegration() {
       <H2 id="agent">Or let your agent run it</H2>
       <p>
         From Claude Code, Cursor or Codex, ask for a lead list and a sequence in plain language; your agent shows you a preview and starts
-        it only after you approve. See <a href="/docs/claude-code" className="text-lk-lime hover:underline">Claude Code setup</a>.
+        it only after you approve. See <a href="/docs/claude-code" className="text-lk-lime hover:underline">Claude Code setup</a>, or{" "}
+        <a href="/guides/outlook-mcp" className="text-lk-lime hover:underline">Outlook MCP</a> for the options in Claude and ChatGPT.
       </p>
     </IntegrationShell>
   );
