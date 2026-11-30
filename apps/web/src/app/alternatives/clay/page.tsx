@@ -48,6 +48,7 @@ const clay: Comparison = {
       "Yes. Clay's pricing page lists a native email sequencer, and Clay University documents a Global Inbox for replies. Meerko also sends sequences, from your own Gmail or Outlook.",
     ],
   ],
+  guides: ["clay-mcp"],
   theyWin: [
     { text: "Far more data: 150+ providers in one marketplace.", source: claySources.pricing },
     { text: "Ad audiences synced to LinkedIn and Meta, on Growth.", source: claySources.pricing },

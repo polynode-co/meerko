@@ -146,7 +146,9 @@ export default function Page() {
       </p>
       <p>
         In Claude you add it from the Connectors page; on Claude Enterprise an admin enables it first. Clay itself points bigger jobs, such
-        as 20 or more contacts, complex automation and CRM syncs, to the Clay platform rather than MCP.<Cite s={S.clay} />
+        as 20 or more contacts, complex automation and CRM syncs, to the Clay platform rather than MCP.<Cite s={S.clay} /> Setup, credits,
+        what it leaves to the Clay app and a side-by-side with Meerko are in the{" "}
+        <a href="/guides/clay-mcp" className="text-accent hover:underline">Clay MCP guide</a>.
       </p>
 
       <H2 id="gmail">Gmail MCP servers</H2>
