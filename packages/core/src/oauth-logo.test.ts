@@ -25,7 +25,7 @@ function web(pages: Record<string, () => Response>) {
   }) as typeof globalThis.fetch;
   return { fetch, seen };
 }
-const image = (body: Uint8Array | string, type = "image/png") => () => new Response(body, { headers: { "content-type": type } });
+const image = (body: Uint8Array<ArrayBuffer> | string, type = "image/png") => () => new Response(body, { headers: { "content-type": type } });
 
 beforeEach(() => clearClientLogoCache());
 
