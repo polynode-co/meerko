@@ -52,7 +52,10 @@ export default function Page() {
           [<C key="s">crm.schemas.contacts.read</C>, "Optional: reads your Lead status options so the stage can be set"],
         ]}
       />
-      <p>A private app token you already have works the same way.</p>
+      <p>
+        A private app token you already have works the same way. To have your agent read and update the rest of your HubSpot data too,
+        connect HubSpot&apos;s own MCP server alongside Meerko (<L href="/guides/hubspot-mcp">HubSpot MCP guide</L>).
+      </p>
 
       <H2 id="attio">Connect Attio</H2>
       <p>
