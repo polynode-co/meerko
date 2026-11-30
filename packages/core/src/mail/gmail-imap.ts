@@ -1,10 +1,20 @@
 // Gmail over IMAP and SMTP with an app password: no Gmail API scopes, so no Google verification or CASA
 // Gmail's IMAP extensions keep it shaped like the API client: X-GM-RAW takes
 // the same search syntax, and X-GM-MSGID / X-GM-THRID are the API's message and thread ids in decimal.
+import { createHash } from "node:crypto";
 import type { FetchMessageObject } from "imapflow";
-import type { InboundRef, MailClient, OutgoingRaw, SentIds } from "./client.ts";
+import type { InboundRef, ListTimings, MailClient, OutgoingRaw, SentIds } from "./client.ts";
 import { GmailError, type GmailMessage } from "./gmail.ts";
-import { defaultConnectors, guardMail, parseHeaders, toPayload, type ImapConnectors, type ImapSession, type SmtpTransport } from "./imap-common.ts";
+import {
+  defaultConnectors,
+  guardMail,
+  parseHeaders,
+  toPayload,
+  type ImapConnectors,
+  type ImapSession,
+  type ImapSessionPool,
+  type SmtpTransport,
+} from "./imap-common.ts";
 import { addressOf } from "./parse.ts";
 
 export interface GmailAccount {
@@ -36,7 +46,14 @@ export class GmailImapClient implements MailClient {
   constructor(
     private readonly account: GmailAccount,
     private readonly connect: ImapConnectors = defaultConnectors,
+    /** Where `close` keeps the session signed in for the next client, and where `imap` looks for one first. */
+    private readonly pool?: ImapSessionPool,
   ) {}
+
+  /** A session is reused only by the same sign-in: a new app password opens a new one. */
+  private get poolKey() {
+    return `${this.account.login}\n${createHash("sha256").update(this.account.password).digest("base64")}`;
+  }
 
   private sleep(ms: number) {
     return this.connect.sleep ? this.connect.sleep(ms) : new Promise((r) => setTimeout(r, ms));
@@ -75,17 +92,27 @@ export class GmailImapClient implements MailClient {
   }
 
   /** Mail that arrived since `since`, not sent by this account. */
-  listInbound(since: Date): Promise<InboundRef[]> {
-    return this.listMessageIds(`after:${Math.floor(since.getTime() / 1000)} -from:me`);
+  listInbound(since: Date, timings?: ListTimings): Promise<InboundRef[]> {
+    return this.listMessageIds(`after:${Math.floor(since.getTime() / 1000)} -from:me`, 500, timings);
   }
 
-  async listMessageIds(q: string, max = 500) {
+  async open() {
+    await this.imap();
+  }
+
+  async listMessageIds(q: string, max = 500, timings: ListTimings = {}) {
     const imap = await this.imap();
+    let began = Date.now();
     await guard(() => imap.noop());
     const uids = (await guard(() => imap.search({ gmraw: q }, { uid: true }))) || [];
+    timings.search = Date.now() - began;
+    began = Date.now();
     // Newest first, like the API.
     const newest = uids.sort((a, b) => b - a).slice(0, max);
-    if (!newest.length) return [];
+    if (!newest.length) {
+      timings.fetch = 0;
+      return [];
+    }
     const out: { uid: number; id: string; threadId: string; from: string }[] = [];
     await guard(async () => {
       // The From header comes in the same FETCH, so the reply tick needn't fetch each message's headers on its own.
@@ -95,6 +122,7 @@ export class GmailImapClient implements MailClient {
         if (ids.id && ids.threadId) out.push({ uid: msg.uid, id: ids.id, threadId: ids.threadId, from });
       }
     });
+    timings.fetch = Date.now() - began;
     // FETCH answers in mailbox order, whatever order the UIDs were asked in.
     return out.sort((a, b) => b.uid - a.uid).map(({ id, threadId, from }) => ({ id, threadId, from }));
   }
@@ -113,11 +141,14 @@ export class GmailImapClient implements MailClient {
     return { ...base, ...(await toPayload(msg.source!)) };
   }
 
+  /** Signs out, or with a pool keeps the session signed in for the next client. */
   async close() {
     const session = this.session;
     this.session = undefined;
     this.connection = undefined;
-    if (session) await (await session.catch(() => null))?.logout().catch(() => {});
+    const imap = session && (await session.catch(() => null));
+    if (imap && this.pool) this.pool.give(this.connect, this.poolKey, imap);
+    else await imap?.logout().catch(() => {});
     this.transport?.close();
     this.transport = undefined;
   }
@@ -137,9 +168,14 @@ export class GmailImapClient implements MailClient {
     return (this.transport ??= this.connect.smtp({ user: this.account.login, pass: this.account.password }, SERVERS.smtp));
   }
 
-  /** One IMAP session per client, with All Mail open read-only: every message is there, whatever its labels. */
+  /**
+   * One IMAP session per client, with All Mail open read-only: every message is there, whatever its labels. A kept
+   * session from the pool is already in that state.
+   */
   private imap() {
     this.session ??= (async () => {
+      const kept = await this.pool?.take(this.connect, this.poolKey);
+      if (kept) return (this.connection = kept);
       const imap = (this.connection = this.connect.imap({ user: this.account.login, pass: this.account.password }, SERVERS.imap));
       // ImapFlow emits connection errors as events; the next command reports them.
       imap.on("error", () => {});

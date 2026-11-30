@@ -4,7 +4,7 @@ import { GmailClient, GmailError, type GmailMessage, type GoogleOAuth } from "./
 import { GmailImapClient } from "./gmail-imap.ts";
 import { ImapClient } from "./imap.ts";
 import { OutlookClient, type MicrosoftOAuth } from "./outlook.ts";
-import type { ImapConnectors } from "./imap-common.ts";
+import type { ImapConnectors, ImapSessionPool } from "./imap-common.ts";
 
 /** A built MIME message and what the SMTP envelope needs (the Gmail API reads them from the message). */
 export interface OutgoingRaw {
@@ -39,12 +39,29 @@ export interface InboundRef {
   from?: string;
 }
 
+/**
+ * Where a listing's time went, in milliseconds, each part filled in as it finishes: a listing dropped part-way has no
+ * time for the part it was in. Opening the connection (sign-in included), the search, fetching the matches' ids and
+ * senders, and the reply scan's database lookup. Counts and timings only: no addresses or subjects.
+ */
+export interface ListTimings {
+  connect?: number;
+  search?: number;
+  fetch?: number;
+  db?: number;
+}
+
 /** What sending and reply detection need from a mailbox, whichever way it's connected. */
 export interface MailClient {
   /** Sends the message. Pass `threadId` to keep follow-ups in the sender's thread (the API needs it; IMAP threads by headers). */
   send(email: OutgoingRaw, threadId?: string): Promise<SentIds>;
-  /** Mail received since `since` that this account didn't send, newest first. */
-  listInbound(since: Date): Promise<InboundRef[]>;
+  /** Mail received since `since` that this account didn't send, newest first. IMAP clients fill in `timings.search` and `.fetch`. */
+  listInbound(since: Date, timings?: ListTimings): Promise<InboundRef[]>;
+  /**
+   * Opens the connection and signs in now rather than on the first command, so it can be timed apart. Clients with no
+   * connection to open leave it out.
+   */
+  open?(): Promise<void>;
   /** `metadata` returns only the requested headers (cheap); `full` includes the body. */
   getMessage(id: string, format?: "full" | "metadata", metadataHeaders?: string[]): Promise<GmailMessage>;
   /** Looks up a sent message's Gmail ids by its Message-ID. Only IMAP needs it, after a send it couldn't resolve. */
@@ -68,6 +85,11 @@ export interface MailDeps {
   fetch?: typeof fetch;
   /** Overrides the IMAP and SMTP connections (tests). */
   imap?: ImapConnectors;
+  /**
+   * Keeps a Gmail IMAP mailbox's session signed in when its client closes, for the next client to use (the reply scan,
+   * from one tick to the next). Without it, closing signs out.
+   */
+  sessions?: ImapSessionPool;
 }
 
 type Mailbox = Pick<typeof mailboxes.$inferSelect, "id" | "provider" | "email" | "login" | "encryptedRefreshToken" | "encryptedPassword" | "servers">;
@@ -96,7 +118,7 @@ export function mailClient(mailbox: Mailbox, deps: MailDeps): MailClient {
   }
   if (mailbox.provider === "gmail_imap") {
     if (!mailbox.encryptedPassword) throw new GmailError("This mailbox has no app password; connect it again", undefined, true);
-    return new GmailImapClient({ email: mailbox.email, login: mailbox.login ?? mailbox.email, password: deps.box.decrypt(mailbox.encryptedPassword) }, deps.imap);
+    return new GmailImapClient({ email: mailbox.email, login: mailbox.login ?? mailbox.email, password: deps.box.decrypt(mailbox.encryptedPassword) }, deps.imap, deps.sessions);
   }
   // Without OAuth configured the mailbox can't be used until it's reconnected, e.g. with an app password.
   if (!deps.oauth) throw new GmailError("Gmail sign-in isn't configured on this server; connect the mailbox with an app password", undefined, true);

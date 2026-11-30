@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { bodyText, header } from "./parse.ts";
 import { fakeGmail } from "./fake-gmail-imap.ts";
 import { GmailImapClient } from "./gmail-imap.ts";
-import { decodeWords, parseHeaders } from "./imap-common.ts";
+import type { ListTimings } from "./client.ts";
+import { decodeWords, ImapSessionPool, parseHeaders, type ImapConnectors, type ImapSession } from "./imap-common.ts";
 
 const account = { email: "iker@meerko.ai", login: "iker@polynode.co", password: "abcdabcdabcdabcd" };
 const email = (n: number, extra = "") => ({
@@ -95,6 +96,32 @@ describe("GmailImapClient", () => {
     await expect(client.send(email(1))).rejects.toMatchObject({ needsReconnect: true, status: 535 });
     await expect(client.listMessageIds("x")).rejects.toMatchObject({ needsReconnect: true });
     await expect(client.verify()).rejects.toMatchObject({ needsReconnect: true });
+  });
+
+  it("with a pool, leaves its session signed in for the next client, and signs in again once the server closed it", async () => {
+    const g = fakeGmail();
+    const opened: ImapSession[] = [];
+    const connectors: ImapConnectors = { ...g.connectors, imap: (auth, server) => opened[opened.push(g.connectors.imap(auth, server)) - 1]! };
+    const pool = new ImapSessionPool();
+    const list = async (client: GmailImapClient) => {
+      const timings: ListTimings = {};
+      await client.listInbound(new Date(0), timings);
+      await client.close();
+      return timings;
+    };
+
+    expect(await list(new GmailImapClient(account, connectors, pool))).toEqual({ search: expect.any(Number), fetch: expect.any(Number) });
+    expect(g.loggedOut).toBe(false);
+    await list(new GmailImapClient(account, connectors, pool));
+    expect(g.signIns).toBe(1);
+
+    // Gmail closed the kept session while it sat unused.
+    opened[0]!.close();
+    await list(new GmailImapClient(account, connectors, pool));
+    expect(g.signIns).toBe(2);
+    // A new app password never gets the old sign-in.
+    await list(new GmailImapClient({ ...account, password: "efghefghefghefgh" }, connectors, pool));
+    expect(g.signIns).toBe(3);
   });
 
   it("refuses an account that isn't Gmail", async () => {
