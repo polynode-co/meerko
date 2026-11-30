@@ -41,17 +41,19 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
       body: JSON.stringify(body),
     });
 
-  async function register() {
-    const res = await json("/oauth/register", { client_name: "Claude Code", redirect_uris: [redirectUri] });
+  async function register(extra: Record<string, unknown> = {}) {
+    const res = await json("/oauth/register", { client_name: "Claude Code", redirect_uris: [redirectUri], ...extra });
     expect(res.status).toBe(201);
-    const client = (await res.json()) as { client_id: string; token_endpoint_auth_method: string };
+    const client = (await res.json()) as { client_id: string; token_endpoint_auth_method: string; scope: string };
     expect(client.token_endpoint_auth_method).toBe("none");
+    // Whatever was asked for, or nothing, the client is granted the one scope.
+    expect(client.scope).toBe("meerko");
     clientIds.push(client.client_id);
     return client.client_id;
   }
 
   /** /authorize → consent page → approve; returns the code and the PKCE verifier. */
-  async function authorize(clientId: string, port = 33418) {
+  async function authorize(clientId: string, port = 33418, scope?: string) {
     const verifier = randomBytes(32).toString("base64url");
     const challenge = createHash("sha256").update(verifier).digest("base64url");
     const q = new URLSearchParams({
@@ -61,6 +63,7 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
       code_challenge: challenge,
       code_challenge_method: "S256",
       state: "xyz",
+      ...(scope === undefined ? {} : { scope }),
     });
     const res = await app.request(`/oauth/authorize?${q}`);
     expect(res.status).toBe(302);
@@ -80,9 +83,37 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
 
   it("publishes discovery metadata", async () => {
     const resource = await (await app.request("/.well-known/oauth-protected-resource/mcp")).json();
-    expect(resource).toMatchObject({ resource: "https://api.example/mcp", authorization_servers: ["https://api.example"] });
+    expect(resource).toMatchObject({ resource: "https://api.example/mcp", authorization_servers: ["https://api.example"], scopes_supported: ["meerko"] });
     const server = await (await app.request("/.well-known/oauth-authorization-server")).json();
-    expect(server).toMatchObject({ issuer: "https://api.example", code_challenge_methods_supported: ["S256"], registration_endpoint: "https://api.example/oauth/register" });
+    expect(server).toMatchObject({
+      issuer: "https://api.example",
+      code_challenge_methods_supported: ["S256"],
+      registration_endpoint: "https://api.example/oauth/register",
+      scopes_supported: ["meerko"],
+    });
+  });
+
+  // Muse won't register without a scope; Claude, ChatGPT and Cursor send none, or one of their own.
+  it.each([
+    ["the meerko scope", "meerko"],
+    ["no scope", undefined],
+    ["an empty scope", ""],
+    ["a scope it doesn't know", "openid profile mcp:tools"],
+  ])("registers, authorizes and issues a token with %s", async (_, scope) => {
+    const clientId = await register(scope === undefined ? {} : { scope });
+    const { code, verifier, redirect } = await authorize(clientId, 33418, scope);
+    const res = await form("/oauth/token", { grant_type: "authorization_code", code, client_id: clientId, redirect_uri: redirect, code_verifier: verifier, ...(scope === undefined ? {} : { scope }) });
+    expect(res.status).toBe(200);
+    const tokens = (await res.json()) as { access_token: string; refresh_token: string; scope: string };
+    expect(tokens.scope).toBe("meerko");
+    expect((await mcp({ jsonrpc: "2.0", id: 1, method: "tools/list" }, tokens.access_token)).status).toBe(200);
+    const refreshed = (await (await form("/oauth/token", { grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: clientId, ...(scope ? { scope } : {}) })).json()) as {
+      access_token: string;
+      scope: string;
+    };
+    expect(refreshed.scope).toBe("meerko");
+    // Leaves Connected apps as it found it.
+    expect((await form("/oauth/revoke", { token: refreshed.access_token })).status).toBe(200);
   });
 
   it("refuses unsafe redirect URIs and bad authorize requests", async () => {
