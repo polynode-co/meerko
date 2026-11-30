@@ -49,6 +49,7 @@ const instantly: Comparison = {
     { text: "Unlimited email accounts with built-in warmup, for sending at volume.", source: instantlySources.pricing },
     { text: "A database of 450M+ B2B leads on its credit plans.", source: instantlySources.pricing },
   ],
+  guides: ["instantly-mcp"],
 };
 
 export default function InstantlyAlternativePage() {

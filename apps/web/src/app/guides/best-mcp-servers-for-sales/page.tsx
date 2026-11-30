@@ -17,6 +17,7 @@ const S = {
   hubspot: { label: "HubSpot Developers: HubSpot MCP server", url: "https://developers.hubspot.com/mcp" },
   apollo: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
   clay: { label: "Clay: Clay MCP guide", url: "https://www.clay.com/guides/clay-mcp" },
+  instantly: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
   gmailMcp: { label: "Google for Developers: Gmail MCP reference", url: "https://developers.google.com/workspace/gmail/api/reference/mcp" },
   gmailCommunity: { label: "GitHub: GongRzhe/Gmail-MCP-Server", url: "https://github.com/GongRzhe/Gmail-MCP-Server" },
   slack: { label: "Slack developer docs: Slack MCP server", url: "https://docs.slack.dev/ai/slack-mcp-server" },
@@ -29,6 +30,7 @@ const rows: [server: string, official: string, where: string, auth: string, job:
   ["HubSpot", "Yes", "Hosted (mcp.hubspot.com)", "OAuth", "Read and write CRM records", S.hubspot],
   ["Apollo", "Yes", "Hosted (mcp.apollo.io/mcp)", "OAuth or master API key", "Search, enrichment, sequences, one-off emails", S.apollo],
   ["Clay", "Yes", "Connector in Claude, ChatGPT, Codex", "Sign-in", "Research, contacts, Clay Functions", S.clay],
+  ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "API key, or sign-in in Claude", "Campaigns, leads, replies, analytics", S.instantly],
   ["Gmail (Google)", "Yes, developer preview", "Hosted (gmailmcp.googleapis.com)", "Configure first", "Search, read, label, draft", S.gmailMcp],
   ["Gmail (community)", "No, archived", "Local (npx, Docker)", "Your own Google OAuth client", "Send, draft, search, labels, filters", S.gmailCommunity],
   ["Slack", "Yes", "Hosted (mcp.slack.com/mcp)", "OAuth", "Search, messages, canvases", S.slack],
@@ -54,6 +56,7 @@ export default function Page() {
         ["hubspot", "HubSpot MCP"],
         ["apollo", "Apollo MCP"],
         ["clay", "Clay MCP"],
+        ["instantly", "Instantly MCP"],
         ["gmail", "Gmail MCP servers"],
         ["slack", "Slack MCP"],
         ["meerko", "Meerko"],
@@ -149,6 +152,15 @@ export default function Page() {
         as 20 or more contacts, complex automation and CRM syncs, to the Clay platform rather than MCP.<Cite s={S.clay} /> Setup, credits,
         what it leaves to the Clay app and a side-by-side with Meerko are in the{" "}
         <a href="/guides/clay-mcp" className="text-accent hover:underline">Clay MCP guide</a>.
+      </p>
+
+      <H2 id="instantly">Instantly MCP</H2>
+      <p>
+        Instantly hosts its server at <code className="font-mono text-fg">mcp.instantly.ai</code> and connects with an Instantly API key.
+        Its docs say it exposes the full Instantly V2 API as tools: email accounts and warmup, campaigns, leads and lead lists, reading and
+        replying to emails, and analytics.<Cite s={S.instantly} /> The campaigns it builds still send from Instantly. Setup, what stays in
+        Instantly and a side-by-side with Meerko are in the{" "}
+        <a href="/guides/instantly-mcp" className="text-accent hover:underline">Instantly MCP guide</a>.
       </p>
 
       <H2 id="gmail">Gmail MCP servers</H2>

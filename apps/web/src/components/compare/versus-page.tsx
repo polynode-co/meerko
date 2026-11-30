@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Kicker, LimeButton, LkPage, PaperButton, crumb, sectionTitle } from "@/components/lookout/kit";
 import { FaqGrid, LkBreadcrumbs, SourceList, SourceRef, wrap } from "@/components/lookout/marketing/ui";
 import { LogoMark } from "@/components/ui/brand";
-import { versusPages } from "@/lib/content";
+import { guideBySlug, versusPages } from "@/lib/content";
 import { CHECKED_ON } from "@/lib/sources";
 import { site } from "@/lib/site";
 import type { Source } from "./compare-page";
@@ -38,6 +38,8 @@ export interface Versus {
   intro: string;
   rows: VersusRow[];
   faq: [string, string][];
+  /** Guide slugs (lib/content) about either tool, linked next to the other head-to-heads. */
+  guides?: string[];
 }
 
 const box = "bg-lk-box outline outline-1 -outline-offset-1 outline-lk-line";
@@ -201,7 +203,7 @@ export function VersusPage({ v }: { v: Versus }) {
         <FaqGrid items={v.faq} />
       </section>
 
-      {versusPages.length > 1 && (
+      {(versusPages.length > 1 || !!v.guides?.length) && (
         <section className={`${wrap} flex flex-col gap-4 pt-20`}>
           <h2 className="font-plex text-[12.5px] tracking-[0.8px] text-lk-dim uppercase">Other head-to-heads</h2>
           <ul className="grid gap-4 sm:grid-cols-3">
@@ -215,8 +217,16 @@ export function VersusPage({ v }: { v: Versus }) {
                   </a>
                 </li>
               ))}
+            {v.guides?.map(guideBySlug).map((g) => (
+              <li key={g.slug}>
+                <a href={`/guides/${g.slug}`} className={`${box} flex h-full flex-col gap-0.5 px-[18px] py-4 transition hover:outline-lk-gray`}>
+                  <span className="text-[16px] font-semibold text-lk-fg">{g.title}</span>
+                  <span className="text-[15px] leading-snug text-lk-muted">{g.summary}</span>
+                </a>
+              </li>
+            ))}
             <li>
-              <a href="/alternatives" className={`${box} flex h-full flex-col gap-0.5 px-[18px] py-4 transition hover:outline-lk-gray`}>
+              <a href="/alternatives"className={`${box} flex h-full flex-col gap-0.5 px-[18px] py-4 transition hover:outline-lk-gray`}>
                 <span className="text-[16px] font-semibold text-lk-fg">All comparisons</span>
                 <span className="text-[15px] leading-snug text-lk-muted">Meerko next to Clay, Apollo, Instantly and more.</span>
               </a>

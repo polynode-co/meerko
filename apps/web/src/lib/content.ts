@@ -129,6 +129,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
+    slug: "instantly-mcp",
+    topic: "AI agents",
+    title: "Instantly MCP: what it does",
+    summary: "What Instantly's MCP server does in Claude or ChatGPT, what still happens in Instantly, and an open-source option that sends from your inbox.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "gmail-mcp",
     topic: "AI agents",
     title: "Gmail MCP: email from your AI assistant",
