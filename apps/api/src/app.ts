@@ -146,6 +146,7 @@ import {
   OAuthError,
   refreshOAuthToken,
   registerOAuthClient,
+  OAUTH_SCOPE,
   revokeConnectedApp,
   revokeOAuthToken,
   startAuthorization,
@@ -927,7 +928,13 @@ export function createApp(db: Db, deps: AppDeps = {}) {
 
   // RFC 9728: tells MCP clients where to sign in for /mcp (and /mcp/drafter, the same sign-in).
   const resourceMetadata = (path: string, name: string) => (c: Context) =>
-    c.json({ resource: `${issuer(c)}/${path}`, authorization_servers: [issuer(c)], bearer_methods_supported: ["header"], resource_name: name });
+    c.json({
+      resource: `${issuer(c)}/${path}`,
+      authorization_servers: [issuer(c)],
+      scopes_supported: [OAUTH_SCOPE],
+      bearer_methods_supported: ["header"],
+      resource_name: name,
+    });
   // OpenAI's domain verification for the ChatGPT plugin: the token as plain text and nothing else, with no sign-in.
   app.get("/.well-known/openai-apps-challenge", (c) => c.text(deps.openaiAppsChallenge || OPENAI_APPS_CHALLENGE));
   // Glama's claim file for the hosted connector: this JSON and nothing else, with no sign-in.
@@ -954,6 +961,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       token_endpoint: `${base}/oauth/token`,
       registration_endpoint: `${base}/oauth/register`,
       revocation_endpoint: `${base}/oauth/revoke`,
+      scopes_supported: [OAUTH_SCOPE],
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       code_challenge_methods_supported: ["S256"],
@@ -967,6 +975,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   app.get("/.well-known/oauth-authorization-server/mcp/drafter", serverMetadata);
 
   // RFC 7591 dynamic client registration. Clients are public (no secret); PKCE protects the code.
+  // Any requested `scope` is accepted and answered with the one we grant (§3.2.1 lets the server replace it).
   app.post("/oauth/register", async (c) => {
     if (!oauthEnabled()) return c.json({ error: "temporarily_unavailable", error_description: "OAuth isn't configured on this server" }, 503);
     const body = (await c.req.json().catch(() => null)) as { client_name?: unknown; redirect_uris?: unknown } | null;
@@ -982,6 +991,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
           grant_types: ["authorization_code", "refresh_token"],
           response_types: ["code"],
           token_endpoint_auth_method: "none",
+          scope: OAUTH_SCOPE,
         },
         201,
       );

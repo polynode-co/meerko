@@ -17,6 +17,13 @@ const REQUEST_TTL_MS = 15 * 60_000;
 const TOUCH_EVERY_MS = 60 * 60_000;
 const UNUSED_CLIENT_TTL_MS = 24 * 60 * 60_000;
 
+/**
+ * The one OAuth scope: the whole workspace, which is what every token grants. It exists for clients
+ * that won't register without a scope (Muse). A client may ask for it, for nothing, or for a scope we
+ * don't know: the request is never refused over its scope, and every token is granted this one.
+ */
+export const OAUTH_SCOPE = "meerko";
+
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const token = (prefix: string) => prefix + randomBytes(32).toString("base64url");
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -92,6 +99,7 @@ export interface AuthorizationRequest {
 /**
  * Checks an /authorize request and seals it for the consent page. Errors before the redirect URI is
  * known to be the client's are thrown (shown to the person), never redirected (RFC 6749 §4.1.2.1).
+ * `scope` isn't checked: whatever it says, the grant is OAUTH_SCOPE.
  */
 export async function startAuthorization(db: Db, box: SecretBox, q: Record<string, string | undefined>) {
   const client = q.client_id ? await getOAuthClient(db, q.client_id) : null;
@@ -179,7 +187,8 @@ async function issueTokens(db: Db, grant: { clientId: string; userId: string; wo
   };
   if (replaceId) await db.update(oauthGrants).set(values).where(eq(oauthGrants.id, replaceId));
   else await db.insert(oauthGrants).values({ ...grant, ...values });
-  return { access_token: access, token_type: "Bearer" as const, expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh };
+  // `scope` is the granted scope (RFC 6749 §5.1), which may differ from what the client asked for.
+  return { access_token: access, token_type: "Bearer" as const, expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: OAUTH_SCOPE };
 }
 
 /** authorization_code grant: checks the code, the client, the redirect URI and the PKCE verifier. */
