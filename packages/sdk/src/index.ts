@@ -6,6 +6,11 @@ import type { MailServers, ReplyIntent, Stage } from "./constants.ts";
 export * from "./constants.ts";
 
 export type ColumnType = "text" | "number" | "email" | "url" | "boolean" | "json";
+/** The connecting app's logo on the OAuth consent page. */
+export type OAuthClientLogo =
+  | { type: "known"; app: "claude" | "openai" | "cursor" | "gemini" | "windsurf" | "muse" | "meerko_cli" }
+  | { type: "image"; data_url: string }
+  | null;
 export interface Column { key: string; name: string; type: ColumnType; prompt?: string }
 export interface PendingCells {
   column: string;
@@ -578,9 +583,12 @@ export class MeerkoClient {
     return this.request<{ workspace: Workspace }>("POST", "/workspaces/switch", { workspace_id: workspaceId }).then((r) => r.workspace);
   }
 
-  /** What the OAuth consent page shows for a pending authorization request (dashboard session only). */
+  /**
+   * What the OAuth consent page shows for a pending authorization request (dashboard session only).
+   * `client_logo` is an app whose logo the dashboard ships, the app's own image as a data: URL, or null.
+   */
   describeOAuthRequest(request: string) {
-    return this.request<{ client_name: string; redirect_to: string; workspace: string }>("POST", "/oauth/requests/describe", { request });
+    return this.request<{ client_name: string; redirect_to: string; workspace: string; client_logo: OAuthClientLogo }>("POST", "/oauth/requests/describe", { request });
   }
 
   /** Approves or declines an app's authorization request; returns where to send the browser next. */

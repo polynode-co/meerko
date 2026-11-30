@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { MeerkoApiError, MeerkoClient } from "@meerko/sdk";
+import { MeerkoApiError, MeerkoClient, type OAuthClientLogo } from "@meerko/sdk";
 import { Window } from "@/components/lookout/kit";
 import { LogoMark } from "@/components/ui/brand";
 import { apiUrl, SESSION_COOKIE } from "@/lib/meerko";
@@ -19,22 +19,33 @@ const abilities = [
   { icon: Reply, title: "Work your replies", body: "Read replies, then draft and send answers" },
 ];
 
-// Logos for apps we recognise by the name they registered with. `mono` marks are black, so inverted.
-const knownApps = [
-  { match: /claude/i, logo: "/logos/agents/claude.svg" },
-  { match: /codex|openai|chatgpt/i, logo: "/logos/agents/openai.svg", mono: true },
-  { match: /cursor/i, logo: "/logos/agents/cursor.svg", mono: true },
-  { match: /gemini/i, logo: "/logos/agents/gemini.svg" },
-  { match: /windsurf/i, logo: "/logos/agents/windsurf.svg", mono: true },
-];
+// Logos we ship for apps the API recognises (by where they return to). `mono` marks are black, so inverted.
+const knownApps: Record<Exclude<Extract<OAuthClientLogo, { type: "known" }>["app"], "meerko_cli">, { logo: string; mono?: boolean }> = {
+  claude: { logo: "/logos/agents/claude.svg" },
+  openai: { logo: "/logos/agents/openai.svg", mono: true },
+  cursor: { logo: "/logos/agents/cursor.svg", mono: true },
+  gemini: { logo: "/logos/agents/gemini.svg" },
+  windsurf: { logo: "/logos/agents/windsurf.svg", mono: true },
+  muse: { logo: "/logos/agents/muse.svg" },
+};
 
-function AppTile({ name }: { name: string }) {
-  const known = knownApps.find((k) => k.match.test(name));
+// The app's own logo or favicon comes from the app: the API fetched and checked it, and hands it over as a data:
+// URL. It sits on a light tile, unlike Meerko's dark one, and an <img> never runs anything in it.
+function AppTile({ name, logo }: { name: string; logo: OAuthClientLogo }) {
+  if (logo?.type === "image") {
+    return (
+      <span className="grid size-14 place-items-center bg-lk-paper-hi outline outline-1 -outline-offset-1 outline-lk-ink/30">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo.data_url} alt="" width={32} height={32} className="size-8 object-contain" />
+      </span>
+    );
+  }
+  const known = logo?.type === "known" && logo.app !== "meerko_cli" ? knownApps[logo.app] : null;
   return (
     <span className="grid size-14 place-items-center bg-lk-ink">
       {known ? (
         <Image src={known.logo} alt="" width={28} height={28} className={known.mono ? "invert" : ""} />
-      ) : /meerko cli/i.test(name) ? (
+      ) : logo?.type === "known" && logo.app === "meerko_cli" ? (
         <Terminal className="size-6 text-lk-lime" />
       ) : (
         <span className="font-pixel text-[22px] text-lk-lime">{name.slice(0, 1).toUpperCase()}</span>
@@ -98,7 +109,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   if (!token) redirect(`/login?next=${encodeURIComponent(here)}`);
 
   const client = new MeerkoClient({ apiUrl: apiUrl(), apiKey: token });
-  let info: { client_name: string; redirect_to: string; workspace: string };
+  let info: Awaited<ReturnType<MeerkoClient["describeOAuthRequest"]>>;
   let user: { email: string; role: string } | null;
   try {
     const [described, me] = await Promise.all([client.describeOAuthRequest(request), client.me()]);
@@ -134,7 +145,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
           <LogoMark size={32} />
         </span>
         <ArrowLeftRight aria-hidden className="size-4 text-lk-gray" />
-        <AppTile name={info.client_name} />
+        <AppTile name={info.client_name} logo={info.client_logo ?? null} />
       </div>
 
       <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.4px] text-lk-ink sm:text-[24px]">
