@@ -68,6 +68,26 @@ describe("Glama's connector claim file", () => {
   });
 });
 
+// Muse (Meta's connector platform) verifies the host by fetching this path with no credentials, cookies or redirects.
+describe("Muse's domain verification", () => {
+  const TOKEN = "3ab2558dff796938354104dabd363e8a0a3777e4f9ae9e048306e81c13d582c6";
+
+  it("serves muse-challenge=<token> as plain text and nothing else, with no sign-in", async () => {
+    const res = await createApp(undefined as never).request(`/.well-known/muse-challenge/${TOKEN}`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(await res.text()).toBe(`muse-challenge=${TOKEN}`);
+  });
+
+  it("answers 404 for a token it doesn't know", async () => {
+    const res = await createApp(undefined as never).request(`/.well-known/muse-challenge/${"0".repeat(64)}`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain("muse-challenge=");
+  });
+});
+
 describe("the ChatGPT plugin package", async () => {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const server = createServer(() => {

@@ -283,6 +283,13 @@ const SCOPE_HEADER = "x-meerko-scope";
 const OPENAI_APPS_CHALLENGE = "2JsDp1zUCAMKcGRm0X8dImMgNlqtsMZdA6P1PLtKR24";
 // Meerko Cloud's claim on its hosted connector in Glama's directory. Glama fetches it with no sign-in: it is public.
 const GLAMA_CLAIM = "glama_claim_d2pSv0D3Pap1oPTQHcxPi6rAkKDrg8nR";
+/**
+ * The challenge tokens Muse (Meta's connector platform) fetches at /.well-known/muse-challenge/<token> to verify that
+ * Meerko Cloud controls this host. They are public, not secrets: to verify again, add the new token here.
+ */
+const MUSE_CHALLENGES: ReadonlySet<string> = new Set([
+  "3ab2558dff796938354104dabd363e8a0a3777e4f9ae9e048306e81c13d582c6",
+]);
 
 async function parse<T extends z.ZodType>(schema: T, data: unknown): Promise<z.infer<T>> {
   const result = await schema.safeParseAsync(data);
@@ -927,6 +934,11 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   app.get("/.well-known/glama.json", (c) =>
     c.json({ $schema: "https://glama.ai/mcp/schemas/connector.json", claim: deps.glamaClaim || GLAMA_CLAIM }),
   );
+  // Muse's domain verification: `muse-challenge=<token>` as plain text, with no sign-in, for known tokens only.
+  app.get("/.well-known/muse-challenge/:token", (c) => {
+    const token = c.req.param("token");
+    return MUSE_CHALLENGES.has(token) ? c.text(`muse-challenge=${token}`) : c.text("Not found", 404);
+  });
 
   app.get("/.well-known/oauth-protected-resource", resourceMetadata("mcp", "Meerko"));
   app.get("/.well-known/oauth-protected-resource/mcp", resourceMetadata("mcp", "Meerko"));
