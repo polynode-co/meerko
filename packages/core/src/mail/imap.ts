@@ -5,7 +5,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { isPrivateAddress } from "../routines/http.ts";
-import type { InboundRef, MailClient, OutgoingRaw, SentIds } from "./client.ts";
+import type { InboundRef, ListTimings, MailClient, OutgoingRaw, SentIds } from "./client.ts";
 import { GmailError, type GmailMessage } from "./gmail.ts";
 import { defaultConnectors, guardMail, parseHeaders, toPayload, type ImapConnectors, type ImapSession, type MailServer, type SmtpTransport } from "./imap-common.ts";
 
@@ -85,12 +85,20 @@ export class ImapClient implements MailClient {
     return { id: email.messageId, threadId: threadId ?? email.messageId };
   }
 
-  async listInbound(since: Date, max = 500): Promise<InboundRef[]> {
+  async listInbound(since: Date, timings: ListTimings = {}): Promise<InboundRef[]> {
+    const max = 500;
+    // Re-opening INBOX, which shows mail that arrived since, counts as part of the search.
+    let began = Date.now();
     const imap = await this.select("INBOX");
     // SINCE matches whole days in the server's time zone: ask from the day before and filter exactly below.
     const uids = (await this.guard(() => imap.search({ since: new Date(since.getTime() - 24 * 60 * 60_000) }, { uid: true }))) || [];
+    timings.search = Date.now() - began;
+    began = Date.now();
     const newest = uids.sort((a, b) => b - a).slice(0, max);
-    if (!newest.length) return [];
+    if (!newest.length) {
+      timings.fetch = 0;
+      return [];
+    }
 
     const me = new Set([this.account.email, this.account.login].map((a) => a.toLowerCase()));
     const found: { uid: number; id: string; refs: string[]; report: boolean; from: string }[] = [];
@@ -111,6 +119,7 @@ export class ImapClient implements MailClient {
       const msg = await this.guard(() => imap.fetchOne(String(m.uid), { uid: true, source: true }, { uid: true }));
       if (msg && msg.source) m.refs = quotedMessageIds(msg.source.toString("utf8")).filter((r) => r !== m.id);
     }
+    timings.fetch = Date.now() - began;
     return found
       .sort((a, b) => b.uid - a.uid)
       .map((m) => {
@@ -147,6 +156,10 @@ export class ImapClient implements MailClient {
       internalDate: msg.internalDate ? String(new Date(msg.internalDate).getTime()) : undefined,
       ...payload,
     };
+  }
+
+  async open() {
+    await this.imap();
   }
 
   async close() {

@@ -145,7 +145,8 @@ export class OutlookClient implements MailClient {
     };
   }
 
-  async listInbound(since: Date, max = 500): Promise<InboundRef[]> {
+  async listInbound(since: Date): Promise<InboundRef[]> {
+    const max = 500;
     const me = this.opts.email?.toLowerCase();
     const params = new URLSearchParams({
       $filter: `receivedDateTime ge ${since.toISOString()}`,

@@ -7,7 +7,7 @@ import { GmailError, type GmailMessage } from "./gmail.ts";
 
 export type ImapSession = Pick<
   ImapFlow,
-  "connect" | "logout" | "close" | "list" | "mailboxOpen" | "noop" | "search" | "fetch" | "fetchOne" | "append" | "capabilities" | "on"
+  "connect" | "logout" | "close" | "list" | "mailboxOpen" | "noop" | "search" | "fetch" | "fetchOne" | "append" | "capabilities" | "on" | "usable"
 >;
 
 export interface SmtpTransport {
@@ -55,6 +55,76 @@ export const defaultConnectors: ImapConnectors = {
       auth,
     }),
 };
+
+/** How long a session nobody takes stays signed in. The reply scan runs every minute. */
+const POOLED_IDLE_MS = 10 * 60_000;
+/** A kept session must answer a NOOP this fast to be used again; otherwise a new one is opened. */
+const POOLED_CHECK_MS = 5_000;
+
+type Pooled = { session: ImapSession; expiry: ReturnType<typeof setTimeout> };
+
+/**
+ * Signed-in IMAP sessions that finished clients left open, for the next client on the same account to use, so a mail
+ * server that is slow to sign in costs that once instead of on every scan. A session is lent to one client at a time.
+ * Kept per set of connectors, so tests with their own fake servers never share one.
+ */
+export class ImapSessionPool {
+  private readonly idle = new WeakMap<ImapConnectors, Map<string, Pooled>>();
+
+  private of(connectors: ImapConnectors) {
+    let byKey = this.idle.get(connectors);
+    if (!byKey) this.idle.set(connectors, (byKey = new Map()));
+    return byKey;
+  }
+
+  /** A kept session for `key` that still answers, now lent to the caller, or undefined. */
+  async take(connectors: ImapConnectors, key: string): Promise<ImapSession | undefined> {
+    const byKey = this.of(connectors);
+    const kept = byKey.get(key);
+    if (!kept) return undefined;
+    byKey.delete(key);
+    clearTimeout(kept.expiry);
+    if (kept.session.usable && (await answers(kept.session))) return kept.session;
+    drop(kept.session);
+    return undefined;
+  }
+
+  /** Keeps a session the caller is done with. One per key: a second is signed out. */
+  give(connectors: ImapConnectors, key: string, session: ImapSession) {
+    const byKey = this.of(connectors);
+    if (!session.usable) return drop(session);
+    if (byKey.has(key)) return void session.logout().catch(() => {});
+    const expiry = setTimeout(() => {
+      if (byKey.get(key)?.session !== session) return;
+      byKey.delete(key);
+      void session.logout().catch(() => {});
+    }, POOLED_IDLE_MS);
+    // A kept session never keeps the process alive.
+    expiry.unref?.();
+    byKey.set(key, { session, expiry });
+  }
+}
+
+/** Whether a kept session answers a NOOP in time. The server may have closed it while it sat unused. */
+async function answers(session: ImapSession) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), POOLED_CHECK_MS);
+  });
+  try {
+    return await Promise.race([session.noop().then(() => true, () => false), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function drop(session: ImapSession) {
+  try {
+    session.close();
+  } catch {
+    // Already closed.
+  }
+}
 
 /** Maps IMAP and SMTP failures to GmailError; a rejected password means the user must reconnect. */
 export async function guardMail<T>(fn: () => Promise<T>, messages: { auth: string; other: string }): Promise<T> {

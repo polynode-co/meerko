@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, enrollments, eq, mailboxes, messages, workspaces, type Db } from "@meerko/db";
 import { SecretBox } from "../provider-keys.ts";
 import { runReplyTick } from "../replies/replies.ts";
@@ -7,7 +7,7 @@ import { runSendTick } from "../sending/sender.ts";
 import { createSequence, enrollRows, setSequenceStatus } from "../sequences.ts";
 import { createTable, insertRows } from "../tables.ts";
 import { fakeGmail } from "./fake-gmail-imap.ts";
-import type { ImapConnectors, ImapSession } from "./imap-common.ts";
+import { ImapSessionPool, type ImapConnectors, type ImapSession } from "./imap-common.ts";
 
 // Months after the other db tests' dates, so the reply scan here never watches their mailboxes.
 const MON_1030 = new Date("2027-06-07T08:30:00Z");
@@ -193,11 +193,15 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
 
     hang = true;
     const began = Date.now();
-    const scan = await runReplyTick(db, { box, imap: connectors, now: () => later(31), mailboxTimeoutMs: 200 });
+    const scan = await runReplyTick(db, { box, imap: connectors, now: () => later(31), mailboxTimeoutMs: 200, dropGraceMs: 100 });
     expect(Date.now() - began).toBeLessThan(5_000);
-    expect(scan).toMatchObject({ replies: 1, timedOutMailboxes: [other!.id], slowest: { mailboxId: other!.id } });
+    expect(scan).toMatchObject({ replies: 1, timedOutMailboxes: [other!.id], slowest: { mailboxId: other!.id, stage: "list" } });
     expect(scan.slowest!.ms).toBeGreaterThanOrEqual(200);
-    expect(dropped).toEqual(["olga@polynode.co"]);
+    // Signed in, then dropped in the search: the listing has no time for it.
+    expect(scan.slowest!.listing).toEqual({ connect: expect.any(Number) });
+    // The tick didn't wait for the dropped connection, which closes once the grace is over.
+    expect(dropped).toEqual([]);
+    await vi.waitFor(() => expect(dropped).toEqual(["olga@polynode.co"]));
     const checked = async (id: string) => (await db.select().from(mailboxes).where(eq(mailboxes.id, id)))[0]!;
     expect(await checked(other!.id)).toMatchObject({ status: "active", lastError: null, repliesCheckedAt: null });
     expect((await checked(mailboxId)).repliesCheckedAt).toEqual(later(31));
@@ -207,6 +211,50 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
     const next = await runReplyTick(db, { box, imap: connectors, now: () => later(32) });
     expect(next.timedOutMailboxes).toBeUndefined();
     expect((await checked(other!.id)).repliesCheckedAt).toEqual(later(32));
+  });
+
+  it("keeps a slow server's sign-in for the next tick, so a scan dropped while signing in doesn't start over", async () => {
+    const g = fakeGmail();
+    expect(await runSendTick(db, { box, imap: g.connectors, publicUrl: "https://m.ai", now: () => MON_1030, random: () => 0 })).toMatchObject({ sent: 1 });
+    const [out] = await db.select().from(messages).where(eq(messages.mailboxId, mailboxId));
+    const sentCopy = g.all.find((m) => m.messageId === out!.rfcMessageId)!;
+    g.store(
+      `From: Pia <pia@slalom.example>\r\nSubject: Re: Quick question, Pia\r\nMessage-ID: <r3@slalom.example>\r\nIn-Reply-To: ${out!.rfcMessageId}\r\n\r\nSure.`,
+      sentCopy.threadId,
+    );
+
+    // Signing in takes longer than a scan may: a tick that has to sign in again is always dropped.
+    const slow: ImapConnectors = {
+      ...g.connectors,
+      imap: (auth, server) => {
+        const session = g.connectors.imap(auth, server);
+        const connect = session.connect;
+        session.connect = async () => {
+          await new Promise((r) => setTimeout(r, 300));
+          await connect();
+        };
+        return session;
+      },
+    };
+    const sessions = new ImapSessionPool();
+    const tick = (m: number) => runReplyTick(db, { box, imap: slow, now: () => later(m), mailboxTimeoutMs: 200, dropGraceMs: 5_000, sessions });
+    const signedIn = g.signIns;
+
+    const first = await tick(31);
+    expect(first).toMatchObject({ replies: 0, timedOutMailboxes: [mailboxId], slowest: { mailboxId, stage: "list" } });
+    // Dropped while signing in.
+    expect(first.slowest!.listing).toEqual({});
+    // The sign-in finishes after the tick, and is kept.
+    await vi.waitFor(() => expect(g.signIns).toBe(signedIn + 1));
+    await new Promise((r) => setTimeout(r, 20));
+
+    // The next tick needn't sign in again: it lists the mailbox in time and records the reply.
+    const second = await tick(32);
+    expect(second).toMatchObject({ replies: 1 });
+    expect(second.timedOutMailboxes).toBeUndefined();
+    expect(g.signIns).toBe(signedIn + 1);
+    const [en] = await db.select().from(enrollments).where(eq(enrollments.mailboxId, mailboxId));
+    expect(en!.state).toBe("replied");
   });
 
   it("finds a lead writing in a new thread among lots of unrelated mail, without fetching each one's headers on every tick", async () => {
@@ -220,6 +268,8 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
     const first = await runReplyTick(db, { box, imap: g.connectors, now: () => later(31) });
     expect(first).toMatchObject({ scanned: 301, replies: 1 });
     expect(first.slowest).toMatchObject({ mailboxId, stage: "done", listed: 301, fresh: 301, senderLookups: 0, recorded: 1 });
+    // Where the listing's time went, part by part.
+    expect(first.slowest!.listing).toEqual({ connect: expect.any(Number), search: expect.any(Number), fetch: expect.any(Number), db: expect.any(Number) });
     // Only Pia's email was fetched on its own, in full; the senders came with the listing.
     expect(g.fetchOnes).toEqual(["source"]);
     const [en] = await db.select().from(enrollments).where(eq(enrollments.mailboxId, mailboxId));

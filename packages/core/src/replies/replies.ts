@@ -18,9 +18,9 @@ import {
   type Db,
   type SQL,
 } from "@meerko/db";
-import { mailClient, type InboundRef, type MailClient } from "../mail/client.ts";
+import { mailClient, type InboundRef, type ListTimings, type MailClient } from "../mail/client.ts";
 import { GmailError, type GmailMessage, type GoogleOAuth } from "../mail/gmail.ts";
-import type { ImapConnectors } from "../mail/imap-common.ts";
+import { ImapSessionPool, type ImapConnectors } from "../mail/imap-common.ts";
 import { addressOf, bodyText, header, stripQuoted } from "../mail/parse.ts";
 import { markMailboxError } from "../mailboxes.ts";
 import { EncryptionNotConfiguredError, type SecretBox } from "../provider-keys.ts";
@@ -38,6 +38,14 @@ const WATCH_DAYS = 60;
  * that stops answering would otherwise hold the whole tick past Cloud Scheduler's deadline.
  */
 export const MAILBOX_SCAN_TIMEOUT_MS = 30_000;
+/**
+ * How long a dropped scan's connection may still finish the command it's on: a slow mail server's sign-in is then kept
+ * for the next tick instead of starting over each time. One that hasn't answered by then is closed, since a server
+ * that stopped answering never will. The tick doesn't wait for it either way.
+ */
+export const DROPPED_SCAN_GRACE_MS = 60_000;
+/** Gmail IMAP sessions kept signed in from one tick's scan to the next. */
+const scanSessions = new ImapSessionPool();
 /** Header fetches run at once, for mail whose sender the listing didn't give (the Gmail API lists ids only). */
 const SENDER_LOOKUPS_AT_ONCE = 8;
 /**
@@ -65,9 +73,19 @@ export interface ScanStats {
   recorded: number;
   /** Milliseconds per finished step: filling in thread ids, the listing, sender lookups, recording. */
   steps: { threads: number; list: number; senders: number; record: number };
+  /** Where the listing's time went. A scan dropped while listing has no time for the part it was dropped in. */
+  listing: ListTimings;
 }
 
-const newStats = (): ScanStats => ({ stage: "threads", listed: 0, fresh: 0, senderLookups: 0, recorded: 0, steps: { threads: 0, list: 0, senders: 0, record: 0 } });
+const newStats = (): ScanStats => ({
+  stage: "threads",
+  listed: 0,
+  fresh: 0,
+  senderLookups: 0,
+  recorded: 0,
+  steps: { threads: 0, list: 0, senders: 0, record: 0 },
+  listing: {},
+});
 
 export interface ReplyDeps {
   box: SecretBox | null;
@@ -85,6 +103,10 @@ export interface ReplyDeps {
   random?: () => number;
   /** Overrides MAILBOX_SCAN_TIMEOUT_MS (tests). */
   mailboxTimeoutMs?: number;
+  /** Overrides DROPPED_SCAN_GRACE_MS (tests). */
+  dropGraceMs?: number;
+  /** Where signed-in Gmail IMAP sessions wait for the next tick. Defaults to one shared by every tick in the process. */
+  sessions?: ImapSessionPool;
 }
 
 export interface ReplyTickResult {
@@ -137,12 +159,21 @@ export async function runReplyTick(db: Db, deps: ReplyDeps): Promise<ReplyTickRe
     // Opened only when the mailbox has something to check, and never once its scan was dropped.
     const open = () => {
       dropped.signal.throwIfAborted();
-      return (client ??= mailClient(mb, { box: deps.box!, oauth: deps.oauth, microsoft: deps.microsoft, fetch: deps.fetch, imap: deps.imap, db }));
+      return (client ??= mailClient(mb, {
+        box: deps.box!,
+        oauth: deps.oauth,
+        microsoft: deps.microsoft,
+        fetch: deps.fetch,
+        imap: deps.imap,
+        db,
+        sessions: deps.sessions ?? scanSessions,
+      }));
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stats = newStats();
+    let scanning: Promise<void> | undefined;
     try {
-      const scanning = scanMailbox(db, mb, open, now, watchFrom, result, stats, dropped.signal);
+      scanning = scanMailbox(db, mb, open, now, watchFrom, result, stats, dropped.signal);
       // A dropped scan may still fail later, once its connection is gone; nothing waits for it then.
       scanning.catch(() => {});
       const limit = new Promise<never>((_, reject) => {
@@ -153,17 +184,27 @@ export async function runReplyTick(db: Db, deps: ReplyDeps): Promise<ReplyTickRe
       if (err instanceof ScanTimedOut) {
         // Not an error of the mailbox's: it stays active, keeps its last check time, and the next tick tries again.
         dropped.abort();
-        client?.abort?.();
+        // The scan stops before its next step. If the command it's on finishes within the grace, its client closes,
+        // which keeps a Gmail IMAP session signed in for the next tick; otherwise its connection is dropped.
+        const grace = setTimeout(() => client?.abort?.(), deps.dropGraceMs ?? DROPPED_SCAN_GRACE_MS);
+        grace.unref?.();
+        scanning!
+          .catch(() => {})
+          .then(() => {
+            clearTimeout(grace);
+            return client?.close();
+          })
+          .catch(() => {});
         (result.timedOutMailboxes ??= []).push(mb.id);
       } else if (err instanceof GmailError && err.needsReconnect) await markMailboxError(db, mb.id, err.message);
       else throw err;
     } finally {
       clearTimeout(timer);
-      // A server that stopped answering won't answer a sign-out either: a dropped scan's connection was closed above.
+      // A dropped scan's client closes once the scan stops, above.
       if (!dropped.signal.aborted) await client?.close();
       const ms = Date.now() - began;
       // A copy: a dropped scan may still update its own stats until it reaches its next step.
-      if (!result.slowest || ms > result.slowest.ms) result.slowest = { mailboxId: mb.id, ms, ...stats, steps: { ...stats.steps } };
+      if (!result.slowest || ms > result.slowest.ms) result.slowest = { mailboxId: mb.id, ms, ...stats, steps: { ...stats.steps }, listing: { ...stats.listing } };
     }
   }
   return result;
@@ -228,7 +269,17 @@ async function scanMailbox(
 
   finish("threads", "list");
   const client = open();
-  const ids = await client.listInbound(new Date(since));
+  const { listing } = stats;
+  let partBegan = Date.now();
+  // Already open when sent copies were looked for above, or when the last tick left its session signed in; then this
+  // takes next to no time.
+  if (client.open) {
+    await client.open();
+    listing.connect = Date.now() - partBegan;
+    dropped.throwIfAborted();
+  }
+  const ids = await client.listInbound(new Date(since), listing);
+  partBegan = Date.now();
   const known = new Set(
     (
       await db
@@ -237,6 +288,7 @@ async function scanMailbox(
         .where(and(eq(messages.mailboxId, mb.id), sql`${messages.gmailId} in ${ids.length ? ids.map((i) => i.id) : [""]}`))
     ).map((m) => m.gmailId),
   );
+  listing.db = Date.now() - partBegan;
 
   const fresh = ids.filter((m) => !known.has(m.id));
   stats.listed = ids.length;

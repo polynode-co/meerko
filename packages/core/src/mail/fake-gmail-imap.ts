@@ -33,6 +33,8 @@ export function fakeGmail(opts: { gmail?: boolean; authFails?: boolean; indexAft
   });
 
   const auths: string[] = [];
+  /** IMAP sign-ins, one per session opened. */
+  let signIns = 0;
   const connectors: ImapConnectors = {
     sleep: async () => {},
     smtp: (auth) => ({
@@ -52,17 +54,22 @@ export function fakeGmail(opts: { gmail?: boolean; authFails?: boolean; indexAft
       },
       close: () => {},
     }),
-    imap: () =>
-      ({
+    imap: () => {
+      const session = {
+        usable: true,
         capabilities: new Map([["X-GM-EXT-1", true]].filter(() => opts.gmail !== false) as [string, boolean][]),
         on: () => {},
         connect: async () => {
           if (opts.authFails) throw authError;
+          signIns++;
         },
         logout: async () => {
           loggedOut = true;
+          session.usable = false;
         },
-        close: () => {},
+        close: () => {
+          session.usable = false;
+        },
         list: async () => [{ path: "[Gmail]/All Mail", specialUse: "\\All" }, { path: "INBOX", specialUse: "\\Inbox" }],
         mailboxOpen: async (_path: string, o?: { readOnly?: boolean }) => {
           openedReadOnly = !!o?.readOnly;
@@ -89,7 +96,9 @@ export function fakeGmail(opts: { gmail?: boolean; authFails?: boolean; indexAft
         fetch: async function* (uids: number[], query: object) {
           for (const m of all.filter((x) => uids.includes(x.uid))) yield toFetched(m, query);
         },
-      }) as unknown as ReturnType<ImapConnectors["imap"]>,
+      };
+      return session as unknown as ReturnType<ImapConnectors["imap"]>;
+    },
   };
   return {
     state,
@@ -102,6 +111,9 @@ export function fakeGmail(opts: { gmail?: boolean; authFails?: boolean; indexAft
     store,
     get loggedOut() {
       return loggedOut;
+    },
+    get signIns() {
+      return signIns;
     },
     get openedReadOnly() {
       return openedReadOnly;
