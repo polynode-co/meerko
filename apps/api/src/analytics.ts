@@ -101,7 +101,10 @@ export function createAnalytics(env: NodeJS.ProcessEnv = process.env): Analytics
     async captureException(err, distinctId, properties) {
       if (!posthog) return;
       try {
-        await posthog.captureExceptionImmediate(err, distinctId ?? serviceId, { ...properties, ...common, surface: "api" });
+        await posthog.captureExceptionImmediate(err, {
+          distinctId: distinctId ?? serviceId,
+          properties: { ...properties, ...common, surface: "api" },
+        });
       } catch (e) {
         console.error("posthog captureException failed:", e);
       }
