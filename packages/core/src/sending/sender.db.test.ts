@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDb, enrollments, eq, mailboxes, messages, tableRows, workspaces, type Db } from "@meerko/db";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { and, createDb, enrollments, eq, mailboxes, messages, ne, sequences, sql, tableRows, workspaces, type Db } from "@meerko/db";
 import { GMAIL_SCOPES, GoogleOAuth } from "../mail/gmail.ts";
 import { SecretBox } from "../provider-keys.ts";
 import { createSequence, enrollRows, listSequenceRecipients, listSequences, previewSequence, sequenceStats, setSequenceStatus, SequenceError } from "../sequences.ts";
@@ -36,6 +36,19 @@ describe.skipIf(!process.env.DATABASE_URL)("sequence sender (db)", () => {
   let ws: string;
   let mailboxId: string;
   let seqId: string;
+
+  // runSendTick sends for every workspace, and these tests count a whole tick, so the database must hold no other
+  // sending: a throwaway Postgres, not one shared with a running app or with another checkout's tests.
+  beforeAll(async () => {
+    await db.delete(workspaces).where(eq(workspaces.name, "sender-test"));
+    const [other] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(enrollments)
+      .innerJoin(sequences, eq(enrollments.sequenceId, sequences.id))
+      .innerJoin(workspaces, eq(sequences.workspaceId, workspaces.id))
+      .where(and(eq(enrollments.state, "active"), eq(sequences.status, "active"), ne(workspaces.name, "sender-test")));
+    if (other!.n > 0) throw new Error(`The sender tests need a database with no other sending, and this one has ${other!.n} active enrollment(s) in other workspaces.`);
+  });
 
   beforeEach(async () => {
     sent = [];

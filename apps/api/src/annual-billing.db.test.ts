@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import Stripe from "stripe";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { addMonths, createSession, foundingOfferFor, getBalance, runAnnualCreditsTick, signInWithGoogle, STRIPE_API_VERSION, type BillingConfig } from "@meerko/core";
 import { and, createDb, creditLedger, eq, sql, users, workspaces, type Db } from "@meerko/db";
 import { createApp } from "./app.ts";
@@ -34,6 +34,9 @@ describe.skipIf(!process.env.DATABASE_URL)("annual Pro and the founding offer (d
   let session = "";
   const customer = `cus_${run}`;
   beforeAll(async () => {
+    // The founding offer ends on Dec 31, 2026 (FOUNDING_OFFER.redeemBy), so the suite runs on a fixed day well inside it,
+    // with room for a full 30-day window. Only Date is faked; timers stay real for the database driver.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-02T12:00:00Z") });
     const signedIn = await signInWithGoogle(db, { sub: `sub-${run}`, email, emailVerified: true, name: "Annual Test" }, "open");
     workspaceId = signedIn.workspaceId;
     session = (await createSession(db, signedIn.userId, workspaceId)).token;
@@ -41,6 +44,7 @@ describe.skipIf(!process.env.DATABASE_URL)("annual Pro and the founding offer (d
   afterAll(async () => {
     await db.delete(workspaces).where(eq(workspaces.id, workspaceId));
     await db.delete(users).where(eq(users.email, email));
+    vi.useRealTimers();
   });
 
   const authed = (path: string, init: RequestInit = {}) =>
