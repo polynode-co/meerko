@@ -14,8 +14,8 @@
   "dependencies": {
     "@meerko/sdk": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@posthog/mcp": "1.6.0",
-    "posthog-node": "^5.55.0",
+    "@posthog/mcp": "1.8.2",
+    "posthog-node": "^6.6.0",
     "tsx": "^4.23.15",
     "zod": "^4.6.5"
   },
