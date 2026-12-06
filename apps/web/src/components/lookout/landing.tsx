@@ -6,6 +6,7 @@ import { proPlan, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { LogoMark } from "../ui/brand";
 import { LookoutCommand } from "./copy-command";
+import { HeroSiteForm } from "./hero-site-form";
 import { GhostButton, LimeButton, LkLandscapeFooter, LkNav, PaperButton, Window, label } from "./kit";
 import { VideoPlayer } from "./video-player";
 
@@ -65,22 +66,7 @@ function Hero() {
         <p className="max-w-[760px] text-[15.5px] leading-[1.55] text-lk-muted lg:text-[17px]">
           Meerko finds the leads, sends from your own inbox and catches every reply, around the clock.
         </p>
-        {/* Your site in, your first 10 customers out (/app/welcome, after sign-up). A plain GET form: no JS needed. */}
-        <form action="/app/welcome" method="get" className="flex w-full max-w-[600px] flex-col gap-2.5 sm:flex-row sm:gap-0 sm:shadow-[4px_4px_0_#000]">
-          <label htmlFor="hero-site" className="sr-only">
-            Your website
-          </label>
-          <input
-            id="hero-site"
-            name="site"
-            required
-            inputMode="url"
-            autoComplete="url"
-            placeholder="yourcompany.com"
-            className="h-[52px] w-full min-w-0 shrink-0 bg-lk-bg/80 sm:w-auto sm:flex-1 px-4 font-plex text-[14px] text-lk-fg outline outline-1 -outline-offset-1 outline-lk-gray placeholder:text-lk-dim focus:outline-lk-lime"
-          />
-          <button className={`${label} h-[52px] shrink-0 bg-lk-lime px-5 font-semibold text-lk-bg transition hover:brightness-110`}>Find my first customers →</button>
-        </form>
+        <HeroSiteForm label={label} />
         {/* Small print over the dithered horizon, on a dark highlight that hugs the text so it stays readable. */}
         <p className="font-plex text-[11px] leading-[1.7] text-lk-fg/90 sm:text-[13px]">
           <span className="bg-lk-bg/75 box-decoration-clone px-1.5 py-[2px]">
