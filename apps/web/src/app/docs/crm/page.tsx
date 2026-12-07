@@ -60,7 +60,8 @@ export default function Page() {
       <H2 id="attio">Connect Attio</H2>
       <p>
         Generate an API key in Attio&apos;s developer settings (<L href={crmSources.attioApiKey.url}>Attio&apos;s guide</L>) with read-write
-        access to records and read access to object configuration, and paste it in Connections.
+        access to records and read access to object configuration, and paste it in Connections. To have your agent read and update the
+        rest of your Attio data too, connect Attio&apos;s own MCP server alongside Meerko (<L href="/guides/attio-mcp">Attio MCP guide</L>).
       </p>
 
       <H2 id="fields">What gets written</H2>
