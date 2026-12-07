@@ -122,10 +122,24 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "attio-mcp",
+    topic: "AI agents",
+    title: "Attio MCP: what it does",
+    summary: "What Attio's MCP server reads and writes from Claude or ChatGPT, what it doesn't do, and how to fill Attio with outbound.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "clay-mcp",
     topic: "AI agents",
     title: "Clay MCP: what it does",
     summary: "What Clay MCP does in Claude, ChatGPT and Codex, what it leaves to the Clay app, and an open-source option that also sends.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
+    slug: "zoominfo-mcp",
+    topic: "AI agents",
+    title: "ZoomInfo MCP: what it does",
+    summary: "What ZoomInfo's MCP server does in Claude or ChatGPT, who can use it, and an open-source option that finds leads and sends.",
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
