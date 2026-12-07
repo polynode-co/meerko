@@ -60,7 +60,9 @@ export const replySources = { pricing: { label: "Reply.io pricing", url: "https:
 export const lemlistSources = { pricing: { label: "lemlist pricing", url: "https://www.lemlist.com/pricing" } };
 /** Oxygen, for /alternatives/oxygen. Oxygen's own pricing page (plans, credit table and FAQ), checked 10 Nov 2026. */
 export const oxygenSources = { pricing: { label: "Oxygen pricing", url: "https://www.oxygen-agent.com/pricing" } };
-export const smartleadSources = { pricing: { label: "Smartlead pricing", url: "https://www.smartlead.ai/pricing" } };
+/** Mailshake, for /alternatives/mailshake. Mailshake's own pricing page (plans, add-ons and FAQ), checked 7 Dec 2026. */
+export const mailshakeSources = { pricing: { label: "Mailshake pricing", url: "https://mailshake.com/pricing/" } };
+export const smartleadSources ={ pricing: { label: "Smartlead pricing", url: "https://www.smartlead.ai/pricing" } };
 export const hunterSources = { pricing: { label: "Hunter pricing", url: "https://hunter.io/pricing" } };
 
 /** For /docs/crm. Checked 10 Nov 2026. */

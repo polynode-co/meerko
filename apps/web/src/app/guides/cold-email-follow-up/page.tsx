@@ -103,7 +103,8 @@ export default function Page() {
         </li>
         <li>
           Stop the sequence for anyone who replies or unsubscribes. Meerko does this automatically: a reply stops the sequence
-          for that lead, and an unsubscribe stops every sequence in your workspace.
+          for that lead, and an unsubscribe stops every sequence in your workspace. Coming from a follow-up tool like Mailshake?
+          See the <a href="/alternatives/mailshake" className="text-accent hover:underline">Mailshake alternative</a> comparison.
         </li>
       </ul>
     </GuideShell>
