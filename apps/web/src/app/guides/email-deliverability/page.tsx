@@ -74,7 +74,9 @@ export default function Page() {
         A new mailbox or domain has no sending history, so start small. Send a handful of emails a day, mostly to people likely to
         reply, and increase volume gradually over a few weeks while you watch replies and bounces. If complaints rise, slow down.
         Keep cold volume per mailbox well under Gmail&apos;s caps: see{" "}
-        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>.
+        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>. Some sending tools
+        automate warm-up; how one of them compares with Meerko is on the{" "}
+        <a href="/alternatives/woodpecker" className="text-accent hover:underline">Woodpecker alternative</a> page.
       </p>
 
       <H2 id="unsub">Unsubscribes</H2>
