@@ -202,7 +202,9 @@ export default function Page() {
       <p>
         Clay is the deeper data platform, with far more providers and research agents behind one sign-in. Meerko&apos;s case is the other
         end: the code is open, you can run it on your own infrastructure with every lead in your own Postgres, and it sends the sequence
-        and checks for replies after you close the chat.
+        and checks for replies after you close the chat. Data providers with their own MCP servers are covered in the{" "}
+        <a href="/guides/apollo-mcp" className={link}>Apollo MCP</a> and{" "}
+        <a href="/guides/zoominfo-mcp" className={link}>ZoomInfo MCP</a> guides.
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>

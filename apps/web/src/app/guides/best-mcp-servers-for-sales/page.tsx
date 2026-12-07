@@ -19,6 +19,7 @@ const S = {
   clay: { label: "Clay: Clay MCP guide", url: "https://www.clay.com/guides/clay-mcp" },
   instantly: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
   smartlead: { label: "Smartlead API docs: MCP overview", url: "https://api.smartlead.ai/mcp/overview" },
+  zoominfo: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
   gmailMcp: { label: "Google for Developers: Gmail MCP reference", url: "https://developers.google.com/workspace/gmail/api/reference/mcp" },
   gmailCommunity: { label: "GitHub: GongRzhe/Gmail-MCP-Server", url: "https://github.com/GongRzhe/Gmail-MCP-Server" },
   slack: { label: "Slack developer docs: Slack MCP server", url: "https://docs.slack.dev/ai/slack-mcp-server" },
@@ -33,6 +34,7 @@ const rows: [server: string, official: string, where: string, auth: string, job:
   ["Clay", "Yes", "Connector in Claude, ChatGPT, Codex", "Sign-in", "Research, contacts, Clay Functions", S.clay],
   ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "API key, or sign-in in Claude", "Campaigns, leads, replies, analytics", S.instantly],
   ["Smartlead", "Yes", "Hosted (mcp.smartlead.ai/mcp)", "OAuth or API key", "Campaigns, leads, Master Inbox, analytics", S.smartlead],
+  ["ZoomInfo", "Yes", "Hosted (mcp.zoominfo.com/mcp)", "OAuth, with a ZoomInfo license", "Company and contact data, intent, research", S.zoominfo],
   ["Gmail (Google)", "Yes, developer preview", "Hosted (gmailmcp.googleapis.com)", "Configure first", "Search, read, label, draft", S.gmailMcp],
   ["Gmail (community)", "No, archived", "Local (npx, Docker)", "Your own Google OAuth client", "Send, draft, search, labels, filters", S.gmailCommunity],
   ["Slack", "Yes", "Hosted (mcp.slack.com/mcp)", "OAuth", "Search, messages, canvases", S.slack],
@@ -60,6 +62,7 @@ export default function Page() {
         ["clay", "Clay MCP"],
         ["instantly", "Instantly MCP"],
         ["smartlead", "Smartlead MCP"],
+        ["zoominfo", "ZoomInfo MCP"],
         ["gmail", "Gmail MCP servers"],
         ["slack", "Slack MCP"],
         ["meerko", "Meerko"],
@@ -126,7 +129,8 @@ export default function Page() {
         HubSpot also has a separate developer MCP server that runs locally through the HubSpot CLI, for building on its developer platform
         rather than working the CRM.<Cite s={S.hubspot} /> More on connecting it, and what it leaves out, in the{" "}
         <a href="/guides/hubspot-mcp" className="text-accent hover:underline">HubSpot MCP guide</a>. How HubSpot and Attio fit with an
-        outbound pipeline in Claude is in <a href="/guides/claude-crm" className="text-accent hover:underline">Claude as a CRM</a>.
+        outbound pipeline in Claude is in <a href="/guides/claude-crm" className="text-accent hover:underline">Claude as a CRM</a>, and
+        Attio&apos;s own server is covered in the <a href="/guides/attio-mcp" className="text-accent hover:underline">Attio MCP guide</a>.
       </p>
 
       <H2 id="apollo">Apollo MCP</H2>
@@ -173,6 +177,15 @@ export default function Page() {
         Smartlead&apos;s prospect search, and the campaigns it builds still send from Smartlead.<Cite s={S.smartlead} /> Setup, what stays
         in Smartlead and a side-by-side with Meerko are in the{" "}
         <a href="/guides/smartlead-mcp" className="text-accent hover:underline">Smartlead MCP guide</a>.
+      </p>
+
+      <H2 id="zoominfo">ZoomInfo MCP</H2>
+      <p>
+        ZoomInfo hosts its server at <code className="font-mono text-fg">https://mcp.zoominfo.com/mcp</code> for ZoomInfo customers. Its
+        tools search and enrich companies and contacts, surface intent signals and business events, browse audiences and generate account
+        and contact research; searches are free, while enrichment and research use ZoomInfo credits. It lists no tools for sending or
+        replies.<Cite s={S.zoominfo} /> Setup, who can use it and a side-by-side with Meerko are in the{" "}
+        <a href="/guides/zoominfo-mcp" className="text-accent hover:underline">ZoomInfo MCP guide</a>.
       </p>
 
       <H2 id="gmail">Gmail MCP servers</H2>

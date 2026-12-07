@@ -122,10 +122,24 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "attio-mcp",
+    topic: "AI agents",
+    title: "Attio MCP: what it does",
+    summary: "What Attio's MCP server reads and writes from Claude or ChatGPT, what it doesn't do, and how to fill Attio with outbound.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "clay-mcp",
     topic: "AI agents",
     title: "Clay MCP: what it does",
     summary: "What Clay MCP does in Claude, ChatGPT and Codex, what it leaves to the Clay app, and an open-source option that also sends.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
+    slug: "zoominfo-mcp",
+    topic: "AI agents",
+    title: "ZoomInfo MCP: what it does",
+    summary: "What ZoomInfo's MCP server does in Claude or ChatGPT, who can use it, and an open-source option that finds leads and sends.",
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
@@ -227,6 +241,7 @@ export const alternatives: AlternativeEntry[] = [
   { slug: "smartlead", name: "Smartlead", logo: "/logos/smartlead.png", summary: "Smartlead pricing and features next to Meerko, from Smartlead's own pages." },
   { slug: "hunter", name: "Hunter", logo: "/logos/hunter.png", summary: "Hunter's email finder, verifier and pricing next to Meerko, from Hunter's own pages." },
   { slug: "oxygen", name: "Oxygen", logo: "/logos/oxygen.png", summary: "Oxygen's plans, credit prices and mailbox fees next to Meerko, from Oxygen's own pricing page." },
+  { slug: "mailshake", name: "Mailshake", logo: "/logos/mailshake.png", summary: "Mailshake's plans, sending limits and add-ons next to Meerko, from Mailshake's own pricing page." },
 ];
 
 /** Head-to-head pages under /compare: two other tools side by side, Meerko as a third option. */
