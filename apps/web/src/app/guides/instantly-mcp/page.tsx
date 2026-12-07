@@ -141,7 +141,8 @@ export default function Page() {
         Instantly, from the email accounts in your Instantly workspace, under your plan&apos;s sending limits. Instantly&apos;s 450M+ lead
         database is sold separately, through an Instantly Credits plan.<Cite s={S.pricing} /> Instantly&apos;s plans are on our{" "}
         <a href="/alternatives/instantly" className={link}>Instantly alternative</a> page, and how it compares with Smartlead is in{" "}
-        <a href="/compare/instantly-vs-smartlead" className={link}>Instantly vs Smartlead</a>.
+        <a href="/compare/instantly-vs-smartlead" className={link}>Instantly vs Smartlead</a>; Smartlead&apos;s own server is in the{" "}
+        <a href="/guides/smartlead-mcp" className={link}>Smartlead MCP guide</a>.
       </p>
 
       <H2 id="compare">Instantly MCP and Meerko side by side</H2>

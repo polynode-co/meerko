@@ -18,6 +18,7 @@ const S = {
   apollo: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
   clay: { label: "Clay: Clay MCP guide", url: "https://www.clay.com/guides/clay-mcp" },
   instantly: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
+  smartlead: { label: "Smartlead API docs: MCP overview", url: "https://api.smartlead.ai/mcp/overview" },
   lemlist: { label: "lemlist developer docs: MCP server setup", url: "https://developer.lemlist.com/mcp/setup" },
   zoominfo: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
   gmailMcp: { label: "Google for Developers: Gmail MCP reference", url: "https://developers.google.com/workspace/gmail/api/reference/mcp" },
@@ -33,6 +34,7 @@ const rows: [server: string, official: string, where: string, auth: string, job:
   ["Apollo", "Yes", "Hosted (mcp.apollo.io/mcp)", "OAuth or master API key", "Search, enrichment, sequences, one-off emails", S.apollo],
   ["Clay", "Yes", "Connector in Claude, ChatGPT, Codex", "Sign-in", "Research, contacts, Clay Functions", S.clay],
   ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "API key, or sign-in in Claude", "Campaigns, leads, replies, analytics", S.instantly],
+  ["Smartlead", "Yes", "Hosted (mcp.smartlead.ai/mcp)", "OAuth or API key", "Campaigns, leads, Master Inbox, analytics", S.smartlead],
   ["lemlist", "Yes", "Hosted (app.lemlist.com/mcp)", "OAuth or API key", "Campaigns, lead search, enrichment, inbox", S.lemlist],
   ["ZoomInfo", "Yes", "Hosted (mcp.zoominfo.com/mcp)", "OAuth, with a ZoomInfo license", "Company and contact data, intent, research", S.zoominfo],
   ["Gmail (Google)", "Yes, developer preview", "Hosted (gmailmcp.googleapis.com)", "Configure first", "Search, read, label, draft", S.gmailMcp],
@@ -61,6 +63,7 @@ export default function Page() {
         ["apollo", "Apollo MCP"],
         ["clay", "Clay MCP"],
         ["instantly", "Instantly MCP"],
+        ["smartlead", "Smartlead MCP"],
         ["lemlist", "lemlist MCP"],
         ["zoominfo", "ZoomInfo MCP"],
         ["gmail", "Gmail MCP servers"],
@@ -168,6 +171,15 @@ export default function Page() {
         replying to emails, and analytics.<Cite s={S.instantly} /> The campaigns it builds still send from Instantly. Setup, what stays in
         Instantly and a side-by-side with Meerko are in the{" "}
         <a href="/guides/instantly-mcp" className="text-accent hover:underline">Instantly MCP guide</a>.
+      </p>
+
+      <H2 id="smartlead">Smartlead MCP</H2>
+      <p>
+        Smartlead hosts its server at <code className="font-mono text-fg">mcp.smartlead.ai/mcp</code>. Claude and ChatGPT connect by signing
+        in to Smartlead; other clients send a Smartlead API key. It covers campaigns, leads, analytics, email accounts, the Master Inbox and
+        Smartlead&apos;s prospect search, and the campaigns it builds still send from Smartlead.<Cite s={S.smartlead} /> Setup, what stays
+        in Smartlead and a side-by-side with Meerko are in the{" "}
+        <a href="/guides/smartlead-mcp" className="text-accent hover:underline">Smartlead MCP guide</a>.
       </p>
 
       <H2 id="lemlist">lemlist MCP</H2>
