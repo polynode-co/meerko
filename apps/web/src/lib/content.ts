@@ -122,6 +122,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "attio-mcp",
+    topic: "AI agents",
+    title: "Attio MCP: what it does",
+    summary: "What Attio's MCP server reads and writes from Claude or ChatGPT, what it doesn't do, and how to fill Attio with outbound.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "clay-mcp",
     topic: "AI agents",
     title: "Clay MCP: what it does",

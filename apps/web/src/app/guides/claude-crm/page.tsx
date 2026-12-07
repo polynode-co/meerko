@@ -120,7 +120,8 @@ export default function Page() {
       <p>
         Its tools search, list, create, update and merge records, manage lists, views, notes, tasks and comments, search emails, meetings
         and call recordings, and run reports. Claude acts with your Attio user&apos;s permissions; read operations are approved
-        automatically and write operations ask for your confirmation first.<Cite s={S.attio} />
+        automatically and write operations ask for your confirmation first.<Cite s={S.attio} /> How to connect it, and what it leaves
+        to an outbound tool, are in the <a href="/guides/attio-mcp" className={link}>Attio MCP guide</a>.
       </p>
 
       <H2 id="outbound">An outbound pipeline in Claude</H2>
