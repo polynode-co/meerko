@@ -19,6 +19,7 @@ const S = {
   clay: { label: "Clay: Clay MCP guide", url: "https://www.clay.com/guides/clay-mcp" },
   instantly: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
   smartlead: { label: "Smartlead API docs: MCP overview", url: "https://api.smartlead.ai/mcp/overview" },
+  lemlist: { label: "lemlist developer docs: MCP server setup", url: "https://developer.lemlist.com/mcp/setup" },
   zoominfo: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
   gmailMcp: { label: "Google for Developers: Gmail MCP reference", url: "https://developers.google.com/workspace/gmail/api/reference/mcp" },
   gmailCommunity: { label: "GitHub: GongRzhe/Gmail-MCP-Server", url: "https://github.com/GongRzhe/Gmail-MCP-Server" },
@@ -34,6 +35,7 @@ const rows: [server: string, official: string, where: string, auth: string, job:
   ["Clay", "Yes", "Connector in Claude, ChatGPT, Codex", "Sign-in", "Research, contacts, Clay Functions", S.clay],
   ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "API key, or sign-in in Claude", "Campaigns, leads, replies, analytics", S.instantly],
   ["Smartlead", "Yes", "Hosted (mcp.smartlead.ai/mcp)", "OAuth or API key", "Campaigns, leads, Master Inbox, analytics", S.smartlead],
+  ["lemlist", "Yes", "Hosted (app.lemlist.com/mcp)", "OAuth or API key", "Campaigns, lead search, enrichment, inbox", S.lemlist],
   ["ZoomInfo", "Yes", "Hosted (mcp.zoominfo.com/mcp)", "OAuth, with a ZoomInfo license", "Company and contact data, intent, research", S.zoominfo],
   ["Gmail (Google)", "Yes, developer preview", "Hosted (gmailmcp.googleapis.com)", "Configure first", "Search, read, label, draft", S.gmailMcp],
   ["Gmail (community)", "No, archived", "Local (npx, Docker)", "Your own Google OAuth client", "Send, draft, search, labels, filters", S.gmailCommunity],
@@ -62,6 +64,7 @@ export default function Page() {
         ["clay", "Clay MCP"],
         ["instantly", "Instantly MCP"],
         ["smartlead", "Smartlead MCP"],
+        ["lemlist", "lemlist MCP"],
         ["zoominfo", "ZoomInfo MCP"],
         ["gmail", "Gmail MCP servers"],
         ["slack", "Slack MCP"],
@@ -177,6 +180,15 @@ export default function Page() {
         Smartlead&apos;s prospect search, and the campaigns it builds still send from Smartlead.<Cite s={S.smartlead} /> Setup, what stays
         in Smartlead and a side-by-side with Meerko are in the{" "}
         <a href="/guides/smartlead-mcp" className="text-accent hover:underline">Smartlead MCP guide</a>.
+      </p>
+
+      <H2 id="lemlist">lemlist MCP</H2>
+      <p>
+        lemlist hosts its server at <code className="font-mono text-fg">app.lemlist.com/mcp</code> and recommends connecting with OAuth,
+        or with an API key. Its tools cover campaigns and sequences, searching lemlist&apos;s lead database, finding and verifying emails,
+        the inbox and campaign stats, and a <code className="font-mono text-fg">?bucket=</code> parameter narrows the set an assistant
+        sees.<Cite s={S.lemlist} /> The campaigns still run in lemlist. Setup, credits and a side-by-side with Meerko are in the{" "}
+        <a href="/guides/lemlist-mcp" className="text-accent hover:underline">lemlist MCP guide</a>.
       </p>
 
       <H2 id="zoominfo">ZoomInfo MCP</H2>
