@@ -51,6 +51,7 @@ const smartlead: Comparison = {
     { text: "Built for volume: up to 500,000 sends a month, with sending rotated across every connected mailbox.", source: smartleadSources.pricing },
     { text: "Agency tooling: white-label client workspaces and dedicated sending servers.", source: smartleadSources.pricing },
   ],
+  guides: ["smartlead-mcp"],
 };
 
 export default function SmartleadAlternativePage() {

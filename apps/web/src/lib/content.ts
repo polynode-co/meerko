@@ -136,6 +136,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
+    slug: "smartlead-mcp",
+    topic: "AI agents",
+    title: "Smartlead MCP: what it does",
+    summary: "What Smartlead's MCP server does in Claude or ChatGPT, what still happens in Smartlead, and an open-source option that sends from your inbox.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "gmail-mcp",
     topic: "AI agents",
     title: "Gmail MCP: email from your AI assistant",
