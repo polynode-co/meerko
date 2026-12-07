@@ -157,7 +157,8 @@ export default function Page() {
       <p>
         Apollo is the deeper data platform, with phone numbers, deals and call recordings in the same account. Meerko&apos;s case is the
         other end: the code is open, you can run it on your own infrastructure with every lead in your own Postgres, and it keeps sending
-        and checking for replies after you close the chat.
+        and checking for replies after you close the chat. For the other big data provider with an MCP server, see the{" "}
+        <a href="/guides/zoominfo-mcp" className={link}>ZoomInfo MCP guide</a>.
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>

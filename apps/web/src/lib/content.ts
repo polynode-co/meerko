@@ -136,6 +136,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
+    slug: "zoominfo-mcp",
+    topic: "AI agents",
+    title: "ZoomInfo MCP: what it does",
+    summary: "What ZoomInfo's MCP server does in Claude or ChatGPT, who can use it, and an open-source option that finds leads and sends.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "instantly-mcp",
     topic: "AI agents",
     title: "Instantly MCP: what it does",
