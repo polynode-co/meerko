@@ -13,36 +13,17 @@ export const metadata: Metadata = {
 
 // Every Woodpecker cell cites Woodpecker's pricing page (plan cards, add-ons, feature list and FAQ), checked 7 Dec 2026
 // with the toggle on Monthly, in USD. Plan prices move with the "emails sent" slider; the ones here are its 5,000 minimum.
-const link = "text-lk-fg underline underline-offset-4 hover:text-lk-lime";
-
 const woodpecker: Comparison = {
   slug: "woodpecker",
   name: "Woodpecker",
   checkedOn: "7 Dec 2026",
-  pitch: (
-    <>
-      A good Woodpecker alternative for founders who run outbound from an AI agent is Meerko: an open-source outbound engine you
-      run from{" "}
-      <a href="/claude" className={link}>
-        Claude
-      </a>
-      ,{" "}
-      <a href="/chatgpt" className={link}>
-        ChatGPT
-      </a>{" "}
-      or your coding agent. It finds and verifies emails, sends sequences from your own mailboxes and drafts replies you approve.
-      Woodpecker is a cold email and LinkedIn outreach app with warm-up and deliverability tools built in. Self-host Meerko for
-      free, or{" "}
-      <a href={site.signupUrl} className={link}>
-        start on Meerko Cloud
-      </a>{" "}
-      with {FREE_CREDITS} free credits and Pro from ${proPrices.month}/mo; the{" "}
-      <a href="/docs/quick-start" className={link}>
-        quick start
-      </a>{" "}
-      takes a few minutes.
-    </>
-  ),
+  pitch: `A good Woodpecker alternative for founders who run outbound from an AI agent is Meerko: an open-source outbound engine you run from Claude, ChatGPT or your coding agent. It finds and verifies emails, sends sequences from your own mailboxes and drafts replies you approve. Woodpecker is a cold email and LinkedIn outreach app with warm-up and deliverability tools built in. Self-host Meerko for free, or start on Meerko Cloud with ${FREE_CREDITS} free credits and Pro from $${proPrices.month}/mo.`,
+  links: [
+    ["Meerko in Claude", "/claude"],
+    ["Meerko in ChatGPT", "/chatgpt"],
+    ["Quick start", "/docs/quick-start"],
+    ["Sign up", site.signupUrl],
+  ],
   rows: [
     { label: "Paid plans from", meerko: `$${proPrices.month}/mo (Pro)`, them: "$39/mo (Email: 5,000 emails sent a month)", source: woodpeckerSources.pricing },
     { label: "Free to start", meerko: `Free plan: ${FREE_CREDITS} credits once, 1 mailbox`, them: "14-day free trial or 500 emails, whichever ends first; no credit card", source: woodpeckerSources.pricing },
