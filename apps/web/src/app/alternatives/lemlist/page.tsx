@@ -52,6 +52,7 @@ const lemlist: Comparison = {
     { text: "Multichannel sequences: LinkedIn, SMS, WhatsApp and calling alongside email.", source: lemlistSources.pricing },
     { text: "A 650M+ lead database with phone numbers, not only emails.", source: lemlistSources.pricing },
   ],
+  guides: ["lemlist-mcp"],
 };
 
 export default function LemlistAlternativePage() {

@@ -136,6 +136,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up", "email-deliverability"],
   },
   {
+    slug: "lemlist-mcp",
+    topic: "AI agents",
+    title: "lemlist MCP: what it does",
+    summary: "What lemlist's MCP server does in Claude or ChatGPT, what still runs in lemlist, and an open-source option your agent runs.",
+    crossLinks: ["cold-email-follow-up", "email-deliverability"],
+  },
+  {
     slug: "gmail-mcp",
     topic: "AI agents",
     title: "Gmail MCP: email from your AI assistant",
