@@ -1,5 +1,6 @@
 import { BookOpen, Check } from "lucide-react";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { GhostButton, Kicker, LimeButton, LkPage, PaperButton, crumb, sectionTitle } from "@/components/lookout/kit";
 import { FaqGrid, LkBreadcrumbs, SourceList, SourceRef, wrap } from "@/components/lookout/marketing/ui";
 import { LogoMark } from "@/components/ui/brand";
@@ -26,7 +27,10 @@ export interface Comparison {
   /** URL slug under /alternatives. */
   slug: string;
   name: string;
-  pitch: string;
+  /** The opening answer under the H1. A node when it links to other pages (an assistant page, the docs, sign-up). */
+  pitch: ReactNode;
+  /** When the competitor's facts were last checked, if not the site-wide CHECKED_ON. */
+  checkedOn?: string;
   rows: CompareRow[];
   /** Where the competitor is stronger, each point sourced. */
   theyWin: { text: string; source: Source }[];
@@ -113,7 +117,7 @@ export function ComparePage({ c }: { c: Comparison }) {
           </table>
         </div>
         <p className={crumb}>
-          {c.name} facts from {c.name}&apos;s own pages, checked {CHECKED_ON}. Prices are per month on monthly billing.
+          {c.name} facts from {c.name}&apos;s own pages, checked {c.checkedOn ?? CHECKED_ON}. Prices are per month on monthly billing.
         </p>
       </section>
 

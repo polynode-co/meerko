@@ -62,6 +62,8 @@ export const lemlistSources = { pricing: { label: "lemlist pricing", url: "https
 export const oxygenSources = { pricing: { label: "Oxygen pricing", url: "https://www.oxygen-agent.com/pricing" } };
 export const smartleadSources = { pricing: { label: "Smartlead pricing", url: "https://www.smartlead.ai/pricing" } };
 export const hunterSources = { pricing: { label: "Hunter pricing", url: "https://hunter.io/pricing" } };
+/** Woodpecker, for /alternatives/woodpecker. Woodpecker's own pricing page (plans, add-ons, feature list and FAQ), checked 7 Dec 2026. */
+export const woodpeckerSources = { pricing: { label: "Woodpecker pricing", url: "https://woodpecker.co/pricing/" } };
 
 /** For /docs/crm. Checked 10 Nov 2026. */
 export const crmSources = {

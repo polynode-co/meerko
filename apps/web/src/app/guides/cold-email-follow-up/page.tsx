@@ -87,6 +87,8 @@ export default function Page() {
       </Sample>
       <p>
         For first emails and more follow-ups, see the <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>.
+        Coming from a sequence tool like Woodpecker? See the{" "}
+        <a href="/alternatives/woodpecker" className="text-accent hover:underline">Woodpecker alternative</a> page.
       </p>
 
       <H2 id="rules">Rules you must follow</H2>
