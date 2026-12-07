@@ -36,6 +36,10 @@ export interface Comparison {
   faq?: [string, string][];
   /** Guide slugs (lib/content) about this competitor, linked next to the other comparisons. */
   guides?: string[];
+  /** Pages to read next, shown under the pitch: where Meerko runs, the docs, sign-up. */
+  links?: [label: string, href: string][];
+  /** When this competitor's facts were checked, if not on the shared CHECKED_ON date. */
+  checkedOn?: string;
 }
 
 // Facts about Meerko, each with the page that shows it.
@@ -80,6 +84,15 @@ export function ComparePage({ c }: { c: Comparison }) {
           The open-source {c.name} alternative.
         </h1>
         <p className="max-w-[820px] text-[17px] leading-[1.6] text-lk-muted sm:text-[18px]">{c.pitch}</p>
+        {c.links && (
+          <p className="flex flex-wrap gap-x-5 gap-y-2 font-plex text-[13px] tracking-[0.6px] uppercase">
+            {c.links.map(([label, href]) => (
+              <a key={href} href={href} className="text-lk-muted underline-offset-4 hover:text-lk-lime hover:underline">
+                {label} →
+              </a>
+            ))}
+          </p>
+        )}
         <div className="flex flex-wrap gap-4 pt-2">
           <LimeButton href={site.pricingUrl}>Start free →</LimeButton>
           <GhostButton href="#switch">Import a {c.name} CSV</GhostButton>
@@ -113,7 +126,7 @@ export function ComparePage({ c }: { c: Comparison }) {
           </table>
         </div>
         <p className={crumb}>
-          {c.name} facts from {c.name}&apos;s own pages, checked {CHECKED_ON}. Prices are per month on monthly billing.
+          {c.name} facts from {c.name}&apos;s own pages, checked {c.checkedOn ?? CHECKED_ON}. Prices are per month on monthly billing.
         </p>
       </section>
 

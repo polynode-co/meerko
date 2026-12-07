@@ -97,6 +97,9 @@ export default function Page() {
         A first email rarely gets the reply on its own. Pair one of these with two or three short follow-ups in the same thread:
         see <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">how to follow up on a cold email</a>. Then
         keep the volume where your mailbox can handle it: <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>.
+        If you send these from a cold email tool like Mailshake today, the{" "}
+        <a href="/alternatives/mailshake" className="text-accent hover:underline">Mailshake alternative</a> page shows how running them from
+        your AI assistant compares.
       </p>
     </GuideShell>
   );
