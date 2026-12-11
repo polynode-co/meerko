@@ -43,7 +43,9 @@ export const welcome: LifecycleEmail = {
     dev: { workflowId: "01a20e2d-0591-0000-1334-f40ebf559f32", actionId: "email_welcome" },
     prd: { workflowId: "01a20e43-fc0e-0000-6694-2f17618cfe1e", actionId: "email_welcome" },
   },
-  trigger: { event: "sign_up" },
+  // 15 minutes, so an AI-first sign-up's `ai_client_connected` (after its OAuth consent) lands before the welcome picks
+  // its step. In dev since 2026-12-11 (#139); prd still sends right away until its graph gets the same wait.
+  trigger: { event: "sign_up", after: "15 minutes" },
   sender: "iker",
   category: "marketing",
   known: [],
@@ -84,8 +86,11 @@ export const approvalWaiting: LifecycleEmail = {
 export const firstEmailsApproved: LifecycleEmail = {
   key: "first-emails-approved",
   name: "First emails approved",
-  // Written on #139, not in PostHog yet: build the workflow in dev first, then add its ids here.
-  targets: {},
+  // Built in dev on 2026-12-11 (#139): emails_approved → this email → exit, `trigger_masking` once per person. prd has no
+  // copy yet, so it stays unpublished there.
+  targets: {
+    dev: { workflowId: "01a2653a-ba34-0000-413a-e48eebed0df4", actionId: "email_first_approved" },
+  },
   trigger: { event: "emails_approved", skipIf: "the person already approved emails before (send once per person)" },
   sender: "iker",
   category: "marketing",

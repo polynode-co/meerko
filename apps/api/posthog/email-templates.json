@@ -15,7 +15,8 @@
         }
       },
       "trigger": {
-        "event": "sign_up"
+        "event": "sign_up",
+        "after": "15 minutes"
       },
       "category": "marketing",
       "known": [],
@@ -69,7 +70,7 @@
       "trigger": {
         "event": "sign_up",
         "after": "3 days",
-        "skipIf": "a sequence started; this branch is for people with a mailbox"
+        "skipIf": "a sequence started; this branch is for people whose mailbox_connected_at is set"
       },
       "category": "marketing",
       "known": [
@@ -98,7 +99,7 @@
       "trigger": {
         "event": "sign_up",
         "after": "3 days",
-        "skipIf": "a sequence started; this branch is for people without a mailbox"
+        "skipIf": "a sequence started; this branch is for people whose mailbox_connected_at is not set"
       },
       "category": "marketing",
       "known": [],
@@ -125,7 +126,7 @@
       "trigger": {
         "event": "sign_up",
         "after": "7 days",
-        "skipIf": "a sequence started"
+        "skipIf": "a sequence started, or a mailbox was connected by day 3 (that branch ends at day 3) or by day 7"
       },
       "category": "marketing",
       "known": [],
@@ -165,7 +166,12 @@
     {
       "key": "first-emails-approved",
       "name": "First emails approved",
-      "targets": {},
+      "targets": {
+        "dev": {
+          "workflowId": "01a2653a-ba34-0000-413a-e48eebed0df4",
+          "actionId": "email_first_approved"
+        }
+      },
       "trigger": {
         "event": "emails_approved",
         "skipIf": "the person already approved emails before (send once per person)"

@@ -9,7 +9,13 @@ import type { LifecycleEmail, WorkflowStep } from "./types.ts";
  * signed up from ChatGPT and already found leads is asked for emails or a mailbox, never to connect their AI.
  *
  * The step ids are the graph's: day 3 has two branches (mailbox connected or not), so `email_2a` knows the mailbox is
- * connected even before its person property exists.
+ * connected.
+ *
+ * The graph, as rebuilt in dev on 2026-12-11 (#139): sign_up → wait 1 day → `email_1` → wait 2 days → branch on the
+ * person's `mailbox_connected_at` → `email_2a` (set) and exit, or `email_2b` → wait up to 4 days for
+ * `mailbox_connected` (exit if it comes) → `email_3`. A started sequence (the conversion) exits at any point. prd still
+ * has the older graph, where day 1 also skipped anyone who connected a mailbox on day 1 and the day-3 branch waited on
+ * the `mailbox_connected` event: build the dev graph there when this ships.
  */
 const PRD = "01a1ca4b-0976-0000-b18f-a6d6bd32dcab";
 /** The dev copy (draft: dev has no email sender). */
@@ -89,7 +95,7 @@ export const onboardingDay3Mailbox: LifecycleEmail = {
   key: "onboarding-day-3-mailbox-connected",
   name: "Day 3: your next step (mailbox connected)",
   targets: at("email_2a"),
-  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people with a mailbox" },
+  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people whose mailbox_connected_at is set" },
   sender: "iker",
   category: "marketing",
   known: ["mailbox_connected"],
@@ -100,7 +106,7 @@ export const onboardingDay3: LifecycleEmail = {
   key: "onboarding-day-3-next-step",
   name: "Day 3: your next step (no mailbox)",
   targets: at("email_2b"),
-  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people without a mailbox" },
+  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people whose mailbox_connected_at is not set" },
   sender: "iker",
   category: "marketing",
   known: [],
@@ -111,7 +117,7 @@ export const onboardingDay7: LifecycleEmail = {
   key: "onboarding-day-7-last-nudge",
   name: "Day 7: stuck? (last reminder)",
   targets: at("email_3"),
-  trigger: { event: "sign_up", after: "7 days", skipIf: "a sequence started" },
+  trigger: { event: "sign_up", after: "7 days", skipIf: "a sequence started, or a mailbox was connected by day 3 (that branch ends at day 3) or by day 7" },
   sender: "iker",
   category: "marketing",
   known: [],
