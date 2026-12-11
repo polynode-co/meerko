@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { MeerkoApiError, MeerkoClient } from "@meerko/sdk";
 import { ATTRIBUTION_KEYS } from "@/lib/attribution";
 import { apiUrl, NEXT_COOKIE, safeNext, setSessionCookie } from "@/lib/meerko";
+import { afterSignUp } from "@/lib/onboarding-routing";
 
 export type EmailLinkState = { sent: string } | { error: string } | null;
 
@@ -44,6 +45,6 @@ export async function redeemEmailLink(_: EmailLinkState, form: FormData): Promis
   const store = await cookies();
   const next = safeNext(store.get(NEXT_COOKIE)?.value);
   store.delete(NEXT_COOKIE);
-  if (session.new_user) redirect(`/app/about-you?next=${encodeURIComponent(next ?? "/app")}`);
+  if (session.new_user) redirect(afterSignUp(next));
   redirect(next ?? "/app");
 }

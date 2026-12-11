@@ -43,6 +43,16 @@ describe.skipIf(!process.env.DATABASE_URL)("optional sign-up questions (db)", ()
     expect(captured.at(-1)).toMatchObject({ event: "profile_answered", set: {}, properties: { skipped: true } });
   });
 
+  it("keeps where they found Meerko as the sign-up source, and every AI they use", async () => {
+    expect((await post(session, { found_via: "ai_recommended", agents: ["claude", "claude_code"] })).status).toBe(204);
+    expect(captured.at(-1)).toMatchObject({
+      event: "profile_answered",
+      set: { found_via: "ai_recommended", signup_source: "ai_recommended", agents: ["claude", "claude_code"] },
+      properties: { skipped: false },
+    });
+    expect((await post(session, { found_via: "tv" })).status).toBe(400);
+  });
+
   it("refuses unknown answers and API keys", async () => {
     expect((await post(session, { role: "ceo" })).status).toBe(400);
     expect((await post(key, { role: "founder" })).status).toBe(403);

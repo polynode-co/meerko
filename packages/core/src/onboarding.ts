@@ -13,8 +13,14 @@ import { CREDITS_LOW_AT, getBalance } from "./credits.ts";
  * except the mailbox, which nothing else stands in for.
  */
 
-/** Something a workspace did that onboarding cares about, read from real state (never from a click). */
-export type OnboardingMilestone = "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started";
+/**
+ * Something a workspace did that onboarding cares about, read from real state (never from a click). `icp_set` isn't
+ * one of the five steps: the full-page onboarding after sign-up (apps/web/src/app/onboarding) asks who they sell to,
+ * and ticks that page from it.
+ */
+export type OnboardingMilestone = "icp_set" | "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started";
+
+export const ONBOARDING_MILESTONES = ["icp_set", "ai_client_connected", "leads_found", "emails_found", "mailbox_connected", "sequence_started"] as const satisfies readonly OnboardingMilestone[];
 
 export const ONBOARDING_STEPS = ["connect_ai", "find_leads", "find_emails", "connect_mailbox", "start_sequence"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -54,12 +60,15 @@ export interface Onboarding {
   next_step: OnboardingStep | null;
   /** How many steps are ticked. */
   done_count: number;
+  /** Every milestone, including `icp_set`, which no step stands on. */
+  milestones: MilestoneState;
   /** Whether the balance is at or under the "credits low" line; false when credits are off. */
   credits_low: boolean;
 }
 
 /**
  * Where a workspace is, read from its data in one query:
+ * - ICP set: the workspace says who it sells to (core/icp.ts).
  * - AI connected: an app signed in with OAuth (Claude, ChatGPT, the CLI…), or an API key that has been used.
  * - Leads found: any lead in any table.
  * - Emails found: any lead with an email.
@@ -69,6 +78,7 @@ export interface Onboarding {
 export async function getOnboarding(db: Db, workspaceId: string, opts: { credits?: boolean } = {}): Promise<Onboarding> {
   const [row] = await db.execute<Record<OnboardingMilestone, boolean>>(sql`
     select
+      exists (select 1 from workspaces where id = ${workspaceId} and icp is not null) as icp_set,
       (exists (select 1 from oauth_grants where workspace_id = ${workspaceId})
         or exists (select 1 from api_keys where workspace_id = ${workspaceId} and last_used_at is not null)) as ai_client_connected,
       exists (select 1 from data_tables where workspace_id = ${workspaceId} and row_count > 0) as leads_found,
@@ -79,8 +89,8 @@ export async function getOnboarding(db: Db, workspaceId: string, opts: { credits
       exists (select 1 from mailboxes where workspace_id = ${workspaceId}) as mailbox_connected,
       exists (select 1 from sequences where workspace_id = ${workspaceId} and status <> 'draft') as sequence_started
   `);
-  const state = row as MilestoneState;
-  const steps = ONBOARDING_STEPS.map((id) => ({ id, done: state[STEP_MILESTONE[id]] === true }));
+  const state = Object.fromEntries(ONBOARDING_MILESTONES.map((m) => [m, row?.[m] === true])) as MilestoneState;
+  const steps = ONBOARDING_STEPS.map((id) => ({ id, done: state[STEP_MILESTONE[id]] }));
   const credits_low = opts.credits ? (await getBalance(db, workspaceId)) <= CREDITS_LOW_AT : false;
-  return { steps, next_step: nextOnboardingStep(state), done_count: steps.filter((s) => s.done).length, credits_low };
+  return { steps, next_step: nextOnboardingStep(state), done_count: steps.filter((s) => s.done).length, credits_low, milestones: state };
 }

@@ -1303,7 +1303,9 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   v1.post("/me/profile", async (c) => {
     requireUser(c, "Sign in to the dashboard to answer");
     const answers = await parse(profileInput, await c.req.json().catch(() => ({})));
-    const set = Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== undefined));
+    const set: Record<string, unknown> = Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== undefined));
+    // What they say is where they heard of us is their sign-up source: an AI's answer or a friend leaves no referrer.
+    if (answers.found_via) set.signup_source = answers.found_via;
     await analytics.capture({ distinctId: c.var.user!.id, event: EVENTS.profileAnswered, workspaceId: c.var.workspaceId, properties: { ...set, skipped: Object.keys(set).length === 0 }, set });
     return c.body(null, 204);
   });
