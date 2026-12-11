@@ -29,10 +29,19 @@ const red = "#b91c1c";
  * posed: each forearm and its paw rotate together around the shoulder, the mouth can be swapped, and a prop sits in
  * its paws. Indices below are the shapes' order in that file.
  */
-const PARTS = readFileSync(join(PUBLIC, "meerko-mascot.svg"), "utf8")
+const MASCOT_INNER = readFileSync(join(PUBLIC, "meerko-mascot.svg"), "utf8")
   .replace(/^<svg[^>]*>/, "")
-  .replace(/<\/svg>\s*$/, "")
-  .match(/<svg [^>]*>.*?<\/svg>/gs)!;
+  .replace(/<\/svg>\s*$/, "");
+/**
+ * Every drawn element in paint order: the 33 shapes (nested `<svg>`) and, between them, the `<ellipse>`s that draw
+ * the eyes (white, iris, highlight) and the nostrils. Missing those leaves the eye patches plain black.
+ */
+const ELEMENTS = MASCOT_INNER.match(/<svg [^>]*>.*?<\/svg>|<ellipse[^>]*\/>/gs)!;
+if (MASCOT_INNER.replace(/<svg [^>]*>.*?<\/svg>|<ellipse[^>]*\/>/gs, "").trim()) {
+  throw new Error("meerko-mascot.svg has an element the banner script doesn't draw; add it to ELEMENTS");
+}
+/** The shapes alone, numbered as below. */
+const PARTS = ELEMENTS.filter((e) => e.startsWith("<svg"));
 const LEFT_ARM = [18, 15, 16, 17]; // forearm, paw, two claw lines (the viewer's left)
 const RIGHT_ARM = [22, 19, 20, 21];
 const MOUTH = 14;
@@ -56,13 +65,47 @@ const MOUTHS = {
   worried: `<path d="M165 90 Q175.5 82 186 90" fill="none" stroke="#2a1912" stroke-width="2.6" stroke-linecap="round"/>`,
 };
 
+/**
+ * A raised arm, drawn from the shoulder: upper arm to the elbow, forearm to the paw, in the forelimb's own colour and
+ * ending in its paw. The mascot's own forelimb is a short blob made for resting at the chest; rotated far it floats.
+ */
+interface Reach {
+  elbow: [number, number];
+  paw: [number, number];
+}
+
+/** Where a drawn arm leaves the body: the side of the chest, under the head. */
+const SHOULDER_JOINT = { left: [147, 148], right: [204, 148] } as const;
+const ARM_FILL = "#D88E40";
+const ARM_LIGHT = "#E9A250";
+const PAW_FILL = "#3A261C";
+const CLAW = "#1E120D";
+
+function drawnArm(side: "left" | "right", { elbow, paw }: Reach): string {
+  const [sx, sy] = SHOULDER_JOINT[side];
+  const [ex, ey] = elbow;
+  const [px, py] = paw;
+  // The paw points along the forearm, toes at the far end.
+  const angle = (Math.atan2(py - ey, px - ex) * 180) / Math.PI;
+  const d = `M${sx} ${sy} Q${ex} ${ey} ${px} ${py}`;
+  return (
+    `<path d="${d}" fill="none" stroke="${ARM_FILL}" stroke-width="19" stroke-linecap="round"/>` +
+    `<path d="${d}" fill="none" stroke="${ARM_LIGHT}" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(${side === "left" ? -2 : 2} -2)"/>` +
+    `<g transform="translate(${px} ${py}) rotate(${angle})">` +
+    `<ellipse cx="3" cy="0" rx="10" ry="8" fill="${PAW_FILL}"/>` +
+    `<path d="M8 -4 l4 0 M9 0 l4 0 M8 4 l4 0" stroke="${CLAW}" stroke-width="1.6" stroke-linecap="round"/>` +
+    `</g>`
+  );
+}
+
 interface Pose {
-  /** Arm rotations in degrees; 0 is the paws held together at the chest. Negative lifts the left arm, positive the right. */
-  left?: number;
-  right?: number;
-  /** Moves a whole arm (after rotating), for a paw that reaches higher than the short forelimb can: a wave, a salute. */
-  leftLift?: [number, number];
-  rightLift?: [number, number];
+  /**
+   * Each arm: a rotation in degrees of the mascot's own forelimb (0 is the paws together at the chest; negative turns
+   * the left one out, positive the right; keep it small, it only looks right near the chest), or a {@link Reach} for
+   * a raised arm.
+   */
+  left?: number | Reach;
+  right?: number | Reach;
   mouth?: keyof typeof MOUTHS;
   /** Drawn behind the arms, so the paws hold it. Mascot coordinates (about 150×320, feet at y≈338). */
   prop?: (paws: { left: [number, number]; right: [number, number] }) => string;
@@ -73,21 +116,22 @@ interface Pose {
 function mascot(pose: Pose): string {
   const left = pose.left ?? 0;
   const right = pose.right ?? 0;
-  const [ldx, ldy] = pose.leftLift ?? [0, 0];
-  const [rdx, rdy] = pose.rightLift ?? [0, 0];
-  const arm = (ids: number[], deg: number, [px, py]: readonly number[], [dx, dy]: readonly number[]) =>
-    `<g transform="translate(${dx} ${dy}) rotate(${deg} ${px} ${py})">${ids.map((i) => PARTS[i]).join("")}</g>`;
-  const body = PARTS.filter((_, i) => !LEFT_ARM.includes(i) && !RIGHT_ARM.includes(i) && i !== MOUTH).join("");
-  const lp = pawAt("left", left);
-  const rp = pawAt("right", right);
-  const prop = pose.prop?.({ left: [lp[0] + ldx, lp[1] + ldy], right: [rp[0] + rdx, rp[1] + rdy] }) ?? "";
+  const arm = (side: "left" | "right", how: number | Reach) =>
+    typeof how === "number"
+      ? `<g transform="rotate(${how} ${SHOULDER[side][0]} ${SHOULDER[side][1]})">${(side === "left" ? LEFT_ARM : RIGHT_ARM).map((i) => PARTS[i]).join("")}</g>`
+      : drawnArm(side, how);
+  const paw = (side: "left" | "right", how: number | Reach): [number, number] => (typeof how === "number" ? pawAt(side, how) : how.paw);
+  // Everything but the posed arms and the swappable mouth, in the file's paint order (eyes included).
+  const posed = new Set([...LEFT_ARM, ...RIGHT_ARM, MOUTH].map((i) => PARTS[i]));
+  const body = ELEMENTS.filter((e) => !posed.has(e)).join("");
+  const prop = pose.prop?.({ left: paw("left", left), right: paw("right", right) }) ?? "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 320 345">` +
     body +
     MOUTHS[pose.mouth ?? "smile"] +
     prop +
-    arm(LEFT_ARM, left, SHOULDER.left, [ldx, ldy]) +
-    arm(RIGHT_ARM, right, SHOULDER.right, [rdx, rdy]) +
+    arm("left", left) +
+    arm("right", right) +
     (pose.over ?? "") +
     `</svg>`
   );
@@ -135,21 +179,25 @@ const sweat = `<path d="M232 60 q-7 11 0 15 q7 -4 0 -15 Z" fill="#8fc9f0" stroke
 
 const POSES: Record<string, Pose> = {
   // Waving hello, the other paw at its chest.
-  welcome: { left: -125, leftLift: [-4, -36], mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
-  // Plugging a cable in: it runs off to the card on the left.
+  welcome: { left: { elbow: [110, 150], paw: [104, 102] }, mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
+  // Holding a plug up in both paws: its cable runs off to the card on the left.
   "connect-ai": {
-    left: -40,
-    right: 25,
-    prop: ({ left }) => plug([left[0] + 6, left[1] - 4], `M${left[0] + 6} ${left[1] + 10} C ${left[0]} 290, 60 300, 10 250`),
+    left: -12,
+    right: 12,
+    prop: () => plug([176, 162], `M176 172 C 176 290, 60 300, 10 250`),
     over: sparkle(110, 120, 0.8, "#a8f326"),
   },
-  // On the lookout, a magnifying glass raised.
-  "find-leads": { right: -120, rightLift: [0, -12], prop: ({ right }) => magnifier(right), over: sparkle(290, 70, 0.7, "#a8f326") },
+  // On the lookout, a magnifying glass raised beside its face.
+  "find-leads": {
+    right: { elbow: [238, 168], paw: [238, 122] },
+    prop: ({ right }) => magnifier([right[0] - 2, right[1] + 4]),
+    over: sparkle(300, 40, 0.7, "#a8f326"),
+  },
   // An envelope with an @, held out in both paws.
   "find-emails": { left: -35, right: 35, prop: () => envelope(176, 160, 84, 56), over: sparkle(240, 110, 0.8) },
   // Leaning on a postbox with the flag up.
   "connect-mailbox": {
-    left: -205,
+    left: { elbow: [118, 172], paw: [100, 184] },
     prop: () =>
       `<rect x="44" y="230" width="10" height="108" fill="${dark}"/>` +
       `<path d="M22 238 V196 a27 27 0 0 1 54 0 V238 Z" fill="${saffron}" stroke="${dark}" stroke-width="3.5"/>` +
@@ -159,9 +207,9 @@ const POSES: Record<string, Pose> = {
   },
   // Throwing a paper plane, two more already flying.
   "start-sequence": {
-    right: 130,
+    right: { elbow: [244, 156], paw: [250, 106] },
     mouth: "open",
-    prop: ({ right }) => plane(right[0] + 14, right[1] - 10, 1.1),
+    prop: ({ right }) => plane(right[0] + 16, right[1] - 8, 1.1),
     over: plane(70, 80, 0.7, -10) + plane(30, 150, 0.55, -25),
   },
   // Holding an email up for review, a big check beside it.
@@ -175,8 +223,8 @@ const POSES: Record<string, Pose> = {
   },
   // Both paws up: the first emails went out.
   "first-emails-approved": {
-    left: -150,
-    right: 150,
+    left: { elbow: [110, 144], paw: [102, 94] },
+    right: { elbow: [241, 144], paw: [249, 94] },
     mouth: "open",
     over: confetti + plane(275, 160, 0.7, -25) + plane(55, 110, 0.6, -15) + sparkle(250, 80) + sparkle(90, 40, 0.7),
   },
@@ -192,8 +240,8 @@ const POSES: Record<string, Pose> = {
   },
   // Holding the two ends of a cable that came apart.
   "mailbox-disconnected": {
-    left: -60,
-    right: 60,
+    left: { elbow: [126, 190], paw: [136, 162] },
+    right: { elbow: [225, 190], paw: [215, 162] },
     mouth: "worried",
     prop: ({ left, right }) =>
       plug([left[0] - 4, left[1] - 6], `M${left[0] - 4} ${left[1] + 8} C ${left[0] - 30} 260, 60 290, 10 270`) +
