@@ -11,7 +11,9 @@
     "start": "tsx --env-file=../../.env src/server.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "posthog-emails": "tsx src/lifecycle/cli.ts"
+    "posthog-emails": "tsx src/lifecycle/cli.ts",
+    "email-banners": "tsx src/lifecycle/banners.ts",
+    "email-preview": "tsx src/lifecycle/preview.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.3",
@@ -27,6 +29,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "liquidjs": "^10.31.0",
     "stripe": "^23.2.0"
   }
 }
