@@ -34,6 +34,9 @@ import {
 const REPO = "polynode-co/meerko";
 const FOLDER = "integrations/claude-plugin";
 const author = { name: "Polynode Technologies, S.L.", url: "https://meerko.ai" };
+const DOCS_URL = "https://meerko.ai/docs/claude-code";
+/** The setup guide's Support section (apps/web/src/app/docs/claude-code/page.tsx, id "support"). */
+const SUPPORT_URL = `${DOCS_URL}#support`;
 
 const skill = (w: (typeof WORKFLOWS)[number]) =>
   skillFile(w, {
@@ -56,12 +59,12 @@ const plugin = {
   // MIT, like the clients (packages/mcp, sdk, cli) and unlike the AGPL server: the plugin is client config and skill
   // text, and its LICENSE is packages/mcp's.
   license: "MIT",
-  // The Directory's listing shows these; each returned 200 on 28 Nov 2026. meerko.ai has no /contact page, so support
-  // is the contact address the site already gives.
+  // The Directory's listing shows these; each returned 200 on 28 Nov 2026. Support is a web page, not a mailto: (the
+  // policy check refuses email addresses): the setup guide's Support section, which gives the contact address.
   privacyPolicyUrl: "https://meerko.ai/privacy",
   termsOfServiceUrl: "https://meerko.ai/terms",
-  supportUrl: "mailto:contact@meerko.ai",
-  documentationUrl: "https://meerko.ai/docs/claude-code",
+  supportUrl: SUPPORT_URL,
+  documentationUrl: DOCS_URL,
   keywords: ["sales", "outbound", "lead-generation", "cold-email", "email-sequences", "crm", "mcp"],
 };
 
@@ -94,7 +97,7 @@ const DATA_AND_OPT_OUT = [
   "Meerko returns named people's work emails, so here is where they come from and how a person opts out.",
   "",
   "- **Sources.** Lead search and email finding run on [Icypeas](https://www.icypeas.com), a B2B data provider. A data",
-  "  provider a workspace connects with its own API key (on Pro, or self-hosted) also finds emails or phone numbers for",
+  "  provider a workspace connects with its own account (on Pro, or self-hosted) also finds emails or phone numbers for",
   "  that workspace. Users can also import their own leads (a CSV, say). Meerko keeps no database of people of its own:",
   "  it stores only the leads a user's searches and imports put into their workspace, until they delete them or close",
   "  their account.",
@@ -102,10 +105,10 @@ const DATA_AND_OPT_OUT = [
   "  Meerko Cloud, Polynode Technologies, S.L. processes it on their instructions. B2B prospecting relies on the",
   "  sender's legitimate interest (GDPR Art. 6(1)(f)), and a person can object to it at any time (Art. 21).",
   "- **If you're listed.** To be removed at the source, use [Icypeas's opt-out form](https://www.icypeas.com/opt-out).",
-  "  To ask a Meerko user about the data they hold on you, contact them, or write to contact@meerko.ai and we'll pass",
-  "  your request on.",
+  "  To ask a Meerko user about the data they hold on you, contact them, or write to us through",
+  `  [Meerko support](${SUPPORT_URL}) and we'll pass your request on.`,
   "- **If you got an email sent through Meerko.** Every sequence email ends with an unsubscribe link and carries a",
-  "  one-click `List-Unsubscribe` header. Either one puts your address on the sending workspace's do-not-email list: its",
+  "  one-click unsubscribe header. Either one puts your address on the sending workspace's do-not-email list: its",
   "  sequences to you stop at once, and from any of its mailboxes it can't put you in another sequence or send you a",
   "  reply. Replying stops that workspace's sequences to you, and a short opt-out reply (\"unsubscribe\", \"remove me\",",
   "  in English, Spanish, French or German) also puts you on the list.",
@@ -118,29 +121,28 @@ const readme = [
   "Meerko MCP server and five skills built on it, so you can find B2B leads, verify their work emails, send email sequences",
   "from your own Gmail or Outlook, and sort and answer the replies from a chat. By default every email waits for your approval.",
   "",
-  "## Install in Claude Code",
+  // The Directory's policy check refuses install steps, commands, file names and bare addresses even here
+  // (polynode-co/meerko#137): the install commands live on the setup guide, and every address is a plain link.
+  "## Getting started",
   "",
-  "```",
-  `/plugin marketplace add ${REPO}`,
-  "/plugin install meerko@meerko",
-  "```",
-  "",
-  "Then run `/mcp`, pick `plugin:meerko:meerko` and authenticate: your browser opens Meerko's sign-in (continue with",
-  "Google and click Allow). No API key is needed. If you already added the server with `claude mcp add`, Claude Code",
-  "keeps that one, signed in already, and doesn't connect it twice.",
+  "Add Meerko from the Claude Directory, or from Claude Code's plugin menu. The first time Claude uses Meerko, it asks you",
+  "to sign in: your browser opens Meerko's sign-in page, where you continue with Google and click Allow. There is nothing",
+  `to paste or set up. The [setup guide](${DOCS_URL}) walks through each step.`,
   "",
   "## What's in it",
   "",
-  `- \`.mcp.json\`: Meerko's MCP server (${MCP_URL}), over HTTP, signed in with OAuth.`,
-  ...WORKFLOWS.map((w) => `- \`/meerko:${w.name}\`: ${w.description}`),
+  "- Meerko's MCP server, reached over HTTP and signed in with OAuth.",
+  ...WORKFLOWS.map((w) => `- The ${w.name} skill: ${w.description}`),
   "",
-  "The skills are the same workflows as the MCP server's prompts. They're generated by `pnpm claude-plugin` from",
-  "`packages/mcp/src/workflows.ts`: edit that, not these files.",
+  "The skills are the same workflows as the MCP server's prompts, so a skill and a prompt of the same name do the same thing.",
   "",
   ...DATA_AND_OPT_OUT,
   "",
-  "Setup guide: https://meerko.ai/docs/claude-code. Privacy: https://meerko.ai/privacy. This plugin is MIT-licensed",
-  "(`LICENSE`), like Meerko's MCP server package; the rest of the repository is AGPL-3.0.",
+  "## Help and license",
+  "",
+  `For help, see [Meerko support](${SUPPORT_URL}). The [privacy policy](${plugin.privacyPolicyUrl}) says how Meerko`,
+  "handles data. This plugin is MIT-licensed, like Meerko's MCP server package; the rest of the",
+  `[Meerko repository](${plugin.repository}) is AGPL-3.0.`,
   "",
 ].join("\n");
 

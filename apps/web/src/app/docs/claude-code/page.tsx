@@ -33,6 +33,7 @@ export default function Page() {
         ["commands", "Try a command"],
         ["manage", "Check, sign out, remove"],
         ["other-ways", "Other ways to connect"],
+        ["support", "Support"],
       ]}
     >
       <Callout icon={Sparkles}>
@@ -133,6 +134,13 @@ export default function Page() {
         <L href="/docs/cli">CLI</L> saved, so log in once with <C>pnpm meerko login</C>, then:
       </p>
       {sh("bash", [`git clone ${site.githubUrl} ~/meerko && cd ~/meerko && pnpm install`, "claude mcp add --scope user meerko -- npx tsx ~/meerko/packages/mcp/src/index.ts"])}
+
+      {/* The Claude plugin's supportUrl points here (scripts/claude-plugin.mts): keep the id. */}
+      <H2 id="support">Support</H2>
+      <p>
+        For help with Meerko, the MCP server or the Claude plugin, write to <L href={`mailto:${site.contactEmail}`}>{site.contactEmail}</L>.
+        To report a bug or ask for a feature, open an issue on <L href={`${site.githubUrl}/issues`}>GitHub</L>.
+      </p>
     </DocsShell>
   );
 }

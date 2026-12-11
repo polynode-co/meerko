@@ -81,21 +81,39 @@ export function writeOrCheck(label: string, command: string, folder: string, fil
   console.log(`Wrote ${folder}/ (${files.length} files)${extras.length ? ` and ${extras.map((f) => f.path).join(", ")}` : ""}`);
 }
 
-// The Claude Directory's policy check refuses a plugin whose text holds commands or web addresses (polynode-co/meerko#137):
-// install steps, shell or download commands, package manager names, variables, settings or credential file names, and
-// URLs, bare domains or emails. They may stay only in the top-level README, the changelog, the license, and link fields.
-const TEXT_EXEMPT = new Set(["README.md", "CHANGELOG.md", "LICENSE"]);
+// The Claude Directory's policy check refuses a plugin whose text holds commands or web addresses (polynode-co/meerko#137).
+// In every file, README included: install steps, shell or download commands, package manager names, variables (also
+// ${user_config.x}), settings, credential or agent file names (.mcp.json, settings.json, CLAUDE.md), hook names, Claude
+// Code options, steps that start another agent, character codes, code that looks like an address (window.top) and any
+// link that isn't a plain [text](target). Web addresses and emails may stay only as plain links in the top-level README,
+// changelog or license, and in link fields such as homepage or url in plugin.json or .mcp.json.
+const ADDRESS_FILES = new Set(["README.md", "CHANGELOG.md", "LICENSE"]);
 /** JSON keys whose value is a link: `homepage`, `url`, `repository` and the `…Url` fields of plugin.json. */
 const isLinkField = (key: string) => key === "homepage" || key === "repository" || /url$/i.test(key);
+/** A plain Markdown link to a web page or an email address: what an address file may hold. */
+const PLAIN_LINK = /\[([^\][\n]+)\]\((?:https:\/\/|mailto:)[^\s()<>"]+\)/g;
 
-export const FORBIDDEN_IN_PLUGIN_TEXT: [what: string, pattern: RegExp][] = [
+/** Web addresses: refused outside link fields and the plain links of an address file. */
+export const ADDRESS_PATTERNS: [what: string, pattern: RegExp][] = [
   ["a web address", /\b(?:https?|mailto|ftp):|\bwww\./i],
   ["an email address", /[\w.+-]+@[\w-]+\.[a-z]{2,}/i],
   ["a domain", /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ai|app|co|com|dev|es|eu|io|me|net|org|sh|so|xyz)\b/i],
+];
+
+/** Refused in every file. */
+export const FORBIDDEN_IN_PLUGIN_TEXT: [what: string, pattern: RegExp][] = [
   ["a slash command", /(?:^|[\s(`"'])\/[a-z][\w:-]*/im],
-  ["a variable", /\$\{?[A-Za-z_]\w*|\{\{[^}]*\}\}|%[A-Z_]+%/],
+  ["a variable", /\$\{?[A-Za-z_][\w.]*|\{\{[^}]*\}\}|%[A-Z_]+%|\buser_config\./],
   ["a shell or package manager command", /\b(?:npm|npx|pnpm|yarn|bunx|pipx?|brew|curl|wget|sudo|git clone|claude (?:mcp|plugin))\b/i],
-  ["a settings or credential file name", /(?:^|[^\w])\.(?:env|mcp\.json|npmrc)\b|\b[\w.-]+\.(?:json|ya?ml|toml|ini|pem|env)\b/i],
+  ["a code block", /```|~~~/],
+  ["a settings or credential file name", /(?:^|[^\w])\.(?:env|mcp\.json|npmrc|netrc)\b|\b[\w.-]+\.(?:json|ya?ml|toml|ini|pem|env|key)\b|\bcredentials\b/i],
+  ["an agent file name", /\b(?:CLAUDE|AGENTS|GEMINI|SKILL)\.md\b|\.cursorrules\b|copilot-instructions/i],
+  ["a hook name", /\b(?:SessionStart|SessionEnd|PreToolUse|PostToolUse\w*|UserPromptSubmit|SubagentStart|SubagentStop|PreCompact|PermissionRequest)\b/],
+  ["a command-line option", /(?:^|[\s(`"'])--[a-z][\w-]*/im],
+  ["a step that starts another agent", /\b(?:sub-?agents?|claude -p|(?:start|spawn|launch|run) (?:an?(?:other)? )?(?:AI )?agent)\b/i],
+  ["a character code", /&#?[a-z0-9]+;/i],
+  ["code that looks like an address", /\b(?:window|document|globalThis|location|navigator|process)\.[a-z]\w*/],
+  ["a link that isn't a plain [text](target)", /<(?:https?:|mailto:|a\s)|\]\[|^\s*\[[^\]]+\]:\s|\]\([^)]*\s"[^"]*"\)/im],
   ["an MCP server id", /\bplugin:[\w-]+:[\w-]+/],
 ];
 
@@ -113,13 +131,20 @@ const jsonTexts = (value: unknown, path = ""): [string, string][] =>
 export function pluginTextProblems(files: PluginFile[]): string[] {
   const problems: string[] = [];
   for (const f of files) {
-    if (TEXT_EXEMPT.has(f.path) || typeof f.content !== "string") continue;
-    const texts: [string, string][] = f.path.endsWith(".json") ? jsonTexts(JSON.parse(f.content)) : [["", f.content]];
-    for (const [where, text] of texts)
-      for (const [what, pattern] of FORBIDDEN_IN_PLUGIN_TEXT) {
-        const m = text.match(pattern);
-        if (m) problems.push(`${f.path}${where ? ` (${where})` : ""} has ${what}: "${m[0].trim()}"`);
-      }
+    if (/\.(?:png|jpe?g|gif|webp|ico)$/i.test(f.path)) continue;
+    const content = f.content.toString();
+    const texts: [string, string][] = f.path.endsWith(".json") ? jsonTexts(JSON.parse(content)) : [["", content]];
+    for (const [where, text] of texts) {
+      const check = (t: string, patterns: [string, RegExp][]) => {
+        for (const [what, pattern] of patterns) {
+          const m = t.match(pattern);
+          if (m) problems.push(`${f.path}${where ? ` (${where})` : ""} has ${what}: "${m[0].trim()}"`);
+        }
+      };
+      check(text, FORBIDDEN_IN_PLUGIN_TEXT);
+      // An address file keeps its plain links; the rest of its text, like every other file, holds no address.
+      check(ADDRESS_FILES.has(f.path) ? text.replace(PLAIN_LINK, "$1") : text, ADDRESS_PATTERNS);
+    }
   }
   return problems;
 }
