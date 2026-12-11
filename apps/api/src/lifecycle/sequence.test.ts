@@ -1,5 +1,6 @@
 // The onboarding sequence's rules: which step each user state gets, that a step already done is never asked for, and
 // that the Liquid PostHog evaluates at send picks the same step as the TypeScript rule.
+import { nextOnboardingStep, ONBOARDING_STEPS, STEP_DONE_WHEN } from "@meerko/core";
 import { Liquid } from "liquidjs";
 import { describe, expect, it, vi } from "vitest";
 import { LIFECYCLE_EMAILS } from "./index.ts";
@@ -43,6 +44,15 @@ describe("nextStep", () => {
       if (j < i) expect(isDone).toBe(true);
       if (j === i) expect(isDone).toBe(false);
     });
+  });
+
+  it.each(EVERY_STATE.map((s) => [label(s), s] as const))("picks the step core's onboarding picks, the app's checklist and GET /v1/onboarding (%s)", (_l, state) => {
+    expect(nextStep(state)).toBe(nextOnboardingStep(state) ?? "done");
+  });
+
+  it("asks for core's steps, in core's order", () => {
+    expect(STEPS.map((s) => s.step)).toEqual([...ONBOARDING_STEPS]);
+    for (const s of STEPS) expect(s.done).toEqual(STEP_DONE_WHEN[s.step]);
   });
 
   it("counts what the graph guarantees as done", () => {

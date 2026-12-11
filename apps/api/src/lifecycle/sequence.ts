@@ -8,12 +8,14 @@
  * What's done comes from person properties the API sets once, the first time each milestone event fires
  * (`MILESTONES` below, written by `apps/api/src/analytics.ts`). PostHog evaluates the same rules per send through
  * {@link liquidByStep}, so the TypeScript `nextStep` the tests check and the Liquid that sends can't disagree: the
- * Liquid is generated from the table here.
+ * Liquid is generated from the same step table. That table and the next-step rule are @meerko/core's (`onboarding.ts`),
+ * written once for the app and the emails.
  */
+import { nextOnboardingStep, ONBOARDING_STEPS, STEP_DONE_WHEN, type OnboardingMilestone, type OnboardingStep } from "@meerko/core";
 import type { EventName } from "../analytics.ts";
 
-/** A thing a user did that onboarding cares about. */
-export type Milestone = "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started" | "emails_approved";
+/** A thing a user did that onboarding cares about: core's milestones, plus the first approval (not a step). */
+export type Milestone = OnboardingMilestone | "emails_approved";
 
 /**
  * Each milestone's event, and the person property set once (`$set_once`, an ISO timestamp) when it first fires.
@@ -36,27 +38,28 @@ export function milestonePropertyFor(event: string): string | null {
 /** What a user has done, as PostHog knows it. */
 export type UserState = Partial<Record<Milestone, boolean>>;
 
-/** The onboarding steps, in the order the emails ask for them. `done`: the step's finished once any of these is. */
-export const STEPS = [
-  // Someone who found leads (in the dashboard, say) has no AI client to connect first.
-  { step: "connect_ai", done: ["ai_client_connected", "leads_found", "emails_found", "sequence_started"] },
-  { step: "find_leads", done: ["leads_found", "emails_found", "sequence_started"] },
-  { step: "find_emails", done: ["emails_found", "sequence_started"] },
-  { step: "connect_mailbox", done: ["mailbox_connected"] },
-  { step: "start_sequence", done: ["sequence_started"] },
-] as const satisfies readonly { step: string; done: readonly Milestone[] }[];
+/**
+ * The onboarding steps, in the order the emails ask for them, with what finishes each (`done`: once any of these is).
+ * Both come from @meerko/core (`ONBOARDING_STEPS`, `STEP_DONE_WHEN`), the rule the dashboard checklist, the MCP
+ * first-run guidance and `GET /v1/onboarding` use, so an email never asks for a step the app shows as done.
+ */
+export const STEPS: readonly { step: OnboardingStep; done: readonly OnboardingMilestone[] }[] = ONBOARDING_STEPS.map((step) => ({
+  step,
+  done: STEP_DONE_WHEN[step],
+}));
 
-export type Step = (typeof STEPS)[number]["step"];
+export type Step = OnboardingStep;
 /** `done`: every step is, so onboarding has nothing to ask. */
 export type NextStep = Step | "done";
 
 /**
- * The step an email asks for: the first one not done. `known` are milestones the workflow's own graph already
- * guarantees at that point (day 3's "mailbox connected" branch), counted as done even if the property is missing.
+ * The step an email asks for: core's next step (`nextOnboardingStep`). `known` are milestones the workflow's own
+ * graph already guarantees at that point (day 3's "mailbox connected" branch), counted as done even if the property
+ * is missing.
  */
 export function nextStep(state: UserState, known: readonly Milestone[] = []): NextStep {
-  const done = (m: Milestone) => state[m] === true || known.includes(m);
-  return STEPS.find((s) => !s.done.some(done))?.step ?? "done";
+  const done = { ...state, ...Object.fromEntries(known.map((m) => [m, true])) };
+  return nextOnboardingStep(done) ?? "done";
 }
 
 /** The steps an email can land on, given what its graph position guarantees. */
