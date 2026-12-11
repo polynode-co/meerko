@@ -19,7 +19,17 @@
 //   what's released, the same as meerko.ai.
 // - `claude plugin validate --profile directory` also wants an icon (a square PNG of 512 to 2,048 px, which becomes
 //   the listing's icon on the first submission only) and a privacy policy URL.
-import { copyOf, DESCRIPTION, failOn, MCP_URL, type PluginFile, skillFile, WORKFLOWS, writeOrCheck } from "./plugin-files.mts";
+import {
+  copyOf,
+  DESCRIPTION,
+  failOn,
+  MCP_URL,
+  type PluginFile,
+  pluginTextProblems,
+  skillFile,
+  WORKFLOWS,
+  writeOrCheck,
+} from "./plugin-files.mts";
 
 const REPO = "polynode-co/meerko";
 const FOLDER = "integrations/claude-plugin";
@@ -31,7 +41,9 @@ const skill = (w: (typeof WORKFLOWS)[number]) =>
     name: w.name,
     descriptionSuffix: "Uses the Meerko MCP server.",
     toolsLine:
-      "Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: in Claude Code, run /mcp, pick plugin:meerko:meerko and authenticate; in Claude, connect Meerko under Customize → Connectors.",
+      // No commands, server ids or addresses here: the Directory's policy check refuses them outside the README and
+      // link fields (polynode-co/meerko#137, and pluginTextProblems below). The README keeps the exact steps.
+      "Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: in Claude Code, open the list of MCP servers, choose Meerko's and authenticate; in Claude, connect Meerko under Customize → Connectors.",
   });
 
 const plugin = {
@@ -142,6 +154,8 @@ const files: PluginFile[] = [
   { path: "README.md", content: readme },
 ];
 
+const marketplaceFile: PluginFile = { path: ".claude-plugin/marketplace.json", content: `${JSON.stringify(marketplace, null, 2)}\n` };
+
 // ── What Claude Code and the Directory refuse ─────────────────────────────────
 const kebab = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const readmeWords = readme.replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(Boolean).length;
@@ -153,8 +167,8 @@ failOn("Claude plugin", [
   ...(!String(files.find((f) => f.path === "LICENSE")?.content).startsWith(`${plugin.license} License`)
     ? [`LICENSE isn't the ${plugin.license} license plugin.json names`]
     : []),
+  // Commands, variables, settings file names and web addresses only in the README, the license and link fields.
+  ...pluginTextProblems([...files, marketplaceFile]),
 ]);
 
-writeOrCheck("Claude plugin", "pnpm claude-plugin", FOLDER, files, [
-  { path: ".claude-plugin/marketplace.json", content: `${JSON.stringify(marketplace, null, 2)}\n` },
-]);
+writeOrCheck("Claude plugin", "pnpm claude-plugin", FOLDER, files, [marketplaceFile]);

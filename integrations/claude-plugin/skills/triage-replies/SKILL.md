@@ -5,7 +5,7 @@ description: "Sort new replies by intent and draft answers for you to approve. U
 
 # Triage replies
 
-Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: in Claude Code, run /mcp, pick plugin:meerko:meerko and authenticate; in Claude, connect Meerko under Customize → Connectors.
+Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: in Claude Code, open the list of MCP servers, choose Meerko's and authenticate; in Claude, connect Meerko under Customize → Connectors.
 
 Go through my new Meerko replies (list_replies).
 - Classify each one with classify_reply.
