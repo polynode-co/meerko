@@ -92,8 +92,12 @@ export interface EmailLayout {
 }
 
 export const SIGNATURE = { name: "Iker González", role: "Founder, Meerko" } as const;
-/** The small mark beside the signature (`apps/web/public/email/signature.png`, 96×96 shown at 48). */
-const SIGNATURE_MARK = `${EMAIL_ASSETS}/signature.png`;
+/**
+ * Iker's photo beside the signature: the one Antwork's emails use, a 192px circle with transparent corners (so it
+ * stays round where `border-radius` doesn't, Outlook), shown at 48. Served by antwork.io with an immutable cache;
+ * the photo stays out of this public repo (personal photos live with Iker's own site, not product repos).
+ */
+const SIGNATURE_PHOTO = "https://antwork.io/iker-avatar.png";
 /** The band's mark (`apps/web/public/email/meerko-mark.png`, 136×90 shown at 34×22). */
 const BAND_MARK = `${EMAIL_ASSETS}/meerko-mark.png`;
 
@@ -126,7 +130,7 @@ function blockText(b: Block): string {
 function signatureHtml(): string {
   return (
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;"><tr>` +
-    `<td width="48" valign="middle" style="padding-right:14px;"><img src="${SIGNATURE_MARK}" alt="" width="48" height="48" style="display:block;width:48px;height:48px;border:0;"></td>` +
+    `<td width="48" valign="middle" style="padding-right:14px;"><img src="${SIGNATURE_PHOTO}" alt="${SIGNATURE.name}" width="48" height="48" style="display:block;width:48px;height:48px;border:0;"></td>` +
     `<td valign="middle" style="padding-left:14px;border-left:1px solid ${C.line};font-family:${SANS};font-size:13px;line-height:1.45;color:${C.ink};">` +
     `<strong style="font-size:14px;font-weight:600;">${SIGNATURE.name}</strong><br>` +
     `<span style="color:${C.muted};">Founder, <a href="${HOME}" style="color:${C.muted};text-decoration:none;">Meerko</a></span>` +

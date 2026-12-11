@@ -1,12 +1,11 @@
 /**
  * Draws the lifecycle emails' banners: one 1280×480 PNG per email (shown at 600 wide), in the workspace's look —
- * light paper, hairline cards, mono labels, saffron and lime — with the meerkat beside a card that shows the step.
- * Also the 96×96 signature mark.
+ * light paper, hairline cards, mono labels, saffron and lime — with the meerkat beside a card that shows the step,
+ * posed doing that email's step (waving, plugging in its AI, on the lookout, holding an email, at its postbox…).
  *
  *   pnpm --filter @meerko/api email-banners
  *
- * Writes `apps/web/public/email/heroes/*.png` and `apps/web/public/email/signature.png`, which the web app serves at
- * meerko.ai/email/. Needs Google Chrome (headless) and the network, for the Inter and JetBrains Mono web fonts.
+ * Writes `apps/web/public/email/heroes/*.png`, which the web app serves at meerko.ai/email/heroes/. Needs Google Chrome (headless) and the network, for the Inter and JetBrains Mono web fonts.
  * The PNGs are committed: run this only to change a banner.
  */
 import { execFileSync } from "node:child_process";
@@ -17,9 +16,6 @@ import { fileURLToPath } from "node:url";
 
 const PUBLIC = fileURLToPath(new URL("../../../web/public/", import.meta.url));
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const MASCOT = readFileSync(join(PUBLIC, "meerko-mascot.svg"), "utf8");
-const ICON = readFileSync(join(PUBLIC, "meerko-icon.svg"), "utf8");
-
 const ink = "#16161a";
 const line = "#e6e1d6";
 const muted = "#5f5b53";
@@ -27,6 +23,186 @@ const dim = "#8c857d";
 const saffron = "#f4b400";
 const green = "#15803d";
 const red = "#b91c1c";
+
+/**
+ * The mascot (`meerko-mascot.svg`, the vector of the brand's `meerko-mascot.png`) is 33 separate shapes, so it can be
+ * posed: each forearm and its paw rotate together around the shoulder, the mouth can be swapped, and a prop sits in
+ * its paws. Indices below are the shapes' order in that file.
+ */
+const PARTS = readFileSync(join(PUBLIC, "meerko-mascot.svg"), "utf8")
+  .replace(/^<svg[^>]*>/, "")
+  .replace(/<\/svg>\s*$/, "")
+  .match(/<svg [^>]*>.*?<\/svg>/gs)!;
+const LEFT_ARM = [18, 15, 16, 17]; // forearm, paw, two claw lines (the viewer's left)
+const RIGHT_ARM = [22, 19, 20, 21];
+const MOUTH = 14;
+const SHOULDER = { left: [134, 170], right: [217, 170] } as const;
+/** Where each paw rests with the arm down. */
+const PAW = { left: [165, 180], right: [186, 180] } as const;
+
+const dark = "#3f2a20";
+
+/** Where a paw ends up with its arm rotated by `deg` (SVG rotate, clockwise). */
+function pawAt(side: "left" | "right", deg: number): [number, number] {
+  const [px, py] = SHOULDER[side];
+  const [x, y] = PAW[side];
+  const r = (deg * Math.PI) / 180;
+  return [px + (x - px) * Math.cos(r) - (y - py) * Math.sin(r), py + (x - px) * Math.sin(r) + (y - py) * Math.cos(r)];
+}
+
+const MOUTHS = {
+  smile: PARTS[MOUTH]!,
+  open: `<path d="M163 84 Q175.5 104 188 84 Z" fill="#2a1912"/><path d="M168 92 Q175.5 101 183 92 Q175.5 96 168 92 Z" fill="#e2725b"/>`,
+  worried: `<path d="M165 90 Q175.5 82 186 90" fill="none" stroke="#2a1912" stroke-width="2.6" stroke-linecap="round"/>`,
+};
+
+interface Pose {
+  /** Arm rotations in degrees; 0 is the paws held together at the chest. Negative lifts the left arm, positive the right. */
+  left?: number;
+  right?: number;
+  /** Moves a whole arm (after rotating), for a paw that reaches higher than the short forelimb can: a wave, a salute. */
+  leftLift?: [number, number];
+  rightLift?: [number, number];
+  mouth?: keyof typeof MOUTHS;
+  /** Drawn behind the arms, so the paws hold it. Mascot coordinates (about 150×320, feet at y≈338). */
+  prop?: (paws: { left: [number, number]; right: [number, number] }) => string;
+  /** Drawn on top of everything: sparkles, a sweat drop. */
+  over?: string;
+}
+
+function mascot(pose: Pose): string {
+  const left = pose.left ?? 0;
+  const right = pose.right ?? 0;
+  const [ldx, ldy] = pose.leftLift ?? [0, 0];
+  const [rdx, rdy] = pose.rightLift ?? [0, 0];
+  const arm = (ids: number[], deg: number, [px, py]: readonly number[], [dx, dy]: readonly number[]) =>
+    `<g transform="translate(${dx} ${dy}) rotate(${deg} ${px} ${py})">${ids.map((i) => PARTS[i]).join("")}</g>`;
+  const body = PARTS.filter((_, i) => !LEFT_ARM.includes(i) && !RIGHT_ARM.includes(i) && i !== MOUTH).join("");
+  const lp = pawAt("left", left);
+  const rp = pawAt("right", right);
+  const prop = pose.prop?.({ left: [lp[0] + ldx, lp[1] + ldy], right: [rp[0] + rdx, rp[1] + rdy] }) ?? "";
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 320 345">` +
+    body +
+    MOUTHS[pose.mouth ?? "smile"] +
+    prop +
+    arm(LEFT_ARM, left, SHOULDER.left, [ldx, ldy]) +
+    arm(RIGHT_ARM, right, SHOULDER.right, [rdx, rdy]) +
+    (pose.over ?? "") +
+    `</svg>`
+  );
+}
+
+// --- Props, in mascot coordinates ---
+
+const magnifier = ([x, y]: [number, number]) =>
+  `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y - 26}" stroke="${dark}" stroke-width="6" stroke-linecap="round"/>` +
+  `<circle cx="${x + 34}" cy="${y - 40}" r="18" fill="#dff3ff" fill-opacity=".85" stroke="${dark}" stroke-width="5"/>` +
+  `<path d="M${x + 26} ${y - 48} q6 -5 13 -2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+
+const envelope = (cx: number, cy: number, w = 54, h = 36, at = true) =>
+  `<g><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
+  `<path d="M${cx - w / 2 + 2} ${cy - h / 2 + 2} L${cx} ${cy + 3} L${cx + w / 2 - 2} ${cy - h / 2 + 2}" fill="none" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>` +
+  (at ? `<circle cx="${cx + w / 2 - 4}" cy="${cy - h / 2 + 2}" r="10" fill="${saffron}" stroke="${dark}" stroke-width="2.5"/><text x="${cx + w / 2 - 4}" y="${cy - h / 2 + 6.5}" font-family="Inter,sans-serif" font-weight="700" font-size="13" text-anchor="middle" fill="${dark}">@</text>` : "") +
+  `</g>`;
+
+const plane = (x: number, y: number, s = 1, rot = -18) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M-26 0 L26 -14 L4 16 L-2 4 Z" fill="#fff" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/><path d="M-2 4 L26 -14" stroke="${dark}" stroke-width="2.5"/></g>`;
+
+const plug = ([x, y]: [number, number], cable: string) =>
+  `<path d="${cable}" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>` +
+  `<rect x="${x - 11}" y="${y - 16}" width="22" height="26" rx="5" fill="${ink}"/>` +
+  `<rect x="${x - 11}" y="${y - 6}" width="22" height="5" fill="#a8f326"/>` +
+  `<rect x="${x - 7}" y="${y - 28}" width="4" height="13" rx="1.5" fill="#9b9488"/><rect x="${x + 3}" y="${y - 28}" width="4" height="13" rx="1.5" fill="#9b9488"/>`;
+
+const sparkle = (x: number, y: number, s = 1, c = saffron) =>
+  `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 L2.5 -2.5 L10 0 L2.5 2.5 L0 10 L-2.5 2.5 L-10 0 L-2.5 -2.5 Z" fill="${c}"/>`;
+
+const confetti = [
+  [40, 60, "#a8f326", 20],
+  [70, 30, saffron, -30],
+  [280, 50, "#f2a93b", 40],
+  [300, 120, "#a8f326", -10],
+  [50, 140, "#1d4ed8", 60],
+  [260, 20, "#e2725b", 15],
+  [30, 230, saffron, -45],
+  [305, 200, "#e2725b", 30],
+]
+  .map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="9" height="5" rx="1" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`)
+  .join("");
+
+const sweat = `<path d="M232 60 q-7 11 0 15 q7 -4 0 -15 Z" fill="#8fc9f0" stroke="#4a8fc0" stroke-width="1.5"/>`;
+
+const POSES: Record<string, Pose> = {
+  // Waving hello, the other paw at its chest.
+  welcome: { left: -125, leftLift: [-4, -36], mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
+  // Plugging a cable in: it runs off to the card on the left.
+  "connect-ai": {
+    left: -40,
+    right: 25,
+    prop: ({ left }) => plug([left[0] + 6, left[1] - 4], `M${left[0] + 6} ${left[1] + 10} C ${left[0]} 290, 60 300, 10 250`),
+    over: sparkle(110, 120, 0.8, "#a8f326"),
+  },
+  // On the lookout, a magnifying glass raised.
+  "find-leads": { right: -120, rightLift: [0, -12], prop: ({ right }) => magnifier(right), over: sparkle(290, 70, 0.7, "#a8f326") },
+  // An envelope with an @, held out in both paws.
+  "find-emails": { left: -35, right: 35, prop: () => envelope(176, 160, 84, 56), over: sparkle(240, 110, 0.8) },
+  // Leaning on a postbox with the flag up.
+  "connect-mailbox": {
+    left: -205,
+    prop: () =>
+      `<rect x="44" y="230" width="10" height="108" fill="${dark}"/>` +
+      `<path d="M22 238 V196 a27 27 0 0 1 54 0 V238 Z" fill="${saffron}" stroke="${dark}" stroke-width="3.5"/>` +
+      `<rect x="34" y="200" width="30" height="5" rx="2" fill="${dark}"/>` +
+      `<rect x="78" y="176" width="5" height="34" fill="${dark}"/><rect x="83" y="176" width="20" height="12" fill="#a8f326" stroke="${dark}" stroke-width="2.5"/>` +
+      envelope(49, 188, 30, 20, false),
+  },
+  // Throwing a paper plane, two more already flying.
+  "start-sequence": {
+    right: 130,
+    mouth: "open",
+    prop: ({ right }) => plane(right[0] + 14, right[1] - 10, 1.1),
+    over: plane(70, 80, 0.7, -10) + plane(30, 150, 0.55, -25),
+  },
+  // Holding an email up for review, a big check beside it.
+  "approval-waiting": {
+    left: -30,
+    right: 30,
+    prop: () =>
+      `<rect x="146" y="128" width="60" height="70" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
+      `<rect x="154" y="140" width="44" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="152" width="36" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="164" width="40" height="5" rx="2" fill="#d9d2c4"/>`,
+    over: `<circle cx="270" cy="110" r="24" fill="${saffron}" stroke="${dark}" stroke-width="3"/><path d="M259 110 l8 8 l14 -16" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  },
+  // Both paws up: the first emails went out.
+  "first-emails-approved": {
+    left: -150,
+    right: 150,
+    mouth: "open",
+    over: confetti + plane(275, 160, 0.7, -25) + plane(55, 110, 0.6, -15) + sparkle(250, 80) + sparkle(90, 40, 0.7),
+  },
+  // An almost empty jar with one coin left, and a worried look.
+  "credits-low": {
+    left: -25,
+    right: 25,
+    mouth: "worried",
+    prop: () =>
+      `<path d="M148 146 h56 v8 h-4 v44 a8 8 0 0 1 -8 8 h-32 a8 8 0 0 1 -8 -8 v-44 h-4 Z" fill="#e8f4fb" fill-opacity=".9" stroke="${dark}" stroke-width="3"/>` +
+      `<ellipse cx="176" cy="198" rx="10" ry="4" fill="${saffron}" stroke="${dark}" stroke-width="2"/>`,
+    over: sweat,
+  },
+  // Holding the two ends of a cable that came apart.
+  "mailbox-disconnected": {
+    left: -60,
+    right: 60,
+    mouth: "worried",
+    prop: ({ left, right }) =>
+      plug([left[0] - 4, left[1] - 6], `M${left[0] - 4} ${left[1] + 8} C ${left[0] - 30} 260, 60 290, 10 270`) +
+      `<path d="M${right[0] + 4} ${right[1] + 8} C ${right[0] + 30} 260, 290 290, 330 270" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>` +
+      `<rect x="${right[0] - 7}" y="${right[1] - 14}" width="22" height="24" rx="5" fill="${ink}"/><rect x="${right[0] - 3}" y="${right[1] - 10}" width="4" height="9" fill="#555"/><rect x="${right[0] + 7}" y="${right[1] - 10}" width="4" height="9" fill="#555"/>`,
+    over: sweat + `<path d="M171 120 l4 -8 l4 8 M168 128 l-6 4 M182 128 l6 4" stroke="${red}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  },
+};
+
 
 const mono = (s: string, color = dim) => `<span class="mono" style="color:${color}">${s}</span>`;
 const pill = (s: string, fg: string, bg: string) => `<span class="pill" style="color:${fg};background:${bg}">${s}</span>`;
@@ -135,8 +311,8 @@ const CSS = `
 body{width:1280px;height:480px;overflow:hidden;font-family:Inter,sans-serif;color:${ink}}
 .stage{position:relative;width:1280px;height:480px;overflow:hidden}
 .dots{position:absolute;inset:0;background-image:radial-gradient(${line} 1.6px,transparent 1.6px);background-size:28px 28px;opacity:.9}
-.glow{position:absolute;left:250px;top:40px;width:560px;height:560px;border-radius:50%}
-.card{position:absolute;left:170px;top:92px;width:600px;background:#fff;border:1.5px solid ${line};border-radius:16px;padding:26px 30px;box-shadow:0 24px 48px -24px rgba(22,22,26,.25);transform:rotate(-2deg)}
+.glow{position:absolute;left:170px;top:40px;width:560px;height:560px;border-radius:50%}
+.card{position:absolute;left:110px;top:92px;width:580px;background:#fff;border:1.5px solid ${line};border-radius:16px;padding:26px 30px;box-shadow:0 24px 48px -24px rgba(22,22,26,.25);transform:rotate(-2deg)}
 .title{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .mono{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;letter-spacing:.08em}
 .row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-top:1.5px solid ${line};font-size:22px;line-height:1.35}
@@ -153,13 +329,13 @@ body{width:1280px;height:480px;overflow:hidden;font-family:Inter,sans-serif;colo
 .unit{font-size:24px;color:${muted};font-weight:600}
 .meter{height:16px;border-radius:8px;background:#f1eee7;margin:12px 0 18px;overflow:hidden}
 .meter div{height:100%;background:${saffron}}
-.mascot{position:absolute;right:120px;bottom:-60px;height:520px}
-.mascot svg{height:520px;width:auto}
+.mascot{position:absolute;right:16px;bottom:4px;height:460px}
+.mascot svg{height:460px;width:auto}
 .wordmark{position:absolute;left:48px;top:36px}
 `;
 
-function page(b: Banner): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="stage" style="background:${b.tint}"><div class="dots"></div><div class="glow" style="background:${b.glow}"></div><div class="card">${b.card}</div><div class="mascot">${MASCOT}</div><div class="wordmark">${mono("MEERKO", ink)}</div></div></body></html>`;
+function page(b: Banner, pose: Pose): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body><div class="stage" style="background:${b.tint}"><div class="dots"></div><div class="glow" style="background:${b.glow}"></div><div class="card">${b.card}</div><div class="mascot">${mascot(pose)}</div><div class="wordmark">${mono("MEERKO", ink)}</div></div></body></html>`;
 }
 
 function shoot(html: string, out: string, [w, h]: [number, number]) {
@@ -172,14 +348,8 @@ function shoot(html: string, out: string, [w, h]: [number, number]) {
 const heroes = join(PUBLIC, "email", "heroes");
 mkdirSync(heroes, { recursive: true });
 for (const [name, banner] of Object.entries(BANNERS)) {
-  shoot(page(banner), join(heroes, `${name}.png`), [1280, 480]);
+  const pose = POSES[name];
+  if (!pose) throw new Error(`no mascot pose for ${name}`);
+  shoot(page(banner, pose), join(heroes, `${name}.png`), [1280, 480]);
   console.log(`email/heroes/${name}.png`);
 }
-// The signature mark: the meerkat's face on a round sand disc, transparent corners so it stays round where
-// border-radius doesn't work (Outlook).
-shoot(
-  `<!doctype html><html><head><style>*{margin:0}html,body{background:transparent}div{width:96px;height:96px;border-radius:50%;background:#f4ebdd;display:flex;align-items:center;justify-content:center;overflow:hidden}svg{width:72px;height:auto;margin-top:14px}</style></head><body><div>${ICON}</div></body></html>`,
-  join(PUBLIC, "email", "signature.png"),
-  [96, 96],
-);
-console.log("email/signature.png");
