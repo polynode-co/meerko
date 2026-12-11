@@ -1,5 +1,6 @@
 // The assistant landing pages, /claude, /chatgpt, /perplexity and /mistral: "Claude for sales", "ChatGPT for sales",
-// the Perplexity plugin and the Mistral Vibe connector.
+// the Perplexity plugin and the Mistral Vibe connector. The other AI clients' pages (/cursor, /n8n…) are in
+// lib/client-pages.ts, and `assistantPages` below has them all.
 //
 // Built the way Antwork's /automate/<client>/<platform> leaf pages are: few pages, each titled for the query people
 // type, the setup and example prompts on the page, a connect call to action, and at least one fact that is true of
@@ -10,106 +11,25 @@
 // lib/pricing.ts. Facts about Claude, ChatGPT, Perplexity and Mistral Vibe themselves cite their makers' help pages
 // (`sources`).
 
+import type { Metadata } from "next";
+import { type AssistantPage, crmFaq, priceFaq, sendingFaq, skillCount, toolCount } from "@/lib/assistant-kit";
 import { CLAUDE_PLUGIN_SHELL_COMMAND } from "@/lib/claude-plugin";
-import { mcp, needsApproval } from "@/lib/docs";
+import { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
+import { type ClientSlug, clientPages } from "@/lib/client-pages";
 import { addToClaudeUrl } from "@/lib/meerko";
 import { PERPLEXITY_PLUGIN_GITHUB, PERPLEXITY_PLUGIN_ZIP, PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
-import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 import { docsSources } from "@/lib/sources";
 
-export interface Source {
-  label: string;
-  url: string;
-}
+export { approvalFact, type AssistantPage, type Fact, type SetupStep, type Source } from "@/lib/assistant-kit";
+export { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
 
-export type AssistantSlug = "claude" | "chatgpt" | "perplexity" | "mistral";
+type CoreSlug = "claude" | "chatgpt" | "perplexity" | "mistral";
+export type AssistantSlug = CoreSlug | ClientSlug;
 
 /** Mistral Vibe, formerly Le Chat. */
 const MISTRAL_VIBE_URL = "https://chat.mistral.ai";
 
-/** Meerko's listing in ChatGPT's plugin directory. */
-export const CHATGPT_PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6b0463cf58c081919496d0d2f27ecaf0";
-
-const toolCount = mcp.tools.length;
-const emailToolCount = mcp.tools.filter(needsApproval).length;
-/** The Perplexity and Claude plugins' skills: one per MCP prompt (scripts/perplexity-plugin.mts, scripts/claude-plugin.mts). */
-const skillCount = mcp.prompts.length;
-
-export interface Fact {
-  title: string;
-  body: string;
-  /** A Claude or OpenAI page that backs it. */
-  source?: Source;
-}
-
-export interface SetupStep {
-  title: string;
-  body: string;
-  /** Show the MCP server URL with a copy button under this step. */
-  copyUrl?: boolean;
-  link?: { href: string; label: string };
-}
-
-export interface AssistantPage {
-  slug: AssistantSlug;
-  /** The assistant's name, as people write it. */
-  name: string;
-  /** The integrations registry entry with its logo. */
-  integration: string;
-  /** What the page targets (DataForSEO, US, monthly). */
-  queries: string;
-  title: string;
-  description: string;
-  h1: string;
-  lede: string;
-  cta: { label: string; href: string };
-  /** The extractable answer: the question the page's main query asks, answered in a sentence that names its entities. */
-  question: string;
-  answer: string;
-  /** True of this assistant and no other. */
-  only: Fact[];
-  setup: { title: string; sub: string; steps: SetupStep[]; after?: string; afterLink?: { href: string; label: string } };
-  /** A second way in, under the main setup (Claude Code, or ChatGPT's custom MCP server). */
-  alt: {
-    title: string;
-    body: string;
-    command?: string;
-    /** A second command under the first, with a line saying what it adds (the Claude Code plugin). */
-    also?: { body: string; command: string };
-    link: { href: string; label: string };
-  };
-  /** The chat shown in the hero: an illustration, not a recording. */
-  chat: { window: string; prompt: string; tools: string[]; reply: string };
-  prompts: { group: string; query: string; items: string[] }[];
-  faq: [string, string][];
-  sources: Source[];
-  /** Our guide to the assistant's connectors, where there is one. */
-  guide?: { href: string; label: string };
-  docs: string;
-}
-
-// What both assistants get, since it's the same server behind both.
-export const approvalFact: Fact = {
-  title: "You approve every email",
-  body: `By default each sequence email and each reply draft waits for your OK. The ${emailToolCount} tools that send are marked as such, so the assistant asks before running them too.`,
-};
-
-const sendingFaq = (name: string): [string, string] => [
-  `Does ${name} send emails without asking?`,
-  `No. Meerko marks the ${emailToolCount} tools that send email, so ${name} asks before running them, and by default the workspace holds every sequence email and reply draft until you approve it. You can switch either to sending on its own later, in Connections.`,
-];
-
-const priceFaq = (name: string): [string, string] => [
-  `How much does it cost to use Meerko with ${name}?`,
-  `Meerko Cloud starts free with ${FREE_CREDITS} credits; Pro is $${proPrices.month} a month with unlimited mailboxes. Credits pay for lead search and email finding only: sending, reply detection and drafts are free. Self-hosting the open-source version costs nothing. Your ${name} plan is separate.`,
-];
-
-const crmFaq = (name: string): [string, string] => [
-  `Does Meerko work as a ${name} CRM?`,
-  `Meerko keeps a pipeline of every lead (new, contacted, replied, meeting, won, lost) that ${name} can read and move, and it can push contacted leads to HubSpot or Attio as contacts. That sync is one way: it writes contacts and their stage, and never reads or deletes what's in your CRM.`,
-];
-
-export const assistantPages: Record<AssistantSlug, AssistantPage> = {
+const corePages: Record<CoreSlug, AssistantPage> = {
   claude: {
     slug: "claude",
     name: "Claude",
@@ -544,6 +464,16 @@ export const assistantPages: Record<AssistantSlug, AssistantPage> = {
     docs: "/docs/mcp-clients#mistral",
   },
 };
+
+/** Every assistant page, in the order the site lists them: the four first, then the other clients by search demand. */
+export const assistantPages: Record<AssistantSlug, AssistantPage> = { ...corePages, ...clientPages };
+
+/** A page's title, description and canonical URL, for its route's `metadata`. */
+export const assistantMetadata = (slug: AssistantSlug): Metadata => ({
+  title: assistantPages[slug].title,
+  description: assistantPages[slug].description,
+  alternates: { canonical: `/${slug}` },
+});
 
 /** "Connect Claude to Meerko" and "Connect ChatGPT to Meerko": the pages' main buttons, also on the landing page and in the app. */
 export const connectCtas = [assistantPages.claude.cta, assistantPages.chatgpt.cta];

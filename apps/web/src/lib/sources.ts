@@ -15,8 +15,8 @@ export const stackPrices = [
 export const agentDocs: Record<string, string> = {
   "Claude Code": "https://code.claude.com/docs/en/mcp",
   Codex: "https://developers.openai.com/codex/mcp",
-  Cursor: "https://cursor.com/docs/context/mcp",
-  Grok: "https://docs.x.ai/grok/connectors",
+  Cursor: "https://docs.grok.com/build/agents-window/mcp",
+  Grok: "https://docs.grok.com/grok/connectors",
 };
 
 /** Clay, for /alternatives/clay. Only what Clay's own pages say. */
@@ -81,7 +81,98 @@ export const docsSources = {
   claudeConnectors: { label: "Claude Help: Getting started with custom connectors using remote MCP", url: "https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp" },
   chatgptMcp: { label: "OpenAI Apps SDK: Connect from ChatGPT", url: "https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" },
   codexMcp: { label: "OpenAI Codex docs: Model Context Protocol", url: "https://developers.openai.com/codex/mcp" },
-  cursorMcp: { label: "Cursor docs: Model Context Protocol", url: "https://cursor.com/docs/context/mcp" },
+  /**
+   * Checked 11 Dec 2026: cursor.com/docs now redirects here. ~/.cursor/mcp.json or .cursor/mcp.json, `url` for a remote
+   * server, OAuth with PKCE and dynamic client registration, servers toggled from Customize in the sidebar.
+   */
+  cursorMcp: { label: "Grok Build docs (formerly Cursor): Model Context Protocol", url: "https://docs.grok.com/build/agents-window/mcp" },
+  /** Checked 11 Dec 2026: cursor://anysphere.cursor-deeplink/mcp/install?name=…&config=<base64 of the server's JSON>. */
+  cursorInstallLinks: { label: "Grok Build docs: MCP install links", url: "https://docs.grok.com/build/agents-window/mcp/install-links" },
+  /** Checked 11 Dec 2026: cursor.com says "Cursor is now Grok Build" and links this announcement. */
+  cursorRename: { label: "xAI: Cursor is now Grok Build", url: "https://grok.com/news/cursor-is-now-grok-build" },
+  /**
+   * Checked 11 Dec 2026: Chat: Open Customizations → MCP Servers → Add Server (+) → HTTP (HTTP or Server-Sent Events);
+   * or MCP: Add Server in the Command Palette; complete authorization when prompted (Authenticate in the server's actions).
+   */
+  vscodeMcp: { label: "VS Code docs: Add and use MCP servers", url: "https://code.visualstudio.com/docs/copilot/customization/mcp-servers" },
+  /**
+   * Checked 11 Dec 2026: "Devin Desktop is the new name for Windsurf"; servers in ~/.config/devin/mcp_config.json under
+   * mcpServers, a remote one with `url` and `"transport": "http"`; OAuth for every transport, prompted on first use;
+   * Customize → MCPs lists them. `devin mcp add -s user <name> <URL>` and `devin mcp login <name>` in the CLI docs.
+   */
+  devinMcp: { label: "Devin docs: Devin Local customizations (MCP)", url: "https://docs.devin.ai/desktop/cascade/mcp" },
+  devinCliMcp: { label: "Devin docs: MCP configuration", url: "https://docs.devin.ai/cli/extensibility/mcp/configuration" },
+  windsurfRename: { label: "Devin: Windsurf is now Devin Desktop", url: "https://devin.ai/blog/windsurf-is-now-devin-desktop" },
+  /**
+   * Checked 11 Dec 2026: gemini.google.com → Settings → Connected Apps → Custom apps → Add a custom app, MCP server URL,
+   * Next; Advanced features only without dynamic client registration; 18+, US, personal account, History on, English;
+   * added on the web only, then usable on mobile too; @ to pick the app in a prompt.
+   */
+  geminiCustomApps: { label: "Gemini Apps Help: Connect custom apps to Gemini", url: "https://support.google.com/gemini/answer/17209137" },
+  /**
+   * Checked 11 Dec 2026: `agy mcp add <name> <url>` (http detected from the URL); ~/.gemini/config/mcp_config.json;
+   * /mcp → the server marked [Auth Needed] → Authenticate, then paste the code the browser shows; automatic with
+   * dynamic client registration.
+   */
+  antigravityMcp: { label: "Antigravity docs: MCP", url: "https://antigravity.google/docs/mcp" },
+  /**
+   * Checked 11 Dec 2026: grok.com/connectors → New Connector → Custom → MCP server URL; the server must be reachable over
+   * the public internet; "Connectors are available to all Grok users"; on Business and Enterprise an admin provisions them.
+   */
+  grokConnectors: { label: "Grok docs: Connectors", url: "https://docs.grok.com/grok/connectors" },
+  /**
+   * Checked 11 Dec 2026: `hermes mcp add <name> --url <url> --auth oauth`; on first connect it prints an authorize URL,
+   * opens the browser when it can and waits on a loopback port; `hermes mcp login <server>`; `/reload mcp`.
+   */
+  hermesMcp: { label: "Hermes Agent docs: MCP", url: "https://hermesagent.com/docs/user-guide/features/mcp" },
+  /** Checked 11 Dec 2026: `openclaw mcp add <name> --url <url> --transport streamable-http`, `openclaw mcp login <name>`. */
+  openclawMcp: { label: "OpenClaw docs: openclaw mcp", url: "https://docs.openclaw.ai/cli/mcp" },
+  /**
+   * Checked 11 Dec 2026: Node "MCP Client Tool", a tool of the AI Agent node; authentication None, Bearer, header,
+   * multiple headers or OAuth2; Tools to Include All, Selected or All Except. The MCP OAuth2 credential's Register Client
+   * Automatically (Use Dynamic Client Registration on older versions) is on by default.
+   */
+  n8nMcpTool: { label: "n8n docs: MCP Client Tool node", url: "https://docs.n8n.io/integrations/builtin/cluster-nodes/sub-nodes/n8n-nodes-langchain.toolmcp/" },
+  n8nMcpCredential: { label: "n8n docs: MCP credentials", url: "https://docs.n8n.io/integrations/builtin/credentials/mcp/" },
+  /**
+   * Checked 11 Dec 2026, open beta: MCP Server → + New MCP Server, URL, API Key / Access token; modules Execute an action
+   * with AI and Call a tool.
+   */
+  makeMcpClient: { label: "Make: MCP Client app", url: "https://apps.make.com/mcp-client" },
+  /**
+   * Checked 11 Dec 2026: goose configure → Add Extension → Remote Extension (Streamable HTTP); goose://extension?url=…
+   * &type=streamable_http&id=…&name=…; OAuth client IDs obtained automatically by dynamic client registration, callback on
+   * 127.0.0.1.
+   */
+  gooseExtensions: { label: "goose docs: Using extensions", url: "https://goose-docs.ai/docs/getting-started/using-extensions" },
+  /**
+   * Checked 11 Dec 2026: MCP Servers icon → Configure → Remote Servers: Server Name, Server URL, Transport Type
+   * Streamable HTTP; JSON `"type": "streamableHttp"` with `url` and `headers`; `cline mcp` has Authorize OAuth.
+   */
+  clineMcp: { label: "Cline docs: Configuring MCP servers", url: "https://docs.cline.bot/mcp/configuring-mcp-servers" },
+  /**
+   * Checked 11 Dec 2026, Pro Exclusive: Install MCP Server, Transport HTTP (Streamable HTTP), URL, OAuth Type Dynamic;
+   * HTTP servers with OAuth prompt you to Sign In.
+   */
+  raycastMcp: { label: "Raycast Manual: Model Context Protocol", url: "https://manual.raycast.com/ai/model-context-protocol" },
+  /**
+   * Checked 11 Dec 2026: remote servers since 0.3.17; Program tab → Install → Edit mcp.json, Cursor's notation, `url`
+   * and `headers`. No OAuth on the page.
+   */
+  lmstudioMcp: { label: "LM Studio docs: Use MCP servers", url: "https://lmstudio.ai/docs/app/mcp" },
+  /**
+   * Checked 11 Dec 2026: "uses memory, skills, and connectors from your Claude account"; included with Pro, Max, Ultra and
+   * Team; checks with you before actions like sending a sensitive message; iOS, Android, Mac and the web.
+   */
+  claudeDuet: { label: "Claude: Claude Duet", url: "https://claude.com/product/claude-duet" },
+  /** Checked 11 Dec 2026, 10 Dec 2026 post: out of research preview, every Pro, Max, Ultra and Team plan except in the EEA, the UK and Switzerland. */
+  claudeDuetLaunch: { label: "Claude: Claude Duet, now without a waitlist", url: "https://claude.com/resources/articles/claude-duet-waitlist-lifted" },
+  /** Checked 11 Dec 2026, 29 Sep 2026 post: dots connect through ChatGPT's plugins. */
+  openaiDots: { label: "OpenAI: Introducing dots", url: "https://openai.com/index/introducing-dots/" },
+  /** Checked 11 Dec 2026: "Can my dot use plugins I've already set up in ChatGPT…? Yes."; sensitive actions need you. */
+  openaiDotsFaq: { label: "OpenAI Help: Dots privacy, security and safety FAQ", url: "https://help.openai.com/articles/20001529" },
+  /** Checked 11 Dec 2026: Pro and Plus (rolling out), Business, Enterprise, Edu; reminders and recurring checks under Scheduled. */
+  openaiDotsStart: { label: "OpenAI Help: Getting started with your dot", url: "https://help.openai.com/articles/20001530" },
   geminiMcp: { label: "Gemini CLI docs: MCP servers", url: "https://geminicli.com/docs/tools/mcp-server/" },
   /** Checked 28 Nov 2026: Plugins → Add custom → Add MCP connector → Remote; OAuth, API key or none; the org toggle. */
   perplexityConnectors: { label: "Perplexity Help Center: Adding custom remote connectors", url: "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors" },
