@@ -120,10 +120,20 @@ function mascot(pose: Pose): string {
 // --- Props, in mascot coordinates ---
 
 
+/**
+ * Where a prop held in both paws sits: its lower edge just inside the tops of the paws (y≈167–192), so the paws grip
+ * its bottom edge and the rest of it shows above them. Held props are wider than the two paws together (x≈155–196),
+ * so their corners show either side.
+ */
+const HOLD_BOTTOM = 179;
+
 const envelope = (cx: number, cy: number, w = 54, h = 36, at = true) =>
   `<g><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
   `<path d="M${cx - w / 2 + 2} ${cy - h / 2 + 2} L${cx} ${cy + 3} L${cx + w / 2 - 2} ${cy - h / 2 + 2}" fill="none" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>` +
-  (at ? `<circle cx="${cx + w / 2 - 4}" cy="${cy - h / 2 + 2}" r="10" fill="${saffron}" stroke="${dark}" stroke-width="2.5"/><text x="${cx + w / 2 - 4}" y="${cy - h / 2 + 6.5}" font-family="Inter,sans-serif" font-weight="700" font-size="13" text-anchor="middle" fill="${dark}">@</text>` : "") +
+  // The @ badge sits inside the envelope's top-right corner, never past its edge.
+  (at
+    ? `<circle cx="${cx + w / 2 - 9}" cy="${cy - h / 2 + 9}" r="7" fill="${saffron}" stroke="${dark}" stroke-width="2"/><text x="${cx + w / 2 - 9}" y="${cy - h / 2 + 12.5}" font-family="Inter,sans-serif" font-weight="700" font-size="10" text-anchor="middle" fill="${dark}">@</text>`
+    : "") +
   `</g>`;
 
 const plane = (x: number, y: number, s = 1, rot = -18) =>
@@ -154,27 +164,23 @@ const confetti = [
 const sweat = `<path d="M232 60 q-7 11 0 15 q7 -4 0 -15 Z" fill="#8fc9f0" stroke="#4a8fc0" stroke-width="1.5"/>`;
 
 const POSES: Record<string, Pose> = {
-  // Waving hello: one paw lifted a little, the other at its chest.
-  welcome: { left: { turn: -50, lift: [-2, -20] }, mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
-  // Holding a plug up in both paws: its cable runs off to the card on the left.
+  // Hello: the mascot's own resting pose, paws folded at its chest, with an open smile and sparkles.
+  welcome: { mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) + sparkle(270, 200, 0.5, "#a8f326") },
+  // Holding a plug in both paws, its prongs up: its cable runs off to the card on the left.
   "connect-ai": {
-    left: { turn: -12 },
-    right: { turn: 12 },
-    prop: () => plug([176, 162], `M176 172 C 176 290, 60 300, 10 250`),
+    prop: () => plug([176, HOLD_BOTTOM - 14], `M176 ${HOLD_BOTTOM - 4} C 176 290, 60 300, 10 250`),
     over: sparkle(110, 120, 0.8, "#a8f326"),
   },
-  // On the lookout: a magnifying glass held up at its chest in both paws.
+  // On the lookout: a magnifying glass held by its handle in both paws, the lens on its chest below the chin.
   "find-leads": {
-    left: { turn: -10 },
-    right: { turn: 10 },
     prop: () =>
-      `<line x1="176" y1="186" x2="176" y2="150" stroke="${dark}" stroke-width="7" stroke-linecap="round"/>` +
-      `<circle cx="176" cy="130" r="21" fill="#dff3ff" fill-opacity=".9" stroke="${dark}" stroke-width="5"/>` +
-      `<path d="M165 121 q6 -6 14 -3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+      `<line x1="176" y1="${HOLD_BOTTOM + 4}" x2="176" y2="152" stroke="${dark}" stroke-width="6" stroke-linecap="round"/>` +
+      `<circle cx="176" cy="136" r="17" fill="#dff3ff" fill-opacity=".9" stroke="${dark}" stroke-width="4.5"/>` +
+      `<path d="M168 128 q5 -5 11 -3" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`,
     over: sparkle(260, 90, 0.8, "#a8f326") + sparkle(95, 140, 0.6),
   },
-  // An envelope with an @, held out in both paws.
-  "find-emails": { left: { turn: -35 }, right: { turn: 35 }, prop: () => envelope(176, 160, 84, 56), over: sparkle(240, 110, 0.8) },
+  // An envelope with an @, held at its chest with the paws on its lower corners.
+  "find-emails": { prop: () => envelope(176, HOLD_BOTTOM - 19, 60, 38), over: sparkle(240, 110, 0.8) },
   // Standing beside its postbox, flag up and a letter in the slot.
   "connect-mailbox": {
     over: sparkle(110, 150, 0.7),
@@ -185,27 +191,22 @@ const POSES: Record<string, Pose> = {
       `<rect x="78" y="176" width="5" height="34" fill="${dark}"/><rect x="83" y="176" width="20" height="12" fill="#a8f326" stroke="${dark}" stroke-width="2.5"/>` +
       envelope(49, 188, 30, 20, false),
   },
-  // A paper plane held at its chest, ready to go; two more already flying.
+  // A paper plane held at its chest, nose up and ready to go; two more already flying.
   "start-sequence": {
-    left: { turn: -15 },
-    right: { turn: 15 },
     mouth: "open",
-    prop: () => plane(178, 166, 1.35, -12),
+    prop: () => plane(180, HOLD_BOTTOM - 14, 1.15, -22),
     over: plane(70, 80, 0.7, -10) + plane(30, 150, 0.55, -25),
   },
-  // Holding an email up for review, a big check beside it.
+  // Holding a draft up for review, paws on its lower corners, a big check beside it.
   "approval-waiting": {
-    left: { turn: -30 },
-    right: { turn: 30 },
     prop: () =>
-      `<rect x="146" y="128" width="60" height="70" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
-      `<rect x="154" y="140" width="44" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="152" width="36" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="164" width="40" height="5" rx="2" fill="#d9d2c4"/>`,
+      `<rect x="149" y="${HOLD_BOTTOM - 54}" width="54" height="54" rx="3" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
+      `<rect x="156" y="${HOLD_BOTTOM - 45}" width="40" height="4" rx="2" fill="#d9d2c4"/><rect x="156" y="${HOLD_BOTTOM - 36}" width="32" height="4" rx="2" fill="#d9d2c4"/><rect x="156" y="${HOLD_BOTTOM - 27}" width="36" height="4" rx="2" fill="#d9d2c4"/>`,
     over: `<circle cx="270" cy="110" r="24" fill="${saffron}" stroke="${dark}" stroke-width="3"/><path d="M259 110 l8 8 l14 -16" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
-  // Cheering: both paws up close to its chest, in confetti. The first emails went out.
+  // Celebrating in its resting pose, paws folded at its chest: an open smile, confetti and paper planes. The first
+  // emails went out.
   "first-emails-approved": {
-    left: { turn: -55, lift: [-3, -20] },
-    right: { turn: 55, lift: [3, -20] },
     mouth: "open",
     over: confetti + plane(275, 160, 0.7, -25) + plane(55, 110, 0.6, -15) + sparkle(250, 80) + sparkle(90, 40, 0.7),
   },
@@ -218,16 +219,17 @@ const POSES: Record<string, Pose> = {
       `<ellipse cx="268" cy="330" rx="11" ry="4.5" fill="${saffron}" stroke="${dark}" stroke-width="2"/>` +
       sweat,
   },
-  // Holding the two ends of a cable that came apart, one in each paw at its chest.
+  // A cable that came apart, its two ends on the ground beside the mascot with a spark between, and a worried look.
   "mailbox-disconnected": {
-    left: { turn: -28 },
-    right: { turn: 28 },
     mouth: "worried",
-    prop: ({ left, right }) =>
-      plug([left[0] - 4, left[1] - 6], `M${left[0] - 4} ${left[1] + 8} C ${left[0] - 30} 260, 60 290, 10 270`) +
-      `<path d="M${right[0] + 4} ${right[1] + 8} C ${right[0] + 30} 260, 290 290, 330 270" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>` +
-      `<rect x="${right[0] - 7}" y="${right[1] - 14}" width="22" height="24" rx="5" fill="${ink}"/><rect x="${right[0] - 3}" y="${right[1] - 10}" width="4" height="9" fill="#555"/><rect x="${right[0] + 7}" y="${right[1] - 10}" width="4" height="9" fill="#555"/>`,
-    over: sweat + `<path d="M171 120 l4 -8 l4 8 M168 128 l-6 4 M182 128 l6 4" stroke="${red}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    over:
+      `<path d="M10 318 C 24 330, 34 330, 44 328" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>` +
+      `<g transform="rotate(90 56 328)">${plug([56, 328], "")}</g>` +
+      `<path d="M330 318 C 316 330, 306 330, 296 328" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>` +
+      `<rect x="276" y="317" width="20" height="22" rx="5" fill="${ink}"/><rect x="280" y="322" width="7" height="4" fill="#555"/><rect x="280" y="330" width="7" height="4" fill="#555"/>` +
+      `<path d="M78 296 l5 -9 l5 9 M70 306 l-7 4 M96 306 l7 4" stroke="${red}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+      `<path d="M256 300 l5 -9 l5 9 M248 310 l-7 4 M274 310 l7 4" stroke="${red}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+      sweat,
   },
 };
 
