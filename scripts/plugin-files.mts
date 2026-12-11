@@ -1,7 +1,8 @@
 // What the Meerko plugins share: the MCP server, the description, and the skills, all built from the MCP server's own
 // workflows (packages/mcp/src/workflows.ts) so no plugin's skills can drift from the MCP prompts. Used by
-// scripts/perplexity-plugin.mts (integrations/perplexity-plugin/) and scripts/claude-plugin.mts
-// (integrations/claude-plugin/ and .claude-plugin/marketplace.json).
+// scripts/perplexity-plugin.mts (integrations/perplexity-plugin/), scripts/claude-plugin.mts
+// (integrations/claude-plugin/ and .claude-plugin/marketplace.json) and scripts/cursor-plugin.mts
+// (integrations/cursor-plugin/ and .cursor-plugin/marketplace.json, for Grok and Cursor).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,49 @@ export const MCP_URL = "https://api.meerko.ai/mcp";
 
 export const DESCRIPTION =
   "Meerko, the open-source outbound engine: find B2B leads, verify their work emails, send email sequences from your own Gmail or Outlook, and sort and answer the replies. By default every email waits for your approval.";
+
+/** The links every Meerko plugin gives: same publisher, pages and repository in each host's listing. */
+export const REPO = "polynode-co/meerko";
+export const REPO_URL = `https://github.com/${REPO}`;
+export const HOMEPAGE = "https://meerko.ai";
+export const AUTHOR = { name: "Polynode Technologies, S.L.", url: HOMEPAGE };
+export const PRIVACY_URL = "https://meerko.ai/privacy";
+export const TERMS_URL = "https://meerko.ai/terms";
+/** Claude Code's setup guide (apps/web/src/app/docs/claude-code/page.tsx). */
+export const CLAUDE_DOCS_URL = "https://meerko.ai/docs/claude-code";
+/** The setup guide's Support section (id "support"), which gives the contact address: a web page, not a mailto. */
+export const SUPPORT_URL = `${CLAUDE_DOCS_URL}#support`;
+export const KEYWORDS = ["sales", "outbound", "lead-generation", "cold-email", "email-sequences", "crm", "mcp"];
+
+// The Claude Directory's policy check (polynode-co/meerko#92) asks a product that returns named people's business contacts
+// to say where they come from, the legal basis, and how a listed person and an email's recipient opt out. Every line
+// matches the code: the providers are apps/api/src/app.ts's enrichment waterfall and core's search (Meerko Cloud runs
+// Icypeas; other providers only on a workspace's own key, so they're not named as ours); the opt-outs are core's
+// sending/sender.ts (link, List-Unsubscribe, workspace suppression) and replies/classify.ts (opt-out replies, in
+// English, Spanish, French and German). The same passage is in README.md, /docs/claude and /privacy#recipients, and in
+// every plugin's README. Icypeas's opt-out form is from its own page, checked 28 Nov 2026.
+export const DATA_AND_OPT_OUT = [
+  "## Data sources, legal basis and opt-out",
+  "",
+  "Meerko returns named people's work emails, so here is where they come from and how a person opts out.",
+  "",
+  "- **Sources.** Lead search and email finding run on [Icypeas](https://www.icypeas.com), a B2B data provider. A data",
+  "  provider a workspace connects with its own account (on Pro, or self-hosted) also finds emails or phone numbers for",
+  "  that workspace. Users can also import their own leads (a CSV, say). Meerko keeps no database of people of its own:",
+  "  it stores only the leads a user's searches and imports put into their workspace, until they delete them or close",
+  "  their account.",
+  "- **Legal basis.** The Meerko user who holds the leads, and sends the emails, is the controller of that data; on",
+  "  Meerko Cloud, Polynode Technologies, S.L. processes it on their instructions. B2B prospecting relies on the",
+  "  sender's legitimate interest (GDPR Art. 6(1)(f)), and a person can object to it at any time (Art. 21).",
+  "- **If you're listed.** To be removed at the source, use [Icypeas's opt-out form](https://www.icypeas.com/opt-out).",
+  "  To ask a Meerko user about the data they hold on you, contact them, or write to us through",
+  `  [Meerko support](${SUPPORT_URL}) and we'll pass your request on.`,
+  "- **If you got an email sent through Meerko.** Every sequence email ends with an unsubscribe link and carries a",
+  "  one-click unsubscribe header. Either one puts your address on the sending workspace's do-not-email list: its",
+  "  sequences to you stop at once, and from any of its mailboxes it can't put you in another sequence or send you a",
+  "  reply. Replying stops that workspace's sequences to you, and a short opt-out reply (\"unsubscribe\", \"remove me\",",
+  "  in English, Spanish, French or German) also puts you on the list.",
+];
 
 export interface PluginFile {
   path: string;
@@ -82,6 +126,7 @@ export function writeOrCheck(label: string, command: string, folder: string, fil
 }
 
 // The Claude Directory's policy check refuses a plugin whose text holds commands or web addresses (polynode-co/meerko#137).
+// The Grok / Cursor plugin keeps to the same rule (polynode-co/meerko#146), so one text passes every directory.
 // In every file, README included: install steps, shell or download commands, package manager names, variables (also
 // ${user_config.x}), settings, credential or agent file names (.mcp.json, settings.json, CLAUDE.md), hook names, Claude
 // Code options, steps that start another agent, character codes, code that looks like an address (window.top) and any
