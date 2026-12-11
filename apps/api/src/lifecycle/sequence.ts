@@ -22,6 +22,7 @@ export type Milestone = OnboardingMilestone | "emails_approved";
  * `capture` in `analytics.ts` reads this table, so a new milestone is one line here.
  */
 export const MILESTONES: Record<Milestone, { event: EventName; property: string }> = {
+  icp_set: { event: "icp_set", property: "icp_set_at" },
   ai_client_connected: { event: "ai_client_connected", property: "ai_client_connected_at" },
   leads_found: { event: "leads_searched", property: "leads_found_at" },
   emails_found: { event: "rows_enriched", property: "emails_found_at" },
