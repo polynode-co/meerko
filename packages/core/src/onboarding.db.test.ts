@@ -49,6 +49,14 @@ describe.skipIf(!process.env.DATABASE_URL)("getOnboarding (db)", () => {
     expect(await ticked()).toEqual({ done: ["connect_ai", "find_leads", "find_emails", "connect_mailbox", "start_sequence"], next: null, count: 5 });
   });
 
+  it("reads icp_set from the workspace's ICP, without ticking any of the five steps", async () => {
+    expect((await getOnboarding(db, ws)).milestones.icp_set).toBe(false);
+    await db.update(workspaces).set({ icp: { titles: ["Founder"] } }).where(eq(workspaces.id, ws));
+    const o = await getOnboarding(db, ws);
+    expect(o.milestones).toMatchObject({ icp_set: true, ai_client_connected: false });
+    expect(o.done_count).toBe(0);
+  });
+
   it("skips connecting an AI for leads found in the dashboard, but leaves it unticked", async () => {
     await db.insert(dataTables).values({ workspaceId: ws, name: "Leads", rowCount: 1 });
     expect(await ticked()).toEqual({ done: ["find_leads"], next: "find_emails", count: 1 });

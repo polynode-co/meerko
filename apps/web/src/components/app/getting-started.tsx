@@ -50,7 +50,12 @@ export function GettingStarted({ onboarding, mcpUrl, claudeUrl, chatgptUrl }: { 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-lk-line px-4 py-3 sm:px-5">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[14px] font-semibold text-lk-fg">Get started</h2>
-          <p className="text-[12.5px] text-lk-muted">Five steps to your first sequence. Each one ticks itself when it&apos;s done.</p>
+          <p className="text-[12.5px] text-lk-muted">
+            Five steps to your first sequence. Each one ticks itself when it&apos;s done.{" "}
+            <Link href="/onboarding"onClick={() => capture("onboarding_step_clicked", { step: next, action: "guided_setup", next_step: next })} className="font-medium text-lk-fg underline-offset-4 hover:underline">
+              Go step by step →
+            </Link>
+          </p>
         </div>
         <div className="flex items-center gap-2.5">
           <span className="flex gap-1" aria-hidden>

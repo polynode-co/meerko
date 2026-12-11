@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { MeerkoApiError, MeerkoClient } from "@meerko/sdk";
 import { cookies } from "next/headers";
 import { apiUrl, NEXT_COOKIE, safeNext, setSessionCookie } from "@/lib/meerko";
+import { afterSignUp } from "@/lib/onboarding-routing";
 
 /**
  * The API's Google sign-in callback sends the browser here with a one-time code. This server trades it
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const store = await cookies();
   const next = safeNext(store.get(NEXT_COOKIE)?.value);
   store.delete(NEXT_COOKIE);
-  // Someone who just signed up first gets the optional questions, then goes where they were heading.
-  if (request.nextUrl.searchParams.get("new") === "1") redirect(`/app/about-you?next=${encodeURIComponent(next ?? "/app")}`);
+  // Someone who just signed up gets the onboarding first, unless an AI client is waiting for them (lib/onboarding-routing.ts).
+  if (request.nextUrl.searchParams.get("new") === "1") redirect(afterSignUp(next));
   redirect(next ?? "/app");
 }

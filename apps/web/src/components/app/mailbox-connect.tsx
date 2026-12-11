@@ -97,11 +97,28 @@ function Steps({ children }: { children: React.ReactNode[] }) {
   );
 }
 
-/** Mounted fresh each time it opens, so a past result doesn't linger. */
-function ConnectForm({ oauth, outlook, initialEmail, onCancel, onDone }: { oauth: boolean; outlook: boolean; initialEmail?: string; onCancel: () => void; onDone: (message?: string) => void }) {
+/**
+ * Mounted fresh each time it opens, so a past result doesn't linger. The onboarding (app/onboarding) opens it on a
+ * provider's tab, with `oauth` and `outlook` off: it offers Google's and Microsoft's sign-in as options of its own.
+ */
+export function ConnectForm({
+  oauth,
+  outlook,
+  initialEmail,
+  initialProvider = "gmail",
+  onCancel,
+  onDone,
+}: {
+  oauth: boolean;
+  outlook: boolean;
+  initialEmail?: string;
+  initialProvider?: MailProviderId;
+  onCancel: () => void;
+  onDone: (message?: string) => void;
+}) {
   const [result, connect, connecting] = useActionState(connectMailbox, null);
   const [alias, setAlias] = useState(false);
-  const [provider, setProvider] = useState<MailProviderId>("gmail");
+  const [provider, setProvider] = useState<MailProviderId>(initialProvider);
   const gmail = provider === "gmail";
   const [outlookError, setOutlookError] = useState<string>();
   // Submitted by hand (below) so React doesn't reset the form after a refusal: the provider and address stay.

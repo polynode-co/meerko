@@ -9,6 +9,7 @@ const at = (next: Onboarding["next_step"], credits_low = false): Onboarding => (
   next_step: next,
   done_count: 0,
   credits_low,
+  milestones: { icp_set: false, ai_client_connected: false, leads_found: false, emails_found: false, mailbox_connected: false, sequence_started: false },
 });
 const client = (o: Onboarding | Error) => ({ getOnboarding: async () => (o instanceof Error ? Promise.reject(o) : o) }) as unknown as MeerkoClient;
 

@@ -39,6 +39,8 @@ export interface Capability {
 const yes = (...where: string[]): Cell => ({ supported: where });
 const action = (name: string) => `app/app/actions.ts#${name}`;
 const page = (path: string) => `app/app/${path}`;
+/** The full-page onboarding after sign-up, outside the dashboard's layout. */
+const onboarding = (name: string) => `app/onboarding/actions.ts#${name}`;
 const API = { supported: true } as const;
 const SETTINGS = { deliberately_absent: "Managed by a person in the dashboard's Connections" };
 const KEY = {
@@ -72,7 +74,7 @@ export const CAPABILITIES: Capability[] = [
     id: "onboarding",
     summary: "See the getting-started steps (AI, leads, emails, mailbox, sequence), which are done and which is next",
     routes: ["getOnboarding"],
-    web: yes(page("page.tsx")),
+    web: yes(page("page.tsx"), "app/onboarding/page.tsx", onboarding("snapshot")),
     mcp: { supported: ["get_workspace"], note: "list_tables, find_leads, enrich_rows and list_mailboxes also carry next_step until the first sequence starts" },
     cli: yes("onboarding"),
     api: API,
@@ -247,7 +249,7 @@ export const CAPABILITIES: Capability[] = [
     id: "icp",
     summary: "Set who you sell to (ICP); every lead is scored 0-100 against it",
     routes: ["getIcp", "setIcp", "clearIcp"],
-    web: yes(action("saveIcp"), action("clearIcp"), page("workspace/page.tsx")),
+    web: yes(action("saveIcp"), action("clearIcp"), page("workspace/page.tsx"), onboarding("saveSellsTo")),
     mcp: yes("get_workspace", "set_icp"),
     cli: yes("icp show", "icp set", "icp clear"),
     api: API,
@@ -303,7 +305,7 @@ export const CAPABILITIES: Capability[] = [
     id: "connect-mailbox",
     summary: "Connect Gmail, Outlook or any IMAP/SMTP mailbox",
     routes: ["mailboxConnectOptions", "connectGmailAppPassword", "connectImapMailbox", "connectGmail", "connectOutlook"],
-    web: yes(action("connectMailbox"), action("connectOutlook"), action("connectGmail")),
+    web: yes(action("connectMailbox"), action("connectOutlook"), action("connectGmail"), onboarding("connectGmailHere"), onboarding("connectOutlookHere")),
     mcp: yes("manage_mailbox"),
     cli: yes("mailboxes connect"),
     api: API,
@@ -404,7 +406,7 @@ export const CAPABILITIES: Capability[] = [
     id: "start-pause",
     summary: "Start or pause sending",
     routes: ["startSequence", "pauseSequence"],
-    web: yes(action("setSequenceRunning")),
+    web: yes(action("setSequenceRunning"), onboarding("approveAndStart")),
     mcp: yes("start_sequence", "manage_sequence"),
     cli: yes("sequences start", "sequences pause"),
     api: API,
@@ -599,7 +601,7 @@ export const CAPABILITIES: Capability[] = [
     id: "approve-emails",
     summary: "Read and approve sequence emails waiting for approval",
     routes: ["listPendingEmails", "approveEmails"],
-    web: yes(page("sequences/[id]/page.tsx"), action("approveEmails")),
+    web: yes(page("sequences/[id]/page.tsx"), action("approveEmails"), onboarding("approveAndStart")),
     mcp: yes("list_sequences", "approve_emails"),
     cli: yes("sequences pending", "sequences approve"),
     api: API,
@@ -615,12 +617,12 @@ export const CAPABILITIES: Capability[] = [
   },
   {
     id: "signup-questions",
-    summary: "Answer the optional questions after sign-up",
+    summary: "Answer the optional questions after sign-up (where you found Meerko, which AIs you use)",
     routes: ["saveProfile"],
-    web: yes(page("about-you/page.tsx"), action("saveProfile")),
-    mcp: { deliberately_absent: "Asked once in the dashboard right after sign-up" },
-    cli: { deliberately_absent: "Asked once in the dashboard right after sign-up" },
-    api: { deliberately_absent: "Asked once in the dashboard right after sign-up" },
+    web: yes("app/onboarding/page.tsx", onboarding("saveAnswers")),
+    mcp: { deliberately_absent: "Asked once in the dashboard's onboarding right after sign-up" },
+    cli: { deliberately_absent: "Asked once in the dashboard's onboarding right after sign-up" },
+    api: { deliberately_absent: "Asked once in the dashboard's onboarding right after sign-up" },
   },
   {
     id: "routines",

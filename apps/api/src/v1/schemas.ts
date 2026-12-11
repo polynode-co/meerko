@@ -126,11 +126,15 @@ export const createApiKeyInput = z.object({ name: z.string().trim().min(1).max(1
 export const digestInput = z.object({ enabled: z.boolean() });
 export const SIGNUP_ROLES = ["founder", "gtm", "agency", "other"] as const;
 export const COMPANY_SIZES = ["1", "2-10", "11-50", "51-200", "201+"] as const;
-export const SIGNUP_AGENTS = ["claude", "chatgpt", "claude_code", "codex", "cursor", "other", "none"] as const;
+export const SIGNUP_AGENTS = ["claude", "chatgpt", "gemini", "claude_code", "codex", "cursor", "grok", "other", "none"] as const;
+/** "Where did you find us?", the onboarding's first question: kept as the person's sign-up source. */
+export const FOUND_VIA = ["google", "ai_recommended", "claude_directory", "github", "tools_directory", "hacker_news", "reddit", "linkedin", "x", "youtube", "friend", "other"] as const;
 export const profileInput = z.object({
   role: z.enum(SIGNUP_ROLES).optional(),
   company_size: z.enum(COMPANY_SIZES).optional(),
   agent: z.enum(SIGNUP_AGENTS).optional(),
+  agents: z.array(z.enum(SIGNUP_AGENTS)).max(SIGNUP_AGENTS.length).optional().describe("Every AI they use"),
+  found_via: z.enum(FOUND_VIA).optional().describe("Where they heard about Meerko, in their words: kept as the sign-up source"),
 });
 
 const cadence = z
@@ -336,6 +340,16 @@ export const Onboarding = z.object({
   next_step: onboardingStep.nullable().describe("The step to do now: the first not done, where a later step counts for the ones before it (finding leads counts for connecting an AI), except the mailbox. Null once a sequence has started and a mailbox is connected"),
   done_count: z.number(),
   credits_low: z.boolean().describe("The credit balance is low; false when credits are off"),
+  milestones: z
+    .object({
+      icp_set: z.boolean().describe("The workspace says who it sells to (set_icp)"),
+      ai_client_connected: z.boolean(),
+      leads_found: z.boolean(),
+      emails_found: z.boolean(),
+      mailbox_connected: z.boolean(),
+      sequence_started: z.boolean(),
+    })
+    .describe("What the steps are ticked from, read from the workspace's data, plus icp_set, which no step stands on"),
 });
 export const Workspace = z.object({
   id: z.string(),

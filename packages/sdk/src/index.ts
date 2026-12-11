@@ -109,6 +109,13 @@ export interface Me {
   workspace: { id: string; name: string };
 }
 
+/** The AIs the onboarding asks about ("Which AI do you use?"). */
+export const SIGNUP_AGENTS = ["claude", "chatgpt", "gemini", "claude_code", "codex", "cursor", "grok", "other", "none"] as const;
+export type SignupAgent = (typeof SIGNUP_AGENTS)[number];
+/** "Where did you find us?": kept as the person's sign-up source. */
+export const FOUND_VIA = ["google", "ai_recommended", "claude_directory", "github", "tools_directory", "hacker_news", "reddit", "linkedin", "x", "youtube", "friend", "other"] as const;
+export type FoundVia = (typeof FOUND_VIA)[number];
+
 /** The five getting-started steps, in the order they're asked for. */
 export const ONBOARDING_STEPS = ["connect_ai", "find_leads", "find_emails", "connect_mailbox", "start_sequence"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -119,6 +126,8 @@ export interface Onboarding {
   next_step: OnboardingStep | null;
   done_count: number;
   credits_low: boolean;
+  /** What the steps are ticked from, plus `icp_set` (who the workspace sells to), which no step stands on. */
+  milestones: Record<"icp_set" | "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started", boolean>;
 }
 
 /** A workspace is a brand. `role` is null for an API key, which belongs to the workspace rather than a person. */
@@ -641,7 +650,7 @@ export class MeerkoClient {
   }
 
   /** The optional questions asked once after sign-up; every answer may be left out. */
-  saveProfile(answers: { role?: "founder" | "gtm" | "agency" | "other"; company_size?: "1" | "2-10" | "11-50" | "51-200" | "201+"; agent?: "claude" | "chatgpt" | "claude_code" | "codex" | "cursor" | "other" | "none" }) {
+  saveProfile(answers: { role?: "founder" | "gtm" | "agency" | "other"; company_size?: "1" | "2-10" | "11-50" | "51-200" | "201+"; agent?: SignupAgent; agents?: SignupAgent[]; found_via?: FoundVia }) {
     return this.request<void>("POST", "/me/profile", answers);
   }
 
