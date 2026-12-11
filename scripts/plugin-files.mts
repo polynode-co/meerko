@@ -81,6 +81,49 @@ export function writeOrCheck(label: string, command: string, folder: string, fil
   console.log(`Wrote ${folder}/ (${files.length} files)${extras.length ? ` and ${extras.map((f) => f.path).join(", ")}` : ""}`);
 }
 
+// The Claude Directory's policy check refuses a plugin whose text holds commands or web addresses (polynode-co/meerko#137):
+// install steps, shell or download commands, package manager names, variables, settings or credential file names, and
+// URLs, bare domains or emails. They may stay only in the top-level README, the changelog, the license, and link fields.
+const TEXT_EXEMPT = new Set(["README.md", "CHANGELOG.md", "LICENSE"]);
+/** JSON keys whose value is a link: `homepage`, `url`, `repository` and the `…Url` fields of plugin.json. */
+const isLinkField = (key: string) => key === "homepage" || key === "repository" || /url$/i.test(key);
+
+export const FORBIDDEN_IN_PLUGIN_TEXT: [what: string, pattern: RegExp][] = [
+  ["a web address", /\b(?:https?|mailto|ftp):|\bwww\./i],
+  ["an email address", /[\w.+-]+@[\w-]+\.[a-z]{2,}/i],
+  ["a domain", /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ai|app|co|com|dev|es|eu|io|me|net|org|sh|so|xyz)\b/i],
+  ["a slash command", /(?:^|[\s(`"'])\/[a-z][\w:-]*/im],
+  ["a variable", /\$\{?[A-Za-z_]\w*|\{\{[^}]*\}\}|%[A-Z_]+%/],
+  ["a shell or package manager command", /\b(?:npm|npx|pnpm|yarn|bunx|pipx?|brew|curl|wget|sudo|git clone|claude (?:mcp|plugin))\b/i],
+  ["a settings or credential file name", /(?:^|[^\w])\.(?:env|mcp\.json|npmrc)\b|\b[\w.-]+\.(?:json|ya?ml|toml|ini|pem|env)\b/i],
+  ["an MCP server id", /\bplugin:[\w-]+:[\w-]+/],
+];
+
+/** Every string in a JSON value that isn't a link field, with its path. */
+const jsonTexts = (value: unknown, path = ""): [string, string][] =>
+  typeof value === "string"
+    ? [[path, value]]
+    : Array.isArray(value)
+      ? value.flatMap((v, i) => jsonTexts(v, `${path}[${i}]`))
+      : value && typeof value === "object"
+        ? Object.entries(value).flatMap(([k, v]) => (isLinkField(k) ? [] : jsonTexts(v, path ? `${path}.${k}` : k)))
+        : [];
+
+/** Where a plugin's text breaks the Directory's rule on commands and web addresses: one line per match. */
+export function pluginTextProblems(files: PluginFile[]): string[] {
+  const problems: string[] = [];
+  for (const f of files) {
+    if (TEXT_EXEMPT.has(f.path) || typeof f.content !== "string") continue;
+    const texts: [string, string][] = f.path.endsWith(".json") ? jsonTexts(JSON.parse(f.content)) : [["", f.content]];
+    for (const [where, text] of texts)
+      for (const [what, pattern] of FORBIDDEN_IN_PLUGIN_TEXT) {
+        const m = text.match(pattern);
+        if (m) problems.push(`${f.path}${where ? ` (${where})` : ""} has ${what}: "${m[0].trim()}"`);
+      }
+  }
+  return problems;
+}
+
 /** Exits 1 when a plugin breaks a limit its host states. */
 export function failOn(label: string, problems: string[]) {
   if (!problems.length) return;
