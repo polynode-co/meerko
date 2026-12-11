@@ -330,6 +330,13 @@ export const Me = z.object({
   user: z.object({ id: z.string(), email: z.string(), name: z.string().nullable(), role: z.string() }).nullable(),
   workspace: z.object({ id: z.string(), name: z.string() }),
 });
+const onboardingStep = z.enum(["connect_ai", "find_leads", "find_emails", "connect_mailbox", "start_sequence"]);
+export const Onboarding = z.object({
+  steps: z.array(z.object({ id: onboardingStep, done: z.boolean().describe("Ticked from the workspace's data, never by hand") })),
+  next_step: onboardingStep.nullable().describe("The step to do now: the first not done, where a later step counts for the ones before it (finding leads counts for connecting an AI), except the mailbox. Null once a sequence has started and a mailbox is connected"),
+  done_count: z.number(),
+  credits_low: z.boolean().describe("The credit balance is low; false when credits are off"),
+});
 export const Workspace = z.object({
   id: z.string(),
   name: z.string(),

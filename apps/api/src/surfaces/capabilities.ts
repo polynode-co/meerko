@@ -69,6 +69,15 @@ export const CAPABILITIES: Capability[] = [
     api: API,
   },
   {
+    id: "onboarding",
+    summary: "See the getting-started steps (AI, leads, emails, mailbox, sequence), which are done and which is next",
+    routes: ["getOnboarding"],
+    web: yes(page("page.tsx")),
+    mcp: { supported: ["get_workspace"], note: "list_tables, find_leads, enrich_rows and list_mailboxes also carry next_step until the first sequence starts" },
+    cli: yes("onboarding"),
+    api: API,
+  },
+  {
     id: "list-workspaces",
     summary: "List your workspaces (brands) and see which is current",
     routes: ["listWorkspaces"],
