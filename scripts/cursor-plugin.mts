@@ -19,7 +19,7 @@
 // - `logo` is a path relative to the plugin root, resolved to raw.githubusercontent.com at the listed commit.
 // - The plugin lives in a subfolder, so `.cursor-plugin/marketplace.json` at the repository root points at it: the
 //   marketplace's publish page takes the repository's link, and "Import from a repository" reads that file.
-// - No `version`, like the Claude plugin: it's optional, and a pinned string would have to be raised with every release.
+// - No `version`: it's optional (the Claude plugin sets one only because Claude's Directory warns without it), and a pinned string would have to be raised with every release.
 // - The submission checklist also wants a README documenting usage, valid frontmatter in every skill, relative paths
 //   without `..`, and a local test (the PR's test steps).
 // Grok Build's Terminal UI also reads Claude Code plugins and marketplaces, so this folder is for the marketplace

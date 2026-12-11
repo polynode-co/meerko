@@ -12,8 +12,13 @@
 // - The Directory blocks a plugin with no README of at least 40 words (outside code blocks) or no license, and a
 //   remote MCP server without a `type` or an https:// URL. Secrets go in `userConfig`, never fixed headers: Meerko has
 //   none, it signs in with OAuth.
-// - No `version`: Claude Code then tracks commits (the source's SHA) instead of keeping users on a pinned string that
-//   has to be raised with every release.
+// - `version` is set (polynode-co/meerko#150): the Directory warns without one. It pins installs to that string, so
+//   raise VERSION when a release changes the plugin's files, or users keep the copy they have. The build fails if
+//   it's missing or isn't MAJOR.MINOR.PATCH.
+// - `displayName` is a Claude Code field. `privacyPolicyUrl`, `termsOfServiceUrl`, `supportUrl` and `documentationUrl`
+//   are the Directory's listing fields: Claude Code ignores them, the Directory reads them for the listing (plugins
+//   reference, "Directory listing fields", checked 11 Dec 2026). Validators before Claude Code v2.1.281, such as the
+//   one behind the Directory portal's "Unrecognized field" finding, report them as unknown; keep them anyway.
 // - `/plugin marketplace add polynode-co/meerko` reads `.claude-plugin/marketplace.json` at the repository root, on the
 //   default branch (`dev`). Its entry fetches the plugin from `main` with a `git-subdir` source, so what installs is
 //   what's released, the same as meerko.ai.
@@ -41,6 +46,7 @@ import {
 } from "./plugin-files.mts";
 
 const FOLDER = "integrations/claude-plugin";
+const VERSION = "1.0.0";
 
 const skill = (w: (typeof WORKFLOWS)[number]) =>
   skillFile(w, {
@@ -56,6 +62,7 @@ const skill = (w: (typeof WORKFLOWS)[number]) =>
 const plugin = {
   name: "meerko",
   displayName: "Meerko",
+  version: VERSION,
   description: DESCRIPTION,
   author,
   homepage: HOMEPAGE,
@@ -137,6 +144,7 @@ const kebab = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const readmeWords = readme.replace(/```[\s\S]*?```/g, "").split(/\s+/).filter(Boolean).length;
 failOn("Claude plugin", [
   ...[plugin.name, ...WORKFLOWS.map((w) => w.name)].filter((n) => !kebab.test(n)).map((n) => `"${n}" isn't kebab-case`),
+  ...(!/^\d+\.\d+\.\d+$/.test(plugin.version) ? [`plugin.json's version "${plugin.version}" isn't MAJOR.MINOR.PATCH`] : []),
   ...(marketplace.plugins[0].name !== plugin.name ? ["the marketplace entry's name differs from plugin.json's"] : []),
   ...(readmeWords < 40 ? [`README.md has ${readmeWords} words outside code blocks, min 40`] : []),
   ...(!MCP_URL.startsWith("https://") ? [`the MCP server URL ${MCP_URL} isn't https://`] : []),
