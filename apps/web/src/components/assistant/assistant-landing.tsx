@@ -13,8 +13,8 @@ import { mcpUrl } from "@/lib/meerko";
 import { FREE_CREDITS } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
-// "Claude for sales" (/claude), "ChatGPT for sales" (/chatgpt), the Perplexity plugin (/perplexity) and the Mistral Vibe
-// connector (/mistral), in the landing's Lookout kit (Landing v2.1): the
+// "Claude for sales" (/claude), "ChatGPT for sales" (/chatgpt), the Perplexity plugin (/perplexity), the Mistral Vibe
+// connector (/mistral) and every other AI client's page (/cursor, /n8n…), in the landing's Lookout kit (Landing v2.1): the
 // hero with a chat window, then one band per question a searcher has, in the order they have it. The same sequence
 // as Antwork's /automate/<client>/<platform> leaves: the answer, the setup, what to ask, what it can and can't do, FAQ.
 // The copy lives in lib/assistant-pages.ts.
@@ -153,6 +153,11 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
               {s.copyUrl && (
                 <div className="mt-auto">
                   <LookoutCommand command={url} prefix="" label="Copy server URL" />
+                </div>
+              )}
+              {s.command && (
+                <div className="mt-auto">
+                  <LookoutCommand command={s.command.replace("{url}", url)} prefix="" />
                 </div>
               )}
               {s.link && (
@@ -294,6 +299,20 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
             </li>
           ))}
         </ul>
+        <nav aria-label="Meerko in other AI clients" className="flex flex-col gap-3">
+          <h2 className="font-plex text-[12.5px] tracking-[0.8px] text-lk-dim uppercase">Meerko in other AI clients</h2>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            {Object.values(assistantPages)
+              .filter((x) => x.slug !== slug)
+              .map((x) => (
+                <li key={x.slug}>
+                  <a href={`/${x.slug}`} className={link}>
+                    {x.name}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </nav>
         <SourceList sources={p.sources} />
       </section>
 

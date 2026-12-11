@@ -18,7 +18,9 @@ export default function Page() {
           Meerko&apos;s MCP server is a remote server that signs you in with OAuth, the way the MCP spec describes. Any client that supports
           remote servers and OAuth can connect with just the URL. Using Claude? <L href={addToClaudeUrl()}>Connect Claude to Meerko</L>{" "}
           opens Claude&apos;s add-connector form already filled in. More in <L href="/claude">Claude for sales</L>,{" "}
-          <L href="/chatgpt">ChatGPT for sales</L>, <L href="/perplexity">Perplexity</L> and <L href="/mistral">Mistral Vibe</L>.
+          <L href="/chatgpt">ChatGPT for sales</L>, <L href="/perplexity">Perplexity</L> and <L href="/mistral">Mistral Vibe</L>, and each
+          client has its own page: <L href="/cursor">Cursor</L>, <L href="/vscode">VS Code</L>, <L href="/gemini">Gemini</L>,{" "}
+          <L href="/grok">Grok</L>, <L href="/n8n">n8n</L>, <L href="/make">Make</L> and <L href="/integrations">more</L>.
         </p>
       }
       toc={[
