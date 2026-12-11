@@ -66,46 +66,21 @@ const MOUTHS = {
 };
 
 /**
- * A raised arm, drawn from the shoulder: upper arm to the elbow, forearm to the paw, in the forelimb's own colour and
- * ending in its paw. The mascot's own forelimb is a short blob made for resting at the chest; rotated far it floats.
+ * One arm: the mascot's own short forelimb, never stretched or redrawn (a long drawn arm reads as a tube, not as this
+ * meerkat). `turn` rotates it at the shoulder (0 is the paw at the chest; negative turns the left one up and out,
+ * positive the right) and `lift` raises the whole forelimb a little, for a paw held up at chest height. Both are kept
+ * small so the paw stays attached to the body.
  */
-interface Reach {
-  elbow: [number, number];
-  paw: [number, number];
+interface Arm {
+  turn?: number;
+  lift?: [number, number];
 }
-
-/** Where a drawn arm leaves the body: the side of the chest, under the head. */
-const SHOULDER_JOINT = { left: [147, 148], right: [204, 148] } as const;
-const ARM_FILL = "#D88E40";
-const ARM_LIGHT = "#E9A250";
-const PAW_FILL = "#3A261C";
-const CLAW = "#1E120D";
-
-function drawnArm(side: "left" | "right", { elbow, paw }: Reach): string {
-  const [sx, sy] = SHOULDER_JOINT[side];
-  const [ex, ey] = elbow;
-  const [px, py] = paw;
-  // The paw points along the forearm, toes at the far end.
-  const angle = (Math.atan2(py - ey, px - ex) * 180) / Math.PI;
-  const d = `M${sx} ${sy} Q${ex} ${ey} ${px} ${py}`;
-  return (
-    `<path d="${d}" fill="none" stroke="${ARM_FILL}" stroke-width="19" stroke-linecap="round"/>` +
-    `<path d="${d}" fill="none" stroke="${ARM_LIGHT}" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(${side === "left" ? -2 : 2} -2)"/>` +
-    `<g transform="translate(${px} ${py}) rotate(${angle})">` +
-    `<ellipse cx="3" cy="0" rx="10" ry="8" fill="${PAW_FILL}"/>` +
-    `<path d="M8 -4 l4 0 M9 0 l4 0 M8 4 l4 0" stroke="${CLAW}" stroke-width="1.6" stroke-linecap="round"/>` +
-    `</g>`
-  );
-}
+const MAX_TURN = 60;
+const MAX_LIFT = 24;
 
 interface Pose {
-  /**
-   * Each arm: a rotation in degrees of the mascot's own forelimb (0 is the paws together at the chest; negative turns
-   * the left one out, positive the right; keep it small, it only looks right near the chest), or a {@link Reach} for
-   * a raised arm.
-   */
-  left?: number | Reach;
-  right?: number | Reach;
+  left?: Arm;
+  right?: Arm;
   mouth?: keyof typeof MOUTHS;
   /** Drawn behind the arms, so the paws hold it. Mascot coordinates (about 150×320, feet at y≈338). */
   prop?: (paws: { left: [number, number]; right: [number, number] }) => string;
@@ -114,13 +89,18 @@ interface Pose {
 }
 
 function mascot(pose: Pose): string {
-  const left = pose.left ?? 0;
-  const right = pose.right ?? 0;
-  const arm = (side: "left" | "right", how: number | Reach) =>
-    typeof how === "number"
-      ? `<g transform="rotate(${how} ${SHOULDER[side][0]} ${SHOULDER[side][1]})">${(side === "left" ? LEFT_ARM : RIGHT_ARM).map((i) => PARTS[i]).join("")}</g>`
-      : drawnArm(side, how);
-  const paw = (side: "left" | "right", how: number | Reach): [number, number] => (typeof how === "number" ? pawAt(side, how) : how.paw);
+  const left = pose.left ?? {};
+  const right = pose.right ?? {};
+  for (const a of [left, right]) {
+    const [dx, dy] = a.lift ?? [0, 0];
+    if (Math.abs(a.turn ?? 0) > MAX_TURN || Math.hypot(dx, dy) > MAX_LIFT) throw new Error("arm posed too far: keep the forelimb at the chest");
+  }
+  const arm = (side: "left" | "right", { turn = 0, lift: [dx, dy] = [0, 0] }: Arm) =>
+    `<g transform="translate(${dx} ${dy}) rotate(${turn} ${SHOULDER[side][0]} ${SHOULDER[side][1]})">${(side === "left" ? LEFT_ARM : RIGHT_ARM).map((i) => PARTS[i]).join("")}</g>`;
+  const paw = (side: "left" | "right", { turn = 0, lift: [dx, dy] = [0, 0] }: Arm): [number, number] => {
+    const [x, y] = pawAt(side, turn);
+    return [x + dx, y + dy];
+  };
   // Everything but the posed arms and the swappable mouth, in the file's paint order (eyes included).
   const posed = new Set([...LEFT_ARM, ...RIGHT_ARM, MOUTH].map((i) => PARTS[i]));
   const body = ELEMENTS.filter((e) => !posed.has(e)).join("");
@@ -139,10 +119,6 @@ function mascot(pose: Pose): string {
 
 // --- Props, in mascot coordinates ---
 
-const magnifier = ([x, y]: [number, number]) =>
-  `<line x1="${x}" y1="${y}" x2="${x + 22}" y2="${y - 26}" stroke="${dark}" stroke-width="6" stroke-linecap="round"/>` +
-  `<circle cx="${x + 34}" cy="${y - 40}" r="18" fill="#dff3ff" fill-opacity=".85" stroke="${dark}" stroke-width="5"/>` +
-  `<path d="M${x + 26} ${y - 48} q6 -5 13 -2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
 
 const envelope = (cx: number, cy: number, w = 54, h = 36, at = true) =>
   `<g><rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
@@ -178,26 +154,30 @@ const confetti = [
 const sweat = `<path d="M232 60 q-7 11 0 15 q7 -4 0 -15 Z" fill="#8fc9f0" stroke="#4a8fc0" stroke-width="1.5"/>`;
 
 const POSES: Record<string, Pose> = {
-  // Waving hello, the other paw at its chest.
-  welcome: { left: { elbow: [110, 150], paw: [104, 102] }, mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
+  // Waving hello: one paw lifted a little, the other at its chest.
+  welcome: { left: { turn: -50, lift: [-2, -20] }, mouth: "open", over: sparkle(60, 70) + sparkle(290, 110, 0.7) },
   // Holding a plug up in both paws: its cable runs off to the card on the left.
   "connect-ai": {
-    left: -12,
-    right: 12,
+    left: { turn: -12 },
+    right: { turn: 12 },
     prop: () => plug([176, 162], `M176 172 C 176 290, 60 300, 10 250`),
     over: sparkle(110, 120, 0.8, "#a8f326"),
   },
-  // On the lookout, a magnifying glass raised beside its face.
+  // On the lookout: a magnifying glass held up at its chest in both paws.
   "find-leads": {
-    right: { elbow: [238, 168], paw: [238, 122] },
-    prop: ({ right }) => magnifier([right[0] - 2, right[1] + 4]),
-    over: sparkle(300, 40, 0.7, "#a8f326"),
+    left: { turn: -10 },
+    right: { turn: 10 },
+    prop: () =>
+      `<line x1="176" y1="186" x2="176" y2="150" stroke="${dark}" stroke-width="7" stroke-linecap="round"/>` +
+      `<circle cx="176" cy="130" r="21" fill="#dff3ff" fill-opacity=".9" stroke="${dark}" stroke-width="5"/>` +
+      `<path d="M165 121 q6 -6 14 -3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    over: sparkle(260, 90, 0.8, "#a8f326") + sparkle(95, 140, 0.6),
   },
   // An envelope with an @, held out in both paws.
-  "find-emails": { left: -35, right: 35, prop: () => envelope(176, 160, 84, 56), over: sparkle(240, 110, 0.8) },
-  // Leaning on a postbox with the flag up.
+  "find-emails": { left: { turn: -35 }, right: { turn: 35 }, prop: () => envelope(176, 160, 84, 56), over: sparkle(240, 110, 0.8) },
+  // Standing beside its postbox, flag up and a letter in the slot.
   "connect-mailbox": {
-    left: { elbow: [118, 172], paw: [100, 184] },
+    over: sparkle(110, 150, 0.7),
     prop: () =>
       `<rect x="44" y="230" width="10" height="108" fill="${dark}"/>` +
       `<path d="M22 238 V196 a27 27 0 0 1 54 0 V238 Z" fill="${saffron}" stroke="${dark}" stroke-width="3.5"/>` +
@@ -205,43 +185,43 @@ const POSES: Record<string, Pose> = {
       `<rect x="78" y="176" width="5" height="34" fill="${dark}"/><rect x="83" y="176" width="20" height="12" fill="#a8f326" stroke="${dark}" stroke-width="2.5"/>` +
       envelope(49, 188, 30, 20, false),
   },
-  // Throwing a paper plane, two more already flying.
+  // A paper plane held at its chest, ready to go; two more already flying.
   "start-sequence": {
-    right: { elbow: [244, 156], paw: [250, 106] },
+    left: { turn: -15 },
+    right: { turn: 15 },
     mouth: "open",
-    prop: ({ right }) => plane(right[0] + 16, right[1] - 8, 1.1),
+    prop: () => plane(178, 166, 1.35, -12),
     over: plane(70, 80, 0.7, -10) + plane(30, 150, 0.55, -25),
   },
   // Holding an email up for review, a big check beside it.
   "approval-waiting": {
-    left: -30,
-    right: 30,
+    left: { turn: -30 },
+    right: { turn: 30 },
     prop: () =>
       `<rect x="146" y="128" width="60" height="70" rx="4" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
       `<rect x="154" y="140" width="44" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="152" width="36" height="5" rx="2" fill="#d9d2c4"/><rect x="154" y="164" width="40" height="5" rx="2" fill="#d9d2c4"/>`,
     over: `<circle cx="270" cy="110" r="24" fill="${saffron}" stroke="${dark}" stroke-width="3"/><path d="M259 110 l8 8 l14 -16" fill="none" stroke="${dark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
   },
-  // Both paws up: the first emails went out.
+  // Cheering: both paws up close to its chest, in confetti. The first emails went out.
   "first-emails-approved": {
-    left: { elbow: [110, 144], paw: [102, 94] },
-    right: { elbow: [241, 144], paw: [249, 94] },
+    left: { turn: -55, lift: [-3, -20] },
+    right: { turn: 55, lift: [3, -20] },
     mouth: "open",
     over: confetti + plane(275, 160, 0.7, -25) + plane(55, 110, 0.6, -15) + sparkle(250, 80) + sparkle(90, 40, 0.7),
   },
-  // An almost empty jar with one coin left, and a worried look.
+  // An almost empty coin jar at its feet, one coin left, and a worried look.
   "credits-low": {
-    left: -25,
-    right: 25,
     mouth: "worried",
-    prop: () =>
-      `<path d="M148 146 h56 v8 h-4 v44 a8 8 0 0 1 -8 8 h-32 a8 8 0 0 1 -8 -8 v-44 h-4 Z" fill="#e8f4fb" fill-opacity=".9" stroke="${dark}" stroke-width="3"/>` +
-      `<ellipse cx="176" cy="198" rx="10" ry="4" fill="${saffron}" stroke="${dark}" stroke-width="2"/>`,
-    over: sweat,
+    over:
+      `<path d="M236 276 h64 v9 h-5 v44 a9 9 0 0 1 -9 9 h-36 a9 9 0 0 1 -9 -9 v-44 h-5 Z" fill="#e8f4fb" fill-opacity=".92" stroke="${dark}" stroke-width="3"/>` +
+      `<rect x="244" y="268" width="48" height="10" rx="3" fill="${saffron}" stroke="${dark}" stroke-width="2.5"/>` +
+      `<ellipse cx="268" cy="330" rx="11" ry="4.5" fill="${saffron}" stroke="${dark}" stroke-width="2"/>` +
+      sweat,
   },
-  // Holding the two ends of a cable that came apart.
+  // Holding the two ends of a cable that came apart, one in each paw at its chest.
   "mailbox-disconnected": {
-    left: { elbow: [126, 190], paw: [136, 162] },
-    right: { elbow: [225, 190], paw: [215, 162] },
+    left: { turn: -28 },
+    right: { turn: 28 },
     mouth: "worried",
     prop: ({ left, right }) =>
       plug([left[0] - 4, left[1] - 6], `M${left[0] - 4} ${left[1] + 8} C ${left[0] - 30} 260, 60 290, 10 270`) +
