@@ -1,0 +1,10 @@
+---
+name: meerko-pipeline
+description: "See who's interested, booked and won, and what needs you. Uses the Meerko MCP server."
+---
+
+# Pipeline
+
+Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: open the list of MCP servers or connected apps, choose Meerko's and authenticate.
+
+Give me a short Meerko pipeline update: counts per stage (list_tables), how each running sequence is doing (list_sequences, and its stats), and the replies or drafts waiting on me (list_replies, and with view "drafts"). End with the 3 things I should do next.

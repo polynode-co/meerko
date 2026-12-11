@@ -1,0 +1,16 @@
+{
+  "name": "meerko",
+  "owner": {
+    "name": "Polynode Technologies, S.L."
+  },
+  "metadata": {
+    "description": "Meerko's plugin for Grok and Cursor: the Meerko MCP server and its sales workflows as skills."
+  },
+  "plugins": [
+    {
+      "name": "meerko",
+      "source": "integrations/cursor-plugin",
+      "description": "Meerko, the open-source outbound engine: find B2B leads, verify their work emails, send email sequences from your own Gmail or Outlook, and sort and answer the replies. By default every email waits for your approval."
+    }
+  ]
+}

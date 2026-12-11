@@ -25,6 +25,7 @@
     "api:spec": "tsx scripts/openapi.mts",
     "perplexity-plugin": "tsx scripts/perplexity-plugin.mts",
     "claude-plugin": "tsx scripts/claude-plugin.mts",
+    "cursor-plugin": "tsx scripts/cursor-plugin.mts",
     "chatgpt-plugin": "node scripts/build-chatgpt-plugin.mjs"
   },
   "devDependencies": {

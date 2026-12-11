@@ -20,23 +20,27 @@
 // - `claude plugin validate --profile directory` also wants an icon (a square PNG of 512 to 2,048 px, which becomes
 //   the listing's icon on the first submission only) and a privacy policy URL.
 import {
+  AUTHOR as author,
+  CLAUDE_DOCS_URL as DOCS_URL,
   copyOf,
+  DATA_AND_OPT_OUT,
   DESCRIPTION,
   failOn,
+  HOMEPAGE,
+  KEYWORDS,
   MCP_URL,
   type PluginFile,
+  PRIVACY_URL,
   pluginTextProblems,
+  REPO_URL,
   skillFile,
+  SUPPORT_URL,
+  TERMS_URL,
   WORKFLOWS,
   writeOrCheck,
 } from "./plugin-files.mts";
 
-const REPO = "polynode-co/meerko";
 const FOLDER = "integrations/claude-plugin";
-const author = { name: "Polynode Technologies, S.L.", url: "https://meerko.ai" };
-const DOCS_URL = "https://meerko.ai/docs/claude-code";
-/** The setup guide's Support section (apps/web/src/app/docs/claude-code/page.tsx, id "support"). */
-const SUPPORT_URL = `${DOCS_URL}#support`;
 
 const skill = (w: (typeof WORKFLOWS)[number]) =>
   skillFile(w, {
@@ -54,18 +58,18 @@ const plugin = {
   displayName: "Meerko",
   description: DESCRIPTION,
   author,
-  homepage: "https://meerko.ai",
-  repository: `https://github.com/${REPO}`,
+  homepage: HOMEPAGE,
+  repository: REPO_URL,
   // MIT, like the clients (packages/mcp, sdk, cli) and unlike the AGPL server: the plugin is client config and skill
   // text, and its LICENSE is packages/mcp's.
   license: "MIT",
   // The Directory's listing shows these; each returned 200 on 28 Nov 2026. Support is a web page, not a mailto: (the
   // policy check refuses email addresses): the setup guide's Support section, which gives the contact address.
-  privacyPolicyUrl: "https://meerko.ai/privacy",
-  termsOfServiceUrl: "https://meerko.ai/terms",
+  privacyPolicyUrl: PRIVACY_URL,
+  termsOfServiceUrl: TERMS_URL,
   supportUrl: SUPPORT_URL,
   documentationUrl: DOCS_URL,
-  keywords: ["sales", "outbound", "lead-generation", "cold-email", "email-sequences", "crm", "mcp"],
+  keywords: KEYWORDS,
 };
 
 const marketplace = {
@@ -76,43 +80,13 @@ const marketplace = {
     {
       name: plugin.name,
       // The full HTTPS URL: Claude Code clones an `owner/repo` shorthand over SSH, which fails without a GitHub SSH key.
-      source: { source: "git-subdir", url: `https://github.com/${REPO}.git`, path: FOLDER, ref: "main" },
+      source: { source: "git-subdir", url: `${REPO_URL}.git`, path: FOLDER, ref: "main" },
       description: DESCRIPTION,
       category: "sales",
       homepage: plugin.homepage,
     },
   ],
 };
-
-// The Directory's policy check (polynode-co/meerko#92) asks a product that returns named people's business contacts
-// to say where they come from, the legal basis, and how a listed person and an email's recipient opt out. Every line
-// matches the code: the providers are apps/api/src/app.ts's enrichment waterfall and core's search (Meerko Cloud runs
-// Icypeas; other providers only on a workspace's own key, so they're not named as ours); the opt-outs are core's
-// sending/sender.ts (link, List-Unsubscribe, workspace suppression) and replies/classify.ts (opt-out replies, in
-// English, Spanish, French and German). The same passage is in README.md, /docs/claude and /privacy#recipients.
-// Icypeas's opt-out form is from its own page, checked 28 Nov 2026.
-const DATA_AND_OPT_OUT = [
-  "## Data sources, legal basis and opt-out",
-  "",
-  "Meerko returns named people's work emails, so here is where they come from and how a person opts out.",
-  "",
-  "- **Sources.** Lead search and email finding run on [Icypeas](https://www.icypeas.com), a B2B data provider. A data",
-  "  provider a workspace connects with its own account (on Pro, or self-hosted) also finds emails or phone numbers for",
-  "  that workspace. Users can also import their own leads (a CSV, say). Meerko keeps no database of people of its own:",
-  "  it stores only the leads a user's searches and imports put into their workspace, until they delete them or close",
-  "  their account.",
-  "- **Legal basis.** The Meerko user who holds the leads, and sends the emails, is the controller of that data; on",
-  "  Meerko Cloud, Polynode Technologies, S.L. processes it on their instructions. B2B prospecting relies on the",
-  "  sender's legitimate interest (GDPR Art. 6(1)(f)), and a person can object to it at any time (Art. 21).",
-  "- **If you're listed.** To be removed at the source, use [Icypeas's opt-out form](https://www.icypeas.com/opt-out).",
-  "  To ask a Meerko user about the data they hold on you, contact them, or write to us through",
-  `  [Meerko support](${SUPPORT_URL}) and we'll pass your request on.`,
-  "- **If you got an email sent through Meerko.** Every sequence email ends with an unsubscribe link and carries a",
-  "  one-click unsubscribe header. Either one puts your address on the sending workspace's do-not-email list: its",
-  "  sequences to you stop at once, and from any of its mailboxes it can't put you in another sequence or send you a",
-  "  reply. Replying stops that workspace's sequences to you, and a short opt-out reply (\"unsubscribe\", \"remove me\",",
-  "  in English, Spanish, French or German) also puts you on the list.",
-];
 
 const readme = [
   "# Meerko plugin for Claude",
