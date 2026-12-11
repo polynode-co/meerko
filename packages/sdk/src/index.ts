@@ -109,6 +109,18 @@ export interface Me {
   workspace: { id: string; name: string };
 }
 
+/** The five getting-started steps, in the order they're asked for. */
+export const ONBOARDING_STEPS = ["connect_ai", "find_leads", "find_emails", "connect_mailbox", "start_sequence"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/** Getting started: each step ticked from the workspace's data, and the one to do now (null when there's none). */
+export interface Onboarding {
+  steps: { id: OnboardingStep; done: boolean }[];
+  next_step: OnboardingStep | null;
+  done_count: number;
+  credits_low: boolean;
+}
+
 /** A workspace is a brand. `role` is null for an API key, which belongs to the workspace rather than a person. */
 export interface Workspace {
   id: string;
@@ -561,6 +573,11 @@ export class MeerkoClient {
   /** The workspace this key or session acts on, and the signed-in person (null for API keys). */
   me() {
     return this.request<Me>("GET", "/me");
+  }
+
+  /** Getting started: which of the five steps to a first sequence are done, and which is next. */
+  getOnboarding() {
+    return this.request<Onboarding>("GET", "/onboarding");
   }
 
   /** Your workspaces (brands), with the one this credential acts on marked `current`. An API key sees only its own. */

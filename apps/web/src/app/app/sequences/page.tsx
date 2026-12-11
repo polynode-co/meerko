@@ -1,6 +1,7 @@
 import { Plus, Send } from "lucide-react";
 import Link from "next/link";
 import { AgentHint, buttonClass, Card, EmptyState, Page, PageHeader, Pill, th, type PillTone } from "@/components/app/ui";
+import { NextStep } from "@/components/app/next-step";
 import { load } from "@/lib/meerko";
 
 // "WS3 · Sequences" (nXqOI) in the .pen file.
@@ -9,7 +10,7 @@ const cols = "grid grid-cols-[minmax(200px,1fr)_120px_100px_90px_90px_minmax(150
 const statusTone: Record<string, PillTone> = { active: "signal", paused: "amber", draft: "neutral" };
 
 export default async function SequencesPage() {
-  const sequences = await load((c) => c.listSequences());
+  const [sequences, onboarding] = await load((c) => Promise.all([c.listSequences(), c.getOnboarding()]));
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
   const count = (status: string) => stats.filter((s) => s.status === status).length;
   const meta = [
@@ -36,6 +37,16 @@ export default async function SequencesPage() {
           <EmptyState icon={Send} title="No sequences yet">
             <span className="flex flex-col items-center gap-4">
               Write one with “New sequence”, or let your agent draft it.
+              <NextStep
+                onboarding={onboarding}
+                skip="start_sequence"
+                why={{
+                  connect_ai: "Connect your AI and it can write the sequence for you",
+                  find_leads: "A sequence goes to the leads in a table, so find some first",
+                  find_emails: "Your leads need emails before a sequence can reach them",
+                  connect_mailbox: "A sequence sends from your own mailbox, so connect one first",
+                }}
+              />
               <AgentHint command="write a 3-step sequence for my agencies table and show me a preview">Your agent can write it too.</AgentHint>
             </span>
           </EmptyState>

@@ -86,6 +86,38 @@
         }
       }
     },
+    "/v1/onboarding": {
+      "get": {
+        "operationId": "getOnboarding",
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Getting started: the five steps to a first sequence, which are done, and which is next",
+        "description": "Connect an AI client, find leads, find their emails, connect a mailbox, start a sequence. Each step is read from the workspace's data.",
+        "responses": {
+          "200": {
+            "description": "Getting started: the five steps to a first sequence, which are done, and which is next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces": {
       "get": {
         "operationId": "listWorkspaces",
@@ -5512,6 +5544,9 @@
       },
       "Me": {
         "$ref": "#/components/schemas/Me"
+      },
+      "Onboarding": {
+        "$ref": "#/components/schemas/Onboarding"
       },
       "PendingCells": {
         "$ref": "#/components/schemas/PendingCells"

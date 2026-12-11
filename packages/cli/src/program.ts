@@ -20,6 +20,7 @@ import {
   type LocationCheck,
   type MailProviderId,
   type MailServers,
+  type OnboardingStep,
   type ReplyIntent,
   type Routine,
   type Row,
@@ -175,6 +176,30 @@ program
     }
     rmSync(CONFIG_PATH, { force: true });
     console.log("Logged out.");
+  });
+
+/** Each getting-started step as the CLI says it, with the command that does it. */
+const ONBOARDING_LINES: Record<OnboardingStep, [string, string]> = {
+  connect_ai: ["Connect an AI client", "add Meerko to Claude, ChatGPT or Cursor, or `meerko login`"],
+  find_leads: ["Find leads", "meerko find people -q '<json>'"],
+  find_emails: ["Find their emails", "meerko enrich <tableId>"],
+  connect_mailbox: ["Connect a mailbox", "meerko mailboxes connect"],
+  start_sequence: ["Start a sequence", "meerko sequences create <tableId> <file>, then `meerko sequences start`"],
+};
+
+program
+  .command("onboarding")
+  .description("getting started: the five steps to a first sequence, which are done, and what to do next")
+  .action(async () => {
+    const o = await MeerkoClient.fromEnv().getOnboarding();
+    if (json()) return console.log(JSON.stringify(o, null, 2));
+    for (const s of o.steps) {
+      const [title, how] = ONBOARDING_LINES[s.id];
+      const mark = s.done ? "✓" : s.id === o.next_step ? "→" : " ";
+      console.log(`${mark} ${title}${s.id === o.next_step ? `   ${how}` : ""}`);
+    }
+    console.log(o.next_step ? `\n${o.done_count} of ${o.steps.length} done.` : "\nAll set: your first sequence has started.");
+    if (o.credits_low) console.log("Credits are running low: top up in the dashboard (Workspace → Billing).");
   });
 
 const workspaces = program.command("workspaces").description("your workspaces, one per brand (browser sign-in; an API key stays in its own)");

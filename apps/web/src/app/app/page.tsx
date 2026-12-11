@@ -3,16 +3,18 @@ import Link from "next/link";
 import { STAGES } from "@meerko/sdk";
 import { buttonClass, Card, CardHead, Count, EmptyState, headLink, intentTone, label, monoLabel, Page, PageHeader, Pill, type PillTone } from "@/components/app/ui";
 import { conversations, needYouCount } from "@/lib/inbox";
-import { load } from "@/lib/meerko";
+import { GettingStarted } from "@/components/app/getting-started";
+import { CHATGPT_PLUGIN_URL } from "@/lib/assistant-pages";
+import { addToClaudeUrl, load, mcpUrl } from "@/lib/meerko";
 
 // "WS · Overview v3 (Antwork v3 pattern, 2026-11-12)" (DzBNk) in docs/design/meerko.pen.
 
 type Need = { who: string; sub: string; pill: [string, PillTone]; state: string; action: string; primary: boolean; warn?: boolean; href: string };
 
 export default async function OverviewPage() {
-  const [pipeline, sequences, replies, drafts, mailboxes] = await load((c) =>
+  const [pipeline, sequences, replies, drafts, mailboxes, onboarding] = await load((c) =>
     // The same list the Inbox's "Needs you" tab and the sidebar badge count.
-    Promise.all([c.pipeline(), c.listSequences(), c.listReplies({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes()]),
+    Promise.all([c.pipeline(), c.listSequences(), c.listReplies({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
   );
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
 
@@ -59,6 +61,8 @@ export default async function OverviewPage() {
         title="Overview"
         meta={`${sending} ${sending === 1 ? "sequence" : "sequences"} sending · ${mailboxes.length} ${mailboxes.length === 1 ? "mailbox" : "mailboxes"} · ${pipeline.total.toLocaleString("en")} leads`}
       />
+
+      <GettingStarted onboarding={onboarding} mcpUrl={mcpUrl()} claudeUrl={addToClaudeUrl()} chatgptUrl={CHATGPT_PLUGIN_URL} />
 
       <section className="grid grid-cols-2 overflow-hidden rounded-lg border border-lk-line bg-lk-line [gap:1px] sm:grid-cols-3 xl:grid-cols-5">
         {metrics.map(([name, value, outcome]) => (

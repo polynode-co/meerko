@@ -31,6 +31,7 @@ export * from "./replies/classify.ts";
 export * from "./replies/replies.ts";
 export * from "./replies/drafts.ts";
 export * from "./pipeline.ts";
+export * from "./onboarding.ts";
 export * from "./worker.ts";
 export * from "./tick-budget.ts";
 export * from "./oauth.ts";
