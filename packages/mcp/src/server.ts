@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { TOOL_ANNOTATIONS } from "./annotations.ts";
 import { translateLegacyCall } from "./legacy.ts";
+import { firstRunFields, withFirstRun } from "./onboarding.ts";
 import { WORKFLOWS } from "./workflows.ts";
 import { z } from "zod";
 import { MeerkoClient, REPLY_INTENTS, STAGES } from "@meerko/sdk";
@@ -94,15 +95,17 @@ export function createServer(client: () => MeerkoClient, opts: { only?: { tools:
 - workspaces: the user's workspaces, one per brand, the current one marked \`current\` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.
 - credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working.
 - sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.
-- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.`,
+- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.
+- onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.
+- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.`,
       inputSchema: {},
     },
     () =>
       run(async () => {
         const c = client();
-        const [me, workspaces, credits, sending_mode, icp] = await Promise.all([c.me(), c.listWorkspaces(), c.getCredits(), c.getSendingMode(), c.getIcp()]);
+        const [me, workspaces, credits, sending_mode, icp, onboarding] = await Promise.all([c.me(), c.listWorkspaces(), c.getCredits(), c.getSendingMode(), c.getIcp(), c.getOnboarding()]);
         // Only the balance: the app directories don't allow plan details or links to buy inside the app. People top up in Connections.
-        return { ...me, workspaces, credits: { enabled: credits.enabled, balance: credits.balance }, sending_mode, icp };
+        return { ...me, workspaces, credits: { enabled: credits.enabled, balance: credits.balance }, sending_mode, icp, onboarding, ...firstRunFields(onboarding) };
       }),
   );
 
@@ -141,7 +144,7 @@ Meerko moves leads to contacted when the first email is sent and to replied when
       run(async () => {
         const c = client();
         const [tables, pipeline] = await Promise.all([c.listTables(), c.pipeline(table_id)]);
-        return { tables, pipeline };
+        return withFirstRun(c, { tables, pipeline });
       }),
   );
 
@@ -284,7 +287,11 @@ Company fields: name, industry (LinkedIn industry names, e.g. "Financial Service
       },
     },
     ({ type, query, count_only, limit, table_id, table_name }) =>
-      run(() => (count_only ? client().checkLeads(type, query) : client().searchLeads(type, { query, limit, tableId: table_id, tableName: table_name }))),
+      run(async () => {
+        const c = client();
+        if (count_only) return c.checkLeads(type, query);
+        return withFirstRun(c, await c.searchLeads(type, { query, limit, tableId: table_id, tableName: table_name }));
+      }),
   );
 
   tool(
@@ -332,7 +339,11 @@ email_certainty values: ultra_sure, very_sure, probable (deliverability unconfir
         overwrite: z.boolean().optional().describe("Re-run rows that already have a result"),
       },
     },
-    ({ table_id, ...input }) => run(() => client().enrichRows(table_id, input)),
+    ({ table_id, ...input }) =>
+      run(async () => {
+        const c = client();
+        return withFirstRun(c, await c.enrichRows(table_id, input));
+      }),
   );
 
   // --- Mailboxes ---
@@ -348,7 +359,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
       run(async () => {
         const c = client();
         const [mailboxes, domains] = await Promise.all([c.listMailboxes(), check_domains ? c.mailboxHealth() : undefined]);
-        return domains ? { mailboxes, domains } : { mailboxes };
+        return withFirstRun(c, domains ? { mailboxes, domains } : { mailboxes });
       }),
   );
 

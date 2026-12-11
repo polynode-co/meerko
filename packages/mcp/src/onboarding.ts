@@ -1,0 +1,46 @@
+// First-run guidance through MCP. Someone who signs up from Claude or ChatGPT sees the login, "about you" and consent
+// pages, then goes straight back to their AI and never opens the dashboard, where the getting-started checklist is.
+// So the results an agent reads first (get_workspace, list_tables, find_leads, enrich_rows, list_mailboxes) carry
+// the next step while the workspace hasn't started its first sequence, and a note when credits run low: the same
+// steps, in the same order, as the dashboard's checklist and the onboarding emails (GET /v1/onboarding).
+//
+// Written for the agent, not the user: it says what the step is, which tools do it, and what needs the user's OK. No
+// web addresses: tools that need the user in a browser (manage_mailbox connect) return their own links.
+import type { MeerkoClient, Onboarding, OnboardingStep } from "@meerko/sdk";
+
+export const NEXT_STEP_GUIDE: Record<OnboardingStep, string> = {
+  connect_ai:
+    "This workspace has no AI client connected yet. You are one, so this step completes on its own; carry on with what the user asked.",
+  find_leads:
+    "This workspace has no leads yet, so the usual first step is finding them: ask the user for their website and read it with read_website, agree with them who they sell to (set_icp), then find_leads (count_only first is free; each lead found costs 1 credit).",
+  find_emails:
+    "The workspace has leads but none has an email yet. Next is finding them: enrich_rows on the table (5 credits per email found, misses are free), with min_icp_score to spend only on good fits. Say what it will cost before running it on many rows.",
+  connect_mailbox:
+    "The leads have emails, but no mailbox is connected, so nothing can be sent. Next: manage_mailbox with action connect, which returns the link the user opens to connect Gmail, Outlook or another inbox. The password never goes into chat.",
+  start_sequence:
+    "Leads and a mailbox are ready, and no sequence has started yet. Next: draft a short sequence with manage_sequence (create), show the user a preview (list_sequences view preview), enroll the leads, and start it with start_sequence only once the user says so.",
+};
+
+export const CREDITS_LOW_NOTE =
+  "The workspace's credits are running low. Searches and email finding stop when they run out; sending and replies keep working. Tell the user once: they top up in the Meerko dashboard.";
+
+/** What a result carries: the next step and, when it applies, the credits note. Nothing once both are clear. */
+export function firstRunFields(onboarding: Onboarding): { next_step?: { step: OnboardingStep; guide: string }; credits_note?: string } {
+  return {
+    ...(onboarding.next_step ? { next_step: { step: onboarding.next_step, guide: NEXT_STEP_GUIDE[onboarding.next_step] } } : {}),
+    ...(onboarding.credits_low ? { credits_note: CREDITS_LOW_NOTE } : {}),
+  };
+}
+
+/**
+ * The result with the first-run fields added. A failed onboarding read leaves the result as it is: the guidance is
+ * a hint, and the tool's own answer matters more. Arrays and results that already say what's next are left alone.
+ */
+export async function withFirstRun<T>(client: MeerkoClient, result: T): Promise<T> {
+  if (!result || typeof result !== "object" || Array.isArray(result) || "next_step" in result) return result;
+  try {
+    return { ...result, ...firstRunFields(await client.getOnboarding()) };
+  } catch {
+    return result;
+  }
+}

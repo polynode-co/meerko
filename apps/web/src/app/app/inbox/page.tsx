@@ -5,6 +5,7 @@ import { DraftPanel } from "@/components/app/draft-panel";
 import { Thread } from "@/components/app/thread";
 import { AgentHint, EmptyState, formatWhen, headLink, intentTone, label, Page, PageHeader, Pill } from "@/components/app/ui";
 import { conversations, needYouCount, preview } from "@/lib/inbox";
+import { NextStep } from "@/components/app/next-step";
 import { load } from "@/lib/meerko";
 
 // "WS3 · Inbox" (xhEIF) and "WS3 · Inbox empty" (LyBVE) in docs/design/meerko.pen: one entry per conversation on the
@@ -24,12 +25,13 @@ type View = keyof typeof views;
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string }> }) {
   const sp = await searchParams;
   const view: View = sp.view && sp.view in views ? (sp.view as View) : "needs";
-  const [replies, drafts, waiting] = await load((c) =>
+  const [replies, drafts, waiting, onboarding] = await load((c) =>
     Promise.all([
       c.listReplies({ ...views[view].opts, limit: 100 }),
       c.listDrafts(),
       // The "need you" number is the same in every tab, and the same as the sidebar's and the Overview's.
       view === "needs" ? null : c.listReplies({ ...views.needs.opts, limit: 100 }),
+      c.getOnboarding(),
     ]),
   );
   const convs = conversations(replies, drafts);
@@ -102,7 +104,10 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               </div>
             ) : (
               <EmptyState icon={Inbox} title="Nothing here yet">
-                Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
+                <span className="flex flex-col items-center gap-4">
+                  Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
+                  <NextStep onboarding={onboarding} />
+                </span>
               </EmptyState>
             )}
           </div>

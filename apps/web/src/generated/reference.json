@@ -4,7 +4,7 @@
       {
         "name": "get_workspace",
         "title": "Show the workspace and its settings",
-        "description": "The workspace (brand) this connection acts on, with what is set for it. Every other tool works in that workspace.\n- workspaces: the user's workspaces, one per brand, the current one marked `current` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.\n- credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working.\n- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.\n- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.",
+        "description": "The workspace (brand) this connection acts on, with what is set for it. Every other tool works in that workspace.\n- workspaces: the user's workspaces, one per brand, the current one marked `current` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.\n- credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working.\n- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.\n- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.\n- onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.\n- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.",
         "annotations": {
           "title": "Show the workspace and its settings",
           "readOnlyHint": true,
@@ -1280,6 +1280,7 @@
     "groups": {
       "login": "sign in with your browser (or an API key) and save it to ~/.meerko/config.json",
       "logout": "sign out: revoke the browser sign-in and forget the saved key",
+      "onboarding": "getting started: the five steps to a first sequence, which are done, and what to do next",
       "workspaces": "your workspaces, one per brand (browser sign-in; an API key stays in its own)",
       "tables": "manage prospect tables",
       "pipeline": "lead counts per stage",
@@ -1319,6 +1320,12 @@
         "usage": "meerko logout",
         "group": "logout",
         "description": "sign out: revoke the browser sign-in and forget the saved key",
+        "options": []
+      },
+      {
+        "usage": "meerko onboarding",
+        "group": "onboarding",
+        "description": "getting started: the five steps to a first sequence, which are done, and what to do next",
         "options": []
       },
       {

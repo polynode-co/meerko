@@ -23,6 +23,7 @@
     "./server": "./src/server.ts",
     "./annotations": "./src/annotations.ts",
     "./analytics": "./src/analytics.ts",
-    "./legacy": "./src/legacy.ts"
+    "./legacy": "./src/legacy.ts",
+    "./onboarding": "./src/onboarding.ts"
   }
 }

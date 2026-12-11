@@ -95,6 +95,7 @@ import {
   updateMailbox,
   EncryptionNotConfiguredError,
   getBalance,
+  getOnboarding,
   billingWorkspaceOf,
   CREDITS_LOW_AT,
   claimMailboxDisconnects,
@@ -1177,6 +1178,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   };
 
   v1.get("/me", (c) => c.json({ user: c.var.user, workspace: { id: c.var.workspaceId, name: c.var.workspaceName } }));
+  v1.get("/onboarding", async (c) => c.json(await getOnboarding(db, c.var.workspaceId, { credits: credits.enabled })));
 
   // --- Workspaces (brands). A person moves between theirs; an API key stays in the one it was made in. ---
   const requirePerson = (c: { var: Env["Variables"] }) => {
