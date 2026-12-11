@@ -1,88 +1,119 @@
-import { button, HI, ikerNote, p, SETTINGS_URL, APP_URL } from "./shell.ts";
+import { liquidByStep, type Milestone, type NextStep } from "./sequence.ts";
+import { button, layout, p, type EmailLayout } from "./shell.ts";
+import { MAILBOX_HELP_URL, STEP_COPY } from "./steps.ts";
 import type { LifecycleEmail, WorkflowStep } from "./types.ts";
 
 /**
- * "Onboarding: first sequence (day 1, 3, 7)", built in PostHog on 2026-11-11 (#116) and live in prd before its copy came
- * into git (#38). Day 1: connect a mailbox (skipped if connected). Day 3, only if no sequence started: one version for
- * people with a mailbox, one without. Day 7: only if still no mailbox. A started sequence ends it.
+ * "Onboarding: first sequence (day 1, 3, 7)", the workflow on `sign_up` built in PostHog on 2026-11-11 (#116). It ends
+ * when a sequence starts. Each email asks for the user's next step (`sequence.ts`), chosen per send, so someone who
+ * signed up from ChatGPT and already found leads is asked for emails or a mailbox, never to connect their AI.
  *
- * The copy below is what prd held when it moved here, word for word, so the first sync changes nothing that sends.
+ * The step ids are the graph's: day 3 has two branches (mailbox connected or not), so `email_2a` knows the mailbox is
+ * connected even before its person property exists.
  */
 const PRD = "01a1ca4b-0976-0000-b18f-a6d6bd32dcab";
-/** The dev copy, made from this file on 2026-11-24 (draft: dev has no email sender). */
+/** The dev copy (draft: dev has no email sender). */
 const DEV = "01a20e2e-5170-0000-9aff-816cac26c976";
 const at = (actionId: string): Partial<Record<"dev" | "prd", WorkflowStep>> => ({
   prd: { workflowId: PRD, actionId },
   dev: { workflowId: DEV, actionId },
 });
 
-const CONNECT_URL = `${SETTINGS_URL}?connect=gmail`;
+const REASON = "You get this because you signed up for Meerko. It stops once your first sequence starts.";
 
-export const onboardingConnectMailbox: LifecycleEmail = {
-  key: "onboarding-day-1-connect-mailbox",
-  name: "Day 1: connect your mailbox",
+type Day = "day1" | "day3" | "day7";
+
+/** One onboarding email, as it reads on the given step. */
+function stepLayout(step: NextStep, day: Day): EmailLayout {
+  const copy = STEP_COPY[step];
+  const headline = day === "day3" ? copy.again : copy.headline;
+  // Day 7 is the last one: the mailbox is where most people get stuck, so it gets the blockers; any other step gets
+  // an offer of help.
+  if (day === "day7" && step === "connect_mailbox") {
+    return {
+      kind: "note",
+      hero: copy.hero,
+      preheader: "The usual blockers, and how to get past them.",
+      headline: "Stuck connecting your mailbox?",
+      blocks: [
+        p("That's where most people get stuck. The usual reasons:"),
+        p("Gmail has no App passwords page: 2-Step Verification is off, or a Google Workspace admin turned app passwords off."),
+        p("Outlook asks for an admin: your IT admin approves Meerko once."),
+        button("What to check, and the steps for your admin", MAILBOX_HELP_URL),
+      ],
+      help: "Still stuck? Reply to this email and I'll help you get connected. This is the last reminder.",
+      reason: REASON,
+      unsubscribe: true,
+    };
+  }
+  return {
+    kind: "note",
+    hero: copy.hero,
+    preheader: copy.preheader,
+    headline,
+    blocks: copy.blocks,
+    help: day === "day7" ? "Stuck on this step? Reply to this email and I'll help. This is the last reminder." : "Questions? Reply to this email: I read every one.",
+    reason: REASON,
+    unsubscribe: true,
+  };
+}
+
+function subjectOf(step: NextStep, day: Day): string {
+  if (day === "day7") return step === "connect_mailbox" ? "Stuck connecting your mailbox?" : `Stuck? ${STEP_COPY[step].subject}`;
+  return day === "day3" ? STEP_COPY[step].again : STEP_COPY[step].subject;
+}
+
+/** Subject, preheader, HTML and text, each branching on the user's step at send. */
+export function onboardingEmail(day: Day, known: readonly Milestone[] = []) {
+  const rendered = (step: NextStep) => ({ ...layout(stepLayout(step, day)), subject: subjectOf(step, day), preheader: stepLayout(step, day).preheader });
+  return {
+    subject: liquidByStep((s) => rendered(s).subject, known),
+    preheader: liquidByStep((s) => rendered(s).preheader, known),
+    html: liquidByStep((s) => rendered(s).html, known),
+    text: liquidByStep((s) => rendered(s).text, known),
+  };
+}
+
+export const onboardingDay1: LifecycleEmail = {
+  key: "onboarding-day-1-next-step",
+  name: "Day 1: your next step",
   targets: at("email_1"),
+  trigger: { event: "sign_up", after: "1 day", skipIf: "a sequence started (the workflow's exit)" },
   sender: "iker",
   category: "marketing",
-  subject: "Connect a mailbox to send your first sequence",
-  preheader: "Two minutes with Gmail, one click with Outlook.",
-  ...ikerNote([
-    p(HI),
-    p("Meerko sends from your own inbox, so the first step is connecting one."),
-    p("Gmail or Google Workspace takes about two minutes with an app password. Outlook and Microsoft 365 is one click with Sign in with Microsoft."),
-    button("Connect a mailbox", CONNECT_URL),
-    p('Then ask your AI something like: "Find 20 leads that fit my ICP and draft a 3-step sequence." By default you approve every email before it sends.'),
-  ]),
+  known: [],
+  ...onboardingEmail("day1"),
 };
 
-export const onboardingStartSequence: LifecycleEmail = {
-  key: "onboarding-day-3-start-sequence",
-  name: "Day 3: start your first sequence (mailbox connected)",
+export const onboardingDay3Mailbox: LifecycleEmail = {
+  key: "onboarding-day-3-mailbox-connected",
+  name: "Day 3: your next step (mailbox connected)",
   targets: at("email_2a"),
+  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people with a mailbox" },
   sender: "iker",
   category: "marketing",
-  subject: "Your mailbox is ready. Start your first sequence",
-  preheader: "One message to your AI gets it going.",
-  ...ikerNote([
-    p(HI),
-    p("Your mailbox is connected, so you're one step from your first sequence. Ask your AI:"),
-    p('"Find 20 leads that fit my ICP, find their emails, and draft a 3-step sequence for them."'),
-    p("You'll see every email before it goes out. A new mailbox starts with a few sends a day and ramps up on its own, so it stays out of spam."),
-    button("Open Meerko", APP_URL),
-  ]),
+  known: ["mailbox_connected"],
+  ...onboardingEmail("day3", ["mailbox_connected"]),
 };
 
-export const onboardingTwoSteps: LifecycleEmail = {
-  key: "onboarding-day-3-two-steps",
-  name: "Day 3: two steps to your first sequence (no mailbox)",
+export const onboardingDay3: LifecycleEmail = {
+  key: "onboarding-day-3-next-step",
+  name: "Day 3: your next step (no mailbox)",
   targets: at("email_2b"),
+  trigger: { event: "sign_up", after: "3 days", skipIf: "a sequence started; this branch is for people without a mailbox" },
   sender: "iker",
   category: "marketing",
-  subject: "Your first sequence is two steps away",
-  preheader: "Connect a mailbox, then ask your AI.",
-  ...ikerNote([
-    p(HI),
-    p("Getting your first sequence out takes two steps:"),
-    p("1. Connect the mailbox you'll send from: about two minutes for Gmail, one click for Outlook."),
-    button("Connect a mailbox", CONNECT_URL),
-    p('2. Ask your AI: "Find 20 leads that fit my ICP and draft a 3-step sequence." You approve every email before it sends.'),
-  ]),
+  known: [],
+  ...onboardingEmail("day3"),
 };
 
-export const onboardingStuckConnecting: LifecycleEmail = {
-  key: "onboarding-day-7-stuck-connecting",
-  name: "Day 7: stuck connecting your mailbox?",
+export const onboardingDay7: LifecycleEmail = {
+  key: "onboarding-day-7-last-nudge",
+  name: "Day 7: stuck? (last reminder)",
   targets: at("email_3"),
+  trigger: { event: "sign_up", after: "7 days", skipIf: "a sequence started" },
   sender: "iker",
   category: "marketing",
-  subject: "Stuck connecting your mailbox?",
-  preheader: "The usual blockers, and how to get past them.",
-  ...ikerNote([
-    p(HI),
-    p("You haven't connected a mailbox yet, and that's where most people get stuck. The usual reasons:"),
-    p("- Gmail has no App passwords page: 2-Step Verification is off, or a Google Workspace admin has turned app passwords off."),
-    p("- Outlook asks for an admin: your IT admin needs to approve Meerko once."),
-    button("What to check, and the steps for your admin", "https://meerko.ai/docs/mailboxes#no-app-password"),
-    p("Still stuck? Email contact@meerko.ai and I'll help you get connected. This is the last reminder."),
-  ]),
+  known: [],
+  ...onboardingEmail("day7"),
 };

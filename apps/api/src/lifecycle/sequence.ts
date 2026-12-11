@@ -1,0 +1,99 @@
+/**
+ * The onboarding sequence's rules: where a new user is, and so what the next email asks of them.
+ *
+ * A user moves through five steps to their first sequence: connect an AI client, find leads, find their emails,
+ * connect a mailbox, start a sequence. They don't take them in order (someone who signs up from ChatGPT finds leads
+ * before they ever see a mailbox page), so each email asks for the FIRST step not yet done, and never one already done.
+ *
+ * What's done comes from person properties the API sets once, the first time each milestone event fires
+ * (`MILESTONES` below, written by `apps/api/src/analytics.ts`). PostHog evaluates the same rules per send through
+ * {@link liquidByStep}, so the TypeScript `nextStep` the tests check and the Liquid that sends can't disagree: the
+ * Liquid is generated from the table here.
+ */
+import type { EventName } from "../analytics.ts";
+
+/** A thing a user did that onboarding cares about. */
+export type Milestone = "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started" | "emails_approved";
+
+/**
+ * Each milestone's event, and the person property set once (`$set_once`, an ISO timestamp) when it first fires.
+ * `capture` in `analytics.ts` reads this table, so a new milestone is one line here.
+ */
+export const MILESTONES: Record<Milestone, { event: EventName; property: string }> = {
+  ai_client_connected: { event: "ai_client_connected", property: "ai_client_connected_at" },
+  leads_found: { event: "leads_searched", property: "leads_found_at" },
+  emails_found: { event: "rows_enriched", property: "emails_found_at" },
+  mailbox_connected: { event: "mailbox_connected", property: "mailbox_connected_at" },
+  sequence_started: { event: "sequence_started", property: "sequence_started_at" },
+  emails_approved: { event: "emails_approved", property: "emails_approved_at" },
+};
+
+/** The person property a milestone event sets once, or null for any other event. */
+export function milestonePropertyFor(event: string): string | null {
+  return Object.values(MILESTONES).find((m) => m.event === event)?.property ?? null;
+}
+
+/** What a user has done, as PostHog knows it. */
+export type UserState = Partial<Record<Milestone, boolean>>;
+
+/** The onboarding steps, in the order the emails ask for them. `done`: the step's finished once any of these is. */
+export const STEPS = [
+  // Someone who found leads (in the dashboard, say) has no AI client to connect first.
+  { step: "connect_ai", done: ["ai_client_connected", "leads_found", "emails_found", "sequence_started"] },
+  { step: "find_leads", done: ["leads_found", "emails_found", "sequence_started"] },
+  { step: "find_emails", done: ["emails_found", "sequence_started"] },
+  { step: "connect_mailbox", done: ["mailbox_connected"] },
+  { step: "start_sequence", done: ["sequence_started"] },
+] as const satisfies readonly { step: string; done: readonly Milestone[] }[];
+
+export type Step = (typeof STEPS)[number]["step"];
+/** `done`: every step is, so onboarding has nothing to ask. */
+export type NextStep = Step | "done";
+
+/**
+ * The step an email asks for: the first one not done. `known` are milestones the workflow's own graph already
+ * guarantees at that point (day 3's "mailbox connected" branch), counted as done even if the property is missing.
+ */
+export function nextStep(state: UserState, known: readonly Milestone[] = []): NextStep {
+  const done = (m: Milestone) => state[m] === true || known.includes(m);
+  return STEPS.find((s) => !s.done.some(done))?.step ?? "done";
+}
+
+/** The steps an email can land on, given what its graph position guarantees. */
+export function reachableSteps(known: readonly Milestone[] = []): NextStep[] {
+  const steps: NextStep[] = STEPS.filter((s) => !s.done.some((m) => known.includes(m))).map((s) => s.step);
+  return [...steps, "done"];
+}
+
+/** A step's "not done" test in Liquid: every milestone that finishes it is blank on the person. */
+function liquidNotDone(done: readonly Milestone[]): string {
+  return done.map((m) => `person.properties.${MILESTONES[m].property} == blank`).join(" and ");
+}
+
+/**
+ * One rendering per reachable step, chosen per send: `{% if <connect_ai not done> %}…{% elsif … %}…{% else %}<done>{% endif %}`.
+ * `elsif` gives first-not-done, the same rule as {@link nextStep}.
+ */
+export function liquidByStep(render: (step: NextStep) => string, known: readonly Milestone[] = []): string {
+  const steps = STEPS.filter((s) => !s.done.some((m) => known.includes(m)));
+  if (steps.length === 0) return render("done");
+  const branches = steps.map((s, i) => `{% ${i === 0 ? "if" : "elsif"} ${liquidNotDone(s.done)} %}${render(s.step)}`);
+  return `${branches.join("")}{% else %}${render("done")}{% endif %}`;
+}
+
+/** A sample person for each state, for the tests and the preview: every milestone in `state` set, the rest absent. */
+export function samplePerson(state: UserState, name = "Ada Lovelace"): { properties: Record<string, string> } {
+  const properties: Record<string, string> = { name, email: "ada@example.com" };
+  for (const [m, on] of Object.entries(state)) if (on) properties[MILESTONES[m as Milestone].property] = "2026-12-01T10:00:00.000Z";
+  return { properties };
+}
+
+/** A user state that lands on each step: everything before it done, nothing after. */
+export const STATE_AT: Record<NextStep, UserState> = {
+  connect_ai: {},
+  find_leads: { ai_client_connected: true },
+  find_emails: { ai_client_connected: true, leads_found: true },
+  connect_mailbox: { ai_client_connected: true, leads_found: true, emails_found: true },
+  start_sequence: { ai_client_connected: true, leads_found: true, emails_found: true, mailbox_connected: true },
+  done: { ai_client_connected: true, leads_found: true, emails_found: true, mailbox_connected: true, sequence_started: true },
+};

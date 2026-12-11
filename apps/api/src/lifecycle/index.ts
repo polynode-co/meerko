@@ -1,5 +1,5 @@
-import { approvalWaiting, creditsLow, mailboxDisconnected, welcome } from "./notices.ts";
-import { onboardingConnectMailbox, onboardingStartSequence, onboardingStuckConnecting, onboardingTwoSteps } from "./onboarding.ts";
+import { approvalWaiting, creditsLow, firstEmailsApproved, mailboxDisconnected, welcome } from "./notices.ts";
+import { onboardingDay1, onboardingDay3, onboardingDay3Mailbox, onboardingDay7 } from "./onboarding.ts";
 import { SENDERS, type LifecycleEmail, type PostHogEnv } from "./types.ts";
 import type { SyncEmail } from "./posthog-sync.ts";
 
@@ -8,11 +8,12 @@ export type { LifecycleEmail, PostHogEnv } from "./types.ts";
 /** Every lifecycle email, in the order a new user meets them. */
 export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   welcome,
-  onboardingConnectMailbox,
-  onboardingStartSequence,
-  onboardingTwoSteps,
-  onboardingStuckConnecting,
+  onboardingDay1,
+  onboardingDay3Mailbox,
+  onboardingDay3,
+  onboardingDay7,
   approvalWaiting,
+  firstEmailsApproved,
   mailboxDisconnected,
   creditsLow,
 ];

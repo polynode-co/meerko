@@ -1,3 +1,6 @@
+import type { EventName } from "../analytics.ts";
+import type { Milestone } from "./sequence.ts";
+
 /**
  * Meerko's lifecycle emails: the ones PostHog Workflows send to Meerko Cloud's own users when a product event says so
  * (signed up, started a sequence, lost a mailbox, ran low on credits). Transactional mail (sign-in links, the daily
@@ -34,6 +37,17 @@ export interface LifecycleEmail {
    * wired, which the sync reports and doesn't count as drift.
    */
   targets: Partial<Record<PostHogEnv, WorkflowStep>>;
+  /**
+   * When PostHog sends it: what its workflow is built on. The graph itself (trigger, waits, conditions) lives in
+   * PostHog; this is the record of it the code and its reviewers read. Every workflow sends an email at most once per
+   * person (`trigger_masking` on the person, or a one-shot event).
+   */
+  trigger: Trigger;
+  /**
+   * Milestones the workflow's graph guarantees by the time this email sends (`sequence.ts`), so its copy never asks
+   * for them. Only for the onboarding emails, which pick their step per send.
+   */
+  known?: readonly Milestone[];
   subject: string;
   /** What the inbox previews. */
   preheader: string;
@@ -52,10 +66,19 @@ export interface LifecycleEmail {
 
 export type MessageCategory = "marketing" | "transactional";
 
+export interface Trigger {
+  /** The product event the workflow starts on (`apps/api/src/analytics.ts` EVENTS). */
+  event: EventName;
+  /** The wait before the email step, if any. */
+  after?: string;
+  /** What the graph checks before sending: when it doesn't send. */
+  skipIf?: string;
+}
+
 /** The From display name and reply-to for each sender. The sync writes both on every step. */
 export const SENDERS: Record<EmailSender, { name: string; replyTo: string | null }> = {
   // A note from the founder: replies reach a person.
   iker: { name: "Iker from Meerko", replyTo: "contact@meerko.ai" },
-  // A product notice: replies go to the sender's own address.
-  meerko: { name: "Meerko", replyTo: null },
+  // A product notice, still signed by Iker: replies reach him too.
+  meerko: { name: "Meerko", replyTo: "contact@meerko.ai" },
 };

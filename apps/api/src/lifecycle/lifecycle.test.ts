@@ -1,12 +1,15 @@
 // The lifecycle emails in this folder are the source; PostHog holds copies. This keeps the committed artifact the sync
 // pushes equal to what the modules render (offline), and checks the sync's logic against a fake PostHog. Whether
 // PostHog itself has drifted needs the network and a key: `pnpm --filter @meerko/api posthog-emails --env dev|prd`.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LIFECYCLE_EMAILS, renderArtifact, syncEmails, type ArtifactEmail } from "./index.ts";
 import { syncLifecycleEmails, type PostHogApi, type SyncEmail } from "./posthog-sync.ts";
+import { EVENTS } from "../analytics.ts";
+import { SIGNATURE } from "./shell.ts";
+import { SENDERS } from "./types.ts";
 
 const ARTIFACT = fileURLToPath(new URL("../../posthog/email-templates.json", import.meta.url));
 
@@ -28,19 +31,35 @@ describe.each(LIFECYCLE_EMAILS.map((e) => [e.key, e] as const))("%s", (_key, ema
     expect(email.html).not.toMatch(/<!doctype|<html|<body/i);
   });
 
-  it("carries its voice", () => {
-    if (email.sender === "iker") {
-      expect(email.html).toContain("<p>Iker<br>Founder, Meerko</p>");
-      expect(email.html).not.toContain(">Meerko</p><h1");
-    } else {
-      expect(email.html).toContain(">Meerko</p><h1");
+  it("uses the shared layout: banner, headline, one button, Iker's signature, footer", () => {
+    const branches = email.html.split(/{%[^%]*%}/).filter((b) => b.includes("<h1"));
+    expect(branches.length).toBeGreaterThan(0);
+    for (const html of branches) {
+      expect(html).toMatch(/<img src="https:\/\/meerko\.ai\/email\/heroes\/[a-z-]+\.png" alt="[^"]+" width="600"/);
+      expect(html.match(/<h1/g)).toHaveLength(1);
+      expect(html.match(/color:#a8f326;text-decoration:none;">/g)).toHaveLength(1);
+      expect(html).toContain(`<strong style="font-size:14px;font-weight:600;">${SIGNATURE.name}</strong>`);
+      expect(html).toContain("Polynode Technologies S.L.");
+      // Notices from Meerko open with the band; notes from Iker read as mail.
+      expect(html.includes(">MEERKO</span>")).toBe(email.sender === "meerko");
     }
+    expect(email.text).toContain(`${SIGNATURE.name}\n${SIGNATURE.role}`);
+  });
+
+  it("has a banner for every picture it uses", () => {
+    for (const [, name] of email.html.matchAll(/meerko\.ai\/email\/heroes\/([a-z-]+)\.png/g)) {
+      expect(existsSync(new URL(`../../../web/public/email/heroes/${name}.png`, import.meta.url))).toBe(true);
+    }
+  });
+
+  it("has a trigger, and replies reach Iker", () => {
+    expect(Object.values(EVENTS)).toContain(email.trigger.event);
+    expect(SENDERS[email.sender].replyTo).toBe("contact@meerko.ai");
   });
 
   it("offers an unsubscribe only when it's marketing (a transactional email always sends)", () => {
     const offers = email.html.includes("{{ unsubscribe_url }}") || email.text.includes("{{ unsubscribe_url }}");
-    if (email.category === "transactional") expect(offers).toBe(false);
-    else if (email.sender === "meerko") expect(offers).toBe(true);
+    expect(offers).toBe(email.category === "marketing");
   });
 
   it("has a plain-text alternative without markup", () => {

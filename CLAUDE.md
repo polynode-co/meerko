@@ -60,7 +60,11 @@ live in `apps/api/src/lifecycle/`, and **git is the only writer of their copy**:
 posthog-emails [--env dev|prd]` compares PostHog with git, `--apply` overwrites PostHog (an edit made in PostHog's editor
 is lost), and the lifecycle test keeps `apps/api/posthog/email-templates.json` equal to the modules
 (`UPDATE_LIFECYCLE_EMAILS=1 pnpm --filter @meerko/api exec vitest run src/lifecycle` regenerates it). The workflow graph
-(trigger, waits) is built in PostHog, dev first, and its step ids go in each email's `targets`. Copy is public-facing:
+(trigger, waits) is built in PostHog, dev first, and its step ids go in each email's `targets`; each email's `trigger`
+records it. Every email renders through one layout (`shell.ts`: banner, headline, one button, Iker's signature), and
+the onboarding ones pick the user's next step at send from person properties the API sets once (`sequence.ts`).
+`pnpm --filter @meerko/api email-preview` renders and screenshots each email per state; `email-banners` redraws the
+banners in `apps/web/public/email/heroes/`. Copy is public-facing:
 it needs Iker's OK before a prd workflow is enabled. Transactional mail (sign-in links, the digest, mailbox holds) stays
 in core's `SystemMailer`.
 
