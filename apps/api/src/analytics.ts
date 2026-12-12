@@ -25,6 +25,8 @@ export const EVENTS = {
   checkoutStarted: "checkout_started",
   subscriptionChanged: "subscription_changed",
   creditsPurchased: "credits_purchased",
+  /** A refund or dispute took bought credits back, or a won dispute returned them (`credits` is the signed change). */
+  creditsReversed: "credits_reversed",
   routineCreated: "routine_created",
   routineTriggerSet: "routine_trigger_set",
   routineRunStarted: "routine_run_started",

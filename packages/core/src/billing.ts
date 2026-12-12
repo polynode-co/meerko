@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { and, asc, creditLedger, eq, inArray, isNotNull, isNull, mailboxes, workspaces, type Db, type Plan } from "@meerko/db";
+import { and, asc, creditLedger, eq, inArray, isNotNull, isNull, mailboxes, sql, workspaces, type Db, type Plan } from "@meerko/db";
 import { lapseMonthlyCredits, monthlyCreditsExpiry } from "./credits.ts";
 import { billingWorkspaceOf, sharesBilling } from "./workspaces.ts";
 
@@ -352,6 +352,93 @@ async function grantMonthlyCredits(db: Db, cfg: BillingConfig, invoiceId: string
 }
 
 /**
+ * The credit pack a charge paid for: its workspace, how many credits it granted, and the charge's amount. Null when the
+ * charge isn't a credit pack (a Pro invoice) or its credits were never granted.
+ */
+async function creditPackOfCharge(db: Db, cfg: BillingConfig, charge: Stripe.Charge) {
+  const paymentIntent = idOf(charge.payment_intent);
+  if (!paymentIntent || !charge.amount) return null;
+  const { data } = await cfg.stripe.checkout.sessions.list({ payment_intent: paymentIntent, limit: 1 });
+  const session = data[0];
+  if (!session || session.mode !== "payment" || session.metadata?.kind !== "credits") return null;
+  const [grant] = await db
+    .select({ workspaceId: creditLedger.workspaceId, credits: creditLedger.delta })
+    .from(creditLedger)
+    .where(eq(creditLedger.externalRef, `stripe:${session.id}`));
+  return grant ? { ...grant, amount: charge.amount } : null;
+}
+
+/**
+ * Takes back up to `wanted` credits, once per `externalRef`, from what's unused and doesn't lapse: never Pro's monthly
+ * credits, never below zero. Credits already spent stay spent. Returns how many it took.
+ */
+async function takeBackCredits(db: Db, workspaceId: string, wanted: number, reason: string, externalRef: string) {
+  if (wanted <= 0) return 0;
+  return db.transaction(async (tx) => {
+    await tx.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, workspaceId)).for("update");
+    const [done] = await tx.select({ id: creditLedger.id }).from(creditLedger).where(eq(creditLedger.externalRef, externalRef));
+    if (done) return 0;
+    const [row] = await tx
+      .select({
+        balance: sql<string>`coalesce(sum(${creditLedger.delta}), 0)`,
+        lapsing: sql<string>`coalesce(sum(${creditLedger.remaining}) filter (where ${creditLedger.expiresAt} > now() and ${creditLedger.remaining} > 0), 0)`,
+      })
+      .from(creditLedger)
+      .where(eq(creditLedger.workspaceId, workspaceId));
+    const unused = Math.max(0, Number(row?.balance ?? 0) - Number(row?.lapsing ?? 0));
+    const taken = Math.min(wanted, unused);
+    // Recorded even when nothing could be taken, so a redelivered event stays a no-op.
+    await tx.insert(creditLedger).values({ workspaceId, delta: -taken, reason, externalRef }).onConflictDoNothing({ target: creditLedger.externalRef });
+    return taken;
+  });
+}
+
+/** The pack credits matching `share` of the charge's amount. */
+const creditsFor = (pack: { credits: number; amount: number }, share: number) => Math.min(pack.credits, Math.round((pack.credits * share) / pack.amount));
+
+/**
+ * A refunded credit pack loses the refunded share of its credits. Keyed by the charge's total refunded so far, so a
+ * second partial refund takes only what the first didn't, and a redelivered event takes nothing.
+ */
+async function reverseRefund(db: Db, cfg: BillingConfig, chargeId: string) {
+  const charge = await cfg.stripe.charges.retrieve(chargeId);
+  const pack = await creditPackOfCharge(db, cfg, charge);
+  if (!pack || !charge.amount_refunded) return null;
+  const prefix = `stripe:refund:${charge.id}:`;
+  const [prior] = await db
+    .select({ taken: sql<string>`coalesce(-sum(${creditLedger.delta}), 0)` })
+    .from(creditLedger)
+    .where(and(eq(creditLedger.workspaceId, pack.workspaceId), sql`${creditLedger.externalRef} like ${`${prefix}%`}`));
+  const wanted = creditsFor(pack, charge.amount_refunded) - Number(prior?.taken ?? 0);
+  const credits = await takeBackCredits(db, pack.workspaceId, wanted, "refund", `${prefix}${charge.amount_refunded}`);
+  return { workspaceId: pack.workspaceId, credits: -credits };
+}
+
+/**
+ * A disputed credit pack loses the disputed share of its credits while the dispute is open; a dispute we win gives
+ * back what was taken. Inquiries (`warning_*`) move no money, so they change nothing.
+ */
+async function reverseDispute(db: Db, cfg: BillingConfig, disputeId: string, closed: boolean) {
+  const dispute = await cfg.stripe.disputes.retrieve(disputeId);
+  if (dispute.status.startsWith("warning")) return null;
+  const chargeId = idOf(dispute.charge);
+  if (!chargeId) return null;
+  const pack = await creditPackOfCharge(db, cfg, await cfg.stripe.charges.retrieve(chargeId));
+  if (!pack) return null;
+  const ref = `stripe:dispute:${dispute.id}`;
+  if (!closed) {
+    const credits = await takeBackCredits(db, pack.workspaceId, creditsFor(pack, dispute.amount), "dispute", ref);
+    return { workspaceId: pack.workspaceId, credits: -credits };
+  }
+  if (dispute.status !== "won") return null;
+  const [taken] = await db.select({ delta: creditLedger.delta }).from(creditLedger).where(eq(creditLedger.externalRef, ref));
+  const restore = -(taken?.delta ?? 0);
+  if (restore <= 0) return null;
+  const granted = await grantOnce(db, pack.workspaceId, restore, "dispute_won", `stripe:dispute_won:${dispute.id}`);
+  return { workspaceId: pack.workspaceId, credits: granted ? restore : 0 };
+}
+
+/**
  * Annual Pro's monthly credits after the first month. Stripe invoices once a year and that invoice grants month 1
  * (grantMonthlyCredits); this grants each later month of the paid year on its date, once (keyed by subscription,
  * period and month). Runs on the worker tick and needs no Stripe call. A cancelled subscription keeps its months
@@ -391,6 +478,8 @@ export function addMonths(date: Date, n: number) {
 export type BillingOutcome =
   | { type: "subscription"; workspaceId: string; plan: Plan | null; status: string }
   | { type: "credits"; workspaceId: string; credits: number; reason: "purchase" | "pro_monthly"; granted: boolean }
+  /** A refund or dispute took pack credits back (negative `credits`), or a won dispute returned them. */
+  | { type: "reversal"; workspaceId: string; credits: number; reason: "refund" | "dispute" | "dispute_won" }
   | null;
 
 /** The events the webhook endpoint subscribes to (core-infrastructure apps/meerko/app/stripe.tf lists the same ones). */
@@ -401,6 +490,9 @@ export const STRIPE_EVENTS = [
   "customer.subscription.updated",
   "customer.subscription.deleted",
   "invoice.paid",
+  "charge.refunded",
+  "charge.dispute.created",
+  "charge.dispute.closed",
 ] as const;
 
 /** Verifies a webhook's signature and returns the event; throws on a forged or stale one. */
@@ -437,6 +529,16 @@ export async function handleStripeEvent(db: Db, cfg: BillingConfig, event: Strip
       if (!id) return null;
       const result = await grantMonthlyCredits(db, cfg, id);
       return result ? { type: "credits", reason: "pro_monthly", ...result } : null;
+    }
+    case "charge.refunded": {
+      const result = await reverseRefund(db, cfg, event.data.object.id);
+      return result ? { type: "reversal", reason: "refund", ...result } : null;
+    }
+    case "charge.dispute.created":
+    case "charge.dispute.closed": {
+      const closed = event.type === "charge.dispute.closed";
+      const result = await reverseDispute(db, cfg, event.data.object.id, closed);
+      return result ? { type: "reversal", reason: closed ? "dispute_won" : "dispute", ...result } : null;
     }
     default:
       return null;

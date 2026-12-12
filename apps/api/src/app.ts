@@ -679,6 +679,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.subscriptionChanged, workspaceId: outcome.workspaceId, properties: { plan: outcome.plan, change: outcome.status } });
       } else if (outcome?.type === "credits" && outcome.granted) {
         await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsPurchased, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
+      } else if (outcome?.type === "reversal" && outcome.credits !== 0) {
+        await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsReversed, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
       }
       return c.json({ received: true });
     } catch (err) {
