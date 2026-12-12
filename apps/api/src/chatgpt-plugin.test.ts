@@ -148,9 +148,10 @@ describe("the ChatGPT plugin package", async () => {
     expect(JSON.stringify([submission.test_cases, submission.negative_test_cases])).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
   });
 
-  // The app directories don't allow selling inside the app: get_workspace returns the credit balance and nothing else.
-  it("keeps prices and links to buy out of what ChatGPT sees", () => {
+  // No selling inside the app: tools may hand the user the link to the page where they buy credits (buy_url, #152),
+  // but no tool starts a checkout or quotes a price.
+  it("keeps prices and checkout out of what ChatGPT sees", () => {
     const seen = tools.map((t) => `${t.description} ${JSON.stringify(t.inputSchema)}`).join("\n");
-    expect(seen).not.toMatch(/buy_url|checkout|\/pricing|\$\d/i);
+    expect(seen).not.toMatch(/checkout|\/pricing|\$\d/i);
   });
 });

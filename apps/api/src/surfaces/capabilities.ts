@@ -719,7 +719,7 @@ export const CAPABILITIES: Capability[] = [
     summary: "See the plan and subscription",
     routes: ["getBilling"],
     web: yes(page("workspace/page.tsx")),
-    mcp: { deliberately_absent: "The app directories don't allow plans or links to buy inside the app: get_workspace shows the credit balance only" },
+    mcp: { deliberately_absent: "get_workspace shows the plan and the link to buy credits; the subscription itself is managed in the dashboard" },
     cli: { deliberately_absent: "`meerko credits` shows the plan and the top-up link" },
     api: API,
   },

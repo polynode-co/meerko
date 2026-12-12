@@ -59,9 +59,10 @@ export default function Page() {
         lapse soonest first. Cancel or change your card from Manage billing.
       </p>
       <p>
-        <Tool name="get_workspace" /> shows your agent the balance, so it can warn you before a large search. Plans and
-        top-ups live in Connections, not in the chat: the Claude and ChatGPT app directories don&apos;t allow buying inside an app. The
-        REST API&apos;s <C>GET /v1/credits</C> still returns the plan and a <C>buy_url</C> for your own scripts.
+        <Tool name="get_workspace" /> shows your agent the balance, so it can warn you before a large search, along with your plan
+        and a <C>buy_url</C>: the link to the page where you buy more credits. When credits run low or out, your agent hands you that
+        link; you buy them in the dashboard, never in the chat. The REST API&apos;s <C>GET /v1/credits</C> returns the same plan and{" "}
+        <C>buy_url</C> for your own scripts. Self-hosted installs have nothing to buy, so they show no link.
       </p>
       <H2 id="own-key">Use your own provider key</H2>
       <Callout icon={KeyRound}>

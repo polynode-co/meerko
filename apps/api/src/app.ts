@@ -408,6 +408,9 @@ const resultPage = (title: string, message: string) =>
 
 export function createApp(db: Db, deps: AppDeps = {}) {
   const credits = deps.credits ?? { enabled: false };
+  // Where a person buys credits, on Meerko Cloud only (billing on). Agents hand it over when credits run low or out;
+  // self-hosted installs have nothing to buy, so no link.
+  const buyUrl = deps.billing ? `${deps.appUrl}/app/workspace#billing` : undefined;
   const box = deps.secretBox ?? null;
   // App-password connects sign in to Google: 10 tries per workspace per 10 minutes.
   const connectAttempts = attemptLimiter(10, 10 * 60_000);
@@ -1179,7 +1182,10 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   };
 
   v1.get("/me", (c) => c.json({ user: c.var.user, workspace: { id: c.var.workspaceId, name: c.var.workspaceName } }));
-  v1.get("/onboarding", async (c) => c.json(await getOnboarding(db, c.var.workspaceId, { credits: credits.enabled })));
+  v1.get("/onboarding", async (c) => {
+    const onboarding = await getOnboarding(db, c.var.workspaceId, { credits: credits.enabled });
+    return c.json(onboarding.credits_low && buyUrl ? { ...onboarding, buy_url: buyUrl } : onboarding);
+  });
 
   // --- Workspaces (brands). A person moves between theirs; an API key stays in the one it was made in. ---
   const requirePerson = (c: { var: Env["Variables"] }) => {
@@ -1461,8 +1467,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     c.json({
       enabled: credits.enabled,
       balance: credits.enabled ? await getBalance(db, c.var.workspaceId) : null,
-      // Where a person tops up; agents can hand this link over when a lookup runs out.
-      ...(deps.billing ? { plan: (await getBilling(db, c.var.workspaceId)).plan, buy_url: `${deps.appUrl}/app/workspace#billing` } : {}),
+      ...(buyUrl ? { plan: (await getBilling(db, c.var.workspaceId)).plan, buy_url: buyUrl } : {}),
     }),
   );
 
@@ -1536,7 +1541,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     const result = await enrichRows(db, c.var.workspaceId, c.req.param("id"), enrichment.providers, { ...input, rowIds }, enrichment.credits);
     await analytics.capture({ distinctId: actor(c), event: EVENTS.rowsEnriched, workspaceId: c.var.workspaceId, properties: { fields: input.fields, limit: input.limit } });
     await reportCreditsLow(c.var.workspaceId, before);
-    return c.json(result);
+    return c.json(result.stoppedReason === "insufficient_credits" && buyUrl ? { ...result, buy_url: buyUrl } : result);
   });
 
   // --- Ideal customer profile: written by the person's agent, scored by Meerko (core/icp.ts) ---
@@ -1860,7 +1865,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
     if (err instanceof NotFoundError) return c.json({ error: err.message }, 404);
     if (err instanceof WorkspaceError) return c.json({ error: err.message }, err.status);
-    if (err instanceof InsufficientCreditsError) return c.json({ error: err.message }, 402);
+    // The link goes in the message too: MCP and the CLI show an error's message and nothing else.
+    if (err instanceof InsufficientCreditsError) return c.json(buyUrl ? { error: `${err.message}. Buy more credits: ${buyUrl}`, buy_url: buyUrl } : { error: err.message }, 402);
     if (err instanceof SequenceError || err instanceof ReplyError || err instanceof RoutineError || err instanceof SlackError || err instanceof CrmError) return c.json({ error: err.message }, 400);
     if (err instanceof MailboxInUseError || err instanceof TableInUseError) return c.json({ error: err.message }, 409);
     if (err instanceof MailboxConnectError) return c.json({ error: err.message }, 400);
