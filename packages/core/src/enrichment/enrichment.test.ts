@@ -152,6 +152,100 @@ describe("icypeasProvider", () => {
   });
 });
 
+describe("Icypeas phone search", () => {
+  const found = { success: true, status: "FOUND", phones: ["+33600000000", "+33100000000"], searchId: "s1" };
+  const notFound = { success: true, status: "NOT_FOUND", phones: [], searchId: "s2" };
+
+  it("answers directly from a LinkedIn profile URL, no polling, and takes the first number", async () => {
+    const { fn, calls } = fakeFetch({ "/sync/phone-search": [found] });
+    const row = { first_name: "Ana", linkedin_url: "https://www.linkedin.com/in/ana-example", email: "ana@acme.example" };
+    expect(await icypeasProvider(client(fn)).enrich("phone", row)).toMatchObject({ value: "+33600000000", providerCost: 20 });
+    expect(calls).toEqual([{ path: "/sync/phone-search", body: { profileUrl: "https://www.linkedin.com/in/ana-example" }, auth: "key_123" }]);
+  });
+
+  it("falls back to the email when the LinkedIn URL isn't a person's profile, and is free on a miss", async () => {
+    const { fn, calls } = fakeFetch({ "/sync/phone-search": [notFound] });
+    const row = { linkedin_url: "https://www.linkedin.com/company/acme", email: "ana@acme.example" };
+    expect(await icypeasProvider(client(fn)).enrich("phone", row)).toMatchObject({ value: null, providerCost: 0 });
+    expect(calls[0]!.body).toEqual({ email: "ana@acme.example" });
+  });
+
+  it("skips rows with neither a profile URL nor an email, without a call", async () => {
+    const { fn, calls } = fakeFetch({});
+    await expect(icypeasProvider(client(fn)).enrich("phone", { first_name: "Ana", last_name: "Ruiz", company: "Acme" })).rejects.toBeInstanceOf(
+      MissingInputError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it("treats a refused target as missing input, and an unavailable service as an error to retry", async () => {
+    const refused = fakeFetch({ "/sync/phone-search": [{ message: "The phone finder refused the given data.", code: "phone_finder_validation_error" }] }, 422);
+    await expect(icypeasProvider(client(refused.fn)).enrich("phone", { email: "ana@acme.example" })).rejects.toBeInstanceOf(MissingInputError);
+
+    const invalid = fakeFetch({
+      "/sync/phone-search": [{ success: false, validationErrors: [{ field: "profileUrl", type: "InvalidPhoneSearchTargetError", message: "invalid_phone_search_target_error" }] }],
+    });
+    await expect(icypeasProvider(client(invalid.fn)).enrich("phone", { email: "ana@acme.example" })).rejects.toBeInstanceOf(MissingInputError);
+
+    const down = fakeFetch({ "/sync/phone-search": [{ success: false, status: "NOT_FOUND", phones: [], searchId: "s3" }] });
+    const err = await icypeasProvider(client(down.fn)).enrich("phone", { email: "ana@acme.example" }).catch((e) => e);
+    expect(err).toBeInstanceOf(IcypeasError);
+    expect(err).not.toBeInstanceOf(MissingInputError);
+    expect(err).toMatchObject({ code: "unavailable", validation: false });
+
+    const broke = fakeFetch({ "/sync/phone-search": [{ success: false, validationErrors: [{ field: "email", type: "InsufficientCredits", message: "insufficient_credits" }] }] });
+    await expect(client(broke.fn).phoneSearch({ email: "ana@acme.example" })).rejects.toMatchObject({ code: "insufficient_funds" });
+  });
+
+  it("can leave phones out, so the waterfall doesn't ask it", () => {
+    const { fn } = fakeFetch({});
+    expect(icypeasProvider(client(fn)).supports).toContain("phone");
+    expect(icypeasProvider(client(fn), { phone: false }).supports).not.toContain("phone");
+  });
+
+  describe("then Generect for the numbers Icypeas missed", () => {
+    const row = { first_name: "Ana", last_name: "Ruiz", company: "Acme", linkedin_url: "https://linkedin.com/in/ana-example" };
+    const generect = (value: string | null) => {
+      const calls: unknown[] = [];
+      const provider: EnrichmentProvider = {
+        name: "generect",
+        supports: ["email", "phone"],
+        enrich: async (field, r) => {
+          calls.push({ field, r });
+          return value ? { value, confidence: "mobile", providerCost: 0.4 } : { value: null, providerCost: 0 };
+        },
+      };
+      return { provider, calls };
+    };
+    const icypeas = (body: unknown) => icypeasProvider(client(fakeFetch({ "/sync/phone-search": [body] }).fn));
+
+    it("Icypeas hit: Generect isn't asked", async () => {
+      const g = generect("+34600111222");
+      const res = await runWaterfall([icypeas(found), g.provider], "phone", row);
+      expect(res).toMatchObject({ value: "+33600000000", provider: "icypeas", providerCost: 20 });
+      expect(g.calls).toHaveLength(0);
+    });
+
+    it("Icypeas miss, Generect hit", async () => {
+      const g = generect("+34600111222");
+      const res = await runWaterfall([icypeas(notFound), g.provider], "phone", row);
+      expect(res).toMatchObject({ value: "+34600111222", confidence: "mobile", provider: "generect", providerCost: 0.4 });
+      expect(res.attempts.map((a) => [a.provider, a.outcome])).toEqual([["icypeas", "not_found"], ["generect", "found"]]);
+    });
+
+    it("both miss: nothing found, nothing paid", async () => {
+      const res = await runWaterfall([icypeas(notFound), generect(null).provider], "phone", row);
+      expect(res).toMatchObject({ value: null, provider: null, providerCost: 0 });
+      expect(res.attempts.map((a) => a.outcome)).toEqual(["not_found", "not_found"]);
+    });
+
+    it("no Generect key: Icypeas alone decides", async () => {
+      expect(await runWaterfall([icypeas(found)], "phone", row)).toMatchObject({ value: "+33600000000", provider: "icypeas" });
+      expect(await runWaterfall([icypeas(notFound)], "phone", row)).toMatchObject({ value: null, provider: null, providerCost: 0 });
+    });
+  });
+});
+
 describe("runWaterfall", () => {
   const provider = (name: string, impl: EnrichmentProvider["enrich"]): EnrichmentProvider => ({
     name,

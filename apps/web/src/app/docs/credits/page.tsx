@@ -91,19 +91,22 @@ export default function Page() {
 
       <H2 id="generect">Phone numbers and Generect</H2>
       <p>
-        Meerko finds phone numbers through <L href={docsSources.generect.url}>Generect</L>, and asks it for the emails Icypeas (and
+        Meerko looks for phone numbers on Icypeas first, from the row&apos;s LinkedIn profile URL or email, and asks{" "}
+        <L href={docsSources.generect.url}>Generect</L> for the ones Icypeas didn&apos;t find. Generect also gets the emails Icypeas (and
         Firecrawl, if you added a key) didn&apos;t find. A missed email found this way costs the usual 5 credits. A phone number costs 80
         credits, only when one is found, and only when you ask for phones: email finding never looks them up. On Meerko Cloud, phones
-        are part of Pro. Rows need a LinkedIn URL, or a first and last name plus a company or domain.
+        are part of Pro. Rows need a LinkedIn URL or an email for Icypeas; Generect also takes a first and last name plus a company or
+        domain.
       </p>
       <p>
-        On Pro or self-hosted, with your own Generect key, phones and missed emails run on your Generect balance instead, with no Meerko credits:
+        On Pro or self-hosted, with your own Generect key, phones and missed emails run on your Generect balance instead (and on your
+        Icypeas key first, if you added one), with no Meerko credits:
       </p>
       <CodeBlock title="bash" code="pnpm meerko keys set generect <key>" lines={[{ text: "$ pnpm meerko keys set generect <key>" }]} />
       <p>
         Find phones from a table&apos;s Find phones button, <C>pnpm meerko enrich &lt;tableId&gt; --fields phone</C>, or ask your agent.
         Results land in the <C>phone</C> column (E.164, like <C>+14155550123</C>) with its <C>phone_type</C>: <C>mobile</C>,{" "}
-        <C>fixed_line</C>, <C>voip</C>, or <C>not_found</C>.
+        <C>fixed_line</C>, <C>voip</C>, <C>unknown</C> (Icypeas doesn&apos;t say which kind of number it found), or <C>not_found</C>.
       </p>
 
       <H2 id="self-hosted">Self-hosted</H2>

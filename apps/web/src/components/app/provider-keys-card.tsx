@@ -9,9 +9,9 @@ import { buttonClass, Card, field } from "@/components/app/ui";
 type ProviderKey = { provider: string; last4: string; createdAt: string };
 
 const PROVIDERS = [
-  { id: "icypeas", name: "Icypeas", role: "searches and email finding" },
+  { id: "icypeas", name: "Icypeas", role: "searches, email and phone finding" },
   { id: "firecrawl", name: "Firecrawl", role: "second try at missed emails" },
-  { id: "generect", name: "Generect", role: "phone numbers, last try at missed emails" },
+  { id: "generect", name: "Generect", role: "phone numbers Icypeas missed, last try at missed emails" },
 ] as const;
 
 /** Your own Icypeas/Firecrawl/Generect keys. The API checks a key with the provider before storing it, encrypted; only the last 4 come back. */

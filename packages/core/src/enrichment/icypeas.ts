@@ -1,10 +1,10 @@
 import { MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
 
-// REST contract: https://api-doc.icypeas.com (v1.15). Every endpoint is POST + JSON, auth is the raw key.
+// REST contract: https://api-doc.icypeas.com. Every endpoint is POST + JSON, auth is the raw key.
 const DEFAULT_BASE_URL = "https://app.icypeas.com/api";
 
 /** Provider credits per operation, per the Icypeas docs and the 2026-10-05 coverage test. */
-export const ICYPEAS_COST = { emailFound: 1, verification: 0.1, searchResult: 0.02 } as const;
+export const ICYPEAS_COST = { emailFound: 1, verification: 0.1, searchResult: 0.02, phoneFound: 20 } as const;
 
 const PENDING = new Set(["NONE", "SCHEDULED", "IN_PROGRESS"]);
 const FOUND = new Set(["FOUND", "DEBITED"]);
@@ -25,6 +25,13 @@ export interface IcypeasEmail {
 export interface SingleSearchResult {
   status: string;
   emails: IcypeasEmail[];
+}
+
+export interface PhoneSearchResult {
+  /** `FOUND` or `NOT_FOUND`. */
+  status: string;
+  /** Best candidate first; mostly E.164, but a number Icypeas can't convert comes back in its local form. */
+  phones: string[];
 }
 
 export class IcypeasError extends Error {
@@ -72,6 +79,16 @@ export class IcypeasClient {
   async verifyEmail(email: string) {
     const { item } = await this.post<{ item: { _id: string } }>("/email-verification", { email });
     return this.waitForResult(item._id);
+  }
+
+  /**
+   * Phone search answers directly (no polling), from an email or a person's profile URL, never both. Charged
+   * (ICYPEAS_COST.phoneFound) only when the status is FOUND.
+   */
+  async phoneSearch(input: { email: string } | { profileUrl: string }): Promise<PhoneSearchResult> {
+    const res = await this.post<{ status?: string; phones?: string[] }>("/sync/phone-search", input, { unavailable: true });
+    const phones = (res.phones ?? []).filter((p) => typeof p === "string" && p.trim() !== "");
+    return { status: res.status === "FOUND" && phones.length > 0 ? "FOUND" : "NOT_FOUND", phones };
   }
 
   countPeople(query: IcypeasQuery) {
@@ -127,7 +144,11 @@ export class IcypeasClient {
     }
   }
 
-  private async post<T>(path: string, body: unknown): Promise<T> {
+  /**
+   * `unavailable`: the endpoint answers `success: false` without validation errors when its service couldn't run the
+   * search (nothing charged, retry later), so that's an outage, not a bad request.
+   */
+  private async post<T>(path: string, body: unknown, opts: { unavailable?: boolean } = {}): Promise<T> {
     const res = await this.fetch(`${this.baseUrl}${path}`, {
       method: "POST",
       headers: { Authorization: this.opts.apiKey, "Content-Type": "application/json" },
@@ -140,6 +161,7 @@ export class IcypeasClient {
     // Validation failures come back as HTTP 200 with success: false.
     if (json.success === false) {
       const first = (json.validationErrors as { field?: string; message?: string; type?: string }[] | undefined)?.[0];
+      if (!first && opts.unavailable) throw new IcypeasError("Icypeas couldn't run the search right now; try again later", "unavailable", res.status);
       // Searches report an empty account here too (`user: insufficient_credits`), not as a polled INSUFFICIENT_FUNDS.
       // That's the server's provider account, not the caller's search, so it mustn't read as "Invalid search".
       if (first?.message === "insufficient_credits" || first?.type === "insufficient_credits") {
@@ -285,13 +307,47 @@ const pick = (row: Record<string, unknown>, ...keys: string[]) => {
   return null;
 };
 
-/** `ownKey`: the client runs on the workspace's own Icypeas key, so what it finds costs no Meerko credits. */
-export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean } = {}): EnrichmentProvider {
+/** A person's profile URL Icypeas accepts for a phone search (`linkedin.com/in/…`); company and Sales Navigator pages are refused. */
+const personProfileUrl = (row: Record<string, unknown>) => {
+  const url = pick(row, "linkedin_url", "linkedin");
+  return url && /(^|\/\/|\.)linkedin\.com\/in\/[^/?#]+/i.test(url) ? url : null;
+};
+
+/** Who a phone search looks up: the person's profile URL, else their email. */
+function phoneTarget(row: Record<string, unknown>): { profileUrl: string } | { email: string } {
+  const profileUrl = personProfileUrl(row);
+  if (profileUrl) return { profileUrl };
+  const email = pick(row, "email");
+  if (email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { email };
+  throw new MissingInputError("phone search needs a LinkedIn profile URL or an email");
+}
+
+/** Icypeas refusing the person it was given (not a profile URL, a malformed email): that row's input, not an outage. */
+const refusedTarget = (err: unknown) =>
+  err instanceof IcypeasError &&
+  (err.status === 422 || (err.validation && ["InvalidPhoneSearchTargetError", "email"].includes(err.code)));
+
+/**
+ * `ownKey`: the client runs on the workspace's own Icypeas key, so what it finds costs no Meerko credits.
+ * `phone`: whether this provider finds phone numbers too (default true).
+ */
+export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean; phone?: boolean } = {}): EnrichmentProvider {
   return {
     name: "icypeas",
-    supports: ["email", "email_verification"] as const,
+    supports: opts.phone === false ? (["email", "email_verification"] as const) : (["email", "email_verification", "phone"] as const),
     ownKey: opts.ownKey ?? false,
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
+      if (field === "phone") {
+        const target = phoneTarget(row);
+        const res = await client.phoneSearch(target).catch((err: unknown) => {
+          if (refusedTarget(err)) throw new MissingInputError(`Icypeas refused this person for a phone search: ${(err as Error).message}`);
+          throw err;
+        });
+        const best = res.phones[0];
+        if (res.status !== "FOUND" || !best) return { value: null, providerCost: 0, raw: res };
+        // Icypeas doesn't say whether a number is mobile or landline, so `phone_type` stays `unknown`.
+        return { value: best, providerCost: ICYPEAS_COST.phoneFound, raw: res };
+      }
       if (field === "email") {
         const firstname = pick(row, "first_name", "firstname");
         const lastname = pick(row, "last_name", "lastname");

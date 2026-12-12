@@ -14,7 +14,7 @@ const analytics = createAnalytics();
 const billing = stripeFromEnv();
 const app = createApp(createDb(), {
   icypeas: icypeasKey ? new IcypeasClient({ apiKey: icypeasKey }) : undefined,
-  // Optional: emails Icypeas misses, and phone numbers. Without it, only workspaces with their own Generect key get them.
+  // Optional: the emails and phone numbers Icypeas misses. Without it, only workspaces with their own Generect key get those.
   generect: generectKey ? new GenerectClient({ apiKey: generectKey }) : undefined,
   // Selling credits only makes sense where they're spent, so billing turns metering on.
   credits: { enabled: process.env.MEERKO_CREDITS === "on" || !!billing },
