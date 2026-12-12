@@ -235,7 +235,12 @@
     {
       "key": "payment-failed",
       "name": "Pro renewal payment failed",
-      "targets": {},
+      "targets": {
+        "dev": {
+          "workflowId": "01a26a07-76b2-0000-d380-b621b7617b34",
+          "actionId": "email_payment_failed"
+        }
+      },
       "trigger": {
         "event": "payment_failed",
         "skipIf": "an email already went for this invoice (masked on event.properties.invoice)"

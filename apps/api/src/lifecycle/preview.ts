@@ -24,7 +24,10 @@ const out = resolve(process.argv[2] ?? mkdtempSync(join(tmpdir(), "meerko-emails
 mkdirSync(out, { recursive: true });
 
 const liquid = new Liquid();
-const event = { properties: { sequence_id: "seq_123", mailbox: "you@yourcompany.com", balance: 38 } };
+// One sample event carrying every email's properties (payment_failed's as core/billing.ts formats them).
+const event = {
+  properties: { sequence_id: "seq_123", mailbox: "you@yourcompany.com", balance: 38, invoice: "in_123", amount: "$49.00", next_attempt: "on 16 December 2026" },
+};
 
 /** A mail client's view: the subject and preheader above the message, as an inbox shows them. */
 function page(subject: string, preheader: string, from: string, html: string, width?: number): string {
