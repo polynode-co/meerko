@@ -172,9 +172,11 @@ export const creditsLow: LifecycleEmail = {
 export const paymentFailed: LifecycleEmail = {
   key: "payment-failed",
   name: "Pro renewal payment failed",
-  // Not wired yet (#156): the workflow is built in PostHog, dev first, on payment_failed → this email → exit, with
-  // `trigger_masking` on `event.properties.invoice` so each renewal sends once. Its ids go here once it exists.
-  targets: {},
+  // Built in dev on 2026-12-12 (#156): payment_failed → this email → exit, `trigger_masking` on
+  // `event.properties.invoice` (90 days) so each renewal sends once. prd has no copy yet, so it stays unpublished there.
+  targets: {
+    dev: { workflowId: "01a26a07-76b2-0000-d380-b621b7617b34", actionId: "email_payment_failed" },
+  },
   trigger: { event: "payment_failed", skipIf: "an email already went for this invoice (masked on event.properties.invoice)" },
   sender: "meerko",
   category: "transactional",
