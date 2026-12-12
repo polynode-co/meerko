@@ -5,7 +5,8 @@
 // steps, in the same order, as the dashboard's checklist and the onboarding emails (GET /v1/onboarding).
 //
 // Written for the agent, not the user: it says what the step is, which tools do it, and what needs the user's OK. No
-// web addresses: tools that need the user in a browser (manage_mailbox connect) return their own links.
+// web addresses in the step guides: tools that need the user in a browser (manage_mailbox connect) return their own
+// links. The credits note carries the link to buy credits on Meerko Cloud (GET /v1/onboarding's buy_url).
 import type { MeerkoClient, Onboarding, OnboardingStep } from "@meerko/sdk";
 
 export const NEXT_STEP_GUIDE: Record<OnboardingStep, string> = {
@@ -24,11 +25,16 @@ export const NEXT_STEP_GUIDE: Record<OnboardingStep, string> = {
 export const CREDITS_LOW_NOTE =
   "The workspace's credits are running low. Searches and email finding stop when they run out; sending and replies keep working. Tell the user once: they top up in the Meerko dashboard.";
 
+/** The low-credits note, with the link to buy credits when there is one (Meerko Cloud). */
+export function creditsLowNote(buyUrl?: string): string {
+  return buyUrl ? CREDITS_LOW_NOTE.replace(/in the Meerko dashboard\.$/, `here: ${buyUrl}`) : CREDITS_LOW_NOTE;
+}
+
 /** What a result carries: the next step and, when it applies, the credits note. Nothing once both are clear. */
 export function firstRunFields(onboarding: Onboarding): { next_step?: { step: OnboardingStep; guide: string }; credits_note?: string } {
   return {
     ...(onboarding.next_step ? { next_step: { step: onboarding.next_step, guide: NEXT_STEP_GUIDE[onboarding.next_step] } } : {}),
-    ...(onboarding.credits_low ? { credits_note: CREDITS_LOW_NOTE } : {}),
+    ...(onboarding.credits_low ? { credits_note: creditsLowNote(onboarding.buy_url) } : {}),
   };
 }
 

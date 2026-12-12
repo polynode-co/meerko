@@ -199,7 +199,7 @@ program
       console.log(`${mark} ${title}${s.id === o.next_step ? `   ${how}` : ""}`);
     }
     console.log(o.next_step ? `\n${o.done_count} of ${o.steps.length} done.` : "\nAll set: your first sequence has started.");
-    if (o.credits_low) console.log("Credits are running low: top up in the dashboard (Workspace → Billing).");
+    if (o.credits_low) console.log(`Credits are running low: ${o.buy_url ? `buy more at ${o.buy_url}` : "top up in the dashboard (Workspace → Billing)"}.`);
   });
 
 const workspaces = program.command("workspaces").description("your workspaces, one per brand (browser sign-in; an API key stays in its own)");
@@ -474,7 +474,7 @@ program
             `. ${res.remaining} rows remaining.` +
             (res.firstError ? `\n  First error: ${res.firstError}` : ""),
         );
-      if (res.stoppedReason === "insufficient_credits") throw new Error("Out of credits");
+      if (res.stoppedReason === "insufficient_credits") throw new Error(res.buy_url ? `Out of credits. Buy more: ${res.buy_url}` : "Out of credits");
       // Overwrite re-selects the same rows every batch, so it never loops.
       if (!opts.all || opts.overwrite || res.remaining === 0 || res.processed === 0) break;
       if (res.errors === res.processed) throw new Error("Every row in the batch failed; stopping");

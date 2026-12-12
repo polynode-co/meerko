@@ -31,6 +31,14 @@ describe("first-run guidance", () => {
     expect(firstRunFields(at(null, true))).toEqual({ credits_note: CREDITS_LOW_NOTE });
   });
 
+  it("puts the link to buy credits in the note on Meerko Cloud", () => {
+    const url = "https://app.example/app/workspace#billing";
+    const note = firstRunFields({ ...at(null, true), buy_url: url }).credits_note!;
+    expect(note).toContain(url);
+    expect(note).not.toContain("dashboard");
+    expect(note).toMatch(/^The workspace's credits are running low\./);
+  });
+
   it("has guidance for every step, naming tools and no web addresses", () => {
     for (const s of ONBOARDING_STEPS) {
       expect(NEXT_STEP_GUIDE[s].length).toBeGreaterThan(0);

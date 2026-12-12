@@ -329,6 +329,7 @@ export const EnrichResult = z.object({
   remaining: z.number(),
   stoppedReason: z.literal("insufficient_credits").optional(),
   balance: z.number().optional(),
+  buy_url: z.string().optional().describe("Where a person buys credits: only on Meerko Cloud, when it stopped for credits"),
 });
 export const Me = z.object({
   user: z.object({ id: z.string(), email: z.string(), name: z.string().nullable(), role: z.string() }).nullable(),
@@ -350,6 +351,7 @@ export const Onboarding = z.object({
       sequence_started: z.boolean(),
     })
     .describe("What the steps are ticked from, read from the workspace's data, plus icp_set, which no step stands on"),
+  buy_url: z.string().optional().describe("Where a person buys credits: only on Meerko Cloud, when credits_low"),
 });
 export const Workspace = z.object({
   id: z.string(),
@@ -589,7 +591,7 @@ export const Credits = z.object({
   enabled: z.boolean(),
   balance: z.number().nullable(),
   plan: z.enum(["free", "pro"]).optional(),
-  buy_url: z.string().optional().describe("Where a person tops up"),
+  buy_url: z.string().optional().describe("Where a person buys credits: only on Meerko Cloud"),
 });
 export const Pipeline = z.object({
   tableId: z.string().nullable(),

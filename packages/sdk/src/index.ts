@@ -102,6 +102,8 @@ export interface EnrichResult {
   remaining: number;
   stoppedReason?: "insufficient_credits";
   balance?: number;
+  /** Where a person buys credits: only on Meerko Cloud, when it stopped for credits. */
+  buy_url?: string;
 }
 
 export interface Me {
@@ -128,6 +130,8 @@ export interface Onboarding {
   credits_low: boolean;
   /** What the steps are ticked from, plus `icp_set` (who the workspace sells to), which no step stands on. */
   milestones: Record<"icp_set" | "ai_client_connected" | "leads_found" | "emails_found" | "mailbox_connected" | "sequence_started", boolean>;
+  /** Where a person buys credits: only on Meerko Cloud, when `credits_low`. */
+  buy_url?: string;
 }
 
 /** A workspace is a brand. `role` is null for an API key, which belongs to the workspace rather than a person. */
