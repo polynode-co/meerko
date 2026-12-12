@@ -104,4 +104,11 @@ Run checks with `pnpm typecheck` and `pnpm test`. The docs' MCP and CLI referenc
 ## License
 
 [AGPL-3.0](LICENSE). The client packages (`packages/sdk`, `packages/cli`, `packages/mcp`) are [MIT](packages/sdk/LICENSE), so
-they can be embedded anywhere. Contributions are signed off under the DCO ([CONTRIBUTING.md](CONTRIBUTING.md)).
+they can be embedded anywhere, and so are the plugins under `integrations/` that carry an MIT licence file.
+
+## Contributing
+
+Contributions are welcome, most of all to `integrations/`, the docs, translations and small UI fixes; issues labelled
+[good first issue](https://github.com/polynode-co/meerko/labels/good%20first%20issue) are a good start. For a new
+feature, open an issue first. Commits are signed off under the DCO, and outside contributors sign the contributor
+licence agreement once, in a pull request comment. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
