@@ -681,6 +681,16 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsPurchased, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
       } else if (outcome?.type === "reversal" && outcome.credits !== 0) {
         await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsReversed, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
+      } else if (outcome?.type === "payment_failed") {
+        // The lifecycle email goes to each owner. The workflow masks on `invoice`, so a redelivered event sends nothing.
+        for (const ownerId of await workspaceOwnerIds(db, outcome.workspaceId)) {
+          await analytics.capture({
+            distinctId: ownerId,
+            event: EVENTS.paymentFailed,
+            workspaceId: outcome.workspaceId,
+            properties: { invoice: outcome.invoiceId, amount: outcome.amount, next_attempt: outcome.nextAttempt },
+          });
+        }
       }
       return c.json({ received: true });
     } catch (err) {

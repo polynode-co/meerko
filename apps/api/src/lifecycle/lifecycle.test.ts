@@ -78,9 +78,9 @@ describe.each(LIFECYCLE_EMAILS.map((e) => [e.key, e] as const))("%s", (_key, ema
   });
 });
 
-it("sends the account-state notices as transactional, the rest as marketing (#38)", () => {
+it("sends the account-state notices as transactional, the rest as marketing (#38, #156)", () => {
   const transactional = LIFECYCLE_EMAILS.filter((e) => e.category === "transactional").map((e) => e.key);
-  expect(transactional).toEqual(["mailbox-disconnected", "credits-low"]);
+  expect(transactional).toEqual(["mailbox-disconnected", "credits-low", "payment-failed"]);
 });
 
 it("has a unique key per email", () => {

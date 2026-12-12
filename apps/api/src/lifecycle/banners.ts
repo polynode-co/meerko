@@ -231,6 +231,17 @@ const POSES: Record<string, Pose> = {
       `<path d="M256 300 l5 -9 l5 9 M248 310 l-7 4 M274 310 l7 4" stroke="${red}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
       sweat,
   },
+  // A bank card held up in its paws, a red cross badge beside it, and a worried look: the renewal didn't go through.
+  "payment-failed": {
+    mouth: "worried",
+    prop: () =>
+      `<rect x="142" y="${HOLD_BOTTOM - 42}" width="68" height="44" rx="6" fill="#fff" stroke="${dark}" stroke-width="3"/>` +
+      `<rect x="142" y="${HOLD_BOTTOM - 32}" width="68" height="8" fill="${dark}"/>` +
+      `<rect x="150" y="${HOLD_BOTTOM - 16}" width="24" height="5" rx="2" fill="#d9d2c4"/><rect x="180" y="${HOLD_BOTTOM - 16}" width="16" height="5" rx="2" fill="#d9d2c4"/>`,
+    over:
+      `<circle cx="270" cy="110" r="24" fill="#fdecec" stroke="${red}" stroke-width="3"/><path d="M261 101 l18 18 M279 101 l-18 18" stroke="${red}" stroke-width="5" stroke-linecap="round"/>` +
+      sweat,
+  },
 };
 
 
@@ -332,6 +343,15 @@ const BANNERS: Record<string, Banner> = {
       `<div class="big">38 <span class="unit">left</span></div>` +
       `<div class="meter"><div style="width:12%"></div></div>` +
       row(mono("search & enrichment stop at 0"), mono("sending is free", green)),
+  },
+  "payment-failed": {
+    tint: "#faf3f1",
+    glow: "#f8d3cc",
+    card:
+      `<div class="title">${mono("BILLING")}</div>` +
+      row(`<b>Meerko Pro</b><br>${mono("renewal · card declined")}`, pill("● payment failed", red, "#fdecec")) +
+      row(mono("Stripe tries the card again"), mono("Pro stays on meanwhile", green)) +
+      `<div class="actions"><span class="btn">Update card</span></div>`,
   },
 };
 

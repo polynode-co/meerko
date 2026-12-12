@@ -1,4 +1,4 @@
-import { approvalWaiting, creditsLow, firstEmailsApproved, mailboxDisconnected, welcome } from "./notices.ts";
+import { approvalWaiting, creditsLow, firstEmailsApproved, mailboxDisconnected, paymentFailed, welcome } from "./notices.ts";
 import { onboardingDay1, onboardingDay3, onboardingDay3Mailbox, onboardingDay7 } from "./onboarding.ts";
 import { SENDERS, type LifecycleEmail, type PostHogEnv } from "./types.ts";
 import type { SyncEmail } from "./posthog-sync.ts";
@@ -16,6 +16,7 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   firstEmailsApproved,
   mailboxDisconnected,
   creditsLow,
+  paymentFailed,
 ];
 
 /** What the sync pushes for one env: the artifact's entries, resolved to that env's target. */

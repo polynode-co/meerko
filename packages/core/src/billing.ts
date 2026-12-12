@@ -439,6 +439,33 @@ async function reverseDispute(db: Db, cfg: BillingConfig, disputeId: string, clo
 }
 
 /**
+ * A Pro renewal whose payment failed, on its first attempt only: Stripe retries the card and sends this event again for
+ * each retry, and the owner hears once per renewal. Null for anything else (a first checkout, a later retry, an
+ * invoice that has since been paid).
+ */
+async function failedRenewal(db: Db, cfg: BillingConfig, invoiceId: string) {
+  const invoice = await cfg.stripe.invoices.retrieve(invoiceId);
+  if (invoice.billing_reason !== "subscription_cycle" || invoice.attempt_count !== 1 || invoice.status !== "open") return null;
+  const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription);
+  if (!subscriptionId) return null;
+  const workspaceId = await workspaceForCustomer(db, idOf(invoice.customer), invoice.parent?.subscription_details?.metadata?.workspace_id);
+  if (!workspaceId) return null;
+  return {
+    workspaceId,
+    invoiceId: invoice.id!,
+    amount: formatAmount(invoice.amount_due, invoice.currency),
+    // Read in the email as "Stripe will try it again on 16 December 2026".
+    nextAttempt: invoice.next_payment_attempt ? `on ${formatDate(new Date(invoice.next_payment_attempt * 1000))}` : null,
+  };
+}
+
+/** `4900, "usd"` → "$49.00"; other currencies as "49.00 EUR". */
+const formatAmount = (cents: number, currency: string) =>
+  currency.toLowerCase() === "usd" ? `$${(cents / 100).toFixed(2)}` : `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+/** "16 December 2026", in UTC. */
+const formatDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/**
  * Annual Pro's monthly credits after the first month. Stripe invoices once a year and that invoice grants month 1
  * (grantMonthlyCredits); this grants each later month of the paid year on its date, once (keyed by subscription,
  * period and month). Runs on the worker tick and needs no Stripe call. A cancelled subscription keeps its months
@@ -480,6 +507,8 @@ export type BillingOutcome =
   | { type: "credits"; workspaceId: string; credits: number; reason: "purchase" | "pro_monthly"; granted: boolean }
   /** A refund or dispute took pack credits back (negative `credits`), or a won dispute returned them. */
   | { type: "reversal"; workspaceId: string; credits: number; reason: "refund" | "dispute" | "dispute_won" }
+  /** A Pro renewal's first payment attempt failed: the owner is told once, with the amount and Stripe's next try. */
+  | { type: "payment_failed"; workspaceId: string; invoiceId: string; amount: string; nextAttempt: string | null }
   | null;
 
 /** The events the webhook endpoint subscribes to (core-infrastructure apps/meerko/app/stripe.tf lists the same ones). */
@@ -493,6 +522,7 @@ export const STRIPE_EVENTS = [
   "charge.refunded",
   "charge.dispute.created",
   "charge.dispute.closed",
+  "invoice.payment_failed",
 ] as const;
 
 /** Verifies a webhook's signature and returns the event; throws on a forged or stale one. */
@@ -539,6 +569,12 @@ export async function handleStripeEvent(db: Db, cfg: BillingConfig, event: Strip
       const closed = event.type === "charge.dispute.closed";
       const result = await reverseDispute(db, cfg, event.data.object.id, closed);
       return result ? { type: "reversal", reason: closed ? "dispute_won" : "dispute", ...result } : null;
+    }
+    case "invoice.payment_failed": {
+      const id = event.data.object.id;
+      if (!id) return null;
+      const result = await failedRenewal(db, cfg, id);
+      return result ? { type: "payment_failed", ...result } : null;
     }
     default:
       return null;

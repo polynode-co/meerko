@@ -9,7 +9,8 @@ import type { LifecycleEmail } from "./types.ts";
  * - approval waiting: a sequence started in approve mode whose emails nobody approved within a day;
  * - first emails approved: the first approval, the point a sequence starts sending (#139, not wired yet);
  * - mailbox disconnected: a working mailbox lost its sign-in, so its sequences stop and its replies go unread;
- * - credits low: the balance crossed CREDITS_LOW_AT, before search and enrichment stop.
+ * - credits low: the balance crossed CREDITS_LOW_AT, before search and enrichment stop;
+ * - payment failed: a Pro renewal's first charge failed, while Stripe retries the card (#156).
  *
  * Copy for the four #38 ones approved by Iker on #38 (2026-11-24), redone in the shared layout on #139.
  */
@@ -164,6 +165,33 @@ export const creditsLow: LifecycleEmail = {
     ],
     help: "A credit pack tops you up once; Pro adds credits every month.",
     reason: "You get this because you own the Meerko workspace these credits belong to.",
+    unsubscribe: false,
+  }),
+};
+
+export const paymentFailed: LifecycleEmail = {
+  key: "payment-failed",
+  name: "Pro renewal payment failed",
+  // Not wired yet (#156): the workflow is built in PostHog, dev first, on payment_failed → this email → exit, with
+  // `trigger_masking` on `event.properties.invoice` so each renewal sends once. Its ids go here once it exists.
+  targets: {},
+  trigger: { event: "payment_failed", skipIf: "an email already went for this invoice (masked on event.properties.invoice)" },
+  sender: "meerko",
+  category: "transactional",
+  subject: "Your Meerko Pro payment didn't go through",
+  preheader: "Update your card to keep Pro: Stripe will try again.",
+  ...layout({
+    kind: "notice",
+    hero: { name: "payment-failed", alt: "A bank card whose Meerko Pro renewal was declined" },
+    preheader: "Update your card to keep Pro: Stripe will try again.",
+    headline: "Your Pro renewal didn't go through",
+    blocks: [
+      p("We couldn't charge your card {{ event.properties.amount }} to renew Meerko Pro. Stripe will try it again {{ event.properties.next_attempt | default: \"in a few days\" }}."),
+      p("Pro and its credits stay on while Stripe retries. If the last retry fails too, Pro ends and the workspace moves to Free: one mailbox, and Pro's monthly credits lapse. Credits you bought stay."),
+      button("Update your card", `${SETTINGS_URL}#billing`),
+    ],
+    help: "Think the charge is wrong? Reply to this email and I'll look into it.",
+    reason: "You get this because you own the Meerko workspace that pays for Pro.",
     unsubscribe: false,
   }),
 };
