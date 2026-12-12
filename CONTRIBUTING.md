@@ -49,11 +49,12 @@ Meerko stays open.
 **How to sign:** open your pull request. A bot comments with a link to the agreement and a sentence to copy; post that
 sentence as a comment on the pull request:
 
-> I have read the Meerko Contributor License Agreement and I hereby sign it.
+> I have read the Meerko CLA and I hereby sign it
 
 One signature covers every future pull request from the same GitHub account. The signature is stored in a private
-repository, not in this one. For the entity agreement, someone who can sign for your organisation sends it to us as
-the agreement says, and each contributor still posts the sentence.
+repository, not in this one. For the entity agreement, someone who can sign for your organisation fills it in, with
+the GitHub accounts that contribute for it, and sends it to the address in [CCLA.md](CCLA.md); once we've recorded
+those accounts, the check passes for their pull requests.
 
 The CLA and the sign-off do different things, and a contribution needs both: the sign-off says who wrote the change,
 the CLA grants the rights to it.
