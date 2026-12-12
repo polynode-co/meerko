@@ -239,6 +239,10 @@
         "dev": {
           "workflowId": "01a26a07-76b2-0000-d380-b621b7617b34",
           "actionId": "email_payment_failed"
+        },
+        "prd": {
+          "workflowId": "01a26a14-08b5-0000-785b-78f076fa7fb0",
+          "actionId": "email_payment_failed"
         }
       },
       "trigger": {

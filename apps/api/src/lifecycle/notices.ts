@@ -173,9 +173,11 @@ export const paymentFailed: LifecycleEmail = {
   key: "payment-failed",
   name: "Pro renewal payment failed",
   // Built in dev on 2026-12-12 (#156): payment_failed → this email → exit, `trigger_masking` on
-  // `event.properties.invoice` (90 days) so each renewal sends once. prd has no copy yet, so it stays unpublished there.
+  // `event.properties.invoice` (90 days) so each renewal sends once. The prd workflow, the same graph, was made on
+  // 2026-12-12 as a draft: Iker enables it after the release with this code (copy OKed by him on #156).
   targets: {
     dev: { workflowId: "01a26a07-76b2-0000-d380-b621b7617b34", actionId: "email_payment_failed" },
+    prd: { workflowId: "01a26a14-08b5-0000-785b-78f076fa7fb0", actionId: "email_payment_failed" },
   },
   trigger: { event: "payment_failed", skipIf: "an email already went for this invoice (masked on event.properties.invoice)" },
   sender: "meerko",
