@@ -141,6 +141,10 @@ export default function Page() {
           (needs <C>MEERKO_ENCRYPTION_KEY</C>). Without either, search and enrichment return an error; everything else works, including
           importing your own CSV.
         </p>
+        <p>
+          Optionally, set <C>GENERECT_API_KEY</C> too: it&apos;s the server-wide key for phone numbers and a last try at emails Icypeas
+          misses. Without it, only workspaces with their own Generect key get those.
+        </p>
       </Step>
 
       <H2 id="env">Environment variables</H2>
@@ -165,6 +169,7 @@ export default function Page() {
           ["MEERKO_SIGNUP", "invite (default): only addresses added with pnpm db:invite can sign in. open: anyone can sign up, with Google or an email link."],
           ["MEERKO_SMTP_URL · MEERKO_MAIL_FROM", "Any SMTP server (smtp://user:password@host:587, smtps:// for 465) and the sender address, for sign-in links by email. Needs MEERKO_APP_URL. Without them, the login page offers Google (or an API key) only."],
           ["ICYPEAS_API_KEY", "Lead search and email finding for every workspace on this server."],
+          ["GENERECT_API_KEY", "Optional: phone numbers, and a last try at emails Icypeas misses. Without it, only workspaces with their own Generect key get those."],
           ["MEERKO_CREDITS", "off (default) when self-hosting. on meters search and enrichment in credits, as on Meerko Cloud. Setting up Stripe turns it on."],
           ["MEERKO_OPENAI_APPS_CHALLENGE", "The token served at /.well-known/openai-apps-challenge, which OpenAI reads to verify the domain behind a ChatGPT plugin. Leave it empty unless you list your own server as one."],
           ["MEERKO_GLAMA_CLAIM", "The claim served at /.well-known/glama.json, which Glama reads to verify who owns a hosted connector it lists. Leave it empty unless you claim your own server there."],
