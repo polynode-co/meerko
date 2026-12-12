@@ -1,0 +1,83 @@
+name: cla
+
+# Asks each outside contributor to sign the contributor licence agreement (ICLA.md, or CCLA.md for an entity) once,
+# by posting a set sentence as a comment on their pull request. Signatures go to a separate private repository, so this
+# public one holds no personal data. One signature covers every later pull request by the same account.
+#
+# Safety: pull_request_target runs this file as it is on the base branch, with access to secrets, also for pull
+# requests from forks. That is safe only because nothing here checks out, installs or runs the pull request's code:
+# the job reads the pull request's commit authors through the API and nothing else. Never add actions/checkout of the
+# head ref, or any build or test step, to this workflow. Every action is pinned to a commit SHA.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
+
+# Default for the workflow: nothing. The job below asks only for what the CLA action needs.
+permissions: {}
+
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  cla:
+    name: cla
+    runs-on: ubuntu-latest
+    # Pull request events, and comments on pull requests that sign or ask for a recheck.
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+        (github.event.comment.body == 'recheck' ||
+         github.event.comment.body == 'I have read the Meerko Contributor License Agreement and I hereby sign it.'))
+    permissions:
+      actions: write # re-run the pull request's check after someone signs in a comment
+      contents: read # signatures live in another repository, written with CLA_SIGNATURES_TOKEN
+      pull-requests: write # comment on the pull request, lock it after merge
+      statuses: write # set the cla status on the pull request
+    env:
+      HAS_SIGNATURES_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN != '' }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+      ALLOWLIST: iker-gonzalez,dependabot[bot],github-actions[bot]
+    steps:
+      # Until the signatures repository and its token exist, maintainers' and bots' pull requests pass, and outside
+      # ones fail with a clear message rather than an action error.
+      - name: Signatures repository not set up yet
+        if: env.HAS_SIGNATURES_TOKEN != 'true'
+        run: |
+          if [[ ",$ALLOWLIST," == *",$PR_AUTHOR,"* ]]; then
+            echo "::notice::CLA check not configured yet (no CLA_SIGNATURES_TOKEN secret); $PR_AUTHOR doesn't need to sign."
+            exit 0
+          fi
+          echo "::error::The CLA check isn't configured yet (no CLA_SIGNATURES_TOKEN secret), so outside contributions can't be accepted. A maintainer will follow up."
+          exit 1
+
+      - name: Contributor licence agreement
+        if: env.HAS_SIGNATURES_TOKEN == 'true'
+        # contributor-assistant/github-action v2.6.1
+        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Fine-grained token with Contents read and write on the private signatures repository only.
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+        with:
+          remote-organization-name: polynode-co
+          remote-repository-name: cla-signatures
+          branch: main
+          path-to-signatures: meerko/signatures.json
+          path-to-document: https://github.com/polynode-co/meerko/blob/dev/ICLA.md
+          allowlist: ${{ env.ALLOWLIST }}
+          custom-pr-sign-comment: I have read the Meerko Contributor License Agreement and I hereby sign it.
+          custom-notsigned-prcomment: >-
+            Thanks for your contribution. Before we can merge it, we ask you to sign Meerko's contributor licence
+            agreement, once: the [Individual agreement](https://github.com/polynode-co/meerko/blob/dev/ICLA.md), or the
+            [Entity agreement](https://github.com/polynode-co/meerko/blob/dev/CCLA.md) if you contribute for your
+            employer. It is based on FSFE's Fiduciary License Agreement: you keep a licence to your own work, and we
+            promise Meerko stays available under a free and open-source licence. To sign, post the sentence below as a
+            comment on this pull request. One signature covers all your future pull requests.
+          custom-allsigned-prcomment: All contributors have signed the Meerko contributor licence agreement. Thank you.
+          signed-commit-message: "meerko: $contributorName signed the CLA in polynode-co/meerko#$pullRequestNo"
+          create-file-commit-message: "meerko: create the signatures file"
+          lock-pullrequest-aftermerge: true
