@@ -27,6 +27,8 @@ export const EVENTS = {
   creditsPurchased: "credits_purchased",
   /** A refund or dispute took bought credits back, or a won dispute returned them (`credits` is the signed change). */
   creditsReversed: "credits_reversed",
+  /** A Pro renewal's first payment attempt failed; one per owner of the paying workspace, for the lifecycle email. */
+  paymentFailed: "payment_failed",
   routineCreated: "routine_created",
   routineTriggerSet: "routine_trigger_set",
   routineRunStarted: "routine_run_started",
