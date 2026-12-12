@@ -338,7 +338,14 @@ async function grantCreditPacks(db: Db, cfg: BillingConfig, sessionId: string) {
   return { workspaceId, credits, granted };
 }
 
-/** Pro's monthly credits, granted when the first and each renewal invoice is paid. */
+/**
+ * Pro's monthly credits, granted when the first and each renewal invoice is paid.
+ *
+ * A switch between monthly and annual in the customer portal grants nothing here: the portal keeps the billing anchor
+ * (core-infrastructure apps/meerko/app/stripe.tf), so monthly → annual is a pro rata `subscription_update` invoice and
+ * the year starts on the monthly period's start, whose credits that period's invoice already granted; later months
+ * come from runAnnualCreditsTick. Annual → monthly waits for the paid year to end, then renews as `subscription_cycle`.
+ */
 async function grantMonthlyCredits(db: Db, cfg: BillingConfig, invoiceId: string) {
   const invoice = await cfg.stripe.invoices.retrieve(invoiceId);
   if (invoice.billing_reason !== "subscription_create" && invoice.billing_reason !== "subscription_cycle") return null;

@@ -56,7 +56,8 @@ export default function Page() {
         A workspace owner buys credits in the dashboard&apos;s Connections, under Plan &amp; credits, on any plan: packs of 1,000 credits for
         $10, paid with Stripe. Pro ($49 a month) adds 4,900 credits when you subscribe and each time it renews, lets you connect more than one mailbox, and lets you use your own provider keys with no credits charged. Bought and free
         credits never expire. Pro&apos;s monthly credits roll over one month, then lapse, and lapse when Pro ends; spending uses the credits that
-        lapse soonest first. Cancel or change your card from Manage billing.
+        lapse soonest first. Switch between monthly and annual Pro, cancel, or change your card from Manage billing: a switch to annual
+        applies at once (you pay the difference), a switch to monthly when the paid year ends.
       </p>
       <p>
         <Tool name="get_workspace" /> shows your agent the balance, so it can warn you before a large search, along with your plan
