@@ -114,8 +114,8 @@
     "manage_mailbox": {
       "annotations": { "readOnlyHint": false, "openWorldHint": false, "destructiveHint": false },
       "justifications": {
-        "read_only_justification": "Starts connecting a mailbox to the workspace (it returns a sign-in link, or the steps for an app password, that the user completes in the browser), or changes a connected mailbox's daily send limit, sender name or ramp, or lifts a hold Meerko put on it.",
-        "open_world_justification": "Connecting only hands the user a link to Meerko's connect page or to Google's or Microsoft's own sign-in; the tool contacts no mailbox and no password passes through the chat. Updating changes only sending settings stored in the user's Meerko workspace and sends no email.",
+        "read_only_justification": "Starts connecting a mailbox to the workspace (it returns a Microsoft or Google sign-in link that the user completes in the browser, or says the inbox is connected from the Meerko dashboard), or changes a connected mailbox's daily send limit, sender name or ramp, or lifts a hold Meerko put on it.",
+        "open_world_justification": "Connecting only hands the user a link to Google's or Microsoft's own sign-in; the tool contacts no mailbox, links no page that asks for a password, and no password passes through the chat. Updating changes only sending settings stored in the user's Meerko workspace and sends no email.",
         "destructive_justification": "Nothing is connected until the user finishes the sign-in themselves, and mailbox settings can be set back at any time; no mailbox, lead or email is removed."
       }
     },

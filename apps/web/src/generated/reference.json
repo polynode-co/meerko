@@ -647,7 +647,7 @@
       {
         "name": "manage_mailbox",
         "title": "Connect or update a mailbox",
-        "description": "Connect an inbox to send from, or change a connected mailbox's settings.\n- connect (optional provider and email): Gmail/Google Workspace, Outlook/Microsoft 365, Zoho, Fastmail or any IMAP/SMTP provider. With provider \"outlook\" it returns a Microsoft sign-in link for the user to open and approve. For the others it returns a Google consent link where the server offers one, or else a link (or CLI command) and the steps for the user to connect the inbox with an app password. The password goes into that page or the CLI, not into chat. The inbox shows among the workspace's mailboxes once connected.\n- update (mailbox_id): its daily send limit, the sender name recipients see, or its ramp. New mailboxes ramp up automatically: they start at 10 emails a day and grow to their daily limit over 21 days. Turning the ramp off suits an inbox that already sends regularly. `resume: true` lifts a hold Meerko put on the mailbox after too many bounces or spam rejections. Confirm with the user before lifting a hold.",
+        "description": "Connect an inbox to send from, or change a connected mailbox's settings.\n- connect (optional provider and email): returns a sign-in link for the user to open and approve. With provider \"outlook\", Microsoft's, for Outlook / Microsoft 365. With \"gmail\" (the default), Google's, for Gmail / Google Workspace, where this server offers Google sign-in; where it doesn't, the answer says Gmail can be connected from the Meerko dashboard, with no link. Other providers are connected from the Meerko dashboard too. The inbox shows among the workspace's mailboxes once connected.\n- update (mailbox_id): its daily send limit, the sender name recipients see, or its ramp. New mailboxes ramp up automatically: they start at 10 emails a day and grow to their daily limit over 21 days. Turning the ramp off suits an inbox that already sends regularly. `resume: true` lifts a hold Meerko put on the mailbox after too many bounces or spam rejections. Confirm with the user before lifting a hold.",
         "annotations": {
           "title": "Connect or update a mailbox",
           "readOnlyHint": false,
@@ -665,7 +665,7 @@
               ]
             },
             "provider": {
-              "description": "For connect: outlook for Outlook / Microsoft 365; gmail (default) or other for the rest",
+              "description": "For connect: outlook for Outlook / Microsoft 365, gmail (default) for Gmail / Google Workspace, other for any other provider (connected from the Meerko dashboard)",
               "type": "string",
               "enum": [
                 "gmail",

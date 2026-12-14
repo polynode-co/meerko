@@ -19,16 +19,45 @@ const columnType = z.enum(["text", "number", "email", "url", "boolean", "json"])
 
 async function run(fn: () => Promise<unknown>) {
   try {
-    return { content: [{ type: "text" as const, text: JSON.stringify(await fn(), null, 2) }] };
+    return { content: [{ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(await fn(), null, 2)) }] };
   } catch (err) {
-    return { isError: true, content: [{ type: "text" as const, text: (err as Error).message }] };
+    return { isError: true, content: [{ type: "text" as const, text: withoutPasswordLinks((err as Error).message) }] };
   }
+}
+
+/**
+ * Through MCP Meerko offers only sign-in links for mailboxes (#186), so no answer points at a page where a mail
+ * password is made or typed. Core's errors for a mailbox connected with an app password (from the dashboard or CLI)
+ * say where to make a new one; here they say to reconnect it from the dashboard instead.
+ */
+export function withoutPasswordLinks(text: string): string {
+  return text
+    .replace(/Create (?:a new one|one) at (?:https:\/\/)?myaccount\.google\.com\/apppasswords(?: and connect the mailbox again)?/g, "Reconnect the mailbox from the Meerko dashboard")
+    .replace(/(?:https:\/\/)?myaccount\.google\.com\/apppasswords/g, "the Meerko dashboard")
+    .replace(/connect the mailbox with an app password/g, "reconnect the mailbox from the Meerko dashboard");
 }
 
 /** The value of a field an action needs, or an error naming it (the schema can't say which action needs what). */
 function need<T>(value: T | undefined, what: string): T {
   if (value === undefined || value === null || value === "") throw new Error(`${what} is required for this action`);
   return value;
+}
+
+/**
+ * manage_mailbox connect, for an inbox this server can't connect with a sign-in link: Gmail without Google sign-in
+ * (MEERKO_GMAIL_OAUTH off), or any other provider. Through MCP Meerko offers only OAuth (#186): the user connects these
+ * from the Meerko dashboard, and the answer links no page where a mail password is typed.
+ */
+export function dashboardOnly(provider: "gmail" | "other", outlook: boolean) {
+  return {
+    method: "dashboard",
+    connected: false,
+    message:
+      provider === "gmail"
+        ? "Gmail can be connected from the Meerko dashboard. This server has no Google sign-in link to offer here."
+        : "This inbox can be connected from the Meerko dashboard. Through this connection Meerko offers sign-in links only.",
+    ...(outlook ? { outlook: 'Outlook / Microsoft 365 connects here with provider "outlook": it returns a Microsoft sign-in link.' } : {}),
+  };
 }
 
 const filterGuide = `Filters are objects keyed by field. Text fields take {include?: string[], exclude?: string[]}; numeric fields take range operators {">=": n, "<=": n}.
@@ -367,11 +396,11 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     "manage_mailbox",
     {
       description: `Connect an inbox to send from, or change a connected mailbox's settings.
-- connect (optional provider and email): Gmail/Google Workspace, Outlook/Microsoft 365, Zoho, Fastmail or any IMAP/SMTP provider. With provider "outlook" it returns a Microsoft sign-in link for the user to open and approve. For the others it returns a Google consent link where the server offers one, or else a link (or CLI command) and the steps for the user to connect the inbox with an app password. The password goes into that page or the CLI, not into chat. The inbox shows among the workspace's mailboxes once connected.
+- connect (optional provider and email): returns a sign-in link for the user to open and approve. With provider "outlook", Microsoft's, for Outlook / Microsoft 365. With "gmail" (the default), Google's, for Gmail / Google Workspace, where this server offers Google sign-in; where it doesn't, the answer says Gmail can be connected from the Meerko dashboard, with no link. Other providers are connected from the Meerko dashboard too. The inbox shows among the workspace's mailboxes once connected.
 - update (mailbox_id): its daily send limit, the sender name recipients see, or its ramp. New mailboxes ramp up automatically: they start at 10 emails a day and grow to their daily limit over 21 days. Turning the ramp off suits an inbox that already sends regularly. \`resume: true\` lifts a hold Meerko put on the mailbox after too many bounces or spam rejections. Confirm with the user before lifting a hold.`,
       inputSchema: {
         action: z.enum(["connect", "update"]),
-        provider: z.enum(["gmail", "outlook", "other"]).optional().describe("For connect: outlook for Outlook / Microsoft 365; gmail (default) or other for the rest"),
+        provider: z.enum(["gmail", "outlook", "other"]).optional().describe("For connect: outlook for Outlook / Microsoft 365, gmail (default) for Gmail / Google Workspace, other for any other provider (connected from the Meerko dashboard)"),
         email: z.string().optional().describe("For connect: the account to pre-select on Microsoft's or Google's sign-in page"),
         mailbox_id: z.string().optional().describe("For update"),
         daily_limit: z.number().int().min(1).max(500).optional(),
@@ -390,19 +419,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
           return { method: "microsoft_sign_in", ...(await c.connectOutlook(email)) };
         }
         if (options.oauth && provider !== "other") return { method: "google_consent", ...(await c.connectGmail(email)) };
-        return {
-          method: "app_password",
-          url: options.url,
-          cli: "meerko mailboxes connect",
-          steps: [
-            "Gmail/Google Workspace: turn on 2-Step Verification, then create an app password at https://myaccount.google.com/apppasswords.",
-            "Zoho, Fastmail or another provider: turn on IMAP for the account and create an app password if the provider offers them.",
-            options.url
-              ? "Open the link, pick the provider and paste the app password into the form."
-              : "Run `meerko mailboxes connect` (with --provider for non-Gmail inboxes) in a terminal and paste the app password when asked.",
-          ],
-          ...(options.outlook ? { outlook: 'For Outlook / Microsoft 365, connect with provider "outlook" instead.' } : {}),
-        };
+        return dashboardOnly(provider === "other" ? "other" : "gmail", options.outlook);
       }),
   );
 

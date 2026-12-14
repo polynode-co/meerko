@@ -306,7 +306,10 @@ export const CAPABILITIES: Capability[] = [
     summary: "Connect Gmail, Outlook or any IMAP/SMTP mailbox",
     routes: ["mailboxConnectOptions", "connectGmailAppPassword", "connectImapMailbox", "connectGmail", "connectOutlook"],
     web: yes(action("connectMailbox"), action("connectOutlook"), action("connectGmail"), onboarding("connectGmailHere"), onboarding("connectOutlookHere")),
-    mcp: yes("manage_mailbox"),
+    mcp: {
+      supported: ["manage_mailbox"],
+      note: "Sign-in links only (#186): Outlook / Microsoft 365, and Gmail where the server enables Google sign-in. App-password Gmail and IMAP/SMTP inboxes are left to the dashboard and CLI, and the answer links no password form",
+    },
     cli: yes("mailboxes connect"),
     api: API,
   },

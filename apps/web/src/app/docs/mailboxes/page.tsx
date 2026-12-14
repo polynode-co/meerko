@@ -47,8 +47,10 @@ export default function Page() {
         </li>
       </ol>
       <p>
-        Your agent&apos;s <Tool name="manage_mailbox" /> (<C>action: &quot;connect&quot;</C>) gives you the same link: never paste the password into a chat. Google emails you a
-        security alert when the password is created and first used; that&apos;s expected.
+        An app password goes into the dashboard or the CLI only, never into a chat: your agent&apos;s <Tool name="manage_mailbox" />{" "}
+        (<C>action: &quot;connect&quot;</C>) only hands out sign-in links (Microsoft&apos;s, and Google&apos;s where the server offers Google
+        sign-in), and otherwise says to connect the inbox here. Google emails you a security alert when the password is created and
+        first used; that&apos;s expected.
       </p>
       <p>
         If the address is an alias of another Google account (say <C>you@brand.com</C> on a <C>you@company.com</C> account), also enter
