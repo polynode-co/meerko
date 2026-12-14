@@ -17,7 +17,7 @@ export const NEXT_STEP_GUIDE: Record<OnboardingStep, string> = {
   find_emails:
     "The workspace has leads but none has an email yet. Next is finding them: enrich_rows on the table (5 credits per email found, misses are free), with min_icp_score to spend only on good fits. Say what it will cost before running it on many rows.",
   connect_mailbox:
-    "The leads have emails, but no mailbox is connected, so nothing can be sent. Next: manage_mailbox with action connect, which returns the link the user opens to connect Gmail, Outlook or another inbox. The password never goes into chat.",
+    "The leads have emails, but no mailbox is connected, so nothing can be sent. Next: manage_mailbox with action connect, which returns the Microsoft or Google sign-in link the user opens to connect Outlook or Gmail, or says when the inbox is connected from the Meerko dashboard instead.",
   start_sequence:
     "Leads and a mailbox are ready, and no sequence has started yet. Next: draft a short sequence with manage_sequence (create), show the user a preview (list_sequences view preview), enroll the leads, and start it with start_sequence only once the user says so.",
 };
