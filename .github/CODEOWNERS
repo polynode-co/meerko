@@ -1,0 +1,62 @@
+# Code owners: a change to these paths needs a review from its owner once "Require review from Code Owners" is on
+# for the branch. Everything else follows the normal review rules. Later lines win over earlier ones.
+
+# Repository automation, the CLA and this file
+/.github/                                   @iker-gonzalez
+/ICLA.md                                    @iker-gonzalez
+/CCLA.md                                    @iker-gonzalez
+/LICENSE                                    @iker-gonzalez
+**/LICENSE                                  @iker-gonzalez
+
+# Releases and deploys: promotion, images, self-hosting, database migrations (they run on deploy)
+/scripts/promote-gate.test.sh               @iker-gonzalez
+/apps/api/Dockerfile                        @iker-gonzalez
+/apps/web/Dockerfile                        @iker-gonzalez
+/apps/worker/Dockerfile                     @iker-gonzalez
+/docker-compose.selfhost.yml                @iker-gonzalez
+/docker-compose.yml                         @iker-gonzalez
+/packages/db/migrations/                    @iker-gonzalez
+/packages/db/src/schema.ts                  @iker-gonzalez
+/packages/db/src/migrate.ts                 @iker-gonzalez
+
+# The API's routes (sign-in, OAuth, Stripe webhooks, billing) and server
+/apps/api/src/app.ts                        @iker-gonzalez
+/apps/api/src/server.ts                     @iker-gonzalez
+
+# Auth and OAuth: sign-in, sessions, API keys, MCP OAuth and consent
+/packages/core/src/auth.ts                  @iker-gonzalez
+/packages/core/src/oauth.ts                 @iker-gonzalez
+/packages/core/src/api-keys.ts              @iker-gonzalez
+/packages/core/src/invite.ts                @iker-gonzalez
+/packages/core/src/reviewer-link.ts         @iker-gonzalez
+/packages/core/src/reviewer-links.ts        @iker-gonzalez
+/packages/core/src/workspace-members.ts     @iker-gonzalez
+/apps/web/src/proxy.ts                      @iker-gonzalez
+/apps/web/src/app/auth/                     @iker-gonzalez
+/apps/web/src/app/login/                    @iker-gonzalez
+/apps/web/src/app/oauth/                    @iker-gonzalez
+
+# Mailbox connection and credentials: Gmail, Outlook, IMAP/SMTP, CRM and Slack tokens
+/packages/core/src/mail/                    @iker-gonzalez
+/packages/core/src/mailboxes.ts             @iker-gonzalez
+/packages/core/src/crm.ts                   @iker-gonzalez
+/packages/core/src/slack.ts                 @iker-gonzalez
+
+# Sending and sequences
+/packages/core/src/sending/                 @iker-gonzalez
+/packages/core/src/sequences.ts             @iker-gonzalez
+/packages/core/src/approvals.ts             @iker-gonzalez
+/packages/core/src/worker.ts                @iker-gonzalez
+/packages/core/src/tick-budget.ts           @iker-gonzalez
+/apps/worker/src/                           @iker-gonzalez
+/apps/api/src/lifecycle/                    @iker-gonzalez
+
+# Billing, credits and Stripe
+/packages/core/src/billing.ts               @iker-gonzalez
+/packages/core/src/credits.ts               @iker-gonzalez
+
+# Enrichment providers and their keys
+/packages/core/src/enrichment/              @iker-gonzalez
+/packages/core/src/enrich.ts                @iker-gonzalez
+/packages/core/src/provider-keys.ts         @iker-gonzalez
+/packages/core/src/search.ts                @iker-gonzalez
