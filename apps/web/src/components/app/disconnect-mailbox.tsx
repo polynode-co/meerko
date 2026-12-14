@@ -18,7 +18,7 @@ export function DisconnectMailbox({ mailboxId, email, limit }: { mailboxId: stri
 
   return (
     <>
-      <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass("ghost", "sm")} px-1.5`} aria-label={`Disconnect ${email}`}>
+      <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass("ghost", "sm")} px-1.5`} aria-label={`Disconnect ${email}`} title={`Disconnect ${email}`}>
         <Trash2 />
       </button>
       {confirming && (

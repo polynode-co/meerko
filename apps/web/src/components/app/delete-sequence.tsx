@@ -13,7 +13,7 @@ export function DeleteSequence({ sequenceId, name }: { sequenceId: string; name:
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("ghost")} aria-label="Delete sequence">
+      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("ghost")} aria-label="Delete sequence" title="Delete sequence">
         <Trash2 className="!size-[15px]" />
       </button>
     );

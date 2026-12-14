@@ -198,7 +198,7 @@ export function NewRoutine({ hasReplies }: { hasReplies: boolean }) {
           >
             <div className="flex items-center justify-between border-b border-lk-line px-5 py-3.5">
               <h2 className="text-[15px] font-semibold text-lk-fg">New routine</h2>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded p-1 text-lk-dim hover:bg-lk-frame hover:text-lk-fg">
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" title="Close" className="rounded p-1 text-lk-dim hover:bg-lk-frame hover:text-lk-fg">
                 <X className="size-4" />
               </button>
             </div>

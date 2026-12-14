@@ -68,6 +68,7 @@ export function Sidebar({ workspace, workspaces, userEmail, mailboxNeedsReconnec
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
+          title={open ? "Close menu" : "Open menu"}
           className="flex items-center gap-2 rounded-md border border-lk-line p-2 text-lk-muted"
         >
           {open ? <X className="size-4" /> : <Menu className="size-4" />}

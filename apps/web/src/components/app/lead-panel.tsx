@@ -81,7 +81,7 @@ export function LeadPanel({ tableId, row, fields, onClose }: { tableId: string; 
               )}
             </span>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-lk-dim hover:bg-lk-frame hover:text-lk-fg">
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="rounded p-1 text-lk-dim hover:bg-lk-frame hover:text-lk-fg">
             <X className="size-4" />
           </button>
         </div>

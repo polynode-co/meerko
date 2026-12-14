@@ -200,7 +200,7 @@ function EditPoolModal({
       >
         <div className="flex items-center justify-between gap-4 border-b border-lk-line px-5 py-4">
           <p className="text-[15px] font-semibold text-lk-fg">Mailbox pool</p>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-lk-dim transition hover:bg-lk-frame hover:text-lk-fg">
+          <button type="button" onClick={onClose} aria-label="Close" title="Close" className="rounded p-1 text-lk-dim transition hover:bg-lk-frame hover:text-lk-fg">
             <X className="size-4" />
           </button>
         </div>
