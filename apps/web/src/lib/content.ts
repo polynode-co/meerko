@@ -262,6 +262,7 @@ export const alternatives: AlternativeEntry[] = [
   { slug: "gmass", name: "GMass", logo: "/logos/gmass.png", summary: "GMass's mail merge and cold email inside Gmail next to Meerko, from GMass's own pricing page and FAQ." },
   { slug: "zoominfo", name: "ZoomInfo", logo: "/logos/zoominfo.png", summary: "ZoomInfo's contact and company data, packages and MCP next to Meerko, from ZoomInfo's own pages." },
   { slug: "seamless-ai", name: "Seamless.AI", logo: "/logos/seamless-ai.png", summary: "Seamless.AI's contact search, credits, Gmail sending and MCP next to Meerko, from Seamless.AI's own pages." },
+  { slug: "rocketreach", name: "RocketReach", logo: "/logos/rocketreach.png", summary: "RocketReach's contact lookup plans, export limits and Sequences next to Meerko, from RocketReach's own pages." },
 ];
 
 /** Head-to-head pages under /compare: two other tools side by side, Meerko as a third option. */

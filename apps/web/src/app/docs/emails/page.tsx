@@ -76,6 +76,10 @@ export default function Page() {
         On Pro or self-hosted, add your own Firecrawl key (in Connections, or <C>pnpm meerko keys set firecrawl &lt;key&gt;</C>) and email finding tries it when Icypeas misses, at no Meerko credits: see{" "}
         <L href="/docs/credits#firecrawl">Find more emails with Firecrawl</L>. Emails both miss get a last try on Generect.
       </p>
+      <p>
+        Coming from a contact lookup tool? See how email finding here compares on the{" "}
+        <L href="/alternatives/rocketreach">RocketReach alternative</L> page.
+      </p>
     </DocsShell>
   );
 }

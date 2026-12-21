@@ -102,6 +102,15 @@ export const gmassSources = {
   faq: { label: "GMass FAQ", url: "https://www.gmass.co/faq" },
   mcp: { label: "GMass blog: GMass MCP Server", url: "https://www.gmass.co/blog/mcp-server/" },
 };
+/** RocketReach, for /alternatives/rocketreach. Its pricing page, unlimited lookups FAQ, MCP, Chrome extension and
+ *  Sequences pages, checked 21 Dec 2026. */
+export const rocketreachSources = {
+  pricing: { label: "RocketReach pricing", url: "https://rocketreach.co/pricing" },
+  unlimited: { label: "RocketReach: Unlimited Credits FAQ", url: "https://rocketreach.co/resources/unlimitedcredits-faq/" },
+  mcp: { label: "RocketReach MCP", url: "https://rocketreach.co/resources/products/mcp/" },
+  extension: { label: "RocketReach Email Finder Extension", url: "https://rocketreach.co/resources/products/email-finder-extension/" },
+  sequences: { label: "RocketReach Sequences", url: "https://rocketreach.co/resources/products/messages/" },
+};
 
 /** For /docs/crm. Checked 10 Nov 2026. */
 export const crmSources = {
