@@ -100,7 +100,8 @@ export default function Page() {
         <a href="/docs/emails" className={link}>emails</a> and <a href="/pricing" className={link}>pricing</a>. Using an email finder
         like Snov.io today? See the <a href="/alternatives/snov" className={link}>Snov.io alternative</a> page. Coming from a
         contact-data tool like Lusha? See the <a href="/alternatives/lusha" className={link}>Lusha alternative</a> page, or the{" "}
-        <a href="/alternatives/seamless-ai" className={link}>Seamless.AI alternative</a> page for Seamless.AI.
+        <a href="/alternatives/seamless-ai" className={link}>Seamless.AI alternative</a> page for Seamless.AI. Looking up contacts in
+        RocketReach? See the <a href="/alternatives/rocketreach" className={link}>RocketReach alternative</a> page.
       </p>
 
       <H2 id="sequence">4. Write the sequence</H2>
