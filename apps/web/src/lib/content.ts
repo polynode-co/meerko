@@ -253,6 +253,7 @@ export const alternatives: AlternativeEntry[] = [
   { slug: "snov", name: "Snov.io", logo: "/logos/snov.png", summary: "Snov.io's email finder, drip campaigns and plans next to Meerko, from Snov.io's own pricing page." },
   { slug: "lusha", name: "Lusha", logo: "/logos/lusha.png", summary: "Lusha's contact-data plans, credits and Engage sequences next to Meerko, from Lusha's own pages." },
   { slug: "gmass", name: "GMass", logo: "/logos/gmass.png", summary: "GMass's mail merge and cold email inside Gmail next to Meerko, from GMass's own pricing page and FAQ." },
+  { slug: "zoominfo", name: "ZoomInfo", logo: "/logos/zoominfo.png", summary: "ZoomInfo's contact and company data, packages and MCP next to Meerko, from ZoomInfo's own pages." },
 ];
 
 /** Head-to-head pages under /compare: two other tools side by side, Meerko as a third option. */

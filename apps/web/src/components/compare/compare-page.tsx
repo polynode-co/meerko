@@ -40,6 +40,8 @@ export interface Comparison {
   links?: [label: string, href: string][];
   /** When this competitor's facts were checked, if not on the shared CHECKED_ON date. */
   checkedOn?: string;
+  /** How the competitor's prices are billed, if not monthly (shown under the table). */
+  billing?: string;
 }
 
 // Facts about Meerko, each with the page that shows it.
@@ -126,7 +128,7 @@ export function ComparePage({ c }: { c: Comparison }) {
           </table>
         </div>
         <p className={crumb}>
-          {c.name} facts from {c.name}&apos;s own pages, checked {c.checkedOn ?? CHECKED_ON}. Prices are per month on monthly billing.
+          {c.name} facts from {c.name}&apos;s own pages, checked {c.checkedOn ?? CHECKED_ON}. {c.billing ?? "Prices are per month on monthly billing."}
         </p>
       </section>
 
