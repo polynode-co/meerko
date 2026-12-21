@@ -143,7 +143,9 @@ export default function Page() {
       <ul className="flex list-disc flex-col gap-1.5 pl-6">
         <li>
           It sends multi-step sequences from your own Gmail, with a daily limit per mailbox (50 by default) and a ramp for new inboxes. See{" "}
-          <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>.
+          <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>. Unlike a{" "}
+          <a href="/guides/gmail-mail-merge" className="text-accent hover:underline">Gmail mail merge</a>, each follow-up replies in the same
+          thread.
         </li>
         <li>It checks your inbox for replies every minute on Meerko Cloud, labels them and stops the sequence for anyone who replied.</li>
         <li>It drafts answers to replies, and nothing goes out until you approve the draft.</li>

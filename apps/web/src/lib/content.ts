@@ -52,6 +52,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["gmail-sending-limits", "claude-code-for-sales"],
   },
   {
+    slug: "gmail-mail-merge",
+    topic: "Cold email",
+    title: "How to mail merge in Gmail",
+    summary: "Gmail's built-in mail merge, a Google Sheet with Apps Script, the limits, and when outreach needs a sequence instead.",
+    crossLinks: ["gmail-sending-limits", "email-deliverability"],
+  },
+  {
     slug: "gmail-sending-limits",
     topic: "Deliverability",
     title: "Gmail sending limits",
