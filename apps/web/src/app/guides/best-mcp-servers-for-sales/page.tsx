@@ -197,7 +197,8 @@ export default function Page() {
         tools search and enrich companies and contacts, surface intent signals and business events, browse audiences and generate account
         and contact research; searches are free, while enrichment and research use ZoomInfo credits. It lists no tools for sending or
         replies.<Cite s={S.zoominfo} /> Setup, who can use it and a side-by-side with Meerko are in the{" "}
-        <a href="/guides/zoominfo-mcp" className="text-accent hover:underline">ZoomInfo MCP guide</a>.
+        <a href="/guides/zoominfo-mcp" className="text-accent hover:underline">ZoomInfo MCP guide</a>, and pricing and features next to
+        Meerko in our <a href="/alternatives/zoominfo" className="text-accent hover:underline">ZoomInfo alternative</a> page.
       </p>
 
       <H2 id="gmail">Gmail MCP servers</H2>

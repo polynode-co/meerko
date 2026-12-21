@@ -77,6 +77,12 @@ export const lushaSources = {
   pricing: { label: "Lusha pricing", url: "https://www.lusha.com/pricing/" },
   engage: { label: "Lusha Engage", url: "https://www.lusha.com/engage/" },
 };
+/** ZoomInfo, for /alternatives/zoominfo. ZoomInfo's pricing page (packages, feature table and FAQ), checked 21 Dec 2026,
+ *  and its MCP docs (docs.zoominfo.com redirects to docs.gtm.ai), checked 7 Dec 2026 for /guides/zoominfo-mcp. */
+export const zoominfoSources = {
+  pricing: { label: "ZoomInfo pricing", url: "https://www.zoominfo.com/pricing" },
+  mcp: { label: "ZoomInfo docs: Connect to ZoomInfo MCP", url: "https://docs.gtm.ai/docs/connect-to-zoominfo-mcp" },
+};
 /** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 14 Dec 2026. */
 export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
 /** GMass, for /alternatives/gmass. Its pricing page (plan features, prices shown in the visitor's local currency), its FAQ

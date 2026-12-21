@@ -173,7 +173,9 @@ export default function Page() {
       <p>
         ZoomInfo is the deeper data platform, with intent signals, business events and research agents behind one sign-in. Meerko&apos;s
         case is the other end: no data contract to start, the code is open, you can run it on your own infrastructure with every lead in
-        your own Postgres, and it sends the sequence and checks for replies after you close the chat. If you&apos;re weighing data
+        your own Postgres, and it sends the sequence and checks for replies after you close the chat. ZoomInfo&apos;s packages and
+        data next to Meerko&apos;s plans are on our <a href="/alternatives/zoominfo" className={link}>ZoomInfo alternative</a> page. If
+        you&apos;re weighing data
         providers with an MCP server, the <a href="/guides/apollo-mcp" className={link}>Apollo MCP guide</a> and our{" "}
         <a href="/alternatives/apollo" className={link}>Apollo alternative</a> page cover the other big one.
       </p>
