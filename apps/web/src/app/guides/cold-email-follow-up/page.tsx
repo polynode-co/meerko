@@ -60,7 +60,8 @@ export default function Page() {
         Two or three follow-ups after the first email is plenty for cold outreach. Past that, you&apos;re more likely to earn a
         spam report than a reply. If a lead goes quiet after the last one, move them to a later sequence instead of adding more
         emails to this one. Follow-ups count toward your mailbox&apos;s daily cap like any other email: see{" "}
-        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail email limits</a>.
+        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail email limits</a>. A one-off{" "}
+        <a href="/guides/gmail-mail-merge" className="text-accent hover:underline">Gmail mail merge</a> can&apos;t send follow-ups at all.
       </p>
 
       <H2 id="write">What to write in a follow-up</H2>

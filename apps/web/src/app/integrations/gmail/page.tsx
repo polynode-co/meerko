@@ -83,7 +83,8 @@ export default function GmailIntegration() {
         Gmail&apos;s own mail merge, where your plan has it, sends one personalized message per recipient and keeps replies in separate
         threads
         <Cite s={mailMergeSources.gmail} />. Meerko adds what a cold email needs around that: the follow-ups, the stop on reply and a
-        reply inbox.
+        reply inbox. Step-by-step instructions for each way to mail merge in Gmail are in{" "}
+        <a href="/guides/gmail-mail-merge" className="text-lk-lime hover:underline">how to mail merge in Gmail</a>.
       </p>
 
       <H2 id="safe">Sending safely from Gmail</H2>
