@@ -85,6 +85,16 @@ export const zoominfoSources = {
 };
 /** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 14 Dec 2026. */
 export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
+/** Seamless.AI, for /alternatives/seamless-ai. Its own pages, checked 21 Dec 2026: no plan prices are published (the
+ *  pricing link opens a sales form). */
+export const seamlessSources = {
+  pricing: { label: "Seamless.AI pricing inquiry", url: "https://seamless.ai/pricing-inquiry" },
+  credits: { label: "Seamless.AI bulk credits", url: "https://seamless.ai/products/bulk-credits" },
+  extension: { label: "Seamless.AI Chrome extension", url: "https://seamless.ai/products/chrome-extension" },
+  connect: { label: "Seamless.AI Connect", url: "https://seamless.ai/products/connect" },
+  mcp: { label: "Seamless.AI MCP", url: "https://seamless.ai/products/mcp" },
+  api: { label: "Seamless.AI API", url: "https://seamless.ai/products/api" },
+};
 /** GMass, for /alternatives/gmass. Its pricing page (plan features, prices shown in the visitor's local currency), its FAQ
  *  and its MCP server post (20 Nov 2026), checked 14 Dec 2026. */
 export const gmassSources = {
