@@ -259,6 +259,7 @@ import {
   switchWorkspaceInput,
   workspaceNameInput,
 } from "./v1/schemas.ts";
+import { iconRoutes } from "./icons.ts";
 import { REPLIES_SCOPE_ROUTES } from "./v1/spec.ts";
 
 type Env = {
@@ -482,6 +483,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   };
 
   app.get("/health", (c) => c.json({ ok: true }));
+  iconRoutes(app, { appUrl: deps.appUrl });
 
   // Opt-in install count from self-hosted workers (packages/core/src/telemetry.ts). Only a hashed install id comes in;
   // it's counted with no person profile. Not a /v1 capability: no user calls it.
