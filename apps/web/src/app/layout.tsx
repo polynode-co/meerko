@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Mono, Inter, JetBrains_Mono, Silkscreen }
 import { CookieBanner } from "@/components/analytics/cookie-banner";
 import { SignupAttribution } from "@/components/analytics/signup-attribution";
 import { site } from "@/lib/site";
+import { SITE_ICONS } from "@/lib/site-icons";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", weight: ["700"] });
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   title: "Meerko — the outbound engine for your AI agent",
   description:
     "Meerko is an open-source AI sales agent (AI SDR): find leads, send cold email from your own Gmail or Outlook and catch every reply, from Claude, ChatGPT or your coding agent.",
-  icons: { icon: "/meerko-icon.svg" },
+  icons: SITE_ICONS,
   // The share card (.pen "Social card · 1200×630"). Social sites don't render SVG previews, so it's a JPEG.
   openGraph: {
     type: "website",
