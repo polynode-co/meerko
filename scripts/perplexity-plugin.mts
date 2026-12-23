@@ -1,12 +1,11 @@
 // Writes the Meerko plugin for Perplexity from the MCP server's own workflows (packages/mcp/src/workflows.ts), so its
 // skills can't drift from the MCP prompts. scripts/claude-plugin.mts builds the Claude plugin from the same source
 // (scripts/plugin-files.mts holds what they share).
-//   pnpm perplexity-plugin          regenerate integrations/perplexity-plugin/ and apps/web/src/generated/perplexity-plugin.json
-//   pnpm perplexity-plugin --check  fail if either is out of date
+//   pnpm perplexity-plugin          regenerate integrations/perplexity-plugin/
+//   pnpm perplexity-plugin --check  fail if it is out of date
 //
-// integrations/perplexity-plugin/ is what Perplexity's "Import plugin from GitHub" reads (the folder's URL in this
-// public repo); the JSON copy is what meerko.ai zips at build time for "Upload plugin or skill"
-// (apps/web/src/app/downloads/meerko-perplexity-plugin.zip/route.ts), so no zip is committed.
+// People add Meerko to Perplexity from its official listing (apps/web/src/lib/official-listings.ts), which the README
+// links. The folder stays as the plugin's source, and its skills are the ones Mistral Vibe reuses (meerko.ai/mistral).
 //
 // The format and limits are from Perplexity's help page, "Create or upload a custom plugin"
 // (https://www.perplexity.ai/help-center/en/articles/2026100802-create-or-upload-a-custom-plugin), checked 28 Nov 2026:
@@ -14,10 +13,8 @@
 // mcp.json with an HTTPS URL and a `type`, skills as folders holding a SKILL.md with a name and description in YAML.
 // Servers that need fixed headers, or have no `type`, are skipped without failing the upload, so Meerko's has neither:
 // it signs in with OAuth, which Perplexity's Connect button starts. At most 32 skills, 1,000 files, 20 MB, 15 servers.
+import { OFFICIAL_LISTINGS } from "../apps/web/src/lib/official-listings.ts";
 import { DESCRIPTION, failOn, MCP_URL, type PluginFile, skillFile, WORKFLOWS, writeOrCheck } from "./plugin-files.mts";
-
-/** The folder on GitHub points at Meerko Cloud; meerko.ai's zip swaps in its own install's URL. */
-export { MCP_URL };
 
 const skill = (w: (typeof WORKFLOWS)[number]) =>
   skillFile(w, {
@@ -36,8 +33,8 @@ const readme = [
   `- \`mcp.json\`: Meerko's MCP server (${MCP_URL}), signed in with OAuth.`,
   `- \`skills/\`: ${WORKFLOWS.map((w) => w.title.toLowerCase()).join(", ")}, the same workflows as the MCP prompts.`,
   "",
-  "Install it from https://meerko.ai/perplexity: download the zip and upload it under Plugins → Add custom → Upload plugin or skill,",
-  "or choose Import plugin from GitHub and paste this folder's URL. Then connect Meerko on the plugin's page and sign in.",
+  `Add Meerko to Perplexity from its official listing: ${OFFICIAL_LISTINGS.perplexity}`,
+  "Connect it there and sign in. More at https://meerko.ai/perplexity.",
   "",
   "The skills also work in Mistral Vibe (https://meerko.ai/mistral): add Meerko as a custom connector, then under",
   "Context → Skills → New Skill paste a skill's SKILL.md.",
@@ -59,6 +56,4 @@ failOn("Perplexity plugin", [
   ...(bytes > 20 * 1024 * 1024 ? [`${bytes} bytes uncompressed, max 20 MB`] : []),
 ]);
 
-writeOrCheck("Perplexity plugin", "pnpm perplexity-plugin", "integrations/perplexity-plugin", files, [
-  { path: "apps/web/src/generated/perplexity-plugin.json", content: `${JSON.stringify({ mcpUrl: MCP_URL, files }, null, 2)}\n` },
-]);
+writeOrCheck("Perplexity plugin", "pnpm perplexity-plugin", "integrations/perplexity-plugin", files);

@@ -1,11 +1,11 @@
 import { MessageSquare } from "lucide-react";
 import { CodeBlock } from "@/components/lookout/docs/code-block";
 import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, L, Step } from "@/components/lookout/docs/ui";
+import { C, Callout, H2, L, ListingL, Step } from "@/components/lookout/docs/ui";
 import { CLAUDE_PLUGIN_SERVER, CLAUDE_PLUGIN_SLASH_COMMANDS } from "@/lib/claude-plugin";
 import { mcp } from "@/lib/docs";
 import { site } from "@/lib/site";
-import { addToClaudeUrl, mcpUrl } from "@/lib/meerko";
+import { mcpUrl } from "@/lib/meerko";
 import { docsSources } from "@/lib/sources";
 
 export const metadata = docsMetadata("claude", "Connect Meerko to Claude (web, desktop and mobile) | Meerko docs");
@@ -18,42 +18,24 @@ export default function Page() {
       h1="Connect Meerko to Claude"
       lead={
         <p>
-          Add Meerko to Claude as a connector and run your outbound from a normal Claude chat: find leads, write and send sequences from
+          Add Meerko to Claude from the Claude Directory and run your outbound from a normal Claude chat: find leads, write and send sequences from
           your own inbox, and answer replies. Works in Claude on the web and the desktop app, and the connection follows you to the mobile
           apps. No terminal, no API key.
         </p>
       }
       toc={[
-        ["add", "Add the connector"],
+        ["add", "Add Meerko"],
         ["sign-in", "Sign in"],
         ["use", "Use it in a chat"],
-        ["teams", "Team and Enterprise"],
         ["manage", "Disconnect"],
         ["claude-code-plugin", "Claude Code plugin"],
         ["data", "Data sources and opt-out"],
       ]}
     >
-      <Step n={1} id="add" title="Add the connector">
+      <Step n={1} id="add" title="Add Meerko">
         <p>
-          <L href={addToClaudeUrl()}>Connect Claude to Meerko</L>: Claude&apos;s <strong className="text-fg">Add custom connector</strong>{" "}
-          form opens with the name and URL filled in. Keep the detected sign-in settings (OAuth) and click{" "}
-          <strong className="text-fg">Add</strong>. Or add it by hand:
-        </p>
-        <ol className="flex list-decimal flex-col gap-1.5 pl-6">
-          <li>
-            In Claude, open <strong className="text-fg">Customize → Connectors</strong>.
-          </li>
-          <li>
-            Click <strong className="text-fg">+ Add</strong>, then <strong className="text-fg">Add custom connector</strong>.
-          </li>
-          <li>
-            Name it <C>Meerko</C> and paste this URL, then click <strong className="text-fg">Continue</strong>:
-          </li>
-        </ol>
-        <CodeBlock title="Remote MCP server URL" code={url} lines={[{ text: url }]} />
-        <p>
-          Keep the detected sign-in settings (OAuth) and click <strong className="text-fg">Add</strong>. Free Claude plans can add one custom
-          connector; paid plans can add more (<L href={docsSources.claudeConnectors.url}>Claude&apos;s help article</L>).
+          <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens. Connect it
+          there. There is no URL to paste.
         </p>
       </Step>
 
@@ -89,13 +71,6 @@ export default function Page() {
           or follow <L href="/docs/mailboxes">Mailboxes</L>.
         </p>
       </Step>
-
-      <H2 id="teams">Team and Enterprise</H2>
-      <p>
-        On Team and Enterprise plans an owner adds the connector once, under <strong className="text-fg">Organization settings → Connectors</strong>{" "}
-        with the same URL. Each member then finds it under <strong className="text-fg">Customize → Connectors</strong> and clicks{" "}
-        <strong className="text-fg">Connect</strong> to sign in with their own Meerko account.
-      </p>
 
       <H2 id="manage">Disconnect</H2>
       <p>

@@ -4,8 +4,7 @@ import { STAGES } from "@meerko/sdk";
 import { buttonClass, Card, CardHead, Count, EmptyState, headLink, intentTone, label, monoLabel, Page, PageHeader, Pill, type PillTone } from "@/components/app/ui";
 import { conversations, needYouCount } from "@/lib/inbox";
 import { GettingStarted } from "@/components/app/getting-started";
-import { CHATGPT_PLUGIN_URL } from "@/lib/assistant-pages";
-import { addToClaudeUrl, load, mcpUrl } from "@/lib/meerko";
+import { load, mcpUrl } from "@/lib/meerko";
 
 // "WS · Overview v3 (Antwork v3 pattern, 2026-11-12)" (DzBNk) in docs/design/meerko.pen.
 
@@ -62,7 +61,7 @@ export default async function OverviewPage() {
         meta={`${sending} ${sending === 1 ? "sequence" : "sequences"} sending · ${mailboxes.length} ${mailboxes.length === 1 ? "mailbox" : "mailboxes"} · ${pipeline.total.toLocaleString("en")} leads`}
       />
 
-      <GettingStarted onboarding={onboarding} mcpUrl={mcpUrl()} claudeUrl={addToClaudeUrl()} chatgptUrl={CHATGPT_PLUGIN_URL} />
+      <GettingStarted onboarding={onboarding} mcpUrl={mcpUrl()} />
 
       <section className="grid grid-cols-2 overflow-hidden rounded-lg border border-lk-line bg-lk-line [gap:1px] sm:grid-cols-3 xl:grid-cols-5">
         {metrics.map(([name, value, outcome]) => (

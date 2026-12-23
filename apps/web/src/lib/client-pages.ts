@@ -11,10 +11,9 @@
 // Antwork reaches it through its own catalog listing), Zapier (it isn't an MCP client for remote servers, and Meerko has
 // no Zapier app), and Telegram and WhatsApp (Antwork's own chat bots; Meerko has none).
 
-import { type AssistantPage, type Fact, crmFaq, priceFaq, sendingFaq, skillCount, toolCount } from "@/lib/assistant-kit";
-import { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
+import { type AssistantPage, type Fact, crmFaq, listingLink, priceFaq, sendingFaq, skillCount, toolCount } from "@/lib/assistant-kit";
 import { CLAUDE_PLUGIN_SHELL_COMMAND } from "@/lib/claude-plugin";
-import { addToClaudeUrl, mcpUrl } from "@/lib/meerko";
+import { mcpUrl } from "@/lib/meerko";
 import { docsSources } from "@/lib/sources";
 
 const url = mcpUrl();
@@ -1039,7 +1038,7 @@ const pages: Spec[] = [
       "Connect Meerko to your Claude account and Claude Duet can find and verify leads, send sequences from your own Gmail or Outlook with your approval, and draft answers to replies while you're away.",
     h1: "Claude Duet for sales: let Duet find leads and keep your outbound moving",
     via: "Add Meerko as a connector on your Claude account",
-    cta: { label: "Connect Claude Duet to Meerko →", href: addToClaudeUrl() },
+    cta: listingLink("claude", "Connect Claude Duet to Meerko →"),
     question: "Can Claude Duet do sales outreach?",
     answer: `Yes, with Meerko connected to your Claude account. Duet uses your account's connectors, so Meerko gives it ${toolCount} tools ${answerTail}`,
     only: [
@@ -1055,7 +1054,7 @@ const pages: Spec[] = [
       title: "Connect Meerko to Claude Duet in three steps",
       sub: "You add Meerko to Claude, and Duet picks it up.",
       steps: [
-        { title: "Add the connector", body: "The button opens Claude's Add custom connector form with Meerko's name and URL filled in. Click Add.", link: { href: addToClaudeUrl(), label: "Open in Claude" } },
+        { title: "Add Meerko to Claude", body: "Open Meerko in the Claude Directory and connect it.", link: listingLink("claude", "Open in Claude") },
         { title: "Sign in", body: signIn },
         { title: "Give Duet a goal", body: "Open Duet and hand it the outbound, for example the prompts below." },
       ],
@@ -1072,7 +1071,7 @@ const pages: Spec[] = [
         "Anthropic says Duet checks with you before actions like sending a sensitive message, though not always for tasks you've scheduled. Meerko adds its own check: by default the workspace holds every sequence email and reply draft until you approve it, whatever the agent does.",
       ],
     ],
-    sources: [docsSources.claudeDuet, docsSources.claudeDuetLaunch, docsSources.claudeConnectors],
+    sources: [docsSources.claudeDuet, docsSources.claudeDuetLaunch],
     docs: "/docs/claude",
   },
 
@@ -1088,7 +1087,7 @@ const pages: Spec[] = [
       "Install the Meerko plugin in ChatGPT and your dot can find and verify leads, send sequences from your own Gmail or Outlook with your approval, and check replies on a schedule.",
     h1: "OpenAI dots for sales: let your dot find leads and follow up",
     via: "Install the Meerko plugin in ChatGPT",
-    cta: { label: "Connect your dot to Meerko →", href: CHATGPT_PLUGIN_URL },
+    cta: listingLink("chatgpt", "Connect your dot to Meerko →"),
     question: "Can an OpenAI dot use Meerko?",
     answer: `Yes. Dots use the plugins you've set up in ChatGPT, so with the Meerko plugin your dot gets ${toolCount} tools ${answerTail}`,
     only: [
@@ -1099,7 +1098,7 @@ const pages: Spec[] = [
       title: "Connect Meerko to your dot in three steps",
       sub: "OpenAI lists dots for Pro, Plus (rolling out), Business, Enterprise and Edu.",
       steps: [
-        { title: "Install the plugin", body: "Open Meerko in ChatGPT's plugin directory and connect it.", link: { href: CHATGPT_PLUGIN_URL, label: "Open in ChatGPT" } },
+        { title: "Install the plugin", body: "Open Meerko in ChatGPT's plugin directory and connect it.", link: listingLink("chatgpt", "Open in ChatGPT") },
         { title: "Sign in", body: signIn },
         { title: "Give your dot a job", body: "For example a weekly batch of leads, or the replies every morning. Emails still wait for your approval." },
       ],

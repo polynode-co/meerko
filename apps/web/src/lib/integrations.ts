@@ -32,9 +32,9 @@ export interface Integration {
 }
 
 export const integrations: Integration[] = [
-  { slug: "claude", name: "Claude", group: "AI agents", logo: "/logos/agents/claude.svg", setup: "Sign in", href: "/claude", summary: "Add Meerko as a connector in Claude on the web or desktop and run your outbound from a chat." },
+  { slug: "claude", name: "Claude", group: "AI agents", logo: "/logos/agents/claude.svg", setup: "Sign in", href: "/claude", summary: "Add Meerko from the Claude Directory and run your outbound from a chat." },
   { slug: "chatgpt", name: "ChatGPT", group: "AI agents", logo: "/logos/agents/openai.svg", mono: true, setup: "Sign in", href: "/chatgpt", summary: "Add the Meerko plugin from ChatGPT's plugin directory and use it in any conversation." },
-  { slug: "perplexity", name: "Perplexity", group: "AI agents", logo: "/logos/agents/perplexity.svg", setup: "Sign in", href: "/perplexity", summary: "Upload the Meerko plugin to Perplexity: the connector plus skills for leads, sequences and replies." },
+  { slug: "perplexity", name: "Perplexity", group: "AI agents", logo: "/logos/agents/perplexity.svg", setup: "Sign in", href: "/perplexity", summary: "Add Meerko from Perplexity's connector directory and run your outbound from a thread." },
   { slug: "mistral", name: "Mistral Vibe", group: "AI agents", logo: "/logos/agents/mistral.svg", setup: "Paste a URL", href: "/mistral", summary: "Add Meerko as a custom connector in Mistral Vibe (formerly Le Chat) and sign in." },
   { slug: "claude-code", name: "Claude Code", group: "AI agents", logo: "/logos/agents/claude.svg", setup: "One command", href: "/claude-code", summary: "Add the hosted MCP server and run prospecting, sequences and replies from your terminal." },
   { slug: "n8n", name: "n8n", group: "AI agents", logo: "/logos/agents/n8n.png", setup: "Sign in", href: "/n8n", summary: "Give an n8n AI Agent node Meerko's tools through the MCP Client Tool, signed in with OAuth2." },

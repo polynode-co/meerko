@@ -6,7 +6,9 @@ import type { ConnectedApp } from "@meerko/sdk";
 import { disconnectApp } from "@/app/app/actions";
 import { CopyButton } from "@/app/app/settings/dialog";
 import { outcome, row, SectionHead } from "@/app/app/settings/parts";
+import { ListingLink } from "@/components/analytics/listing-link";
 import { buttonClass, Card, formatWhen, headLink, monoLabel } from "@/components/app/ui";
+import type { ListedClient } from "@/lib/official-listings";
 
 /** Connections → Your agent: agents and the CLI that signed in with OAuth. Disconnecting ends their access at once. */
 export function ConnectedAppsCard({
@@ -19,8 +21,8 @@ export function ConnectedAppsCard({
   canManage: boolean;
   /** Meerko's MCP address, shown under the list. */
   mcpUrl?: string;
-  /** One-click ways in: Claude's add-connector form (filled in) and the ChatGPT plugin. */
-  connect?: { label: string; href: string }[];
+  /** One-click ways in: Meerko's listings in Claude's and ChatGPT's directories. */
+  connect?: { label: string; client: ListedClient }[];
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -70,9 +72,9 @@ export function ConnectedAppsCard({
         {connect.length > 0 && (
           <div className="flex flex-wrap gap-2 border-t border-lk-line px-4 py-3 first:border-0">
             {connect.map((c) => (
-              <a key={c.href} href={c.href} target="_blank" rel="noopener" className={buttonClass("secondary", "sm")}>
+              <ListingLink key={c.client} client={c.client} location="settings" className={buttonClass("secondary", "sm")}>
                 {c.label}
-              </a>
+              </ListingLink>
             ))}
           </div>
         )}

@@ -1,9 +1,11 @@
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/meerko";
+import type { ListedClient, ListingLocation } from "@/lib/official-listings";
 import { site } from "@/lib/site";
 import { LogoMark } from "../ui/brand";
 import { CookieSettingsButton } from "../analytics/cookie-banner";
+import { ListingLink } from "../analytics/listing-link";
 import { NavFrame } from "./nav-frame";
 
 // The Lookout kit: the shared pieces of every marketing page, from the .pen "Lookout Kit — components"
@@ -36,12 +38,20 @@ export function Window({ title, children, className = "", bodyClassName = "p-[18
   );
 }
 
-export function LimeButton({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
+/** `listing` makes a button the link to Meerko's listing in that AI client's directory, instead of `href`. */
+type ButtonProps = { href?: string; listing?: { client: ListedClient; location: ListingLocation }; children: React.ReactNode; className?: string };
+
+function ButtonLink({ href, listing, className, children }: ButtonProps) {
+  if (listing) return <ListingLink {...listing} className={className}>{children}</ListingLink>;
   return (
-    <a href={href} className={`${label} inline-block bg-lk-lime px-4 py-[13px] font-semibold text-lk-bg transition hover:brightness-110 ${className}`}>
+    <a href={href} className={className}>
       {children}
     </a>
   );
+}
+
+export function LimeButton({ className = "", ...props }: ButtonProps) {
+  return <ButtonLink {...props} className={`${label} inline-block bg-lk-lime px-4 py-[13px] font-semibold text-lk-bg transition hover:brightness-110 ${className}`} />;
 }
 
 /** Light button with a lime hard shadow; presses in on hover. */
@@ -57,12 +67,8 @@ export function PaperButton({ href, children, className = "" }: { href: string; 
 }
 
 /** Outlined button for secondary actions on dark backgrounds. */
-export function GhostButton({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
-  return (
-    <a href={href} className={`${label} inline-block px-4 py-3 font-semibold text-lk-fg outline outline-1 -outline-offset-1 outline-lk-gray transition hover:outline-lk-muted ${className}`}>
-      {children}
-    </a>
-  );
+export function GhostButton({ className = "", ...props }: ButtonProps) {
+  return <ButtonLink {...props} className={`${label} inline-block px-4 py-3 font-semibold text-lk-fg outline outline-1 -outline-offset-1 outline-lk-gray transition hover:outline-lk-muted ${className}`} />;
 }
 
 /** Lime-tinted note with an icon. */
@@ -76,7 +82,7 @@ export function Callout({ icon, children }: { icon?: React.ReactNode; children: 
 }
 
 /** The Lime "start free" band that closes most pages. */
-export function CtaBand({ title, body, cta = "Get started free →", href = site.signupUrl }: { title: string; body: string; cta?: string; href?: string }) {
+export function CtaBand({ title, body, cta = "Get started free →", href = site.signupUrl, listing }: { title: string; body: string; cta?: string; href?: string; listing?: ButtonProps["listing"] }) {
   return (
     <div className="mx-auto max-w-[1440px] px-6 pb-24 lg:px-36">
       <div className="flex flex-col items-start justify-between gap-6 bg-lk-box p-8 outline outline-1 -outline-offset-1 outline-lk-gray sm:p-10 lg:flex-row lg:items-center">
@@ -84,7 +90,7 @@ export function CtaBand({ title, body, cta = "Get started free →", href = site
           <h2 className="text-[26px] font-semibold tracking-[-0.6px] text-lk-fg">{title}</h2>
           <p className="text-[15.5px] leading-[1.6] text-lk-muted">{body}</p>
         </div>
-        <LimeButton href={href} className="shrink-0">
+        <LimeButton href={href} listing={listing} className="shrink-0">
           {cta}
         </LimeButton>
       </div>
@@ -171,7 +177,7 @@ export function LkFooter() {
 const directory: [string, string, string][] = [
   ["Claude", "Claude for sales", "/claude"],
   ["ChatGPT", "ChatGPT for sales", "/chatgpt"],
-  ["Perplexity", "The Meerko plugin", "/perplexity"],
+  ["Perplexity", "The Meerko connector", "/perplexity"],
   ["Mistral", "Vibe · Le Chat", "/mistral"],
   ["Docs", "Quick start · MCP tools", site.docsUrl],
   ["Guides", "Cold email · deliverability", "/guides"],
