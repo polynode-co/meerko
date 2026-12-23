@@ -207,6 +207,7 @@ import {
 } from "@meerko/core";
 import type { ApiKeyScope, Db } from "@meerko/db";
 import { createAnalytics, EVENTS, signupSource, type Analytics } from "./analytics.ts";
+import { leadSearchFailure } from "./lead-search-events.ts";
 import {
   createRoutineInput,
   routineTriggerInput,
@@ -1599,26 +1600,50 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   for (const kind of ["people", "companies"] as const) {
+    // Every way a lead search ends is an event, so a count that never became a search, an empty search and a failed
+    // one can be told apart in analytics: leads_counted, leads_searched (leads were saved), leads_search_empty,
+    // leads_search_failed (lead-search-events.ts).
+    const failed = async (c: { var: Env["Variables"] }, step: "count" | "search", err: unknown) => {
+      await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsSearchFailed, workspaceId: c.var.workspaceId, properties: { kind, step, ...leadSearchFailure(err) } });
+      return err;
+    };
+
     v1.post(`/search/${kind}/count`, async (c) => {
-      const { query } = await parse(countInput, await c.req.json());
-      const icy = await icypeasFor(c.var.workspaceId);
-      return c.json(await countLeads(icy.client, kind, query as IcypeasQuery));
+      try {
+        const { query } = await parse(countInput, await c.req.json());
+        const icy = await icypeasFor(c.var.workspaceId);
+        const result = await countLeads(icy.client, kind, query as IcypeasQuery);
+        await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsCounted, workspaceId: c.var.workspaceId, properties: { kind, total: result.total, filters: Object.keys(query) } });
+        return c.json(result);
+      } catch (err) {
+        throw await failed(c, "count", err);
+      }
     });
 
     v1.post(`/search/${kind}`, async (c) => {
-      const input = await parse(searchInput, await c.req.json());
-      const icy = await icypeasFor(c.var.workspaceId);
-      const before = await balanceBefore(c.var.workspaceId, icy.credits);
-      const result = await searchLeads(
-        db,
-        c.var.workspaceId,
-        icy.client,
-        { kind, query: input.query as IcypeasQuery, limit: input.limit, tableId: input.table_id, tableName: input.table_name },
-        icy.credits,
-      );
-      await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsSearched, workspaceId: c.var.workspaceId, properties: { kind, limit: input.limit ?? null } });
-      await reportCreditsLow(c.var.workspaceId, before);
-      return c.json(result, 201);
+      try {
+        const input = await parse(searchInput, await c.req.json());
+        const icy = await icypeasFor(c.var.workspaceId);
+        const before = await balanceBefore(c.var.workspaceId, icy.credits);
+        const result = await searchLeads(
+          db,
+          c.var.workspaceId,
+          icy.client,
+          { kind, query: input.query as IcypeasQuery, limit: input.limit, tableId: input.table_id, tableName: input.table_name },
+          icy.credits,
+        );
+        // Only a search that saved leads is `leads_searched`: it marks the person as having found leads (lifecycle/sequence.ts).
+        await analytics.capture({
+          distinctId: actor(c),
+          event: result.inserted > 0 ? EVENTS.leadsSearched : EVENTS.leadsSearchEmpty,
+          workspaceId: c.var.workspaceId,
+          properties: { kind, limit: input.limit ?? null, total: result.total, inserted: result.inserted, credits_spent: result.creditsSpent, capped_by_credits: "cappedByCredits" in result, filters: Object.keys(input.query) },
+        });
+        await reportCreditsLow(c.var.workspaceId, before);
+        return c.json(result, 201);
+      } catch (err) {
+        throw await failed(c, "search", err);
+      }
     });
   }
 
