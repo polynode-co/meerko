@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
-import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
 // Targets "claude crm" (110/mo, 260 in Oct) (DataForSEO, US, Nov 2026). /claude, the landing page, also mentions it; this guide
@@ -187,8 +186,9 @@ export default function Page() {
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
         <li>
-          Add Meerko to Claude as a custom connector with the URL below (<a href="/docs/claude" className={link}>Claude setup</a>). In
-          ChatGPT, follow the <a href="/docs/chatgpt" className={link}>ChatGPT setup</a> instead.
+          Add Meerko to Claude from <ListingA client="claude">its listing in the Claude Directory</ListingA> (
+          <a href="/docs/claude" className={link}>Claude setup</a>). In ChatGPT, use{" "}
+          <ListingA client="chatgpt">its listing in ChatGPT&apos;s plugin directory</ListingA> instead.
         </li>
         <li>
           Connect your mailbox (<a href="/docs/mailboxes" className={link}>Mailboxes</a>) and, if you use one, HubSpot or Attio in
@@ -196,7 +196,6 @@ export default function Page() {
         </li>
         <li>Ask Claude for a list, a sequence and, later, the pipeline.</li>
       </ol>
-      <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
       <p>
         The short version, with what Claude can do once it&apos;s connected, is on <a href="/claude" className={link}>Claude for sales</a>{" "}
         and <a href="/chatgpt" className={link}>ChatGPT for sales</a>. For connectors in general, see{" "}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import { mcpUrl } from "@/lib/meerko";
+import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
 import { mcp } from "@/lib/docs";
 
 // Targets "chatgpt connectors" (720/mo, KD 6) and "chatgpt mcp" (720, KD 6) (DataForSEO, US, Nov 2026). "chatgpt for sales"
@@ -100,11 +99,14 @@ export default function Page() {
           Select <strong className="text-fg">Create as a plugin</strong>, then review the tools ChatGPT found.
         </li>
       </ol>
-      <p>For Meerko, the URL is below. Choose OAuth for authentication; you sign in with Google or an email link, with no API key to paste.</p>
-      <Sample title="Server URL">{mcpUrl()}</Sample>
       <p>
         When a server adds tools, open it in ChatGPT Plugins, select <strong className="text-fg">Refresh</strong> and start a new
-        conversation.<Cite s={connect} /> The full Meerko walkthrough is in the{" "}
+        conversation.<Cite s={connect} />
+      </p>
+      <p>
+        Meerko doesn&apos;t need these steps: it&apos;s listed in ChatGPT&apos;s plugin directory.{" "}
+        <ListingA client="chatgpt">Connect ChatGPT to Meerko</ListingA> opens the listing, and you connect it there. You sign in with Google
+        or an email link, with no API key to paste. The full walkthrough is in the{" "}
         <a href="/docs/chatgpt" className="text-accent hover:underline">ChatGPT setup guide</a>.
       </p>
 

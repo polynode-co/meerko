@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -216,8 +216,7 @@ export default function Page() {
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
         <li>
-          Add Meerko to your assistant as a custom connector with this URL. Step by step:{" "}
-          <a href="/docs/claude" className={link}>Claude</a> or <a href="/docs/chatgpt" className={link}>ChatGPT</a>.
+          <AddMeerko />
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>

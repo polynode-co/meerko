@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import { docsSources } from "@/lib/sources";
+import { Callout, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
 
 // Agent how-to #1. Every step is a real Meerko tool call: find_leads (count_only,
 // then save), enrich_rows, query_rows, manage_sequence. Credit prices are linked, not quoted, so they can't go stale.
@@ -10,10 +9,6 @@ export const metadata: Metadata = {
     "Ask Claude for 30 CTOs at software companies in your market and get a table of names, companies and verified work emails, in one chat. The exact prompts, what each step costs and how to check the list.",
   alternates: { canonical: "/guides/find-ctos-with-claude" },
 };
-
-const connectors = docsSources.claudeConnectors;
-const sources = [connectors];
-const Cite = citer(sources);
 
 export default function Page() {
   return (
@@ -36,7 +31,7 @@ export default function Page() {
         ["check", "4. Check the list"],
         ["next", "What to do with it"],
       ]}
-      sources={sources}
+      sources={[]}
       cta="docs"
       faq={[
         [
@@ -55,8 +50,8 @@ export default function Page() {
     >
       <H2 id="before">Before you start</H2>
       <p>
-        Add Meerko to Claude as a custom connector and sign in (Claude&apos;s own steps are in its help centre<Cite s={connectors} />;
-        ours are in <a href="/docs/claude" className="text-lk-lime hover:underline">Connect Meerko to Claude</a>). A Free Meerko account is
+        Add Meerko to Claude from <ListingA client="claude">its listing in the Claude Directory</ListingA> and sign in (the steps are in{" "}
+        <a href="/docs/claude" className="text-lk-lime hover:underline">Connect Meerko to Claude</a>). A Free Meerko account is
         enough. Then open a new chat.
       </p>
 

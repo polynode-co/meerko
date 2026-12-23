@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -189,9 +189,7 @@ export default function Page() {
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
         </li>
         <li>
-          Add Meerko to your assistant with the server URL below: a custom connector in Claude, a custom MCP server in ChatGPT. Full
-          steps:{" "}
-          <a href="/docs/claude" className={link}>Claude setup</a> and <a href="/docs/chatgpt" className={link}>ChatGPT setup</a>.
+          <AddMeerko />
         </li>
         <li>Connect your Outlook mailbox with Sign in with Microsoft, from the chat or in Connections.</li>
         <li>Ask in plain language, as in the prompts below.</li>
