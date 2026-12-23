@@ -242,6 +242,7 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
                       onClick={() => setSteps((all) => all.filter((_, j) => j !== i))}
                       className="rounded p-1 text-lk-dim transition hover:bg-ws-red-soft hover:text-ws-red"
                       aria-label={`Remove email ${i + 1}`}
+                      title={`Remove email ${i + 1}`}
                     >
                       <Trash2 className="size-[14px]" />
                     </button>

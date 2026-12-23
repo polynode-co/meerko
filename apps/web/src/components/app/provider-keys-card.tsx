@@ -64,7 +64,7 @@ export function ProviderKeysCard({ keys, title, locked = false, children }: { ke
                     </button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setConfirming(p.id)} className={`${buttonClass("ghost", "sm")} px-1.5`} aria-label={`Remove the ${p.name} key`}>
+                  <button type="button" onClick={() => setConfirming(p.id)} className={`${buttonClass("ghost", "sm")} px-1.5`} aria-label={`Remove the ${p.name} key`} title={`Remove the ${p.name} key`}>
                     <Trash2 />
                   </button>
                 ))}

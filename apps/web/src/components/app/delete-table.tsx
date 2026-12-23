@@ -13,7 +13,7 @@ export function DeleteTable({ tableId, rowCount }: { tableId: string; rowCount: 
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("ghost")} aria-label="Delete table">
+      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("ghost")} aria-label="Delete table" title="Delete table">
         <Trash2 />
       </button>
     );

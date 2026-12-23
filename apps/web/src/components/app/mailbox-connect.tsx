@@ -43,7 +43,7 @@ export function MailboxConnect({ oauth, outlook, initialOpen, initialEmail }: { 
           className="fixed right-5 bottom-5 z-50 flex max-w-[420px] items-start gap-3 rounded-lg border border-[#cde9d6] bg-ws-green-soft px-4 py-3 text-[13px] text-lk-fg shadow-[0_12px_40px_rgba(22,22,26,0.15)]"
         >
           <span className="flex-1">{done}</span>
-          <button type="button" onClick={() => setDone(undefined)} aria-label="Dismiss" className="text-lk-dim hover:text-lk-fg">
+          <button type="button" onClick={() => setDone(undefined)} aria-label="Dismiss" title="Dismiss" className="text-lk-dim hover:text-lk-fg">
             <X className="size-3.5" />
           </button>
         </p>
