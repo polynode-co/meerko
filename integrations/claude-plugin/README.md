@@ -2,7 +2,9 @@
 
 Meerko is the open-source outbound engine. This plugin gives Claude Code (and Claude, through the Claude Directory) the
 Meerko MCP server and five skills built on it, so you can find B2B leads, verify their work emails, send email sequences
-from your own Gmail or Outlook, and sort and answer the replies from a chat. By default every email waits for your approval.
+from your own Gmail or Outlook, and sort and answer the replies from a chat. Some of its tools send email, delete data,
+change mailbox settings or spend credits: the section on what the tools can do lists them. By default every email waits
+for your approval.
 
 ## Getting started
 
@@ -20,6 +22,45 @@ to paste or set up. The [setup guide](https://meerko.ai/docs/claude-code) walks 
 - The pipeline skill: See who's interested, booked and won, and what needs you.
 
 The skills are the same workflows as the MCP server's prompts, so a skill and a prompt of the same name do the same thing.
+
+## What the tools can do
+
+Meerko's MCP server has 26 tools. 7 of them only read:
+get_workspace, list_tables, query_rows, read_website, list_mailboxes, list_sequences, list_replies.
+The others change something in your Meerko workspace or outside it. These are the ones that send, delete, change a
+mailbox, spend credits or lead to a payment page:
+
+- **Tools that send email.** Real emails go to real people, from the Gmail or Outlook mailboxes you connected.
+  start_sequence starts or resumes a sequence for the leads enrolled in it. approve_emails releases the sequence
+  emails that were waiting for you, and sends a reply draft at once. enroll_rows adds leads to a sequence, and in one
+  that is already running they get its emails. draft_reply saves an answer to a reply as a draft. send_test_email
+  sends one test email, at once, from a mailbox to the address you give.
+- **Sends wait for your approval by default.** A new workspace approves every email: each sequence email and each
+  reply draft waits until you approve it, in the Meerko dashboard or by telling Claude to approve it. Starting a
+  sequence doesn't skip that. Only you can turn this off, signed in to the dashboard's Connections page: no tool
+  changes the setting. If you do turn it off, sequence emails go when they are due and draft_reply sends its answer
+  at once. The tools that start, approve or test a send tell Claude to confirm with you first.
+- **Tools that delete or overwrite.** delete_data permanently deletes a table with its rows, the rows you choose, a
+  sequence or a reply draft, and can't be undone; it refuses a table or sequence that is still sending.
+  manage_routine can delete an Autopilot routine. set_icp replaces your ideal customer profile and rescores every
+  lead. update_rows overwrites cell values, pipeline stages and score adjustments. manage_table renames a table and
+  can replace an AI column's instruction. manage_sequence replaces a sequence's steps, mailboxes or send window, or
+  pauses it. enrich_rows can replace the emails it found before.
+- **Tools that change mailboxes and workspaces.** manage_mailbox gives you a Google or Microsoft sign-in link to
+  connect an inbox, which you open and approve yourself, and it changes a connected mailbox's daily send limit,
+  sender name and warm-up ramp, or lifts a hold Meerko put on it after too many bounces. manage_workspace switches
+  the workspace Claude acts on, creates one or renames one. No tool invites people, changes who can open a workspace
+  or closes your account.
+- **Tools that spend credits or link to payment.** On Meerko Cloud, find_leads costs 1 credit for each lead it saves
+  (counting matches is free) and enrich_rows costs 5 credits for an email found, 1 for a verification and 80 for a
+  phone number. No tool takes a payment or holds a card: when credits run low or out, get_workspace and enrich_rows
+  return a link to Meerko's page where you buy more, and you pay there yourself.
+- **Tools that reach other services.** sync_crm creates contacts in the HubSpot or Attio account you connected and
+  overwrites the fields of the ones it matches. manage_routine can start the Claude routine or webhook you connected
+  for Autopilot, and creates, edits or pauses routines. read_website fetches a public web page, and list_mailboxes
+  can look up your sending domains' DNS records.
+- **Other tools that write.** import_rows adds rows to a table, classify_reply labels a reply, and start_routine_run
+  records that an Autopilot run began.
 
 ## Data sources, legal basis and opt-out
 
