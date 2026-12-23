@@ -3,6 +3,7 @@
 // other AI clients).
 
 import { mcp, needsApproval } from "@/lib/docs";
+import { OFFICIAL_LISTINGS, type ListedClient } from "@/lib/official-listings";
 import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 
 export interface Source {
@@ -12,7 +13,7 @@ export interface Source {
 
 export const toolCount = mcp.tools.length;
 export const emailToolCount = mcp.tools.filter(needsApproval).length;
-/** The Perplexity and Claude plugins' skills: one per MCP prompt (scripts/perplexity-plugin.mts, scripts/claude-plugin.mts). */
+/** The Claude plugin's skills, which the Perplexity plugin's folder has too: one per MCP prompt (scripts/perplexity-plugin.mts, scripts/claude-plugin.mts). */
 export const skillCount = mcp.prompts.length;
 
 export interface Fact {
@@ -29,7 +30,17 @@ export interface SetupStep {
   copyUrl?: boolean;
   /** A command or config line to copy under this step; `{url}` becomes the MCP server URL. */
   command?: string;
-  link?: { href: string; label: string };
+  link?: PageLink;
+}
+
+/**
+ * A link out of the page. With `listing`, it goes to Meerko's listing in that client's directory: `href` is the
+ * listing's URL, and the link opens in a new tab and counts the click (lib/official-listings.ts).
+ */
+export interface PageLink {
+  label: string;
+  href: string;
+  listing?: ListedClient;
 }
 
 export interface AssistantPage {
@@ -44,15 +55,15 @@ export interface AssistantPage {
   description: string;
   h1: string;
   lede: string;
-  cta: { label: string; href: string };
+  cta: PageLink;
   /** The extractable answer: the question the page's main query asks, answered in a sentence that names its entities. */
   question: string;
   answer: string;
   /** True of this assistant and no other. */
   only: Fact[];
   setup: { title: string; sub: string; steps: SetupStep[]; after?: string; afterLink?: { href: string; label: string } };
-  /** A second way in, under the main setup (Claude Code, or ChatGPT's custom MCP server). */
-  alt: {
+  /** Another place the same connection works, under the setup (Claude Code, a regular chat). */
+  alt?: {
     title: string;
     body: string;
     command?: string;
@@ -71,6 +82,9 @@ export interface AssistantPage {
   inboxGuide?: { href: string; label: string };
   docs: string;
 }
+
+/** The link to Meerko's listing in a client's directory. */
+export const listingLink = (client: ListedClient, label: string): PageLink => ({ label, href: OFFICIAL_LISTINGS[client], listing: client });
 
 // What every assistant gets, since it's the same server behind all of them.
 export const approvalFact: Fact = {

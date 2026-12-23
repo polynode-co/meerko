@@ -1,5 +1,6 @@
 import { ArrowUpRight, Check, Plus, X } from "lucide-react";
 import { STAGES } from "@meerko/sdk";
+import { ListingLink } from "@/components/analytics/listing-link";
 import { JsonLd } from "@/components/json-ld";
 import { LookoutCommand } from "@/components/lookout/copy-command";
 import { CtaBand, GhostButton, Kicker, LimeButton, LkPage, Window } from "@/components/lookout/kit";
@@ -17,12 +18,14 @@ import { site } from "@/lib/site";
 // connector (/mistral) and every other AI client's page (/cursor, /n8n…), in the landing's Lookout kit (Landing v2.1): the
 // hero with a chat window, then one band per question a searcher has, in the order they have it. The same sequence
 // as Antwork's /automate/<client>/<platform> leaves: the answer, the setup, what to ask, what it can and can't do, FAQ.
-// The copy lives in lib/assistant-pages.ts.
+// The copy lives in lib/assistant-pages.ts. Where the client lists Meerko in its own directory, the buttons go to that
+// listing (lib/official-listings.ts) in a new tab, and a click sends `official_listing_clicked`.
 
 const title = "text-[28px] leading-[1.1] font-semibold tracking-[-0.9px] text-lk-fg sm:text-[40px] sm:tracking-[-1.3px]";
 const sub = "max-w-[760px] text-[16px] leading-[1.6] text-lk-muted sm:text-[17px]";
 const box = "bg-lk-box outline outline-1 -outline-offset-1 outline-lk-line";
 const link = "text-lk-lime underline-offset-4 hover:underline";
+const stepLink = `mt-auto inline-flex items-center gap-1 font-plex text-[13px] tracking-[0.6px] uppercase ${link}`;
 
 /** The clients /docs/mcp-clients covers, named under "Other AI clients" (less the page's own). */
 const otherClients = ["Gemini CLI", "Muse", "Mistral Vibe", "Perplexity"];
@@ -108,7 +111,9 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
           <h1 className="text-[36px] leading-[1.08] font-semibold tracking-[-1.3px] text-lk-fg sm:text-[48px] sm:tracking-[-1.8px]">{p.h1}</h1>
           <p className="text-[17px] leading-[1.6] text-lk-muted">{p.lede}</p>
           <div className="flex flex-wrap gap-4 pt-2">
-            <LimeButton href={p.cta.href}>{p.cta.label}</LimeButton>
+            <LimeButton href={p.cta.href} listing={p.cta.listing && { client: p.cta.listing, location: "landing_hero" }}>
+              {p.cta.label}
+            </LimeButton>
             <GhostButton href="#setup">See the setup ↓</GhostButton>
           </div>
           <p className="font-plex text-[12px] tracking-[0.6px] text-lk-dim uppercase">
@@ -160,11 +165,15 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
                   <LookoutCommand command={s.command.replace("{url}", url)} prefix="" />
                 </div>
               )}
-              {s.link && (
-                <a href={s.link.href} target="_blank" rel="noopener" className={`mt-auto inline-flex items-center gap-1 font-plex text-[13px] tracking-[0.6px] uppercase ${link}`}>
+              {s.link?.listing ? (
+                <ListingLink client={s.link.listing} location="landing_setup" className={stepLink}>
+                  {s.link.label} <ArrowUpRight aria-hidden className="size-3.5" />
+                </ListingLink>
+              ) : s.link ? (
+                <a href={s.link.href} target="_blank" rel="noopener" className={stepLink}>
                   {s.link.label} <ArrowUpRight aria-hidden className="size-3.5" />
                 </a>
-              )}
+              ) : null}
             </li>
           ))}
         </ol>
@@ -181,20 +190,22 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
             )}
           </p>
         )}
-        <div className="flex flex-col gap-4 border border-dashed border-lk-gray p-6">
-          <h3 className="text-[18px] font-semibold text-lk-fg">{p.alt.title}</h3>
-          <p className="text-[15.5px] leading-[1.6] text-lk-muted">{p.alt.body}</p>
-          {p.alt.command && <LookoutCommand command={p.alt.command.replace("{url}", url)} />}
-          {p.alt.also && (
-            <>
-              <p className="text-[15.5px] leading-[1.6] text-lk-muted">{p.alt.also.body}</p>
-              <LookoutCommand command={p.alt.also.command} />
-            </>
-          )}
-          <a href={p.alt.link.href} className={`w-fit font-plex text-[13px] tracking-[0.6px] uppercase ${link}`}>
-            {p.alt.link.label} →
-          </a>
-        </div>
+        {p.alt && (
+          <div className="flex flex-col gap-4 border border-dashed border-lk-gray p-6">
+            <h3 className="text-[18px] font-semibold text-lk-fg">{p.alt.title}</h3>
+            <p className="text-[15.5px] leading-[1.6] text-lk-muted">{p.alt.body}</p>
+            {p.alt.command && <LookoutCommand command={p.alt.command.replace("{url}", url)} />}
+            {p.alt.also && (
+              <>
+                <p className="text-[15.5px] leading-[1.6] text-lk-muted">{p.alt.also.body}</p>
+                <LookoutCommand command={p.alt.also.command} />
+              </>
+            )}
+            <a href={p.alt.link.href} className={`w-fit font-plex text-[13px] tracking-[0.6px] uppercase ${link}`}>
+              {p.alt.link.label} →
+            </a>
+          </div>
+        )}
       </Band>
 
       {/* ---------------------------------------------------------- prompts */}
@@ -326,6 +337,7 @@ export function AssistantLanding({ slug }: { slug: AssistantSlug }) {
         body={`Meerko finds the leads, sends from your own Gmail or Outlook and stops the sequence when someone replies. Start free with ${FREE_CREDITS} credits, or self-host it.`}
         cta={p.cta.label}
         href={p.cta.href}
+        listing={p.cta.listing && { client: p.cta.listing, location: "landing_cta" }}
       />
 
       <JsonLd

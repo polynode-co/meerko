@@ -34,6 +34,7 @@ import posthog from "posthog-js";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { FoundVia, MailProviderId } from "@meerko/sdk";
 import { CopyButton } from "@/app/app/settings/dialog";
+import { captureListingClick } from "@/components/analytics/listing-link";
 import { ConnectForm } from "@/components/app/mailbox-connect";
 import { GitHubIcon, LogoMark } from "@/components/ui/brand";
 import {
@@ -54,6 +55,7 @@ import {
   type FlowStep,
   type Persona,
 } from "@/lib/onboarding-flow";
+import { OFFICIAL_LISTINGS, type ListedClient } from "@/lib/official-listings";
 import { approveAndStart, connectGmailHere, connectOutlookHere, saveAnswers, saveSellsTo, snapshot, type Snapshot } from "./actions";
 
 /**
@@ -124,7 +126,7 @@ export function OnboardingFlow({
   mailboxError: { provider: "gmail" | "outlook"; message: string } | null;
   mailboxConnected: string | null;
   connect: { oauth: boolean; outlook: boolean };
-  urls: { mcp: string; claude: string; chatgpt: string };
+  urls: { mcp: string };
 }) {
   const router = useRouter();
   const storageKey = `meerko.onboarding.${userKey}`;
@@ -666,7 +668,7 @@ function agentOf(appName: string | undefined): AgentChoice | null {
   return (["codex", "cursor", "gemini", "grok"] as const).find((a) => n.includes(a)) ?? null;
 }
 
-function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: HeadingRef; picked: AgentChoice[]; snap: Snapshot; urls: { mcp: string; claude: string; chatgpt: string } }) {
+function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: HeadingRef; picked: AgentChoice[]; snap: Snapshot; urls: { mcp: string } }) {
   const connected = snap.onboarding.milestones.ai_client_connected;
   // Whether it was already connected when this page opened (signed up from an AI), or connected while it was open.
   const [wasConnected] = useState(connected);
@@ -746,25 +748,25 @@ function Num({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
-function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string; claude: string; chatgpt: string } }) {
+function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } }) {
   const button = "inline-flex w-fit items-center gap-2 rounded-[4px] border-[1.5px] border-lk-fg bg-ws-acc px-4 py-2.5 text-[14px] font-semibold text-lk-fg shadow-[0_3px_0_0_var(--color-lk-fg)]";
+  /** The step's own funnel event, and the one every link to an official listing sends. */
+  const listingClicked = (client: ListedClient) => {
+    capture("onboarding_install_clicked", { agent });
+    captureListingClick(client, "onboarding");
+  };
   switch (agent) {
     case "claude":
       return (
         <>
-          <Callout tone="acc" label="Good to know" title="Free Claude plans can add one custom connector.">
-            Paid plans can add more. Meerko needs no API key: you sign in once.
-          </Callout>
           <Num n={1}>
-            <span>Click Connect. Claude opens its Add custom connector dialog with Meerko filled in.</span>
-            <a href={urls.claude} target="_blank" rel="noopener" onClick={() => capture("onboarding_install_clicked", { agent })} className={button}>
+            <span>Open Meerko in the Claude Directory and connect it.</span>
+            <a href={OFFICIAL_LISTINGS.claude} target="_blank" rel="noopener" onClick={() => listingClicked("claude")} className={button}>
               <ArrowUpRight className="size-4" /> Connect to Claude
             </a>
           </Num>
           <Num n={2}>
-            <span>Or paste these two values in Settings → Connectors → Add custom connector, then click Add.</span>
-            <CopyField label="Name" value="meerko" />
-            <CopyField label="Remote MCP server URL" value={urls.mcp} />
+            <span>Claude sends you back here to sign in: click Allow, and this page notices.</span>
           </Num>
         </>
       );
@@ -773,7 +775,7 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string; cla
         <>
           <Num n={1}>
             <span>Open Meerko in ChatGPT&apos;s apps and connect it.</span>
-            <a href={urls.chatgpt} target="_blank" rel="noopener" onClick={() => capture("onboarding_install_clicked", { agent })} className={button}>
+            <a href={OFFICIAL_LISTINGS.chatgpt} target="_blank" rel="noopener" onClick={() => listingClicked("chatgpt")} className={button}>
               <ArrowUpRight className="size-4" /> Open in ChatGPT
             </a>
           </Num>

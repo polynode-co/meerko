@@ -423,7 +423,7 @@ function Start() {
         <span className="font-plex text-[11px] tracking-[0.8px] text-lk-dim sm:text-[12.5px]">OR IN YOUR CHAT APP</span>
         <div className="flex flex-col gap-3 sm:flex-row">
           {connectCtas.map((c) => (
-            <GhostButton key={c.href} href={c.href} className="text-center">
+            <GhostButton key={c.client} listing={{ client: c.client, location: "home" }} className="text-center">
               {c.label}
             </GhostButton>
           ))}

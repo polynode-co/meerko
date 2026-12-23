@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MeerkoApiError } from "@meerko/sdk";
 import { CopyButton } from "@/app/app/settings/dialog";
+import { ListingLink } from "@/components/analytics/listing-link";
 import { buttonClass, Card, field, monoLabel, Notice, Page, PageHeader } from "@/components/app/ui";
 import { SiteChip } from "@/components/app/site-badge";
 import { connectCtas } from "@/lib/assistant-pages";
@@ -94,9 +95,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
               <span className={stepSub}>Add Meerko to the assistant you already use; it signs in with this account</span>
               <span className="mt-2 flex flex-wrap gap-1.5">
                 {connectCtas.map((c) => (
-                  <a key={c.href} href={c.href} target="_blank" rel="noopener" className={buttonClass("primary", "sm")}>
+                  <ListingLink key={c.client} client={c.client} location="welcome" className={buttonClass("primary", "sm")}>
                     {c.label}
-                  </a>
+                  </ListingLink>
                 ))}
               </span>
               <span className="mt-1.5 flex flex-wrap gap-1.5 xl:hidden">

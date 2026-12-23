@@ -1,5 +1,7 @@
 import { type LucideIcon, ShieldCheck } from "lucide-react";
 import { Window } from "@/components/lookout/kit";
+import { ListingLink } from "@/components/analytics/listing-link";
+import type { ListedClient } from "@/lib/official-listings";
 
 // The pieces docs pages are written with, in Lookout style (.pen "LK · Docs article template", pnGLf).
 
@@ -35,11 +37,22 @@ export function C({ children }: { children: React.ReactNode }) {
 }
 
 /** An in-text link. */
+const linkClass = "text-lk-lime underline decoration-lk-lime/40 underline-offset-4 hover:decoration-lk-lime";
+
+/** A link to Meerko's listing in an AI client's directory (lib/official-listings.ts): a new tab, and the click is counted. */
+export function ListingL({ client, children }: { client: ListedClient; children: React.ReactNode }) {
+  return (
+    <ListingLink client={client} location="docs" className={linkClass}>
+      {children}
+    </ListingLink>
+  );
+}
+
 export function L({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
-      className="text-lk-lime underline decoration-lk-lime/40 underline-offset-4 hover:decoration-lk-lime"
+      className={linkClass}
       {...(href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}
     >
       {children}

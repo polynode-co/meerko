@@ -6,7 +6,9 @@ import posthog from "posthog-js";
 import { useEffect, type ReactNode } from "react";
 import type { Onboarding, OnboardingStep } from "@meerko/sdk";
 import { CopyButton } from "@/app/app/settings/dialog";
+import { captureListingClick } from "@/components/analytics/listing-link";
 import { buttonClass, Card, monoLabel } from "@/components/app/ui";
+import { OFFICIAL_LISTINGS, type ListedClient } from "@/lib/official-listings";
 import { STEP_HREF, STEP_PROMPT, STEP_SUB, STEP_TITLE } from "@/lib/onboarding";
 
 /**
@@ -16,7 +18,7 @@ import { STEP_HREF, STEP_PROMPT, STEP_SUB, STEP_TITLE } from "@/lib/onboarding";
  * onboarding emails and the MCP server's `next_step`.
  *
  * Analytics: `onboarding_checklist_viewed` once per session and next step, and `onboarding_step_clicked` with the
- * step and the action taken. The steps themselves are measured by the API's milestone events (ai_client_connected,
+ * step and the action taken; opening Claude's or ChatGPT's listing also sends `official_listing_clicked`. The steps themselves are measured by the API's milestone events (ai_client_connected,
  * leads_searched, rows_enriched, mailbox_connected, sequence_started).
  */
 
@@ -26,7 +28,7 @@ function capture(event: string, properties: Record<string, unknown>) {
   if (posthog.__loaded) posthog.capture(event, properties);
 }
 
-export function GettingStarted({ onboarding, mcpUrl, claudeUrl, chatgptUrl }: { onboarding: Onboarding; mcpUrl: string; claudeUrl: string; chatgptUrl: string }) {
+export function GettingStarted({ onboarding, mcpUrl }: { onboarding: Onboarding; mcpUrl: string }) {
   const next = onboarding.next_step;
   const total = onboarding.steps.length;
 
@@ -89,7 +91,7 @@ export function GettingStarted({ onboarding, mcpUrl, claudeUrl, chatgptUrl }: { 
                 <span className="text-[12.5px] text-lk-dim">{STEP_SUB[s.id]}</span>
                 {current && (
                   <div className="mt-2.5 flex flex-col gap-3">
-                    {s.id === "connect_ai" ? <ConnectAi mcpUrl={mcpUrl} claudeUrl={claudeUrl} chatgptUrl={chatgptUrl} track={track} /> : <StepAction step={s.id} track={track} />}
+                    {s.id === "connect_ai" ? <ConnectAi mcpUrl={mcpUrl} track={track} /> : <StepAction step={s.id} track={track} />}
                   </div>
                 )}
               </div>
@@ -142,19 +144,30 @@ function PromptRow({ prompt, onCopy }: { prompt: string; onCopy: () => void }) {
   );
 }
 
-/** One row per AI client, each with the way in it offers: a one-click add, a command, or the MCP address. */
-function ConnectAi({ mcpUrl, claudeUrl, chatgptUrl, track }: { mcpUrl: string; claudeUrl: string; chatgptUrl: string; track: Track }) {
+/** One row per AI client, each with the way in it offers: its official listing, a command, or the MCP address. */
+function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
+  const listing = (client: ListedClient, label: string) => (
+    <External
+      href={OFFICIAL_LISTINGS[client]}
+      label={label}
+      primary
+      onClick={() => {
+        track(client);
+        captureListingClick(client, "getting_started");
+      }}
+    />
+  );
   const command = `claude mcp add --transport http --scope user meerko ${mcpUrl}`;
   const rows: { name: string; how: string; action: ReactNode }[] = [
     {
       name: "Claude",
-      how: "Adds Meerko as a connector, then signs in with this account",
-      action: <External href={claudeUrl} label="Add to Claude" primary onClick={() => track("claude")} />,
+      how: "Opens Meerko in the Claude Directory; connect and sign in",
+      action: listing("claude", "Add to Claude"),
     },
     {
       name: "ChatGPT",
       how: "Opens Meerko in ChatGPT's apps; connect and sign in",
-      action: <External href={chatgptUrl} label="Add to ChatGPT" primary onClick={() => track("chatgpt")} />,
+      action: listing("chatgpt", "Add to ChatGPT"),
     },
     {
       name: "Claude Code",

@@ -1,22 +1,18 @@
 import { MessageSquare } from "lucide-react";
 import { CodeBlock } from "@/components/lookout/docs/code-block";
 import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, L, Step } from "@/components/lookout/docs/ui";
-import { mcp } from "@/lib/docs";
-import { mcpUrl } from "@/lib/meerko";
-import { docsSources } from "@/lib/sources";
+import { C, Callout, H2, L, ListingL, Step } from "@/components/lookout/docs/ui";
 
 export const metadata = docsMetadata("chatgpt", "Connect Meerko to ChatGPT | Meerko docs");
 
 export default function Page() {
-  const url = mcpUrl();
   return (
     <DocsShell
       slug="chatgpt"
       h1="Connect Meerko to ChatGPT"
       lead={
         <p>
-          Add Meerko to ChatGPT as a custom MCP server and run your outbound from a ChatGPT conversation: find leads, send sequences from
+          Add Meerko to ChatGPT from its plugin directory and run your outbound from a ChatGPT conversation: find leads, send sequences from
           your own inbox and answer replies. No terminal, no API key.
         </p>
       }
@@ -24,29 +20,17 @@ export default function Page() {
         ["add", "Add Meerko"],
         ["sign-in", "Sign in"],
         ["use", "Use it in a conversation"],
-        ["manage", "Refresh or disconnect"],
+        ["manage", "Disconnect"],
       ]}
     >
       <Step n={1} id="add" title="Add Meerko">
-        <ol className="flex list-decimal flex-col gap-1.5 pl-6">
-          <li>
-            Open <L href="https://chatgpt.com/plugins">ChatGPT Plugins</L>, click <strong className="text-fg">+</strong> and choose{" "}
-            <strong className="text-fg">Add custom MCP server</strong>.
-          </li>
-          <li>
-            Name it <C>Meerko</C>, add a short description, and under <strong className="text-fg">Connection</strong> paste this URL:
-          </li>
-        </ol>
-        <CodeBlock title="Server URL" code={url} lines={[{ text: url }]} />
-        <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
-          <li>Choose OAuth for authentication, read the warning and confirm.</li>
-          <li>
-            Click <strong className="text-fg">Create as a plugin</strong> and check the tools ChatGPT found ({mcp.tools.length}).
-          </li>
-        </ol>
         <p>
-          Your plan and, on a work account, your workspace&apos;s policies decide whether you can add custom MCP servers; if the option is
-          missing, ask your ChatGPT admin (<L href={docsSources.chatgptMcp.url}>OpenAI&apos;s guide</L>).
+          <ListingL client="chatgpt">Connect ChatGPT to Meerko</ListingL>: Meerko&apos;s listing in ChatGPT&apos;s plugin directory opens.
+          Connect it there. There is no URL to paste.
+        </p>
+        <p>
+          Your plan and, on a work account, your workspace&apos;s policies decide which plugins you can add; if you can&apos;t add Meerko,
+          ask your ChatGPT admin.
         </p>
       </Step>
 
@@ -82,10 +66,9 @@ export default function Page() {
         </p>
       </Step>
 
-      <H2 id="manage">Refresh or disconnect</H2>
+      <H2 id="manage">Disconnect</H2>
       <p>
-        When Meerko adds tools, open it in ChatGPT Plugins, click <strong className="text-fg">Refresh</strong> and start a new conversation.
-        To disconnect, remove it in ChatGPT Plugins or revoke ChatGPT&apos;s access in Meerko under{" "}
+        Remove Meerko in ChatGPT Plugins, or revoke ChatGPT&apos;s access in Meerko under{" "}
         <L href="/app/settings">Connections → Connected apps</L>.
       </p>
     </DocsShell>

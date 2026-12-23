@@ -58,7 +58,7 @@ claude mcp add --transport http --scope user meerko http://localhost:8787/mcp
 # then run /mcp in Claude Code and authenticate
 ```
 
-On Meerko Cloud the server is `https://api.meerko.ai/mcp`: nothing to build. An agent installing Meerko for you should read [`llms-install.md`](llms-install.md).
+On Meerko Cloud the server is `https://api.meerko.ai/mcp`: nothing to build. Claude, ChatGPT and Perplexity list it in their own directories, so there you add it from the listing: [Meerko for Claude](https://claude.ai/plugins/id/plugin_01VZk1ygej44uZeR6JoNWARa), [Meerko for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b0463cf58c081919496d0d2f27ecaf0), [Meerko for Perplexity](https://www.perplexity.ai/plugins/connectors/meerko). An agent installing Meerko for you should read [`llms-install.md`](llms-install.md).
 
 ChatGPT, Grok, Codex and Cursor connect the same way, by URL. Without Google or email sign-in configured, send an API key instead: `--header "Authorization: Bearer mk_..."`. The server also runs locally over stdio: `claude mcp add meerko -- npx tsx /absolute/path/to/meerko/packages/mcp/src/index.ts` (it uses the CLI's saved login).
 

@@ -1,5 +1,5 @@
 // The assistant landing pages, /claude, /chatgpt, /perplexity and /mistral: "Claude for sales", "ChatGPT for sales",
-// the Perplexity plugin and the Mistral Vibe connector. The other AI clients' pages (/cursor, /n8n…) are in
+// the Perplexity connector and the Mistral Vibe connector. The other AI clients' pages (/cursor, /n8n…) are in
 // lib/client-pages.ts, and `assistantPages` below has them all.
 //
 // Built the way Antwork's /automate/<client>/<platform> leaf pages are: few pages, each titled for the query people
@@ -10,18 +10,18 @@
 // Every number is read from the code: the tool count from the MCP server's reference, prices and credits from
 // lib/pricing.ts. Facts about Claude, ChatGPT, Perplexity and Mistral Vibe themselves cite their makers' help pages
 // (`sources`).
+//
+// Claude, ChatGPT and Perplexity list Meerko in their own directories (lib/official-listings.ts), and their pages send
+// people there and nowhere else: no server URL to paste. Mistral Vibe has no listing, so its page has the steps.
 
 import type { Metadata } from "next";
-import { type AssistantPage, crmFaq, priceFaq, sendingFaq, skillCount, toolCount } from "@/lib/assistant-kit";
+import { type AssistantPage, crmFaq, listingLink, priceFaq, sendingFaq, skillCount, toolCount } from "@/lib/assistant-kit";
 import { CLAUDE_PLUGIN_SHELL_COMMAND } from "@/lib/claude-plugin";
-import { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
 import { type ClientSlug, clientPages } from "@/lib/client-pages";
-import { addToClaudeUrl } from "@/lib/meerko";
-import { PERPLEXITY_PLUGIN_GITHUB, PERPLEXITY_PLUGIN_ZIP, PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
+import { PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
 import { docsSources } from "@/lib/sources";
 
 export { approvalFact, type AssistantPage, type Fact, type SetupStep, type Source } from "@/lib/assistant-kit";
-export { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
 
 type CoreSlug = "claude" | "chatgpt" | "perplexity" | "mistral";
 export type AssistantSlug = CoreSlug | ClientSlug;
@@ -39,15 +39,14 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     description:
       "Connect Meerko to Claude and run outbound from a chat: find and verify leads, send sequences from your own Gmail or Outlook with your approval, and sync contacts to HubSpot or Attio.",
     h1: "Claude for sales: find leads, send sequences and run your pipeline from Claude",
-    lede: `Add Meerko as a connector and Claude gets ${toolCount} tools for outbound: it finds the people you sell to, verifies their work emails, sends a sequence from your own Gmail or Outlook and catches every reply. You approve each email before it goes.`,
-    cta: { label: "Connect Claude to Meerko →", href: addToClaudeUrl() },
+    lede: `Add Meerko from the Claude Directory and Claude gets ${toolCount} tools for outbound: it finds the people you sell to, verifies their work emails, sends a sequence from your own Gmail or Outlook and catches every reply. You approve each email before it goes.`,
+    cta: listingLink("claude", "Connect Claude to Meerko →"),
     question: "Can Claude do your sales outreach?",
     answer: `Yes, with Meerko connected. Claude writes the emails and decides who to target; Meerko gives it ${toolCount} tools to find and verify leads, send sequences from your own Gmail, Google Workspace or Outlook inbox, detect replies and track the pipeline. It works in Claude on the web, the desktop and mobile apps, and Claude Code.`,
     only: [
       {
-        title: "Works on Claude's Free plan",
-        body: "Free Claude plans can add one custom connector, which is all Meerko needs. Paid plans can add more.",
-        source: docsSources.claudeConnectors,
+        title: "In the Claude Directory",
+        body: "Meerko is listed in the Claude Directory: open it, connect, sign in. No URL to paste.",
       },
       {
         title: "And in Claude Code",
@@ -59,24 +58,13 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       },
     ],
     setup: {
-      title: "Connect Meerko to Claude in four steps",
-      sub: "In Claude on the web or the desktop app. The connection follows you to Claude's mobile apps.",
+      title: "Connect Meerko to Claude in three steps",
+      sub: "From Meerko's listing in the Claude Directory.",
       steps: [
-        {
-          title: "Open Connectors",
-          body: "The button above opens Claude's Add custom connector form with Meerko's name and URL already filled in. Or go to Customize → Connectors, click + Add, then Add custom connector.",
-          link: { href: addToClaudeUrl(), label: "Open in Claude" },
-        },
-        {
-          title: "Paste the URL",
-          body: "The form opened from here comes filled in: click Add and keep the detected OAuth sign-in. Opened it yourself? Name it Meerko and paste the server URL.",
-          copyUrl: true,
-        },
+        { title: "Open the listing", body: "Open Meerko in the Claude Directory and connect it.", link: listingLink("claude", "Open in Claude") },
         { title: "Sign in", body: "Claude sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don't have one." },
-        { title: "Ask", body: "In a chat, open + → Connectors and check Meerko is on. Then ask in plain language." },
+        { title: "Ask", body: "In a new chat, ask in plain language, for example the prompts below." },
       ],
-      after:
-        "On Team and Enterprise plans an owner adds the connector once under Organization settings → Connectors, and each member clicks Connect to sign in with their own Meerko account.",
     },
     alt: {
       title: "Using Claude Code?",
@@ -125,7 +113,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     faq: [
       [
         "How do I connect Meerko to Claude?",
-        "In Claude, open Customize → Connectors, click + Add and choose Add custom connector. Name it Meerko, paste the server URL from this page, then sign in with Google and click Allow. In Claude Code it's one command: claude mcp add with the same URL.",
+        "Open Meerko in the Claude Directory and connect it, then sign in with Google and click Allow. In Claude Code it's one command: claude mcp add with Meerko's server URL.",
       ],
       [
         "Can Claude send emails from my Gmail?",
@@ -143,7 +131,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
         "Either, with the same account. Claude on the web and desktop is the easiest start and needs no terminal. Claude Code suits you if you already work in a terminal, and it can run a routine that drafts reply answers on a schedule or when replies arrive.",
       ],
     ],
-    sources: [docsSources.claudeConnectors],
+    sources: [],
     guide: { href: "/guides/claude-for-sales", label: "Claude connectors, explained" },
     inboxGuide: { href: "/guides/can-claude-send-emails", label: "Email with Claude" },
     docs: "/docs/claude",
@@ -159,7 +147,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       "Can ChatGPT send emails? Yes, with the Meerko plugin: from your own Gmail or Outlook, each one approved by you. Find leads, run sequences and answer replies from a ChatGPT chat.",
     h1: "ChatGPT for sales: find leads, send emails and follow up from ChatGPT",
     lede: `Add the Meerko plugin and ChatGPT gets ${toolCount} tools for outbound: it finds the people you sell to, verifies their work emails, sends a sequence from your own Gmail or Outlook and drafts answers to every reply. You approve each email before it goes.`,
-    cta: { label: "Connect ChatGPT to Meerko →", href: CHATGPT_PLUGIN_URL },
+    cta: listingLink("chatgpt", "Connect ChatGPT to Meerko →"),
     question: "Can ChatGPT send emails?",
     answer:
       "Yes, through Meerko. With the Meerko plugin, ChatGPT sends from your own Gmail, Google Workspace, Outlook or IMAP mailbox, so emails sit in your Sent folder and replies land in your inbox. Each email waits for your approval before it goes, and sending stays inside the daily limit you set for the mailbox (50 by default).",
@@ -177,15 +165,10 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       title: "Connect Meerko to ChatGPT in three steps",
       sub: "From the plugin's listing in ChatGPT. Your plan and, on a work account, your workspace's policies decide which plugins you can add.",
       steps: [
-        { title: "Open the plugin", body: "Open Meerko in ChatGPT's plugin directory and connect it.", link: { href: CHATGPT_PLUGIN_URL, label: "Open in ChatGPT" } },
+        { title: "Open the plugin", body: "Open Meerko in ChatGPT's plugin directory and connect it.", link: listingLink("chatgpt", "Open in ChatGPT") },
         { title: "Sign in", body: "ChatGPT sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don't have one." },
         { title: "Ask", body: "In a new conversation, type @, pick Meerko and ask in plain language." },
       ],
-    },
-    alt: {
-      title: "Prefer a custom MCP server?",
-      body: "If your workspace only allows custom servers, add Meerko by URL under ChatGPT Plugins → + → Add custom MCP server, with OAuth.",
-      link: { href: "/docs/chatgpt", label: "Custom MCP server setup" },
     },
     chat: {
       window: "CHATGPT — NEW CHAT",
@@ -236,7 +219,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       priceFaq("ChatGPT"),
       [
         "How do I connect Meerko to ChatGPT?",
-        "Open the Meerko plugin in ChatGPT's plugin directory, connect it, then sign in with Google and click Allow. In a conversation, type @ and pick Meerko. You can also add Meerko by URL as a custom MCP server, if your plan and workspace allow custom servers.",
+        "Open the Meerko plugin in ChatGPT's plugin directory, connect it, then sign in with Google and click Allow. In a conversation, type @ and pick Meerko.",
       ],
     ],
     sources: [docsSources.chatgptMcp],
@@ -250,52 +233,28 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     name: "Perplexity",
     integration: "perplexity",
     queries: `"perplexity mcp" 880/mo (KD 19), "perplexity mcp server" 170 (KD 10), "perplexity connectors" 140 (KD 13, rising), "perplexity plugins" 30-70 (rising); "perplexity for sales" and "perplexity crm" show no volume (DataForSEO, US, Nov 2026)`,
-    title: "Perplexity MCP Plugin for Sales: Find Leads and Send Sequences | Meerko",
-    description: `Upload the Meerko plugin to Perplexity: Meerko's MCP server plus ${skillCount} skills to find and verify leads, send sequences from your own Gmail or Outlook with your approval, and answer replies.`,
-    h1: "The Meerko MCP plugin for Perplexity: find leads, send sequences and follow up",
-    lede: `Upload the Meerko plugin and Perplexity gets ${toolCount} tools and ${skillCount} skills for outbound: it finds the people you sell to, verifies their work emails, sends a sequence from your own Gmail or Outlook and drafts answers to every reply. You approve each email before it goes.`,
-    cta: { label: "Download the Perplexity plugin →", href: PERPLEXITY_PLUGIN_ZIP },
+    title: "Perplexity MCP Connector for Sales: Find Leads and Send Sequences | Meerko",
+    description:
+      "Add Meerko to Perplexity from its connector directory: find and verify leads, send sequences from your own Gmail or Outlook with your approval, and answer replies.",
+    h1: "The Meerko MCP connector for Perplexity: find leads, send sequences and follow up",
+    lede: `Connect Meerko and Perplexity gets ${toolCount} tools for outbound: it finds the people you sell to, verifies their work emails, sends a sequence from your own Gmail or Outlook and drafts answers to every reply. You approve each email before it goes.`,
+    cta: listingLink("perplexity", "Connect Perplexity to Meerko →"),
     question: "Can Perplexity find leads and send emails?",
-    answer: `Yes, with the Meerko plugin. Perplexity gets Meerko's ${toolCount} tools to find and verify leads, send sequences from your own Gmail, Google Workspace or Outlook inbox, detect replies and track the pipeline, plus ${skillCount} skills that walk it through each job. By default each email waits for your approval before it goes.`,
+    answer: `Yes, with Meerko connected. Perplexity gets Meerko's ${toolCount} tools to find and verify leads, send sequences from your own Gmail, Google Workspace or Outlook inbox, detect replies and track the pipeline. By default each email waits for your approval before it goes.`,
     only: [
       {
-        title: "A plugin you upload",
-        body: `One zip brings Meerko's connector and ${skillCount} skills: find leads, first customers, write a sequence, triage replies and pipeline.`,
-        source: docsSources.perplexityPlugins,
-      },
-      {
-        title: "Pick it with /",
-        body: "Select the Meerko plugin with / in a chat, and Perplexity loads only its skills.",
-        source: docsSources.perplexityPlugins,
-      },
-      {
-        title: "Or import it from GitHub",
-        body: "The plugin is a public folder in Meerko's open-source repo, so you can read every file, then import it from there.",
+        title: "An official Perplexity connector",
+        body: "Meerko is listed in Perplexity's connector directory: open it, connect, sign in. No URL to paste.",
       },
     ],
     setup: {
-      title: "Add Meerko to Perplexity in four steps",
-      sub: "Plugins with skills need a Perplexity plan that includes Computer. On an organization account, uploading also needs the Upload or create personal plugins and skills permission, which an admin turns on in Roles & Permissions.",
+      title: "Connect Meerko to Perplexity in three steps",
+      sub: "From Meerko's listing in Perplexity's connector directory.",
       steps: [
-        {
-          title: "Download the plugin",
-          body: "A zip with the plugin's manifest, Meerko's MCP server and its skills. Keep it zipped.",
-          link: { href: PERPLEXITY_PLUGIN_ZIP, label: "Download the zip" },
-        },
-        { title: "Upload it", body: "In Perplexity, open Plugins, click Add custom (top right) and choose Upload plugin or skill. Drop the zip in and click Submit." },
-        {
-          title: "Connect Meerko",
-          body: "Open the Meerko plugin and click Connect. Perplexity sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don't have one.",
-        },
-        { title: "Ask", body: "In a chat, type / and pick Meerko, then ask in plain language." },
+        { title: "Open the listing", body: "Open Meerko in Perplexity's connector directory and connect it.", link: listingLink("perplexity", "Open in Perplexity") },
+        { title: "Sign in", body: "Perplexity sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don't have one." },
+        { title: "Ask", body: "In a new thread, ask in plain language, for example the prompts below." },
       ],
-      after: "Or skip the download: under Add custom, choose Import plugin from GitHub and paste the URL of the plugin's folder in Meerko's repo.",
-      afterLink: { href: PERPLEXITY_PLUGIN_GITHUB, label: "The plugin on GitHub" },
-    },
-    alt: {
-      title: "No plugins on your plan?",
-      body: "Add Meerko as a custom remote connector with the server URL and OAuth sign-in. You get the same tools, without the skills.",
-      link: { href: "/docs/mcp-clients#perplexity", label: "Custom connector setup" },
     },
     chat: {
       window: "PERPLEXITY — NEW THREAD",
@@ -329,23 +288,12 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       },
     ],
     faq: [
-      [
-        "How do I add Meerko to Perplexity?",
-        "Download the Meerko plugin from this page. In Perplexity, open Plugins, click Add custom, choose Upload plugin or skill, drop the zip in and click Submit. Then open the plugin, click Connect and sign in to Meerko with Google. You can also import the plugin from GitHub instead of uploading it.",
-      ],
-      [
-        "Which Perplexity plan do I need?",
-        "Perplexity says plugins with skills need a plan that includes Perplexity Computer. On an organization account, you also need the permission to upload personal plugins. Without a plugin, you can add Meerko as a custom remote connector: the same tools, without the skills.",
-      ],
-      [
-        "What's in the plugin?",
-        `A plugin.json with its name and description, an mcp.json that points at Meerko's MCP server, and ${skillCount} skills, one per Meerko workflow, made from the same source as Meerko's MCP prompts. There's no API key or fixed header in it: you sign in with OAuth when you click Connect. All of it is in Meerko's public GitHub repo.`,
-      ],
+      ["How do I add Meerko to Perplexity?", "Open Meerko in Perplexity's connector directory and connect it, then sign in to Meerko with Google and click Allow."],
       crmFaq("Perplexity"),
       sendingFaq("Perplexity"),
       priceFaq("Perplexity"),
     ],
-    sources: [docsSources.perplexityPlugins, docsSources.perplexityConnectors],
+    sources: [],
     docs: "/docs/mcp-clients#perplexity",
   },
 
@@ -404,7 +352,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     },
     alt: {
       title: "Add Meerko's skills too",
-      body: `Mistral's docs put Skills under Context → Skills: click New Skill, give it a title and description, and paste the SKILL.md. Meerko's ${skillCount} skills are plain SKILL.md files in its public repo, the same ones as in the Perplexity plugin. Once saved, call one with / in a chat.`,
+      body: `Mistral's docs put Skills under Context → Skills: click New Skill, give it a title and description, and paste the SKILL.md. Meerko's ${skillCount} skills are plain SKILL.md files in its public repo. Once saved, call one with / in a chat.`,
       link: { href: PLUGIN_SKILLS_GITHUB, label: "The skills on GitHub" },
     },
     chat: {
@@ -477,5 +425,5 @@ export const assistantMetadata = (slug: AssistantSlug): Metadata => ({
   alternates: { canonical: `/${slug}` },
 });
 
-/** "Connect Claude to Meerko" and "Connect ChatGPT to Meerko": the pages' main buttons, also on the landing page and in the app. */
-export const connectCtas = [assistantPages.claude.cta, assistantPages.chatgpt.cta];
+/** "Connect Claude to Meerko" and "Connect ChatGPT to Meerko": the pages' main buttons, to each one's official listing, also on the landing page and in the app. */
+export const connectCtas = (["claude", "chatgpt"] as const).map((client) => ({ client, label: assistantPages[client].cta.label }));

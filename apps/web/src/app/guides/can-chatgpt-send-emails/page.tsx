@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
-import { CHATGPT_PLUGIN_URL } from "@/lib/chatgpt-plugin";
+import { OFFICIAL_LISTINGS } from "@/lib/official-listings";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -156,7 +156,7 @@ export default function Page() {
       </p>
       <ol className="flex list-decimal flex-col gap-1.5 pl-6">
         <li>
-          Open <a href={CHATGPT_PLUGIN_URL} className={link}>Meerko in ChatGPT&apos;s plugin directory</a> and connect it.
+          Open <a href={OFFICIAL_LISTINGS.chatgpt} className={link}>Meerko in ChatGPT&apos;s plugin directory</a> and connect it.
         </li>
         <li>
           ChatGPT sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don&apos;t have one.
