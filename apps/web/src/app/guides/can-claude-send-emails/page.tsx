@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -27,7 +27,6 @@ const S = {
     label: "Claude Help: Getting started with custom connectors using remote MCP",
     url: "https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp",
   },
-  chatgptConnect: { label: "OpenAI Apps SDK: Connect from ChatGPT", url: "https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" },
 } satisfies Record<string, Source>;
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
@@ -82,7 +81,7 @@ export default function Page() {
         ],
         [
           "Can ChatGPT send emails the same way?",
-          "Yes. ChatGPT can send single emails from a connected Gmail or Outlook, and runs Meerko sequences through a custom MCP server added in ChatGPT Plugins. Our guide on whether ChatGPT can send emails has the details.",
+          "Yes. ChatGPT can send single emails from a connected Gmail or Outlook, and runs Meerko sequences through the Meerko plugin from ChatGPT's plugin directory. Our guide on whether ChatGPT can send emails has the details.",
         ],
         [
           "Does Claude send from my own address?",
@@ -183,11 +182,7 @@ export default function Page() {
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
         </li>
         <li>
-          Add Meerko to your assistant. In Claude, go to <strong className="text-fg">Customize → Connectors</strong>, click{" "}
-          <strong className="text-fg">+ Add</strong>, then <strong className="text-fg">Add custom connector</strong>, and paste the URL
-          below.<Cite s={S.customConnectors} /> In ChatGPT, go to <strong className="text-fg">ChatGPT Plugins</strong>, select the plus
-          button, then <strong className="text-fg">Add custom MCP server</strong>, and choose OAuth.<Cite s={S.chatgptConnect} /> Full
-          steps: <a href="/docs/claude" className={link}>Claude setup</a> and <a href="/docs/chatgpt" className={link}>ChatGPT setup</a>.
+          <AddMeerko />{" "}
           For what ChatGPT sends without Meerko, see <a href="/guides/can-chatgpt-send-emails" className={link}>Can ChatGPT send emails?</a>
         </li>
         <li>

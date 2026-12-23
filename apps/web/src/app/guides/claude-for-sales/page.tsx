@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import { mcpUrl } from "@/lib/meerko";
+import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
 import { mcp } from "@/lib/docs";
 
 // Targets "claude connectors" (3.6k/mo, KD 13) (DataForSEO, US, Nov 2026). "claude for sales" and "claude sales" belong to
@@ -94,12 +93,12 @@ export default function Page() {
         <li>Enter a name and the remote MCP server URL, then click Continue.</li>
         <li>Review the detected sign-in settings, then click Add.</li>
       </ol>
-      <p>For Meerko, the URL is:</p>
-      <Sample title="Server URL">{mcpUrl()}</Sample>
       <p>
-        Meerko signs you in with Google over OAuth, so there&apos;s no API key to paste. To use it in a chat, click{" "}
-        <strong className="text-fg">+</strong> at the lower left, open <strong className="text-fg">Connectors</strong> and turn it on for
-        that conversation.<Cite s={customConnectors} /> The full walkthrough is in the{" "}
+        Meerko doesn&apos;t need these steps: it&apos;s listed in the Claude Directory.{" "}
+        <ListingA client="claude">Connect Claude to Meerko</ListingA> opens the listing, and you connect it there. Meerko signs you in with
+        Google over OAuth, so there&apos;s no API key to paste. To use a connector in a chat, click <strong className="text-fg">+</strong>{" "}
+        at the lower left, open <strong className="text-fg">Connectors</strong> and turn it on for that conversation.
+        <Cite s={customConnectors} /> The full walkthrough is in the{" "}
         <a href="/docs/claude" className="text-accent hover:underline">Claude setup guide</a>.
       </p>
       <p>

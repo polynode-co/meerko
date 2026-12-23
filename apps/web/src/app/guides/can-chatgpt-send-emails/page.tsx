@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { AddMeerko, Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
 import type { Source } from "@/components/lookout/docs/guide";
-import { OFFICIAL_LISTINGS } from "@/lib/official-listings";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -19,7 +18,6 @@ const S = {
   releaseNotes: { label: "OpenAI Help Center: ChatGPT release notes", url: "https://help.openai.com/en/articles/6825453-chatgpt-release-notes" },
   gmailPlugin: { label: "OpenAI: Gmail plugin for ChatGPT", url: "https://openai.com/business/plugins/gmail/" },
   connectedApps: { label: "OpenAI Help Center: Connected apps in ChatGPT", url: "https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt" },
-  connect: { label: "OpenAI Apps SDK: Connect from ChatGPT", url: "https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" },
   fullDocs: { label: "OpenAI developer docs: Plugins, full reference", url: "https://developers.openai.com/plugins/llms-full.txt" },
 } satisfies Record<string, Source>;
 const sources: Source[] = Object.values(S);
@@ -156,7 +154,7 @@ export default function Page() {
       </p>
       <ol className="flex list-decimal flex-col gap-1.5 pl-6">
         <li>
-          Open <a href={OFFICIAL_LISTINGS.chatgpt} className={link}>Meerko in ChatGPT&apos;s plugin directory</a> and connect it.
+          Open <ListingA client="chatgpt">Meerko in ChatGPT&apos;s plugin directory</ListingA> and connect it.
         </li>
         <li>
           ChatGPT sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don&apos;t have one.
@@ -190,10 +188,7 @@ export default function Page() {
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
         </li>
         <li>
-          Add Meerko to your assistant. In ChatGPT, open it from the plugin directory as above, or go to <strong className="text-fg">ChatGPT Plugins</strong>, select the plus button,
-          then <strong className="text-fg">Add custom MCP server</strong>, paste the URL below and choose OAuth.
-          <Cite s={S.connect} /> In Claude, add it as a custom connector. Full steps:{" "}
-          <a href="/docs/chatgpt" className={link}>ChatGPT setup</a> and <a href="/docs/claude" className={link}>Claude setup</a>.
+          <AddMeerko />
         </li>
         <li>
           Connect your mailbox. Gmail and Google Workspace connect with an app password, Outlook and Microsoft 365 with Sign in with

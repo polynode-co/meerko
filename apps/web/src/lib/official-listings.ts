@@ -17,4 +17,4 @@ export type ListedClient = keyof typeof OFFICIAL_LISTINGS;
 export const LISTING_CLICKED = "official_listing_clicked";
 
 /** Where on the site the link is. */
-export type ListingLocation = "landing_hero" | "landing_setup" | "landing_cta" | "home" | "docs" | "onboarding" | "getting_started" | "welcome" | "settings";
+export type ListingLocation = "landing_hero" | "landing_setup" | "landing_cta" | "home" | "docs" | "guide" | "onboarding" | "getting_started" | "welcome" | "settings";

@@ -1,4 +1,5 @@
 import { ExternalLink, Scale } from "lucide-react";
+import { ListingLink } from "@/components/analytics/listing-link";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
 import {
   GhostButton,
@@ -8,6 +9,7 @@ import {
 } from "@/components/lookout/kit";
 import { LogoMark } from "@/components/ui/brand";
 import { guideBySlug, guides, relatedGuides, TOPICS } from "@/lib/content";
+import type { ListedClient } from "@/lib/official-listings";
 import { site } from "@/lib/site";
 import { CHECKED_ON } from "@/lib/sources";
 import { LkBreadcrumbs } from "./breadcrumbs";
@@ -23,6 +25,39 @@ export interface Source {
 }
 
 /** A citation component numbered by the page's source list: `const Cite = citer(sources)`, then <Cite s={…} />. */
+const guideLink = "text-accent hover:underline";
+
+/** A link to Meerko's listing in an AI client's directory (lib/official-listings.ts): a new tab, and the click is counted. */
+export function ListingA({ client, children }: { client: ListedClient; children: React.ReactNode }) {
+  return (
+    <ListingLink client={client} location="guide" className={guideLink}>
+      {children}
+    </ListingLink>
+  );
+}
+
+/**
+ * The "add Meerko to your assistant" step the guides share: Claude, ChatGPT and Perplexity list Meerko, so they get
+ * the listing; any other assistant takes the server URL the guide shows under the step.
+ */
+export function AddMeerko() {
+  return (
+    <>
+      Add Meerko to your assistant from its official listing: <ListingA client="claude">Claude</ListingA>,{" "}
+      <ListingA client="chatgpt">ChatGPT</ListingA> or <ListingA client="perplexity">Perplexity</ListingA>. Any other assistant takes the
+      URL below:{" "}
+      <a href="/docs/claude-code" className={guideLink}>
+        Claude Code
+      </a>{" "}
+      or{" "}
+      <a href="/docs/mcp-clients" className={guideLink}>
+        other clients
+      </a>
+      .
+    </>
+  );
+}
+
 export function citer(sources: Source[]) {
   return function Cite({ s }: { s: Source }) {
     const n = sources.findIndex((x) => x.url === s.url) + 1;
