@@ -13,7 +13,14 @@ export const EVENTS = {
   mailboxConnected: "mailbox_connected",
   mailboxDisconnected: "mailbox_disconnected",
   creditsLow: "credits_low",
+  /** A lead search that saved leads to a table. The other ways one ends are the three events below. */
   leadsSearched: "leads_searched",
+  /** A free count of how many leads match (find_leads count_only): nothing saved, no credits spent. */
+  leadsCounted: "leads_counted",
+  /** A search that ran and saved nothing, because nobody matched. */
+  leadsSearchEmpty: "leads_search_empty",
+  /** A count or a search that ended in an error; `reason` says which (lead-search-events.ts). */
+  leadsSearchFailed: "leads_search_failed",
   sendingModeSet: "sending_mode_set",
   emailsApproved: "emails_approved",
   digestToggled: "digest_toggled",
