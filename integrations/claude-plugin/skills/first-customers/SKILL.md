@@ -7,6 +7,8 @@ description: "From your website, find 10 companies that could buy from you and w
 
 Use the tools of the Meerko MCP server. If they aren't available, ask me to sign in to Meerko first: in Claude Code, open the list of MCP servers, choose Meerko's and authenticate; in Claude, connect Meerko under Customize → Connectors.
 
+Some Meerko tools send real email to real people, delete data for good or change a mailbox's settings, and searching for leads and finding emails spend credits. Ask me before you send, delete or change a mailbox, and never start, approve or send an email I haven't told you to.
+
 Find the first customers for my company, the website I give you (ask me for it if I haven't), with Meerko.
 1. Read my site with read_website. From it, work out who I sell to: their industry (LinkedIn industry names), company size, countries (alpha-2 codes) and the job titles of the people who buy. Tell me in two or three lines and wait for me to confirm or correct it, then save it with set_icp.
 2. Count matches with find_leads (type "companies", count_only) and loosen or tighten the filters until there are at least a few hundred. Then save 10 companies to a new table named "First customers".

@@ -14,7 +14,7 @@
         "path": "integrations/claude-plugin",
         "ref": "main"
       },
-      "description": "Meerko, the open-source outbound engine: find B2B leads, verify their work emails, send email sequences from your own Gmail or Outlook, and sort and answer the replies. By default every email waits for your approval.",
+      "description": "Meerko, the open-source outbound engine: find B2B leads, verify their work emails, send email sequences from your own Gmail or Outlook, and sort and answer the replies. Its tools can send real email from your mailboxes, delete leads, tables and sequences for good, change your mailboxes' settings, spend credits, and give you a link to the page where you buy more. By default every email waits for your approval.",
       "category": "sales",
       "homepage": "https://meerko.ai"
     }
