@@ -243,12 +243,14 @@ const guard = <T>(fn: () => Promise<T>) =>
 
 /**
  * UIDs matching `query`. ImapFlow answers undefined, not an error, once the connection closed and took the open folder
- * with it (say during the NOOP before, which doesn't reject either). That isn't "no matches": the reply scan would
- * take the mailbox as checked.
+ * with it (say during the NOOP before, which doesn't reject either), and false when the server refused the search (NO or
+ * BAD). Neither is "no matches": the reply scan would take the mailbox as checked. A refusal isn't a lost connection, so
+ * it fails without a reconnect.
  */
 const search = (imap: ImapSession, query: SearchObject): Promise<number[]> =>
   guard(async () => {
     const uids = await imap.search(query, { uid: true });
-    if (uids === undefined) throw noConnection();
-    return uids || [];
+    if (uids === undefined || (!uids && !imap.usable)) throw noConnection();
+    if (!uids) throw new Error("the server refused the search");
+    return uids;
   });

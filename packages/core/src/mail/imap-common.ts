@@ -141,8 +141,8 @@ export async function guardMail<T>(fn: () => Promise<T>, messages: { auth: strin
   }
 }
 
-/** Codes of a connection that closed: ImapFlow's own two, and the socket's. */
-const LOST_CONNECTION = new Set(["NoConnection", "EConnectionClosed", "ECONNRESET", "EPIPE"]);
+/** Codes of a connection that closed: ImapFlow's own (the last of them for a close during sign-in), and the socket's. */
+const LOST_CONNECTION = new Set(["NoConnection", "EConnectionClosed", "ClosedAfterConnectTLS", "ECONNRESET", "EPIPE"]);
 
 /** The error ImapFlow gives a command on a closed connection, for the calls that return nothing instead. */
 export const noConnection = () => Object.assign(new Error("Connection not available"), { code: "NoConnection" });
