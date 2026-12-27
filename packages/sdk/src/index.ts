@@ -99,6 +99,8 @@ export interface EnrichResult {
   errors: number;
   firstError?: string;
   creditsSpent: number;
+  /** Rows skipped, at no charge, because another call was enriching them. Servers from before it existed leave it out. */
+  inProgress?: number;
   remaining: number;
   stoppedReason?: "insufficient_credits";
   balance?: number;

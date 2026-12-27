@@ -472,6 +472,7 @@ program
             `${res.notFound} not found, ${res.errors} errors. ${res.creditsSpent} credits` +
             (res.balance !== undefined ? ` (balance ${res.balance})` : "") +
             `. ${res.remaining} rows remaining.` +
+            (res.inProgress ? ` ${res.inProgress} skipped: another run is working on them.` : "") +
             (res.firstError ? `\n  First error: ${res.firstError}` : ""),
         );
       if (res.stoppedReason === "insufficient_credits") throw new Error(res.buy_url ? `Out of credits. Buy more: ${res.buy_url}` : "Out of credits");

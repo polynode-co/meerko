@@ -326,6 +326,7 @@ export const EnrichResult = z.object({
   errors: z.number(),
   firstError: z.string().optional(),
   creditsSpent: z.number(),
+  inProgress: z.number().describe("Rows skipped, at no charge, because another call was enriching them"),
   remaining: z.number(),
   stoppedReason: z.literal("insufficient_credits").optional(),
   balance: z.number().optional(),

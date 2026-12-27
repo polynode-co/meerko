@@ -1,4 +1,5 @@
-import { and, enrichmentRuns, eq, inArray, sql, tableRows, type ColumnDef, type Db, type SQL } from "@meerko/db";
+import { randomUUID } from "node:crypto";
+import { and, enrichmentClaims, enrichmentRuns, eq, inArray, sql, tableRows, type ColumnDef, type Db, type SQL } from "@meerko/db";
 import { chargeCredits, CREDIT_PRICES, getBalance, type CreditPolicy } from "./credits.ts";
 import type { EnrichField, EnrichmentProvider } from "./enrichment/types.ts";
 import { runWaterfall } from "./enrichment/waterfall.ts";
@@ -46,6 +47,8 @@ export interface EnrichRowsResult {
   errors: number;
   firstError?: string;
   creditsSpent: number;
+  /** Rows skipped because another call was enriching them at that moment. Nothing is charged for them here. */
+  inProgress: number;
   /** Rows in the selection that still need a field, i.e. call again to continue. */
   remaining: number;
   stoppedReason?: "insufficient_credits";
@@ -55,6 +58,8 @@ export interface EnrichRowsResult {
 /**
  * Enriches rows one at a time through the provider waterfall, writing results back to the row.
  * Credits are charged only for successful results, in the same transaction as the row update.
+ * Calls on the same table can overlap (a client that times out retries while the first call is still running): each row
+ * is claimed while a call works on it, and the others skip it.
  */
 export async function enrichRows(
   db: Db,
@@ -76,7 +81,7 @@ export async function enrichRows(
   };
 
   const rows = await db
-    .select({ id: tableRows.id, data: tableRows.data })
+    .select({ id: tableRows.id })
     .from(tableRows)
     .where(selection(!input.overwrite))
     .orderBy(tableRows.seq)
@@ -88,19 +93,43 @@ export async function enrichRows(
     notFound: 0,
     errors: 0,
     creditsSpent: 0,
+    inProgress: 0,
     remaining: 0,
   };
 
-  rowLoop: for (const row of rows) {
-    const data = { ...row.data };
+  /**
+   * Writes a field's outcome and charges for it, unless something else filled the field while the provider was working
+   * (the user's edit, or a call whose claim lapsed): then the row keeps what it has and nothing is charged.
+   */
+  const settle = (rowId: string, field: EnrichField, data: Record<string, unknown>, o: Outcome) =>
+    db.transaction(async (tx) => {
+      const [current] = await tx.select({ data: tableRows.data }).from(tableRows).where(eq(tableRows.id, rowId)).for("update");
+      if (!current) return false;
+      if (!input.overwrite && !needs(field, current.data)) {
+        // The provider was still paid, so the run is logged for margin tracking.
+        await logRun(tx, rowId, field, { ...o, outcome: "discarded", cost: 0 });
+        Object.assign(data, current.data);
+        return false;
+      }
+      await tx
+        .update(tableRows)
+        .set({ data: sql`${tableRows.data} || ${JSON.stringify(o.patch)}::jsonb` })
+        .where(eq(tableRows.id, rowId));
+      await logRun(tx, rowId, field, o);
+      await chargeCredits(tx, workspaceId, o.cost, `enrich:${field}`, rowId);
+      Object.assign(data, o.patch);
+      return true;
+    });
+
+  /** One claimed row, field by field. Returns false when the credits ran out. */
+  const enrichRow = async (rowId: string, data: Record<string, unknown>): Promise<boolean> => {
     for (const field of input.fields) {
       if (!input.overwrite && !needs(field, data)) continue;
       if (field === "email_verification" && !data.email) continue;
 
       // An email found with high certainty is already verified: copy the verdict, free.
       if (field === "email_verification" && !input.overwrite && VERIFIED.has(String(data.email_certainty))) {
-        await writeResult(db, row.id, field, { email_verification: data.email_certainty }, "reused", null, 0, 0);
-        data.email_verification = data.email_certainty;
+        await settle(rowId, field, data, { patch: { email_verification: data.email_certainty }, outcome: "reused", provider: null, providerCost: 0, cost: 0 });
         continue;
       }
 
@@ -109,10 +138,7 @@ export async function enrichRows(
       let usable = providers;
       if (policy.enabled && (await getBalance(db, workspaceId)) < price) {
         usable = providers.filter((p) => p.ownKey && p.supports.includes(field));
-        if (usable.length === 0) {
-          result.stoppedReason = "insufficient_credits";
-          break rowLoop;
-        }
+        if (usable.length === 0) return false;
       }
 
       const run = await runWaterfall(usable, field, data);
@@ -125,18 +151,13 @@ export async function enrichRows(
               : { email_verification: run.value };
         const ownKey = providers.find((p) => p.name === run.provider)?.ownKey ?? false;
         const cost = policy.enabled && !ownKey ? price : 0;
-        await db.transaction(async (tx) => {
-          await writeResult(tx, row.id, field, patch, "found", run.provider, run.providerCost, cost);
-          await chargeCredits(tx, workspaceId, cost, `enrich:${field}`, row.id);
-        });
-        Object.assign(data, patch);
-        result.found[field] += 1;
-        result.creditsSpent += cost;
+        if (await settle(rowId, field, data, { patch, outcome: "found", provider: run.provider, providerCost: run.providerCost, cost })) {
+          result.found[field] += 1;
+          result.creditsSpent += cost;
+        }
       } else if (run.attempts.some((a) => a.outcome === "not_found")) {
         const patch = { [MISS_KEY[field]]: "not_found" };
-        await writeResult(db, row.id, field, patch, "not_found", null, run.providerCost, 0);
-        Object.assign(data, patch);
-        result.notFound += 1;
+        if (await settle(rowId, field, data, { patch, outcome: "not_found", provider: null, providerCost: run.providerCost, cost: 0 })) result.notFound += 1;
       } else if (run.attempts.some((a) => a.outcome === "error")) {
         // Leave the row untouched so the next call retries it.
         result.errors += 1;
@@ -145,11 +166,30 @@ export async function enrichRows(
         // Every provider lacked input (e.g. no domain). Mark it so the row leaves `remaining`;
         // `overwrite` retries it after the user fills the gap.
         const patch = { [MISS_KEY[field]]: "missing_input" };
-        await writeResult(db, row.id, field, patch, "skipped", null, 0, 0);
-        Object.assign(data, patch);
+        await settle(rowId, field, data, { patch, outcome: "skipped", provider: null, providerCost: 0, cost: 0 });
       }
     }
-    result.processed += 1;
+    return true;
+  };
+
+  const claimId = randomUUID();
+  for (const { id } of rows) {
+    if (!(await claimRow(db, id, claimId))) {
+      result.inProgress += 1;
+      continue;
+    }
+    try {
+      // Read again under the claim: another call may have finished this row since the selection.
+      const [row] = await db.select({ data: tableRows.data }).from(tableRows).where(eq(tableRows.id, id));
+      if (!row || (!input.overwrite && !input.fields.some((f) => needs(f, row.data)))) continue;
+      if (!(await enrichRow(id, { ...row.data }))) {
+        result.stoppedReason = "insufficient_credits";
+        break;
+      }
+      result.processed += 1;
+    } finally {
+      await db.delete(enrichmentClaims).where(and(eq(enrichmentClaims.rowId, id), eq(enrichmentClaims.claimId, claimId)));
+    }
   }
 
   const [left] = await db.select({ n: sql<string>`count(*)` }).from(tableRows).where(selection(true));
@@ -168,21 +208,34 @@ function needs(field: EnrichField, data: Record<string, unknown>) {
   return !empty(data.email) && empty(data.email_verification);
 }
 
-type Writer = Pick<Db, "update" | "insert">;
+interface Outcome {
+  patch: Record<string, unknown>;
+  outcome: "found" | "not_found" | "skipped" | "reused" | "discarded";
+  provider: string | null;
+  providerCost: number;
+  /** Credits charged. */
+  cost: number;
+}
 
-async function writeResult(
-  db: Writer,
-  rowId: string,
-  field: EnrichField,
-  patch: Record<string, unknown>,
-  outcome: string,
-  provider: string | null,
-  providerCost: number,
-  costCredits: number,
-) {
+async function logRun(db: Pick<Db, "insert">, rowId: string, field: EnrichField, o: Outcome) {
   await db
-    .update(tableRows)
-    .set({ data: sql`${tableRows.data} || ${JSON.stringify(patch)}::jsonb` })
-    .where(eq(tableRows.id, rowId));
-  await db.insert(enrichmentRuns).values({ rowId, field, provider, outcome, result: patch, providerCost, costCredits });
+    .insert(enrichmentRuns)
+    .values({ rowId, field, provider: o.provider, outcome: o.outcome, result: o.patch, providerCost: o.providerCost, costCredits: o.cost });
+}
+
+/**
+ * How long a claim holds if its call dies without releasing it. Longer than the slowest row: up to 5 minutes of provider
+ * timeouts per field, three fields.
+ */
+const CLAIM_MINUTES = 15;
+
+/** Takes the row for this call. False when another call holds it: a client that timed out and retried, or a second user. */
+async function claimRow(db: Db, rowId: string, claimId: string): Promise<boolean> {
+  const expiresAt = sql`now() + make_interval(mins => ${CLAIM_MINUTES}::int)`;
+  const claimed = await db
+    .insert(enrichmentClaims)
+    .values({ rowId, claimId, expiresAt })
+    .onConflictDoUpdate({ target: enrichmentClaims.rowId, set: { claimId, expiresAt }, setWhere: sql`${enrichmentClaims.expiresAt} < now()` })
+    .returning({ rowId: enrichmentClaims.rowId });
+  return claimed.length > 0;
 }
