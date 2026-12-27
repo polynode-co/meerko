@@ -10,7 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { TOOL_ANNOTATIONS } from "./annotations.ts";
 import { translateLegacyCall } from "./legacy.ts";
-import { firstRunFields, withFirstRun } from "./onboarding.ts";
+import { firstRunWithMailbox, withFirstRun, withMailboxStep } from "./onboarding.ts";
 import { WORKFLOWS } from "./workflows.ts";
 import { z } from "zod";
 import { MeerkoClient, REPLY_INTENTS, STAGES } from "@meerko/sdk";
@@ -126,7 +126,8 @@ export function createServer(client: () => MeerkoClient, opts: { only?: { tools:
 - sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.
 - icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.
 - onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.
-- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.`,
+- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.
+- connect_mailbox: until a mailbox is connected, a note on how to connect one, with the Gmail and Outlook sign-in links this server offers for the user to open and approve (lead searches, email finding and imports carry it too).`,
       inputSchema: {},
     },
     () =>
@@ -134,7 +135,7 @@ export function createServer(client: () => MeerkoClient, opts: { only?: { tools:
         const c = client();
         const [me, workspaces, credits, sending_mode, icp, onboarding] = await Promise.all([c.me(), c.listWorkspaces(), c.getCredits(), c.getSendingMode(), c.getIcp(), c.getOnboarding()]);
         // On Meerko Cloud the credits carry the plan and buy_url, so the agent can hand the user the link to buy more (#152).
-        return { ...me, workspaces, credits, sending_mode, icp, onboarding, ...firstRunFields(onboarding) };
+        return { ...me, workspaces, credits, sending_mode, icp, onboarding, ...(await firstRunWithMailbox(c, onboarding)) };
       }),
   );
 
@@ -234,7 +235,11 @@ Meerko moves leads to contacted when the first email is sent and to replied when
         "Insert rows (objects of column -> value) into a table. Keys are normalized to snake_case and unknown keys become new columns. Max 10,000 rows per call.",
       inputSchema: { table_id: z.string(), rows: z.array(z.record(z.string(), z.unknown())) },
     },
-    ({ table_id, rows }) => run(() => client().insertRows(table_id, rows)),
+    ({ table_id, rows }) =>
+      run(async () => {
+        const c = client();
+        return withMailboxStep(c, await c.insertRows(table_id, rows));
+      }),
   );
 
   tool(
@@ -318,8 +323,8 @@ Company fields: name, industry (LinkedIn industry names, e.g. "Financial Service
     ({ type, query, count_only, limit, table_id, table_name }) =>
       run(async () => {
         const c = client();
-        if (count_only) return c.checkLeads(type, query);
-        return withFirstRun(c, await c.searchLeads(type, { query, limit, tableId: table_id, tableName: table_name }));
+        if (count_only) return withMailboxStep(c, await c.checkLeads(type, query));
+        return withMailboxStep(c, await c.searchLeads(type, { query, limit, tableId: table_id, tableName: table_name }), { firstRun: true });
       }),
   );
 
@@ -371,7 +376,7 @@ email_certainty values: ultra_sure, very_sure, probable (deliverability unconfir
     ({ table_id, ...input }) =>
       run(async () => {
         const c = client();
-        return withFirstRun(c, await c.enrichRows(table_id, input));
+        return withMailboxStep(c, await c.enrichRows(table_id, input), { firstRun: true });
       }),
   );
 
