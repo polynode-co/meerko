@@ -126,7 +126,7 @@ describe("GmailImapClient", () => {
 
   describe("when Gmail drops the connection", () => {
     const reply = "From: Pia <pia@slalom.example>\r\nMessage-ID: <r1@slalom.example>\r\n\r\nhola";
-    /** Like ImapFlow: once closed, noop and fetches reject, and a search answers undefined. `drops` says which command, on which session (from 1), finds the connection gone. */
+    /** Like ImapFlow: a close during sign-in has its own error; once closed, noop and fetches reject, and a search answers undefined. `drops` says which command, on which session (from 1), finds the connection gone. */
     const dropping = (drops: (command: "connect" | "noop" | "search" | "fetchOne", session: number) => boolean) => {
       const g = fakeGmail();
       g.store(reply);
@@ -144,7 +144,7 @@ describe("GmailImapClient", () => {
             return s.usable;
           };
           s.connect = async () => {
-            if (!alive("connect")) throw lost();
+            if (!alive("connect")) throw Object.assign(new Error("Unexpected close"), { code: "ClosedAfterConnectTLS" });
             return connect();
           };
           s.noop = async () => {
@@ -185,7 +185,7 @@ describe("GmailImapClient", () => {
     it.each(["connect", "noop", "search"] as const)("reconnects once, then reports it (%s)", async (at) => {
       const { connectors, opened } = dropping((command) => command === at);
       await expect(new GmailImapClient(account, connectors).listMessageIds("after:1 -from:me")).rejects.toMatchObject({
-        message: "Gmail IMAP/SMTP: Connection not available",
+        message: `Gmail IMAP/SMTP: ${at === "connect" ? "Unexpected close" : "Connection not available"}`,
         needsReconnect: false,
       });
       expect(opened()).toBe(2);
@@ -213,6 +213,22 @@ describe("GmailImapClient", () => {
       expect(await pool.take(connectors, first["poolKey"])).toBeUndefined();
       expect(opened()).toBe(1);
     });
+  });
+
+  it("fails when Gmail refuses a search, instead of finding nothing, and doesn't reconnect", async () => {
+    const g = fakeGmail();
+    const connectors: ImapConnectors = {
+      ...g.connectors,
+      // What ImapFlow answers when the server says NO or BAD.
+      imap: (auth, server) => Object.assign(g.connectors.imap(auth, server), { search: async () => false }),
+    };
+    const client = new GmailImapClient(account, connectors);
+    const refused = { message: "Gmail IMAP/SMTP: the server refused the search", needsReconnect: false, connectionLost: false };
+    await expect(client.listInbound(new Date(0))).rejects.toMatchObject(refused);
+    await expect(client.getMessage("1a")).rejects.toMatchObject({ ...refused, status: undefined });
+    // The email went out, so a refused lookup of its copy doesn't fail the send.
+    expect(await client.send(email(1))).toEqual({ id: null, threadId: null });
+    expect(g.signIns).toBe(1);
   });
 
   it("refuses an account that isn't Gmail", async () => {

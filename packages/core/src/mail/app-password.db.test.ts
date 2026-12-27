@@ -283,6 +283,25 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
     expect(stored.filter((m) => m.direction === "in").map((m) => m.fromEmail)).toEqual(["pia@slalom.example"]);
   });
 
+  it("doesn't take a mailbox as checked while Gmail refuses its searches", async () => {
+    const g = fakeGmail();
+    expect(await runSendTick(db, { box, imap: g.connectors, publicUrl: "https://m.ai", now: () => MON_1030, random: () => 0 })).toMatchObject({ sent: 1 });
+    await runReplyTick(db, { box, imap: g.connectors, now: () => later(31) });
+    const mailbox = async () => (await db.select().from(mailboxes).where(eq(mailboxes.id, mailboxId)))[0]!;
+    expect((await mailbox()).repliesCheckedAt).toEqual(later(31));
+
+    // ImapFlow answers false when the server refuses the search.
+    const refusing: ImapConnectors = {
+      ...g.connectors,
+      imap: (auth, server) => Object.assign(g.connectors.imap(auth, server), { search: async () => false }),
+    };
+    for (const m of [32, 150]) {
+      await expect(runReplyTick(db, { box, imap: refusing, now: () => later(m) })).rejects.toThrow("the server refused the search");
+    }
+    // The next scan still starts from the last one that worked.
+    expect(await mailbox()).toMatchObject({ status: "active", lastError: null, repliesCheckedAt: later(31) });
+  });
+
   it("stores exactly one credential per mailbox", async () => {
     await expect(db.insert(mailboxes).values({ workspaceId: ws, provider: "gmail_imap", email: "none@meerko.ai" })).rejects.toThrow();
     await expect(
