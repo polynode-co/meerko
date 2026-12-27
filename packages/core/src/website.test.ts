@@ -46,9 +46,29 @@ describe("website reading", () => {
   });
 
   it("explains pages it can't read", async () => {
-    const notFound = (async () => new Response("no", { status: 404 })) as unknown as typeof globalThis.fetch;
-    await expect(readWebsite("acme.com", { fetch: notFound, resolve: publicDns })).rejects.toThrow(/answered 404/);
     const pdf = (async () => new Response("%PDF", { headers: { "content-type": "application/pdf" } })) as unknown as typeof globalThis.fetch;
     await expect(readWebsite("acme.com", { fetch: pdf, resolve: publicDns })).rejects.toThrow(/isn't a web page/);
+  });
+
+  const errorFor = async (status: number) => {
+    const fetch = (async () => new Response("no", { status })) as unknown as typeof globalThis.fetch;
+    const error = await readWebsite("acme.com", { fetch, resolve: publicDns }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(WebsiteError);
+    return (error as WebsiteError).message;
+  };
+
+  it.each([401, 403, 429])("says the site blocks Meerko, not that the address is wrong (%i)", async (status) => {
+    const message = await errorFor(status);
+    expect(message).toContain(`acme.com doesn't let Meerko read it (it answered ${status})`);
+    expect(message).toMatch(/Paste the page's text or describe the company/);
+    expect(message).not.toMatch(/Check the address/);
+  });
+
+  it.each([404, 410])("asks to check the address when the page isn't there (%i)", async (status) => {
+    expect(await errorFor(status)).toBe(`acme.com answered ${status}. Check the address.`);
+  });
+
+  it.each([500, 503])("says to try later when the site is failing (%i)", async (status) => {
+    expect(await errorFor(status)).toBe(`acme.com has a problem right now (it answered ${status}). Try again later.`);
   });
 });

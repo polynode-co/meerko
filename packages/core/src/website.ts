@@ -95,6 +95,14 @@ export function extractWebsite(url: string, raw: string): Website {
   return { url, title: title || null, description, headings, text: full.slice(0, TEXT_MAX), truncated: full.length > TEXT_MAX };
 }
 
+/** What to do about a non-2xx answer: only some of them mean the address is wrong. */
+function refusal(host: string, status: number) {
+  if (status === 401 || status === 403 || status === 429)
+    return `${host} doesn't let Meerko read it (it answered ${status}). Paste the page's text or describe the company instead; an agent with its own browsing tool can read the page with that.`;
+  if (status >= 500) return `${host} has a problem right now (it answered ${status}). Try again later.`;
+  return `${host} answered ${status}. Check the address.`;
+}
+
 /** Fetches a public website's home page (following up to 4 redirects, each re-checked) and extracts its text. */
 export async function readWebsite(raw: string, opts: ReadWebsiteOptions = {}): Promise<Website> {
   const doFetch = opts.fetch ?? fetch;
@@ -120,7 +128,7 @@ export async function readWebsite(raw: string, opts: ReadWebsiteOptions = {}): P
       url = next;
       continue;
     }
-    if (!res.ok) throw new WebsiteError(`${url.hostname} answered ${res.status}. Check the address.`);
+    if (!res.ok) throw new WebsiteError(refusal(url.hostname, res.status));
     const type = res.headers.get("content-type") ?? "";
     if (type && !/html|xml|text\/plain/i.test(type)) throw new WebsiteError(`${url.hostname} isn't a web page`);
     const html = await readCapped(res);
