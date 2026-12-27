@@ -124,6 +124,97 @@ describe("GmailImapClient", () => {
     expect(g.signIns).toBe(3);
   });
 
+  describe("when Gmail drops the connection", () => {
+    const reply = "From: Pia <pia@slalom.example>\r\nMessage-ID: <r1@slalom.example>\r\n\r\nhola";
+    /** Like ImapFlow: once closed, noop and fetches reject, and a search answers undefined. `drops` says which command, on which session (from 1), finds the connection gone. */
+    const dropping = (drops: (command: "connect" | "noop" | "search" | "fetchOne", session: number) => boolean) => {
+      const g = fakeGmail();
+      g.store(reply);
+      let sessions = 0;
+      const lost = () => Object.assign(new Error("Connection not available"), { code: "NoConnection" });
+      const connectors: ImapConnectors = {
+        ...g.connectors,
+        imap: (auth, server) => {
+          const s = g.connectors.imap(auth, server);
+          const n = ++sessions;
+          const { connect, noop, search, fetchOne } = s;
+          const alive = (command: Parameters<typeof drops>[0]) => {
+            if (!s.usable) return false;
+            if (drops(command, n)) s.close();
+            return s.usable;
+          };
+          s.connect = async () => {
+            if (!alive("connect")) throw lost();
+            return connect();
+          };
+          s.noop = async () => {
+            if (!s.usable) throw lost();
+            // Closed while the NOOP was under way: ImapFlow swallows it.
+            if (alive("noop")) await noop();
+          };
+          s.search = (async (...args: Parameters<typeof search>) => {
+            if (!s.usable) return undefined;
+            if (!alive("search")) throw lost();
+            return search(...args);
+          }) as typeof search;
+          s.fetchOne = async (...args) => {
+            if (!alive("fetchOne")) throw lost();
+            return fetchOne(...args);
+          };
+          return s;
+        },
+      };
+      return { connectors, opened: () => sessions };
+    };
+
+    it.each(["connect", "noop", "search"] as const)("lists on a new connection when it drops in %s", async (at) => {
+      const { connectors, opened } = dropping((command, session) => command === at && session === 1);
+      expect(await new GmailImapClient(account, connectors).listMessageIds("after:1 -from:me")).toHaveLength(1);
+      expect(opened()).toBe(2);
+    });
+
+    it("reads a message on a new connection, shared by the reads that ran alongside", async () => {
+      const { connectors, opened } = dropping((command, session) => command === "fetchOne" && session === 1);
+      const client = new GmailImapClient(account, connectors);
+      const [listed] = await client.listMessageIds("after:1 -from:me");
+      const read = await Promise.all([client.getMessage(listed!.id), client.getMessage(listed!.id)]);
+      expect(read.map(bodyText)).toEqual(["hola", "hola"]);
+      expect(opened()).toBe(2);
+    });
+
+    it.each(["connect", "noop", "search"] as const)("reconnects once, then reports it (%s)", async (at) => {
+      const { connectors, opened } = dropping((command) => command === at);
+      await expect(new GmailImapClient(account, connectors).listMessageIds("after:1 -from:me")).rejects.toMatchObject({
+        message: "Gmail IMAP/SMTP: Connection not available",
+        needsReconnect: false,
+      });
+      expect(opened()).toBe(2);
+    });
+
+    it("doesn't reconnect a client that was aborted", async () => {
+      const aborting: { client?: GmailImapClient } = {};
+      const { connectors, opened } = dropping((command) => {
+        if (command === "search") aborting.client!.abort();
+        return command === "search";
+      });
+      aborting.client = new GmailImapClient(account, connectors);
+      await expect(aborting.client.listMessageIds("after:1 -from:me")).rejects.toThrow("Connection not available");
+      expect(opened()).toBe(1);
+    });
+
+    it("never lends a kept session that closed during the pool's check", async () => {
+      let idle = false;
+      const { connectors, opened } = dropping((command, session) => idle && command === "noop" && session === 1);
+      const pool = new ImapSessionPool();
+      const first = new GmailImapClient(account, connectors, pool);
+      await first.open();
+      await first.close();
+      idle = true;
+      expect(await pool.take(connectors, first["poolKey"])).toBeUndefined();
+      expect(opened()).toBe(1);
+    });
+  });
+
   it("refuses an account that isn't Gmail", async () => {
     const g = fakeGmail({ gmail: false });
     await expect(new GmailImapClient(account, g.connectors).listMessageIds("x")).rejects.toMatchObject({

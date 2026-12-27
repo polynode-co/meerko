@@ -105,14 +105,17 @@ export class ImapSessionPool {
   }
 }
 
-/** Whether a kept session answers a NOOP in time. The server may have closed it while it sat unused. */
+/**
+ * Whether a kept session answers a NOOP in time. The server may have closed it while it sat unused. ImapFlow's noop()
+ * doesn't reject when the connection closes under it, it only leaves the session unusable, so that's checked after.
+ */
 async function answers(session: ImapSession) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<false>((resolve) => {
     timer = setTimeout(() => resolve(false), POOLED_CHECK_MS);
   });
   try {
-    return await Promise.race([session.noop().then(() => true, () => false), late]);
+    return await Promise.race([session.noop().then(() => session.usable, () => false), late]);
   } finally {
     clearTimeout(timer);
   }
@@ -134,9 +137,15 @@ export async function guardMail<T>(fn: () => Promise<T>, messages: { auth: strin
     if (err instanceof GmailError) throw err;
     const e = err as { authenticationFailed?: boolean; code?: string; responseCode?: number; message?: string };
     if (e.authenticationFailed || e.code === "EAUTH") throw new GmailError(messages.auth, e.responseCode, true);
-    throw new GmailError(`${messages.other}: ${e.message ?? String(err)}`, e.responseCode);
+    throw new GmailError(`${messages.other}: ${e.message ?? String(err)}`, e.responseCode, false, LOST_CONNECTION.has(e.code ?? ""));
   }
 }
+
+/** Codes of a connection that closed: ImapFlow's own two, and the socket's. */
+const LOST_CONNECTION = new Set(["NoConnection", "EConnectionClosed", "ECONNRESET", "EPIPE"]);
+
+/** The error ImapFlow gives a command on a closed connection, for the calls that return nothing instead. */
+export const noConnection = () => Object.assign(new Error("Connection not available"), { code: "NoConnection" });
 
 /** Header lines, unfolded, with RFC 2047 encoded words decoded (the API returns them decoded too). */
 export function parseHeaders(block: string): { name: string; value: string }[] {

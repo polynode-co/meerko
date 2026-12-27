@@ -2,12 +2,13 @@
 // Gmail's IMAP extensions keep it shaped like the API client: X-GM-RAW takes
 // the same search syntax, and X-GM-MSGID / X-GM-THRID are the API's message and thread ids in decimal.
 import { createHash } from "node:crypto";
-import type { FetchMessageObject } from "imapflow";
+import type { FetchMessageObject, SearchObject } from "imapflow";
 import type { InboundRef, ListTimings, MailClient, OutgoingRaw, SentIds } from "./client.ts";
 import { GmailError, type GmailMessage } from "./gmail.ts";
 import {
   defaultConnectors,
   guardMail,
+  noConnection,
   parseHeaders,
   toPayload,
   type ImapConnectors,
@@ -40,6 +41,8 @@ export class GmailImapClient implements MailClient {
   /** The connection behind `session`, from before it finishes opening, so `abort` can drop one stuck opening. */
   private connection?: ImapSession;
   private transport?: SmtpTransport;
+  /** Set by `abort`: a dropped client never opens another connection. */
+  private aborted = false;
   /** UID in All Mail of each message id this client has seen, so getMessage needn't search for it. */
   private readonly uids = new Map<string, number>();
 
@@ -62,7 +65,7 @@ export class GmailImapClient implements MailClient {
   /** Signs in to SMTP and IMAP, so a wrong password or a non-Gmail account fails before anything is saved. */
   async verify() {
     await guard(() => this.smtp().verify());
-    await this.imap();
+    await this.open();
   }
 
   /** Sends over SMTP, then finds the sent copy for its Gmail ids. Gmail threads it by its headers. */
@@ -81,14 +84,15 @@ export class GmailImapClient implements MailClient {
     return NO_IDS;
   }
 
-  async findByMessageId(rfcMessageId: string): Promise<SentIds> {
-    const imap = await this.imap();
-    // A session only sees mail that arrived after it opened the folder once it asks again.
-    await guard(() => imap.noop());
-    const uids = await guard(() => imap.search({ gmraw: `rfc822msgid:${rfcMessageId.replace(/^<|>$/g, "")}` }, { uid: true }));
-    if (!uids || !uids.length) return NO_IDS;
-    const msg = await guard(() => imap.fetchOne(String(uids[0]), { uid: true, threadId: true }, { uid: true }));
-    return msg ? this.remember(msg) : NO_IDS;
+  findByMessageId(rfcMessageId: string): Promise<SentIds> {
+    return this.withSession(async (imap) => {
+      // A session only sees mail that arrived after it opened the folder once it asks again.
+      await guard(() => imap.noop());
+      const uids = await search(imap, { gmraw: `rfc822msgid:${rfcMessageId.replace(/^<|>$/g, "")}` });
+      if (!uids.length) return NO_IDS;
+      const msg = await guard(() => imap.fetchOne(String(uids[0]), { uid: true, threadId: true }, { uid: true }));
+      return msg ? this.remember(msg) : NO_IDS;
+    });
   }
 
   /** Mail that arrived since `since`, not sent by this account. */
@@ -97,14 +101,17 @@ export class GmailImapClient implements MailClient {
   }
 
   async open() {
-    await this.imap();
+    await this.withSession(async () => {});
   }
 
-  async listMessageIds(q: string, max = 500, timings: ListTimings = {}) {
-    const imap = await this.imap();
+  listMessageIds(q: string, max = 500, timings: ListTimings = {}) {
+    return this.withSession((imap) => this.list(imap, q, max, timings));
+  }
+
+  private async list(imap: ImapSession, q: string, max: number, timings: ListTimings) {
     let began = Date.now();
     await guard(() => imap.noop());
-    const uids = (await guard(() => imap.search({ gmraw: q }, { uid: true }))) || [];
+    const uids = await search(imap, { gmraw: q });
     timings.search = Date.now() - began;
     began = Date.now();
     // Newest first, like the API.
@@ -128,13 +135,14 @@ export class GmailImapClient implements MailClient {
   }
 
   async getMessage(id: string, format: "full" | "metadata" = "full", metadataHeaders: string[] = []): Promise<GmailMessage> {
-    const imap = await this.imap();
-    const uid = this.uids.get(id) ?? (await this.uidOf(imap, id));
     const query = { uid: true, threadId: true, internalDate: true };
     // The folder is open read-only, so fetching never marks a message read.
-    const msg = await guard(() =>
-      imap.fetchOne(String(uid), format === "metadata" ? { ...query, headers: metadataHeaders.length ? metadataHeaders : true } : { ...query, source: true }, { uid: true }),
-    );
+    const msg = await this.withSession(async (imap) => {
+      const uid = this.uids.get(id) ?? (await this.uidOf(imap, id));
+      return guard(() =>
+        imap.fetchOne(String(uid), format === "metadata" ? { ...query, headers: metadataHeaders.length ? metadataHeaders : true } : { ...query, source: true }, { uid: true }),
+      );
+    });
     if (!msg) throw new GmailError(`Gmail message ${id} not found`, 404);
     const base = { id, threadId: hex(msg.threadId!), internalDate: msg.internalDate ? String(new Date(msg.internalDate).getTime()) : undefined };
     if (format === "metadata") return { ...base, payload: { headers: parseHeaders(msg.headers?.toString() ?? "") } };
@@ -154,6 +162,7 @@ export class GmailImapClient implements MailClient {
   }
 
   abort() {
+    this.aborted = true;
     try {
       this.connection?.close();
     } catch {
@@ -169,11 +178,28 @@ export class GmailImapClient implements MailClient {
   }
 
   /**
+   * Runs `fn` on the client's session, and once more on a new one if the connection dropped: Gmail closes sessions
+   * now and then. `fn` may run twice, so it must only read. A second drop is thrown.
+   */
+  private async withSession<T>(fn: (imap: ImapSession) => Promise<T>): Promise<T> {
+    const session = this.imap();
+    try {
+      return await fn(await session);
+    } catch (err) {
+      if (this.aborted || !(err instanceof GmailError && err.connectionLost)) throw err;
+      // Unless a call that ran alongside already opened the new one.
+      if (this.session === session) this.session = undefined;
+      return fn(await this.imap());
+    }
+  }
+
+  /**
    * One IMAP session per client, with All Mail open read-only: every message is there, whatever its labels. A kept
    * session from the pool is already in that state.
    */
   private imap() {
-    this.session ??= (async () => {
+    if (this.session) return this.session;
+    const session = (async () => {
       const kept = await this.pool?.take(this.connect, this.poolKey);
       if (kept) return (this.connection = kept);
       const imap = (this.connection = this.connect.imap({ user: this.account.login, pass: this.account.password }, SERVERS.imap));
@@ -186,14 +212,17 @@ export class GmailImapClient implements MailClient {
       await guard(() => imap.mailboxOpen(all.path, { readOnly: true }));
       return imap;
     })();
-    // Don't keep a session that failed to open.
-    this.session.catch(() => (this.session = undefined));
-    return this.session;
+    this.session = session;
+    // Don't keep a session that failed to open, nor drop the one opened after it.
+    session.catch(() => {
+      if (this.session === session) this.session = undefined;
+    });
+    return session;
   }
 
   private async uidOf(imap: ImapSession, id: string) {
-    const uids = await guard(() => imap.search({ emailId: BigInt(`0x${id}`).toString() }, { uid: true }));
-    if (!uids || !uids.length) throw new GmailError(`Gmail message ${id} not found`, 404);
+    const uids = await search(imap, { emailId: BigInt(`0x${id}`).toString() });
+    if (!uids.length) throw new GmailError(`Gmail message ${id} not found`, 404);
     return uids[0]!;
   }
 
@@ -211,3 +240,15 @@ const hex = (decimal: string) => BigInt(decimal).toString(16);
 /** A rejected password means the user must make a new app password and reconnect. */
 const guard = <T>(fn: () => Promise<T>) =>
   guardMail(fn, { auth: "Gmail didn't accept the app password. Create a new one at myaccount.google.com/apppasswords and connect the mailbox again", other: "Gmail IMAP/SMTP" });
+
+/**
+ * UIDs matching `query`. ImapFlow answers undefined, not an error, once the connection closed and took the open folder
+ * with it (say during the NOOP before, which doesn't reject either). That isn't "no matches": the reply scan would
+ * take the mailbox as checked.
+ */
+const search = (imap: ImapSession, query: SearchObject): Promise<number[]> =>
+  guard(async () => {
+    const uids = await imap.search(query, { uid: true });
+    if (uids === undefined) throw noConnection();
+    return uids || [];
+  });

@@ -25,6 +25,8 @@ export class GmailError extends Error {
     readonly status?: number,
     /** True when the refresh token is revoked or expired and the user must reconnect. */
     readonly needsReconnect = false,
+    /** True when the connection to the mail server dropped, so the same command may work on a new one. */
+    readonly connectionLost = false,
   ) {
     super(message);
   }
