@@ -10,8 +10,8 @@
     "get_workspace": {
       "annotations": { "readOnlyHint": true, "openWorldHint": false, "destructiveHint": false },
       "justifications": {
-        "read_only_justification": "Returns the workspace the connection acts on, the user's other workspaces, the credit balance, the sending mode and the ideal customer profile, changing nothing. It returns no plan, price or link to buy.",
-        "open_world_justification": "Reads only the user's own Meerko account.",
+        "read_only_justification": "Returns the workspace the connection acts on, the user's other workspaces, the credit balance, the sending mode and the ideal customer profile, changing nothing. It returns no plan, price or link to buy. While no mailbox is connected it also returns Google's or Microsoft's sign-in link for connecting one; making the link saves nothing.",
+        "open_world_justification": "Reads only the user's own Meerko account. A mailbox sign-in link is only handed to the user, who opens it in the browser; the tool contacts neither Google nor Microsoft.",
         "destructive_justification": "Read-only: it deletes, overwrites and sends nothing."
       }
     },

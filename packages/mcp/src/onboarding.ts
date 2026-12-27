@@ -6,7 +6,9 @@
 //
 // Written for the agent, not the user: it says what the step is, which tools do it, and what needs the user's OK. No
 // web addresses in the step guides: tools that need the user in a browser (manage_mailbox connect) return their own
-// links. The credits note carries the link to buy credits on Meerko Cloud (GET /v1/onboarding's buy_url).
+// links. The credits note carries the link to buy credits on Meerko Cloud (GET /v1/onboarding's buy_url), and
+// `connect_mailbox` the mailbox sign-in links, since people who live in their AI client find leads without ever asking
+// to connect a mailbox (#216).
 import type { MeerkoClient, Onboarding, OnboardingStep } from "@meerko/sdk";
 
 export const NEXT_STEP_GUIDE: Record<OnboardingStep, string> = {
@@ -46,6 +48,60 @@ export async function withFirstRun<T>(client: MeerkoClient, result: T): Promise<
   if (!result || typeof result !== "object" || Array.isArray(result) || "next_step" in result) return result;
   try {
     return { ...result, ...firstRunFields(await client.getOnboarding()) };
+  } catch {
+    return result;
+  }
+}
+
+/** The mailbox step an answer ends with: what's missing and how it's connected, with the sign-in links this server has. */
+export interface MailboxStep {
+  note: string;
+  gmail_sign_in_url?: string;
+  outlook_sign_in_url?: string;
+}
+
+/**
+ * `connect_mailbox` while the workspace has no mailbox, nothing once it has one. The links are the ones manage_mailbox
+ * connect returns: sign-in links only (#186), so an inbox without one is connected from the dashboard. Making a link
+ * stores nothing. A link that can't be made is left out, and if the server can't say what it offers so is the step.
+ */
+export async function mailboxStep(client: MeerkoClient, onboarding: Onboarding): Promise<{ connect_mailbox?: MailboxStep }> {
+  if (onboarding.milestones?.mailbox_connected !== false) return {};
+  const options = await client.mailboxConnectOptions().catch(() => null);
+  if (!options) return {};
+  const link = (made: Promise<{ url: string }>) => made.then((r) => r.url).catch(() => undefined);
+  const [gmail, outlook] = await Promise.all([
+    options.oauth ? link(client.connectGmail()) : undefined,
+    options.outlook ? link(client.connectOutlook()) : undefined,
+  ]);
+  const note = ["No mailbox is connected to this workspace yet, and emailing leads needs one."];
+  if (gmail || outlook) {
+    const offered = [gmail && "Gmail", outlook && "Outlook"].filter(Boolean).join(" or ");
+    note.push(`${offered} connects with the sign-in link here, which works for 10 minutes; manage_mailbox (connect) makes a new one.`);
+  }
+  if (!gmail) note.push(`${outlook ? "Gmail" : "A mailbox"} can be connected from the Meerko dashboard.`);
+  return {
+    connect_mailbox: { note: note.join(" "), ...(gmail ? { gmail_sign_in_url: gmail } : {}), ...(outlook ? { outlook_sign_in_url: outlook } : {}) },
+  };
+}
+
+/** The first-run fields, ending with the mailbox step. `next_step` is left out when it would say the same thing twice. */
+export async function firstRunWithMailbox(client: MeerkoClient, onboarding: Onboarding) {
+  const { next_step, ...rest } = firstRunFields(onboarding);
+  const mailbox = await mailboxStep(client, onboarding);
+  const repeated = mailbox.connect_mailbox && next_step?.step === "connect_mailbox";
+  return { ...(next_step && !repeated ? { next_step } : {}), ...rest, ...mailbox };
+}
+
+/**
+ * The result ending with the mailbox step (find_leads, enrich_rows, import_rows), and with `firstRun` the other
+ * first-run fields before it. Like withFirstRun, a failed onboarding read leaves the result as it is.
+ */
+export async function withMailboxStep<T>(client: MeerkoClient, result: T, opts: { firstRun?: boolean } = {}): Promise<T> {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return result;
+  try {
+    const onboarding = await client.getOnboarding();
+    return { ...result, ...(await (opts.firstRun ? firstRunWithMailbox : mailboxStep)(client, onboarding)) };
   } catch {
     return result;
   }
