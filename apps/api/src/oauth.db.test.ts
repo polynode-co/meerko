@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createSession, SecretBox } from "@meerko/core";
-import { createDb, eq, memberships, oauthClients, users, workspaces, type Db } from "@meerko/db";
+import { createDb, eq, memberships, oauthClients, oauthGrants, users, workspaces, type Db } from "@meerko/db";
 import { createApp } from "./app.ts";
 
 describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
@@ -237,7 +237,7 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
       refresh_token: string;
     };
     expect(refreshed.access_token).toMatch(/^mo_/);
-    expect((await form("/oauth/token", { grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: clientId })).status).toBe(400);
+    expect(refreshed.refresh_token).not.toBe(tokens.refresh_token);
     expect((await mcp({ jsonrpc: "2.0", id: 4, method: "tools/list" }, tokens.access_token)).status).toBe(401);
     expect((await mcp({ jsonrpc: "2.0", id: 5, method: "tools/list" }, refreshed.access_token)).status).toBe(200);
 
@@ -245,6 +245,113 @@ describe.skipIf(!process.env.DATABASE_URL)("OAuth for MCP clients (db)", () => {
     const del = await app.request(`/v1/connected-apps/${apps.apps[0]!.id}`, { method: "DELETE", headers: { authorization: `Bearer ${session}` } });
     expect(del.status).toBe(204);
     expect((await mcp({ jsonrpc: "2.0", id: 6, method: "tools/list" }, refreshed.access_token)).status).toBe(401);
+  });
+
+  type Tokens = { access_token: string; refresh_token: string; expires_in: number };
+  const connect = async (clientId: string) => {
+    const { code, verifier, redirect } = await authorize(clientId);
+    const res = await form("/oauth/token", { grant_type: "authorization_code", code, client_id: clientId, redirect_uri: redirect, code_verifier: verifier });
+    expect(res.status).toBe(200);
+    return (await res.json()) as Tokens;
+  };
+  const refresh = (clientId: string, refreshToken: string) => form("/oauth/token", { grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId });
+  const refreshOk = async (clientId: string, refreshToken: string) => {
+    const res = await refresh(clientId, refreshToken);
+    expect(res.status).toBe(200);
+    return (await res.json()) as Tokens;
+  };
+  const works = async (accessToken: string) => (await mcp({ jsonrpc: "2.0", id: 1, method: "tools/list" }, accessToken)).status === 200;
+  const connectedApps = async () =>
+    ((await (await app.request("/v1/connected-apps", { headers: { authorization: `Bearer ${session}` } })).json()) as { apps: { id: string; name: string; lastUsedAt: string | null }[] }).apps;
+  const disconnect = (id: string) => app.request(`/v1/connected-apps/${id}`, { method: "DELETE", headers: { authorization: `Bearer ${session}` } });
+
+  // ChatGPT is one client_id for everyone, so a second chat, or Codex, connects as the same app (#209).
+  it("keeps the first connection when the same app connects again, and disconnects both as one app", async () => {
+    const clientId = await register();
+    const first = await connect(clientId);
+    const second = await connect(clientId);
+    const first2 = await refreshOk(clientId, first.refresh_token);
+    const second2 = await refreshOk(clientId, second.refresh_token);
+    expect(await works(first2.access_token)).toBe(true);
+
+    // One row, used as recently as its most recent connection, though the newest one hasn't been used.
+    const apps = await connectedApps();
+    expect(apps).toHaveLength(1);
+    expect(apps[0]!.lastUsedAt).not.toBeNull();
+    expect(await works(second2.access_token)).toBe(true);
+
+    expect((await disconnect(apps[0]!.id)).status).toBe(204);
+    expect(await works(first2.access_token)).toBe(false);
+    expect(await works(second2.access_token)).toBe(false);
+    expect(await connectedApps()).toEqual([]);
+  });
+
+  it("signs out one connection without the others", async () => {
+    const clientId = await register();
+    const first = await connect(clientId);
+    const second = await connect(clientId);
+    await form("/oauth/revoke", { token: first.refresh_token });
+    expect(await works(first.access_token)).toBe(false);
+    expect(await works(second.access_token)).toBe(true);
+    await form("/oauth/revoke", { token: second.refresh_token });
+    expect(await connectedApps()).toEqual([]);
+  });
+
+  it("drops expired connections and the one refreshed longest ago past 20", async () => {
+    const clientId = await register();
+    const mine = eq(oauthGrants.clientId, clientId);
+    const inDays = (days: number) => new Date(Date.now() + days * 24 * 60 * 60_000);
+    const old = (name: string, refreshExpiresAt: Date) => ({ clientId, userId, workspaceId, accessHash: `a-${run}-${name}`, accessExpiresAt: inDays(-1), refreshHash: `r-${run}-${name}`, refreshExpiresAt });
+    await db.insert(oauthGrants).values([old("expired", inDays(-1)), ...Array.from({ length: 20 }, (_, i) => old(`${i}`, inDays(i + 1)))]);
+    const tokens = await connect(clientId);
+    const left = (await db.select().from(oauthGrants).where(mine)).map((g) => g.refreshHash);
+    expect(left).toHaveLength(20);
+    expect(left).not.toContain(`r-${run}-expired`);
+    expect(left).not.toContain(`r-${run}-0`);
+    expect(left).toContain(`r-${run}-1`);
+    expect(await works(tokens.access_token)).toBe(true);
+    // An expired connection has no access, so it isn't listed.
+    await db.update(oauthGrants).set({ refreshExpiresAt: inDays(-1) }).where(mine);
+    expect(await connectedApps()).toEqual([]);
+  });
+
+  it("answers a retried refresh with the same tokens for a minute", async () => {
+    const clientId = await register();
+    const tokens = await connect(clientId);
+    // Two at once: whichever comes second is a retry.
+    const [a, b] = await Promise.all([refreshOk(clientId, tokens.refresh_token), refreshOk(clientId, tokens.refresh_token)]);
+    expect([b.access_token, b.refresh_token]).toEqual([a.access_token, a.refresh_token]);
+    const retried = await refreshOk(clientId, tokens.refresh_token);
+    expect(retried.refresh_token).toBe(a.refresh_token);
+    expect(retried.expires_in).toBeGreaterThan(3500);
+    expect(await works(retried.access_token)).toBe(true);
+
+    // Another client can't use it, and after the grace period nobody can.
+    expect((await refresh(await register(), tokens.refresh_token)).status).toBe(400);
+    await db.update(oauthGrants).set({ previousRefreshExpiresAt: new Date(Date.now() - 1000) }).where(eq(oauthGrants.clientId, clientId));
+    expect(await (await refresh(clientId, tokens.refresh_token)).json()).toMatchObject({ error: "invalid_grant" });
+
+    // The current token still works, and only the one it replaces is kept: the first is gone for good.
+    const next = await refreshOk(clientId, a.refresh_token);
+    expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);
+    expect((await refreshOk(clientId, a.refresh_token)).refresh_token).toBe(next.refresh_token);
+    // Signing out with the replaced token (its response was lost) still ends the connection.
+    await form("/oauth/revoke", { token: a.refresh_token });
+    expect(await works(next.access_token)).toBe(false);
+  });
+
+  it("logs which app was refused a token and why, without the token", async () => {
+    const clientId = await register();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect((await refresh(clientId, "mr_unknown")).status).toBe(400);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = warn.mock.calls[0]![0] as string;
+      expect(JSON.parse(line)).toMatchObject({ event: "oauth_token_refused", error: "invalid_grant", grantType: "refresh_token", clientId, clientName: "Claude Code" });
+      expect(line).not.toContain("mr_unknown");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("sends a declined request back with access_denied", async () => {

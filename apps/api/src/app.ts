@@ -144,6 +144,7 @@ import {
   denyAuthorization,
   describeAuthorization,
   exchangeOAuthCode,
+  getOAuthClient,
   listConnectedApps,
   OAuthError,
   refreshOAuthToken,
@@ -1063,6 +1064,21 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       }
       return c.json(tokens, 200, { "cache-control": "no-store" });
     } catch (err) {
+      if (err instanceof OAuthError) {
+        // The request log has only the status; this says which app was refused and why. Never the tokens or the code.
+        const client = f.client_id ? await getOAuthClient(db, f.client_id).catch(() => null) : null;
+        console.warn(
+          JSON.stringify({
+            message: `oauth token refused: ${err.error}`,
+            event: "oauth_token_refused",
+            error: err.error,
+            reason: err.message,
+            grantType: f.grant_type?.slice(0, 50) ?? null,
+            clientId: client?.id ?? null,
+            clientName: client?.name ?? null,
+          }),
+        );
+      }
       return oauthError(c, err);
     }
   });
