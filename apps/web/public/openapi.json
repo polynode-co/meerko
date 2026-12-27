@@ -4952,7 +4952,15 @@
     },
     "schemas": {
       "ApiError": {
-        "$ref": "#/components/schemas/ApiError"
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
       },
       "ApiKey": {
         "type": "object",
@@ -4999,7 +5007,145 @@
         ]
       },
       "Billing": {
-        "$ref": "#/components/schemas/Billing"
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "const": true
+              },
+              "plan": {
+                "type": "string",
+                "enum": [
+                  "free",
+                  "pro"
+                ]
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "current_period_end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 timestamp"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancel_at_period_end": {
+                "type": "boolean"
+              },
+              "has_customer": {
+                "type": "boolean"
+              },
+              "balance": {
+                "type": "number"
+              },
+              "pro_monthly_credits": {
+                "type": "number"
+              },
+              "credit_pack": {
+                "type": "number"
+              },
+              "interval": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How the current Pro subscription is billed"
+              },
+              "prices": {
+                "type": "object",
+                "properties": {
+                  "month": {
+                    "type": "number"
+                  },
+                  "year": {
+                    "description": "Null when annual Pro isn't sold here",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "month",
+                  "year"
+                ],
+                "description": "Pro in US dollars"
+              },
+              "founding_offer": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "percent_off": {
+                        "type": "number"
+                      },
+                      "left": {
+                        "type": "number"
+                      },
+                      "until": {
+                        "type": "string",
+                        "description": "ISO 8601 timestamp"
+                      }
+                    },
+                    "required": [
+                      "percent_off",
+                      "left",
+                      "until"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Off the first year of annual Pro, applied at checkout. `until` is this workspace's deadline: 30 days from when it was first shown the offer, at most Dec 31 2026. Null when sold out, past the deadline, on Pro, or not offered"
+              }
+            },
+            "required": [
+              "enabled",
+              "plan",
+              "status",
+              "current_period_end",
+              "cancel_at_period_end",
+              "has_customer",
+              "balance",
+              "pro_monthly_credits",
+              "credit_pack",
+              "interval",
+              "prices",
+              "founding_offer"
+            ]
+          }
+        ]
       },
       "Column": {
         "type": "object",
@@ -5068,10 +5214,72 @@
         ]
       },
       "CountResult": {
-        "$ref": "#/components/schemas/CountResult"
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "country": {
+                  "description": "The alpha-2 code the value names (Spain, España and ES are all ES); null when it isn't a country, so it's matched as text",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "suggestion": {
+                  "description": "When country is null: the country the value is a likely typo of",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "country"
+              ]
+            },
+            "description": "How each location value in the query was read"
+          }
+        },
+        "required": [
+          "total",
+          "locations"
+        ]
       },
       "Credits": {
-        "$ref": "#/components/schemas/Credits"
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "plan": {
+            "type": "string",
+            "enum": [
+              "free",
+              "pro"
+            ]
+          },
+          "buy_url": {
+            "description": "Where a person buys credits: only on Meerko Cloud",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "balance"
+        ]
       },
       "CrmConnection": {
         "type": "object",
@@ -5128,7 +5336,52 @@
         ]
       },
       "CrmSyncResult": {
-        "$ref": "#/components/schemas/CrmSyncResult"
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "hubspot",
+              "attio"
+            ]
+          },
+          "synced": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rows without a usable email: CRMs match contacts by email"
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rows still waiting; call again to continue"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "provider",
+          "synced",
+          "skipped",
+          "failed",
+          "remaining",
+          "errors"
+        ]
       },
       "DomainHealth": {
         "type": "object",
@@ -5285,13 +5538,176 @@
         ]
       },
       "EnrichResult": {
-        "$ref": "#/components/schemas/EnrichResult"
+        "type": "object",
+        "properties": {
+          "processed": {
+            "type": "number"
+          },
+          "found": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "number"
+              },
+              "email_verification": {
+                "type": "number"
+              },
+              "phone": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "email",
+              "email_verification",
+              "phone"
+            ]
+          },
+          "notFound": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "number"
+          },
+          "firstError": {
+            "type": "string"
+          },
+          "creditsSpent": {
+            "type": "number"
+          },
+          "inProgress": {
+            "type": "number",
+            "description": "Rows skipped, at no charge, because another call was enriching them"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "stoppedReason": {
+            "type": "string",
+            "const": "insufficient_credits"
+          },
+          "balance": {
+            "type": "number"
+          },
+          "buy_url": {
+            "description": "Where a person buys credits: only on Meerko Cloud, when it stopped for credits",
+            "type": "string"
+          }
+        },
+        "required": [
+          "processed",
+          "found",
+          "notFound",
+          "errors",
+          "creditsSpent",
+          "inProgress",
+          "remaining"
+        ]
       },
       "EnrollResult": {
-        "$ref": "#/components/schemas/EnrollResult"
+        "type": "object",
+        "properties": {
+          "enrolled": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "byMailbox": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "enrolled",
+          "skipped",
+          "byMailbox"
+        ]
       },
       "Icp": {
-        "$ref": "#/components/schemas/Icp"
+        "type": "object",
+        "properties": {
+          "summary": {
+            "description": "One line: who you sell to, e.g. 'Owner-run consumer brands that sell on Instagram'",
+            "type": "string",
+            "maxLength": 500
+          },
+          "industries": {
+            "description": "LinkedIn industry names, e.g. 'Software Development'",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "countries": {
+            "description": "Alpha-2 country codes, e.g. ES, US",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            }
+          },
+          "headcount": {
+            "description": "Company size range",
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "titles": {
+            "description": "Buyer job titles, in every language you sell in",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "keywords": {
+            "description": "Words a good fit's description or title mentions",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "exclude": {
+            "description": "Words that rule a lead out, e.g. 'agency', 'Intern'",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        }
       },
       "IcpFit": {
         "type": "object",
@@ -5370,7 +5786,138 @@
         ]
       },
       "Lead": {
-        "$ref": "#/components/schemas/Lead"
+        "type": "object",
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/Row"
+          },
+          "sequences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sequenceId": {
+                  "type": "string"
+                },
+                "sequenceName": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "completed",
+                    "replied",
+                    "unsubscribed",
+                    "bounced",
+                    "stopped",
+                    "failed"
+                  ]
+                },
+                "stepsSent": {
+                  "type": "number"
+                },
+                "nextSendAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "ISO 8601 timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sequenceId",
+                "sequenceName",
+                "state",
+                "stepsSent",
+                "nextSendAt",
+                "email"
+              ]
+            },
+            "description": "The sequences this lead is enrolled in"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "in",
+                    "out"
+                  ],
+                  "description": "out: sent to the lead; in: their reply"
+                },
+                "step": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "body": {
+                  "type": "string"
+                },
+                "intent": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sentAt": {
+                  "type": "string",
+                  "description": "ISO 8601 timestamp"
+                },
+                "sequenceName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "direction",
+                "step",
+                "from",
+                "to",
+                "subject",
+                "body",
+                "intent",
+                "sentAt",
+                "sequenceName"
+              ]
+            },
+            "description": "Every email sent to the lead or received from them, oldest first"
+          }
+        },
+        "required": [
+          "row",
+          "sequences",
+          "emails"
+        ]
       },
       "Mailbox": {
         "type": "object",
@@ -5543,13 +6090,207 @@
         ]
       },
       "Me": {
-        "$ref": "#/components/schemas/Me"
+        "type": "object",
+        "properties": {
+          "user": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "email",
+                  "name",
+                  "role"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspace": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "user",
+          "workspace"
+        ]
       },
       "Onboarding": {
-        "$ref": "#/components/schemas/Onboarding"
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "connect_ai",
+                    "find_leads",
+                    "find_emails",
+                    "connect_mailbox",
+                    "start_sequence"
+                  ]
+                },
+                "done": {
+                  "type": "boolean",
+                  "description": "Ticked from the workspace's data, never by hand"
+                }
+              },
+              "required": [
+                "id",
+                "done"
+              ]
+            }
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "connect_ai",
+                  "find_leads",
+                  "find_emails",
+                  "connect_mailbox",
+                  "start_sequence"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step to do now: the first not done, where a later step counts for the ones before it (finding leads counts for connecting an AI), except the mailbox. Null once a sequence has started and a mailbox is connected"
+          },
+          "done_count": {
+            "type": "number"
+          },
+          "credits_low": {
+            "type": "boolean",
+            "description": "The credit balance is low; false when credits are off"
+          },
+          "milestones": {
+            "type": "object",
+            "properties": {
+              "icp_set": {
+                "type": "boolean",
+                "description": "The workspace says who it sells to (set_icp)"
+              },
+              "ai_client_connected": {
+                "type": "boolean"
+              },
+              "leads_found": {
+                "type": "boolean"
+              },
+              "emails_found": {
+                "type": "boolean"
+              },
+              "mailbox_connected": {
+                "type": "boolean"
+              },
+              "sequence_started": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "icp_set",
+              "ai_client_connected",
+              "leads_found",
+              "emails_found",
+              "mailbox_connected",
+              "sequence_started"
+            ],
+            "description": "What the steps are ticked from, read from the workspace's data, plus icp_set, which no step stands on"
+          },
+          "buy_url": {
+            "description": "Where a person buys credits: only on Meerko Cloud, when credits_low",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steps",
+          "next_step",
+          "done_count",
+          "credits_low",
+          "milestones"
+        ]
       },
       "PendingCells": {
-        "$ref": "#/components/schemas/PendingCells"
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "instruction": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "id",
+                "instruction",
+                "data"
+              ]
+            }
+          }
+        },
+        "required": [
+          "column",
+          "prompt",
+          "remaining",
+          "rows"
+        ]
       },
       "PendingEmail": {
         "type": "object",
@@ -5594,7 +6335,53 @@
         ]
       },
       "Pipeline": {
-        "$ref": "#/components/schemas/Pipeline"
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stages": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "new",
+                "contacted",
+                "replied",
+                "meeting",
+                "won",
+                "lost"
+              ]
+            },
+            "additionalProperties": {
+              "type": "number"
+            },
+            "required": [
+              "new",
+              "contacted",
+              "replied",
+              "meeting",
+              "won",
+              "lost"
+            ]
+          },
+          "total": {
+            "type": "number"
+          },
+          "replied": {
+            "type": "number",
+            "description": "People who replied (not auto-replies, bounces or unsubscribes), each counted once, including leads since moved past the replied stage"
+          }
+        },
+        "required": [
+          "tableId",
+          "stages",
+          "total",
+          "replied"
+        ]
       },
       "ProviderKey": {
         "type": "object",
@@ -6136,7 +6923,51 @@
         ]
       },
       "RoutineStart": {
-        "$ref": "#/components/schemas/RoutineStart"
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "routine": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "when": {
+                "type": "string",
+                "enum": [
+                  "replies",
+                  "schedule"
+                ]
+              },
+              "schedule": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "when",
+              "schedule"
+            ]
+          },
+          "brief": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "routine",
+          "brief",
+          "instructions"
+        ]
       },
       "Row": {
         "type": "object",
@@ -6192,7 +7023,69 @@
         ]
       },
       "SearchResult": {
-        "$ref": "#/components/schemas/SearchResult"
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string"
+          },
+          "tableName": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "inserted": {
+            "type": "number"
+          },
+          "addedColumns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            }
+          },
+          "creditsSpent": {
+            "type": "number"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "country": {
+                  "description": "The alpha-2 code the value names (Spain, España and ES are all ES); null when it isn't a country, so it's matched as text",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "suggestion": {
+                  "description": "When country is null: the country the value is a likely typo of",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "country"
+              ]
+            },
+            "description": "How each location value in the query was read"
+          },
+          "cappedByCredits": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tableId",
+          "tableName",
+          "total",
+          "inserted",
+          "addedColumns",
+          "creditsSpent",
+          "locations"
+        ]
       },
       "SendingMode": {
         "type": "object",
@@ -6303,13 +7196,209 @@
         ]
       },
       "SequencePool": {
-        "$ref": "#/components/schemas/SequencePool"
+        "type": "object",
+        "properties": {
+          "assignment": {
+            "type": "string",
+            "enum": [
+              "capacity",
+              "even"
+            ]
+          },
+          "sentToday": {
+            "type": "number"
+          },
+          "capacityToday": {
+            "type": "number"
+          },
+          "mailboxes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "error"
+                  ]
+                },
+                "held": {
+                  "type": "boolean",
+                  "description": "Paused by Meerko for bounces or spam rejections; resume it from the mailbox"
+                },
+                "dailyLimit": {
+                  "type": "number"
+                },
+                "effectiveLimit": {
+                  "type": "number"
+                },
+                "rampDay": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "sentToday": {
+                  "type": "number"
+                },
+                "leads": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "displayName",
+                "status",
+                "held",
+                "dailyLimit",
+                "effectiveLimit",
+                "rampDay",
+                "sentToday",
+                "leads"
+              ]
+            }
+          }
+        },
+        "required": [
+          "assignment",
+          "sentToday",
+          "capacityToday",
+          "mailboxes"
+        ]
       },
       "SequencePreview": {
-        "$ref": "#/components/schemas/SequencePreview"
+        "type": "object",
+        "properties": {
+          "rowId": {
+            "type": "string"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missingVars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "number"
+                },
+                "delayDays": {
+                  "type": "number"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "position",
+                "delayDays",
+                "subject",
+                "body"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rowId",
+          "to",
+          "missingVars",
+          "steps"
+        ]
       },
       "SequenceStats": {
-        "$ref": "#/components/schemas/SequenceStats"
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "enrolled": {
+            "type": "number"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "emailsSent": {
+            "type": "number"
+          },
+          "states": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "replyRate": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "number"
+                },
+                "sent": {
+                  "type": "number"
+                },
+                "repliedAfter": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "position",
+                "sent",
+                "repliedAfter"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "enrolled",
+          "remaining",
+          "emailsSent",
+          "states",
+          "replyRate",
+          "steps"
+        ]
       },
       "SequenceSummary": {
         "type": "object",
@@ -6447,10 +7536,57 @@
         ]
       },
       "Url": {
-        "$ref": "#/components/schemas/Url"
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
       },
       "Website": {
-        "$ref": "#/components/schemas/Website"
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The page read, after redirects"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "headings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "text": {
+            "type": "string",
+            "description": "Visible text, capped at 6,000 characters"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url",
+          "title",
+          "description",
+          "headings",
+          "text",
+          "truncated"
+        ]
       },
       "WorkspaceListItem": {
         "type": "object",

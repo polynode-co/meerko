@@ -40,6 +40,15 @@ describe("/v1 spec", () => {
     ]);
   });
 
+  it("defines every component it references, with a real shape instead of a $ref to itself", () => {
+    const doc = buildOpenApi();
+    const { schemas } = doc.components as { schemas: Record<string, { $ref?: string }> };
+    const selfReferencing = Object.entries(schemas).filter(([name, s]) => s.$ref === `#/components/schemas/${name}`);
+    expect(selfReferencing.map(([name]) => name)).toEqual([]);
+    const referenced = [...JSON.stringify(doc).matchAll(/"#\/components\/schemas\/([^"]+)"/g)].map(([, name]) => name!);
+    expect(referenced.filter((name) => !(name in schemas))).toEqual([]);
+  });
+
   it("matches the committed OpenAPI document (run `pnpm api:spec`)", () => {
     const committed = readFileSync(new URL("../../../web/public/openapi.json", import.meta.url), "utf8");
     expect(JSON.parse(committed)).toEqual(buildOpenApi());

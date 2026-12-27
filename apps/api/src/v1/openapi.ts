@@ -37,14 +37,8 @@ function jsonSchema(schema: z.ZodType, io: "input" | "output", components: Json)
   delete out.$schema;
   const rewrite = (v: unknown): unknown =>
     JSON.parse(JSON.stringify(v).replaceAll('"#/$defs/', '"#/components/schemas/'));
+  // A schema that is itself named has its definition in `$defs` too, and `out` is only a `$ref` to it.
   for (const [id, def] of Object.entries(defs)) components[id] = rewrite(def);
-  // A schema that is itself named comes back as its definition plus `id`; reference it instead.
-  const id = named.get(schema)?.id;
-  if (id) {
-    const { id: _, ...def } = out;
-    components[id] = rewrite(def);
-    return { $ref: `#/components/schemas/${id}` };
-  }
   return rewrite(out) as Json;
 }
 
