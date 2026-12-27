@@ -755,7 +755,10 @@ export const oauthCodes = pgTable("oauth_codes", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
-/** An app's access to a workspace (shown under Settings → Connected apps). Tokens are stored hashed. */
+/**
+ * One connection of an app to a workspace. A person can hold several for the same app (ChatGPT uses one client for
+ * everyone); Settings → Connected apps shows them as one. Tokens are stored hashed.
+ */
 export const oauthGrants = pgTable(
   "oauth_grants",
   {
@@ -767,8 +770,13 @@ export const oauthGrants = pgTable(
     accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
     refreshHash: text("refresh_hash").notNull().unique(),
     refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }).notNull(),
+    /** The refresh token the current pair replaced: until this expires, a retry with it gets the current pair again. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    previousRefreshExpiresAt: timestamp("previous_refresh_expires_at", { withTimezone: true }),
+    /** With the previous refresh token, derives the current pair. On its own it gives no access. */
+    rotationSalt: text("rotation_salt"),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index("oauth_grants_workspace_idx").on(t.workspaceId)],
+  (t) => [index("oauth_grants_workspace_idx").on(t.workspaceId), index("oauth_grants_previous_refresh_idx").on(t.previousRefreshHash)],
 );

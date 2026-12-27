@@ -2,8 +2,8 @@
 // MCP authorization spec describes: dynamic client registration (RFC 7591), the authorization code flow
 // with PKCE (S256 only), and short-lived access tokens with a rotating refresh token.
 // The person approves an app on the dashboard's consent page; the app then acts on that workspace.
-import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, lte, memberships, oauthClients, oauthCodes, oauthGrants, sql, users, workspaces, type Db } from "@meerko/db";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { and, desc, eq, gt, lte, notInArray, or, memberships, oauthClients, oauthCodes, oauthGrants, sql, users, workspaces, type Db } from "@meerko/db";
 import { clientDisplayName, httpsUri } from "./oauth-logo.ts";
 import type { SecretBox } from "./provider-keys.ts";
 
@@ -12,6 +12,10 @@ const REFRESH_PREFIX = "mr_";
 const CODE_PREFIX = "mx_";
 const ACCESS_TTL_MS = 60 * 60_000;
 const REFRESH_TTL_MS = 60 * 24 * 60 * 60_000;
+/** How long a replaced refresh token still answers, for a client that lost the response or refreshed twice at once. */
+const REFRESH_GRACE_MS = 60_000;
+/** Connections kept per app, person and workspace. Past it, the one refreshed longest ago goes. */
+const MAX_GRANTS_PER_APP = 20;
 const CODE_TTL_MS = 10 * 60_000;
 /** How long the consent page has to approve a request. */
 const REQUEST_TTL_MS = 15 * 60_000;
@@ -188,20 +192,40 @@ export function denyAuthorization(box: SecretBox, sealed: string) {
   return errorRedirect(req.redirectUri, "access_denied", "The request was declined", req.state);
 }
 
-async function issueTokens(db: Db, grant: { clientId: string; userId: string; workspaceId: string }, replaceId?: string) {
-  const access = token(ACCESS_PREFIX);
-  const refresh = token(REFRESH_PREFIX);
-  const values = {
-    accessHash: hash(access),
-    accessExpiresAt: new Date(Date.now() + ACCESS_TTL_MS),
-    refreshHash: hash(refresh),
-    refreshExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
-  };
-  if (replaceId) await db.update(oauthGrants).set(values).where(eq(oauthGrants.id, replaceId));
-  else await db.insert(oauthGrants).values({ ...grant, ...values });
-  // `scope` is the granted scope (RFC 6749 §5.1), which may differ from what the client asked for.
-  return { access_token: access, token_type: "Bearer" as const, expires_in: ACCESS_TTL_MS / 1000, refresh_token: refresh, scope: OAUTH_SCOPE };
+interface TokenPair {
+  access: string;
+  refresh: string;
 }
+
+/** What a grant stores for a pair issued now. */
+const pairValues = ({ access, refresh }: TokenPair) => ({
+  accessHash: hash(access),
+  accessExpiresAt: new Date(Date.now() + ACCESS_TTL_MS),
+  refreshHash: hash(refresh),
+  refreshExpiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+});
+
+/**
+ * The pair that replaces a refresh token. Derived, not random, so a retry can be given the same pair although only
+ * hashes are stored: it takes both the old token (only the client has it) and the salt (only the database has it).
+ */
+function nextPair(refreshToken: string, salt: string): TokenPair {
+  const derive = (use: string) => createHmac("sha256", salt).update(`${use}:${refreshToken}`).digest("base64url");
+  return { access: ACCESS_PREFIX + derive("access"), refresh: REFRESH_PREFIX + derive("refresh") };
+}
+
+/** `scope` is the granted scope (RFC 6749 §5.1), which may differ from what the client asked for. */
+const tokenResponse = ({ access, refresh }: TokenPair, accessExpiresAt: Date) => ({
+  access_token: access,
+  token_type: "Bearer" as const,
+  expires_in: Math.max(0, Math.round((accessExpiresAt.getTime() - Date.now()) / 1000)),
+  refresh_token: refresh,
+  scope: OAUTH_SCOPE,
+});
+
+/** One app's grants for one person in one workspace: a single row in Connected apps. */
+const sameApp = (g: { clientId: string; userId: string; workspaceId: string }) =>
+  and(eq(oauthGrants.clientId, g.clientId), eq(oauthGrants.userId, g.userId), eq(oauthGrants.workspaceId, g.workspaceId));
 
 /** authorization_code grant: checks the code, the client, the redirect URI and the PKCE verifier. */
 export async function exchangeOAuthCode(db: Db, input: { code?: string; clientId?: string; redirectUri?: string; codeVerifier?: string }) {
@@ -214,20 +238,52 @@ export async function exchangeOAuthCode(db: Db, input: { code?: string; clientId
   if (input.redirectUri !== undefined && input.redirectUri !== row.redirectUri) throw new OAuthError("invalid_grant", "redirect_uri doesn't match");
   const challenge = createHash("sha256").update(input.codeVerifier).digest("base64url");
   if (challenge !== row.codeChallenge) throw new OAuthError("invalid_grant", "PKCE verification failed");
-  // One grant per app install: reconnecting replaces the old one.
-  await db
-    .delete(oauthGrants)
-    .where(and(eq(oauthGrants.clientId, row.clientId), eq(oauthGrants.userId, row.userId), eq(oauthGrants.workspaceId, row.workspaceId)));
-  return issueTokens(db, row);
+  const pair = { access: token(ACCESS_PREFIX), refresh: token(REFRESH_PREFIX) };
+  const values = pairValues(pair);
+  // The person's other connections of this app stay: ChatGPT is one client for everyone, so a second chat or Codex
+  // looks like the same install. Only the expired ones and those past the cap go.
+  await db.insert(oauthGrants).values({ clientId: row.clientId, userId: row.userId, workspaceId: row.workspaceId, ...values });
+  const kept = db.select({ id: oauthGrants.id }).from(oauthGrants).where(sameApp(row)).orderBy(desc(oauthGrants.refreshExpiresAt)).limit(MAX_GRANTS_PER_APP);
+  await db.delete(oauthGrants).where(and(sameApp(row), or(lte(oauthGrants.refreshExpiresAt, new Date()), notInArray(oauthGrants.id, kept))));
+  return tokenResponse(pair, values.accessExpiresAt);
 }
 
-/** refresh_token grant. Each refresh token works once: the response carries its replacement. */
+/**
+ * refresh_token grant. Each refresh token is replaced on use: the response carries the new one. For REFRESH_GRACE_MS
+ * after that, the old token gets the same response again, so a lost response or a double refresh doesn't sign the app out.
+ */
 export async function refreshOAuthToken(db: Db, input: { refreshToken?: string; clientId?: string }) {
   if (!input.refreshToken?.startsWith(REFRESH_PREFIX)) throw new OAuthError("invalid_grant", "Invalid refresh token");
-  const [grant] = await db.select().from(oauthGrants).where(eq(oauthGrants.refreshHash, hash(input.refreshToken)));
-  if (!grant || grant.refreshExpiresAt <= new Date()) throw new OAuthError("invalid_grant", "Invalid or expired refresh token");
+  const used = hash(input.refreshToken);
+  const [grant] = await db
+    .select()
+    .from(oauthGrants)
+    .where(or(eq(oauthGrants.refreshHash, used), eq(oauthGrants.previousRefreshHash, used)));
+  if (!grant) throw new OAuthError("invalid_grant", "Invalid or expired refresh token");
   if (input.clientId && grant.clientId !== input.clientId) throw new OAuthError("invalid_grant", "The token was issued to another client");
-  return issueTokens(db, grant, grant.id);
+
+  if (grant.refreshHash === used) {
+    if (grant.refreshExpiresAt <= new Date()) throw new OAuthError("invalid_grant", "Invalid or expired refresh token");
+    const salt = randomBytes(32).toString("base64url");
+    const pair = nextPair(input.refreshToken, salt);
+    const values = pairValues(pair);
+    // Only while the token is still the current one: of two refreshes at once, the second finds it replaced.
+    const rotated = await db
+      .update(oauthGrants)
+      .set({ ...values, previousRefreshHash: used, previousRefreshExpiresAt: new Date(Date.now() + REFRESH_GRACE_MS), rotationSalt: salt })
+      .where(and(eq(oauthGrants.id, grant.id), eq(oauthGrants.refreshHash, used)))
+      .returning({ id: oauthGrants.id });
+    if (rotated.length) return tokenResponse(pair, values.accessExpiresAt);
+  }
+
+  const [replaced] = await db
+    .select()
+    .from(oauthGrants)
+    .where(and(eq(oauthGrants.previousRefreshHash, used), gt(oauthGrants.previousRefreshExpiresAt, new Date())));
+  const pair = replaced?.rotationSalt ? nextPair(input.refreshToken, replaced.rotationSalt) : null;
+  // The hash differs if the grant was rotated by code that doesn't keep the previous token (an older revision mid-deploy).
+  if (!replaced || !pair || hash(pair.refresh) !== replaced.refreshHash) throw new OAuthError("invalid_grant", "Invalid or expired refresh token");
+  return tokenResponse(pair, replaced.accessExpiresAt);
 }
 
 /** Resolves an access token to its workspace and person, or null if unknown, expired, or they left the workspace. */
@@ -261,21 +317,42 @@ export async function verifyAccessToken(db: Db, accessToken: string) {
 export async function revokeOAuthToken(db: Db, anyToken: string) {
   const h = hash(anyToken);
   if (anyToken.startsWith(ACCESS_PREFIX)) await db.delete(oauthGrants).where(eq(oauthGrants.accessHash, h));
-  else if (anyToken.startsWith(REFRESH_PREFIX)) await db.delete(oauthGrants).where(eq(oauthGrants.refreshHash, h));
+  else if (anyToken.startsWith(REFRESH_PREFIX)) await db.delete(oauthGrants).where(or(eq(oauthGrants.refreshHash, h), eq(oauthGrants.previousRefreshHash, h)));
 }
 
-/** Apps with access to the workspace, for Connections → Connected apps. */
+/**
+ * Apps with access to the workspace, for Connections → Connected apps. One row per app and person, however many
+ * connections they have: `id` and `createdAt` are the newest one's, `lastUsedAt` the latest use of any.
+ */
 export async function listConnectedApps(db: Db, workspaceId: string) {
-  return db
-    .select({ id: oauthGrants.id, name: oauthClients.name, userEmail: users.email, createdAt: oauthGrants.createdAt, lastUsedAt: oauthGrants.lastUsedAt })
+  const grants = await db
+    .select({
+      id: oauthGrants.id,
+      clientId: oauthGrants.clientId,
+      userId: oauthGrants.userId,
+      name: oauthClients.name,
+      userEmail: users.email,
+      createdAt: oauthGrants.createdAt,
+      lastUsedAt: oauthGrants.lastUsedAt,
+    })
     .from(oauthGrants)
     .innerJoin(oauthClients, eq(oauthGrants.clientId, oauthClients.id))
     .innerJoin(users, eq(oauthGrants.userId, users.id))
-    .where(eq(oauthGrants.workspaceId, workspaceId))
+    .where(and(eq(oauthGrants.workspaceId, workspaceId), gt(oauthGrants.refreshExpiresAt, new Date())))
     .orderBy(desc(oauthGrants.createdAt));
+  const apps = new Map<string, { id: string; name: string; userEmail: string; createdAt: Date; lastUsedAt: Date | null }>();
+  for (const { clientId, userId, ...grant } of grants) {
+    const key = `${clientId}:${userId}`;
+    const app = apps.get(key);
+    if (!app) apps.set(key, grant);
+    else if (grant.lastUsedAt && (!app.lastUsedAt || grant.lastUsedAt > app.lastUsedAt)) app.lastUsedAt = grant.lastUsedAt;
+  }
+  return [...apps.values()];
 }
 
+/** Disconnects an app: removes every connection its row in listConnectedApps stands for, not only the one named. */
 export async function revokeConnectedApp(db: Db, workspaceId: string, grantId: string) {
   if (!isUuid(grantId)) return;
-  await db.delete(oauthGrants).where(and(eq(oauthGrants.id, grantId), eq(oauthGrants.workspaceId, workspaceId)));
+  const [grant] = await db.select().from(oauthGrants).where(and(eq(oauthGrants.id, grantId), eq(oauthGrants.workspaceId, workspaceId)));
+  if (grant) await db.delete(oauthGrants).where(sameApp(grant));
 }
