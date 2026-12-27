@@ -70,6 +70,8 @@ export const apiKeys = pgTable("api_keys", {
   prefix: text("prefix").notNull(),
   /** `full`, or `replies`: read replies and write drafts only, for an agent Meerko wakes up (see routines). */
   scope: text("scope").$type<ApiKeyScope>().notNull().default("full"),
+  /** Who made the key, so analytics can say whose activity it is. Grants nothing. Null on keys made before this was recorded. */
+  createdBy: uuid("created_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
