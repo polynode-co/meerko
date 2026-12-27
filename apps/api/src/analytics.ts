@@ -66,7 +66,7 @@ export function signupSource(query: Record<string, unknown>): Record<string, str
 }
 
 export interface CaptureInput {
-  /** The user when there is one (dashboard), otherwise the workspace (API keys, OAuth apps). */
+  /** The user, the same id as their `sign_up` (for an API key, who made it). The workspace only when it has no person. */
   distinctId: string;
   event: EventName;
   workspaceId?: string;

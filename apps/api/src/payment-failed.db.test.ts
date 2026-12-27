@@ -87,4 +87,35 @@ describe.skipIf(!process.env.DATABASE_URL)("failed Pro renewals (db)", () => {
     await invoice("in_create", { billing_reason: "subscription_create" });
     expect(failed()).toEqual([]);
   });
+
+  // Both owners' accounts share the purchase, so it's counted once, on the first owner: the person `sign_up` is on.
+  it("counts a purchase and a plan change once, as the workspace's first owner", async () => {
+    captured.length = 0;
+    objects.set("cs_pack", {
+      id: "cs_pack",
+      object: "checkout.session",
+      mode: "payment",
+      payment_status: "paid",
+      customer,
+      metadata: { workspace_id: ws, kind: "credits" },
+      line_items: { object: "list", data: [{ id: "li_1", object: "item", quantity: 1, price: { id: "price_credits", object: "price" } }] },
+    });
+    await deliver("checkout.session.completed", { id: "cs_pack", object: "checkout.session", mode: "payment" });
+    const sub = {
+      id: "sub_1",
+      object: "subscription",
+      customer,
+      status: "active",
+      cancel_at_period_end: false,
+      cancel_at: null,
+      metadata: { workspace_id: ws, kind: "pro" },
+      items: { object: "list", data: [{ id: "si_1", object: "subscription_item", current_period_end: 1_900_000_000 }] },
+    };
+    objects.set("sub_1", sub);
+    await deliver("customer.subscription.created", sub);
+    expect(captured.map((e) => [e.event, e.distinctId, e.workspaceId])).toEqual([
+      ["credits_purchased", owners[0], ws],
+      ["subscription_changed", owners[0], ws],
+    ]);
+  });
 });

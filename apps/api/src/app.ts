@@ -273,7 +273,7 @@ type Env = {
     person: { id: string; email: string } | null;
     /** The session or OAuth grant the request came in on, so it can be pointed at another workspace. Null for API keys. */
     credential: SwitchableCredential | null;
-    /** Who analytics events are about: the person behind a session or an OAuth app, else the workspace. Grants nothing. */
+    /** Who analytics events are about: the person behind the credential (for an API key, who made it), else the workspace. Grants nothing. */
     actorId: string;
     /** `replies`: may only read replies and save drafts (see REPLIES_SCOPE_ROUTES). */
     scope: ApiKeyScope;
@@ -676,14 +676,16 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     } catch {
       return c.json({ error: "Invalid signature" }, 400);
     }
+    // Stripe names a workspace, not a person: count what it paid for as its first owner, like the rest of their activity.
+    const ownerOf = async (workspaceId: string) => (await workspaceOwnerIds(db, workspaceId).catch(() => []))[0] ?? workspaceId;
     try {
       const outcome = await handleStripeEvent(db, deps.billing, event);
       if (outcome?.type === "subscription") {
-        await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.subscriptionChanged, workspaceId: outcome.workspaceId, properties: { plan: outcome.plan, change: outcome.status } });
+        await analytics.capture({ distinctId: await ownerOf(outcome.workspaceId), event: EVENTS.subscriptionChanged, workspaceId: outcome.workspaceId, properties: { plan: outcome.plan, change: outcome.status } });
       } else if (outcome?.type === "credits" && outcome.granted) {
-        await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsPurchased, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
+        await analytics.capture({ distinctId: await ownerOf(outcome.workspaceId), event: EVENTS.creditsPurchased, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
       } else if (outcome?.type === "reversal" && outcome.credits !== 0) {
-        await analytics.capture({ distinctId: outcome.workspaceId, event: EVENTS.creditsReversed, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
+        await analytics.capture({ distinctId: await ownerOf(outcome.workspaceId), event: EVENTS.creditsReversed, workspaceId: outcome.workspaceId, properties: { credits: outcome.credits, reason: outcome.reason } });
       } else if (outcome?.type === "payment_failed") {
         // The lifecycle email goes to each owner. The workflow masks on `invoice`, so a redelivered event sends nothing.
         for (const ownerId of await workspaceOwnerIds(db, outcome.workspaceId)) {
@@ -909,12 +911,13 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         workspaceName: session.workspaceName,
         user,
         actor: { id: user.id, email: user.email },
+        about: { id: user.id, email: user.email },
         credential: { kind: "session", id: session.sessionId } as SwitchableCredential,
         scope: "full" as ApiKeyScope,
       };
     }
     // An OAuth app acts for the person who approved it. It still gets no `user`, so it can't manage keys or apps;
-    // `actor` only tells analytics who it is.
+    // `actor` is who they are, and `about` is who analytics counts the request as.
     const oauth = await verifyAccessToken(db, token);
     if (oauth) {
       return {
@@ -922,13 +925,15 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         workspaceName: oauth.workspaceName,
         user: null,
         actor: { id: oauth.userId, email: oauth.email },
+        about: { id: oauth.userId, email: oauth.email },
         credential: { kind: "oauth", id: oauth.grantId } as SwitchableCredential,
         scope: "full" as ApiKeyScope,
       };
     }
     // A key belongs to its workspace and has no person behind it, so it can't move to another.
+    // Analytics still counts it as the person who made it, so their script and their dashboard are one person.
     const key = await verifyApiKey(db, token);
-    return key ? { workspaceId: key.workspaceId, workspaceName: key.workspaceName, user: null, actor: null, credential: null, scope: key.scope } : null;
+    return key ? { workspaceId: key.workspaceId, workspaceName: key.workspaceName, user: null, actor: null, about: key.madeBy, credential: null, scope: key.scope } : null;
   };
 
   // --- OAuth for MCP clients and the CLI (see core/oauth.ts) ---
@@ -1099,8 +1104,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         ...MCP_ANALYTICS_OPTIONS,
         // The same person as on the web dashboard (user id), so agent and dashboard activity join up.
         identify: async () => ({
-          distinctId: auth.actor?.id ?? auth.workspaceId,
-          properties: auth.actor ? { email: auth.actor.email } : { workspace_name: auth.workspaceName },
+          distinctId: auth.about?.id ?? auth.workspaceId,
+          properties: auth.about ? { email: auth.about.email } : { workspace_name: auth.workspaceName },
           groups: { workspace: auth.workspaceId },
         }),
         // The recorded initialize request includes its HTTP headers, among them the caller's IP (forwarded,
@@ -1172,11 +1177,11 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     c.set("user", auth.user);
     c.set("person", auth.actor);
     c.set("credential", auth.credential);
-    c.set("actorId", auth.actor?.id ?? auth.workspaceId);
+    c.set("actorId", auth.about?.id ?? auth.workspaceId);
     await next();
   });
 
-  /** Who an event is about: the person behind a session or an OAuth app, or the workspace for API keys. */
+  /** Who an event is about (see `actorId`). */
   const actor = (c: { var: Env["Variables"] }) => c.var.actorId;
 
   /** The balance before metered work, or null when the work isn't metered (own keys, self-hosting). */
@@ -1296,7 +1301,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   v1.post("/api-keys", async (c) => {
     requireUser(c);
     const { name, scope } = await parse(createApiKeyInput, await c.req.json().catch(() => ({})));
-    const { id, key } = await createApiKey(db, c.var.workspaceId, name, scope);
+    const { id, key } = await createApiKey(db, c.var.workspaceId, name, scope, c.var.user!.id);
     await analytics.capture({ distinctId: c.var.user!.id, event: EVENTS.apiKeyCreated, workspaceId: c.var.workspaceId, properties: { scope } });
     return c.json({ id, name, scope, key }, 201);
   });
@@ -1413,7 +1418,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   v1.put("/crm", async (c) => {
     const input = await parse(crmConnectInput, await c.req.json().catch(() => ({})));
     const connection = await connectCrm(db, box, c.var.workspaceId, { provider: input.provider, token: input.token, autoSync: input.auto_sync }, deps.crm);
-    await analytics.capture({ distinctId: c.var.user?.id ?? c.var.workspaceId, event: EVENTS.crmConnected, workspaceId: c.var.workspaceId, properties: { provider: input.provider } });
+    await analytics.capture({ distinctId: actor(c), event: EVENTS.crmConnected, workspaceId: c.var.workspaceId, properties: { provider: input.provider } });
     return c.json({ connection });
   });
 
