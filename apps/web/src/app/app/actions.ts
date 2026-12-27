@@ -384,7 +384,7 @@ export async function setSequenceRunning(sequenceId: string, running: boolean) {
 }
 
 export type EnrichBatchResult =
-  | { ok: true; processed: number; found: number; notFound: number; remaining: number; outOfCredits: boolean }
+  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; remaining: number; outOfCredits: boolean }
   | { ok: false; error: string };
 
 /**
@@ -395,7 +395,7 @@ export async function enrichEmailsBatch(tableId: string, minScore?: number, limi
   try {
     const r = await (await meerko()).enrichRows(tableId, { limit, ...(minScore !== undefined ? { min_icp_score: minScore } : {}) });
     revalidatePath(`/app/leads/${tableId}`);
-    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
+    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
   } catch (err) {
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;

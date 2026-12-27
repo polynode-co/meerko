@@ -28,6 +28,7 @@ export function EnrichButton({ tableId, scored = false }: { tableId: string; sco
     let found = 0;
     let notFound = 0;
     let total = PER_CLICK;
+    let inProgress = 0;
     try {
       while (done < PER_CLICK) {
         const r = await enrichEmailsBatch(tableId, minScore, Math.min(5, PER_CLICK - done));
@@ -38,6 +39,7 @@ export function EnrichButton({ tableId, scored = false }: { tableId: string; sco
         done += r.processed;
         found += r.found;
         notFound += r.notFound;
+        inProgress = r.inProgress;
         total = Math.min(PER_CLICK, done + r.remaining);
         setProgress({ done, total, found });
         router.refresh();
@@ -51,9 +53,11 @@ export function EnrichButton({ tableId, scored = false }: { tableId: string; sco
         ok: true,
         message:
           done === 0
-            ? minScore
-              ? "No leads at 70+ fit still need an email"
-              : "Every row already has an email or a result"
+            ? inProgress > 0
+              ? "Another run is already finding emails for these rows"
+              : minScore
+                ? "No leads at 70+ fit still need an email"
+                : "Every row already has an email or a result"
             : `${found} ${found === 1 ? "email" : "emails"} found, ${notFound} not found. Misses are free.`,
       });
     } finally {

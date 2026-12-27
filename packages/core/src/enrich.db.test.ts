@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { createDb, enrichmentRuns, eq, workspaces, type Db } from "@meerko/db";
+import { randomUUID } from "node:crypto";
+import { createDb, creditLedger, enrichmentClaims, enrichmentRuns, eq, tableRows, workspaces, type Db } from "@meerko/db";
 import { getBalance, grantCredits } from "./credits.ts";
 import { enrichRows } from "./enrich.ts";
 import type { EnrichmentProvider } from "./enrichment/types.ts";
@@ -65,6 +66,82 @@ describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
     const again = await enrichRows(db, workspaceId, tableId, [provider], { fields: ["email", "email_verification"], limit: 25 }, { enabled: true });
     expect(again).toMatchObject({ processed: 0, creditsSpent: 0, balance: 89 });
     expect(calls).toEqual([]);
+  });
+
+  /** `provider`, but every lookup waits until `release` is called. `started` resolves on the first one. */
+  const heldProvider = () => {
+    let release!: () => void;
+    let begin!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const started = new Promise<void>((r) => (begin = r));
+    const held: EnrichmentProvider = {
+      ...provider,
+      async enrich(field, row) {
+        begin();
+        await gate;
+        return provider.enrich(field, row);
+      },
+    };
+    return { held, started, release };
+  };
+  const debits = async () => (await db.select().from(creditLedger).where(eq(creditLedger.workspaceId, workspaceId))).filter((l) => l.delta < 0);
+
+  it("charges each row once when two calls on the same table overlap", async () => {
+    await grantCredits(db, workspaceId, 100, "test");
+    const slow: EnrichmentProvider = {
+      ...provider,
+      async enrich(field, row) {
+        await new Promise((r) => setTimeout(r, 20));
+        return provider.enrich(field, row);
+      },
+    };
+    const call = () => enrichRows(db, workspaceId, tableId, [slow], { fields: ["email", "email_verification"], limit: 25 }, { enabled: true });
+    const first = call();
+    await new Promise((r) => setTimeout(r, 30));
+    const [a, b] = await Promise.all([first, call()]);
+
+    // The same 11 credits as one call, and no lookup made twice.
+    expect(a.creditsSpent + b.creditsSpent).toBe(11);
+    expect(await getBalance(db, workspaceId)).toBe(89);
+    expect(new Set(calls).size).toBe(calls.length);
+    const keys = (await debits()).map((l) => `${l.refId}:${l.reason}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("skips a row another call holds, also with overwrite, and takes it once the claim is released or lapses", async () => {
+    await grantCredits(db, workspaceId, 100, "test");
+    const { held, started, release } = heldProvider();
+    const only = { fields: ["email" as const], filter: { first_name: "Pia" }, limit: 25 };
+    const first = enrichRows(db, workspaceId, tableId, [held], only, { enabled: true });
+    await started;
+    for (const overwrite of [false, true]) {
+      const second = await enrichRows(db, workspaceId, tableId, [provider], { ...only, overwrite }, { enabled: true });
+      expect(second).toMatchObject({ processed: 0, inProgress: 1, creditsSpent: 0, remaining: 1 });
+    }
+    expect(calls).toEqual([]);
+    release();
+    expect(await first).toMatchObject({ processed: 1, inProgress: 0, creditsSpent: 5, remaining: 0 });
+
+    // Released: overwrite may run it again. A claim left by a call that died stops counting once it lapses.
+    const [pia] = await queryRows(db, workspaceId, tableId, { filter: { first_name: "Pia" } });
+    await db.insert(enrichmentClaims).values({ rowId: pia!.id, claimId: randomUUID(), expiresAt: new Date(Date.now() - 1000) });
+    const again = await enrichRows(db, workspaceId, tableId, [provider], { ...only, overwrite: true }, { enabled: true });
+    expect(again).toMatchObject({ processed: 1, inProgress: 0, creditsSpent: 5 });
+    expect(await db.select().from(enrichmentClaims).where(eq(enrichmentClaims.rowId, pia!.id))).toEqual([]);
+  });
+
+  it("keeps a value written while the provider was working, and doesn't charge for its own", async () => {
+    await grantCredits(db, workspaceId, 100, "test");
+    const { held, started, release } = heldProvider();
+    const [pia] = await queryRows(db, workspaceId, tableId, { filter: { first_name: "Pia" } });
+    const call = enrichRows(db, workspaceId, tableId, [held], { fields: ["email"], filter: { first_name: "Pia" }, limit: 25 }, { enabled: true });
+    await started;
+    await db.update(tableRows).set({ data: { ...pia!.data, email: "typed@slalom.example" } }).where(eq(tableRows.id, pia!.id));
+    release();
+    expect(await call).toMatchObject({ found: { email: 0 }, creditsSpent: 0, balance: 100 });
+    expect((await rowsByName()).Pia).toMatchObject({ email: "typed@slalom.example" });
+    const runs = await db.select().from(enrichmentRuns).where(eq(enrichmentRuns.rowId, pia!.id));
+    expect(runs).toMatchObject([{ outcome: "discarded", providerCost: 1, costCredits: 0 }]);
   });
 
   it("stops before a paid call it can't afford, and leaves the rest for later", async () => {

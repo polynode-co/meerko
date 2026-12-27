@@ -269,6 +269,13 @@ export const enrichmentRuns = pgTable(
   (t) => [index("enrichment_runs_row_id_idx").on(t.rowId)],
 );
 
+/** Rows an enrich call is working on, so an overlapping call skips them. Deleted when the row is done; lapses if the call died. */
+export const enrichmentClaims = pgTable("enrichment_claims", {
+  rowId: uuid("row_id").primaryKey().references(() => tableRows.id, { onDelete: "cascade" }),
+  claimId: uuid("claim_id").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 /** A workspace's own provider API keys (BYOK), encrypted with MEERKO_ENCRYPTION_KEY. Calls using them cost no credits. */
 export const providerKeys = pgTable(
   "provider_keys",
