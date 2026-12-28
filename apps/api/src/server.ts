@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { GenerectClient, GoogleOAuth, IcypeasClient, MicrosoftOAuth, SecretBox, smtpMailer, stripeFromEnv, type SignupMode } from "@meerko/core";
+import { dnsDomainCheck, GenerectClient, GoogleOAuth, IcypeasClient, MicrosoftOAuth, SecretBox, smtpMailer, stripeFromEnv, type SignupMode } from "@meerko/core";
 import { createDb } from "@meerko/db";
 import { createAnalytics } from "./analytics.ts";
 import { createApp } from "./app.ts";
@@ -13,6 +13,7 @@ const analytics = createAnalytics();
 // On when STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and both price ids are set (Meerko Cloud).
 const billing = stripeFromEnv();
 const app = createApp(createDb(), {
+  checkDomain: dnsDomainCheck(),
   icypeas: icypeasKey ? new IcypeasClient({ apiKey: icypeasKey }) : undefined,
   // Optional: the emails and phone numbers Icypeas misses. Without it, only workspaces with their own Generect key get those.
   generect: generectKey ? new GenerectClient({ apiKey: generectKey }) : undefined,
