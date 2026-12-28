@@ -238,7 +238,8 @@ export default function Page() {
         and the CRM sync don&apos;t use credits. With HubSpot&apos;s own server connected as well, the same chat can look up a
         contact&apos;s deals or log a note. For the assistant-specific pages, see <a href="/claude" className={link}>Claude for sales</a>{" "}
         and <a href="/chatgpt" className={link}>ChatGPT for sales</a>; for Attio and pipelines, see{" "}
-        <a href="/guides/claude-crm" className={link}>Claude as a CRM</a>.
+        <a href="/guides/claude-crm" className={link}>Claude as a CRM</a>. On Salesforce instead? See the{" "}
+        <a href="/guides/salesforce-mcp" className={link}>Salesforce MCP guide</a>.
       </p>
       <Callout>
         <p>
