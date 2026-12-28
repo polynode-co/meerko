@@ -136,6 +136,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "pipedrive-mcp",
+    topic: "AI agents",
+    title: "Pipedrive MCP: what it does",
+    summary: "What Pipedrive's MCP server reads and writes from Claude or ChatGPT, what it doesn't do, and how to run outbound next to it.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "attio-mcp",
     topic: "AI agents",
     title: "Attio MCP: what it does",

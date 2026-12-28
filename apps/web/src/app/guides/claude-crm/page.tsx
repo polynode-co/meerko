@@ -86,8 +86,9 @@ export default function Page() {
       <ul className="flex list-disc flex-col gap-1.5 pl-6">
         <li>
           <strong className="text-fg">Connect the CRM you have.</strong> HubSpot&apos;s and Attio&apos;s MCP servers let Claude look up,
-          create and update records in that CRM from a chat. The CRM stays the place where the data lives. Salesforce hosts its own
-          servers too: see the <a href="/guides/salesforce-mcp" className={link}>Salesforce MCP guide</a>.
+          create and update records in that CRM from a chat. The CRM stays the place where the data lives. Salesforce and
+          Pipedrive host their own servers too: see the <a href="/guides/salesforce-mcp" className={link}>Salesforce MCP guide</a> and
+          the <a href="/guides/pipedrive-mcp" className={link}>Pipedrive MCP guide</a>.
         </li>
         <li>
           <strong className="text-fg">Run outbound from Claude.</strong> An outbound tool connected to Claude finds the leads, sends the

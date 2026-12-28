@@ -206,7 +206,8 @@ export default function Page() {
         and the CRM sync don&apos;t use credits. With Attio MCP connected as well, the same chat can add the people who replied to a
         pipeline list or log a note on their record. For the assistant-specific pages, see{" "}
         <a href="/claude" className={link}>Claude for sales</a> and <a href="/chatgpt" className={link}>ChatGPT for sales</a>; for
-        HubSpot and pipelines, see <a href="/guides/claude-crm" className={link}>Claude as a CRM</a>; for everything else Meerko
+        HubSpot and pipelines, see <a href="/guides/claude-crm" className={link}>Claude as a CRM</a>; if your CRM is
+        Pipedrive, see the <a href="/guides/pipedrive-mcp" className={link}>Pipedrive MCP guide</a>; for everything else Meerko
         connects to, see <a href="/integrations" className={link}>Integrations</a>.
       </p>
       <Callout>
