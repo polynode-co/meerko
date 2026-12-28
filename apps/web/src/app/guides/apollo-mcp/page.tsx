@@ -124,7 +124,8 @@ export default function Page() {
         Most clients let you set each tool to always allow, require approval or block it. Apollo recommends requiring approval for any
         action that uses credits.<Cite s={S.apollo} /> Apollo&apos;s plans are on our{" "}
         <a href="/alternatives/apollo" className={link}>Apollo alternative</a> page. Lusha, another contact-data tool, also has an
-        MCP server; see the <a href="/alternatives/lusha" className={link}>Lusha alternative</a> page. So does Seamless.AI; see the{" "}
+        MCP server; see the <a href="/alternatives/lusha" className={link}>Lusha alternative</a> page, or{" "}
+        <a href="/compare/apollo-vs-lusha" className={link}>Apollo vs Lusha</a> side by side. So does Seamless.AI; see the{" "}
         <a href="/alternatives/seamless-ai" className={link}>Seamless.AI alternative</a> page.
       </p>
 
