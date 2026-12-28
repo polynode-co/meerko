@@ -57,6 +57,7 @@ export default function Page() {
   return (
     <GuideShell
       slug="chatgpt-crm"
+      updated={{ label: "28 Dec 2026", iso: "2026-12-28" }}
       eyebrow="Guide · AI agents"
       h1="ChatGPT CRM: run your outbound pipeline from ChatGPT, synced to HubSpot or Attio"
       description={metadata.description as string}
@@ -112,7 +113,7 @@ export default function Page() {
         every time, with nothing missing. Here is what that means for outbound:
       </p>
       <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
+        <table className="w-full min-w-[520px] text-left text-[15px]">
           <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
             <tr>
               <th className="px-4 py-3 font-normal">Question</th>
