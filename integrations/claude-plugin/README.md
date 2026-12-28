@@ -52,7 +52,7 @@ mailbox, spend credits or lead to a payment page:
   the workspace Claude acts on, creates one or renames one. No tool invites people, changes who can open a workspace
   or closes your account.
 - **Tools that spend credits or link to payment.** On Meerko Cloud, find_leads costs 1 credit for each lead it saves
-  (counting matches is free) and enrich_rows costs 5 credits for an email found, 1 for a verification and 80 for a
+  (counting matches is free) and enrich_rows costs 5 credits for an email found, 1 for a verification and 40 for a
   phone number. No tool takes a payment or holds a card: when credits run low or out, get_workspace and enrich_rows
   return a link to Meerko's page where you buy more, and you pay there yourself.
 - **Tools that reach other services.** sync_crm creates contacts in the HubSpot or Attio account you connected and

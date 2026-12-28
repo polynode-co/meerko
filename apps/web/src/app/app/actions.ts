@@ -405,8 +405,12 @@ export async function enrichEmailsBatch(tableId: string, minScore?: number, limi
 export async function findPhones(tableId: string) {
   return run(async (c) => {
     const r = await c.enrichRows(tableId, { fields: ["phone"], limit: 25 });
-    if (r.stoppedReason === "insufficient_credits") return `Out of credits after ${r.processed} rows`;
-    return `${r.found.phone} phone numbers found, ${r.notFound} not found · ${r.remaining} rows left`;
+    const parts = [`${r.found.phone} phone ${r.found.phone === 1 ? "number" : "numbers"} found`, `${r.notFound} not found`];
+    if (r.missingInput) parts.push(`${r.missingInput} skipped (no LinkedIn profile or email)`);
+    if (r.errors) parts.push(`${r.errors} failed, free to retry (${r.firstError ?? "provider error"})`);
+    if (r.inProgress) parts.push(`${r.inProgress} already being looked up`);
+    if (r.stoppedReason === "insufficient_credits") return `Out of credits: ${parts.join(", ")}`;
+    return `${parts.join(", ")} · ${r.remaining} ${r.remaining === 1 ? "row" : "rows"} left`;
   }, [`/app/leads/${tableId}`, "/app"]);
 }
 

@@ -327,14 +327,11 @@ const refusedTarget = (err: unknown) =>
   err instanceof IcypeasError &&
   (err.status === 422 || (err.validation && ["InvalidPhoneSearchTargetError", "email"].includes(err.code)));
 
-/**
- * `ownKey`: the client runs on the workspace's own Icypeas key, so what it finds costs no Meerko credits.
- * `phone`: whether this provider finds phone numbers too (default true).
- */
-export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean; phone?: boolean } = {}): EnrichmentProvider {
+/** `ownKey`: the client runs on the workspace's own Icypeas key, so what it finds costs no Meerko credits. */
+export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean } = {}): EnrichmentProvider {
   return {
     name: "icypeas",
-    supports: opts.phone === false ? (["email", "email_verification"] as const) : (["email", "email_verification", "phone"] as const),
+    supports: ["email", "email_verification", "phone"] as const,
     ownKey: opts.ownKey ?? false,
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
       if (field === "phone") {

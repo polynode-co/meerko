@@ -102,7 +102,7 @@ export function BillingCard({
                   search <b className="font-medium text-lk-fg">1</b>
                 </span>
                 <span>
-                  phone <b className="font-medium text-lk-fg">80</b> <span className="text-lk-dim">(Pro)</span>
+                  phone <b className="font-medium text-lk-fg">40</b> <span className="text-lk-dim">(Pro)</span>
                 </span>
               </span>
               <span className="text-[11.5px] text-lk-dim">Misses are free. Bought credits never expire; Pro&apos;s monthly credits roll over one month.</span>

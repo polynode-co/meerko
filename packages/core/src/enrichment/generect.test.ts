@@ -42,25 +42,18 @@ describe("generectProvider", () => {
     expect(await miss.provider.enrich("email", ana)).toEqual({ value: null, providerCost: 0 });
   });
 
-  it("prefers a LinkedIn URL, and finds phones by name and company", async () => {
+  it("prefers a LinkedIn URL", async () => {
     const byUrl = client({ data: { valid_email: null }, meta: { amount_charged: 0 } });
     await byUrl.provider.enrich("email", { ...ana, linkedin_url: "https://www.linkedin.com/in/ana" });
     expect(byUrl.calls[0]!.body).toEqual({ linkedin_url: "https://www.linkedin.com/in/ana" });
-
-    const phone = client({ data: { phone: { number: "+34600111222", status: "FOUND", type: "MOBILE", country: "ES" } }, meta: { amount_charged: 0.4 } });
-    expect(await phone.provider.enrich("phone", ana)).toEqual({ value: "+34600111222", confidence: "mobile", providerCost: 0.4 });
-    expect(phone.calls[0]).toMatchObject({ url: "https://api.generect.com/api/v1/phone/find/", body: { first_name: "Ana", last_name: "Ruiz", company: "Acme" } });
-
-    const none = client({ data: { phone: { number: null, status: "NOT_FOUND" } }, meta: { amount_charged: 0 } });
-    expect(await none.provider.enrich("phone", ana)).toEqual({ value: null, providerCost: 0 });
   });
 
-  it("says what a row is missing, and doesn't verify", async () => {
+  it("says what a row is missing, and does neither verification nor phones", async () => {
     const { provider } = client({});
     await expect(provider.enrich("email", { first_name: "Ana", last_name: "Ruiz", company: "Acme" })).rejects.toBeInstanceOf(MissingInputError);
-    await expect(provider.enrich("phone", { first_name: "Ana", company: "Acme" })).rejects.toBeInstanceOf(MissingInputError);
+    await expect(provider.enrich("phone", { linkedin_url: "https://www.linkedin.com/in/ana" })).rejects.toBeInstanceOf(MissingInputError);
     await expect(provider.enrich("email_verification", { email: "a@b.c" })).rejects.toBeInstanceOf(MissingInputError);
-    expect(provider).toMatchObject({ name: "generect", supports: ["email", "phone"], ownKey: false });
+    expect(provider).toMatchObject({ name: "generect", supports: ["email"], ownKey: false });
     expect(generectProvider(new GenerectClient({ apiKey: "k" }), { ownKey: true }).ownKey).toBe(true);
   });
 

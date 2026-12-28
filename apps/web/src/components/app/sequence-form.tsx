@@ -13,7 +13,7 @@ export type FormMailbox = { id: string; email: string; status: string };
 // The greeting a new email starts with: by first name only when the table has one (a companies-only table doesn't).
 const greeting = (table?: FormTable) => (table?.columns.some((c) => c.key === "first_name") ? "Hi {{first_name}},\n\n" : "Hi,\n\n");
 // Columns that aren't for writing with: enrichment verdicts and internal identifiers.
-const NOT_PLACEHOLDERS = /^(email_certainty|email_verification|phone_type)$|(^|_)(urn|uuid)$/;
+const NOT_PLACEHOLDERS = /^(email_certainty|email_verification|phone_type|phone_verification)$|(^|_)(urn|uuid)$/;
 const VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 const varsIn = (text: string) => [...new Set([...text.matchAll(VAR_RE)].map((m) => m[1]!))];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);

@@ -11,8 +11,8 @@ import { load } from "@/lib/meerko";
 
 const PAGE = 50;
 // "WS · Lead table" (fyeZC) in docs/design/meerko.pen.
-// Shown inside the Name/Company/Email cells instead of as their own columns.
-const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification"]);
+// Shown inside the Name/Company/Email/Phone cells instead of as their own columns.
+const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification", "phone_type", "phone_verification"]);
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
 const INTERNAL = /(^|_)(urn|uuid)$/;
 
@@ -48,7 +48,7 @@ export default async function TablePage({
     ...(keys.has("email") || keys.has("email_certainty") ? [{ key: "email", name: "Email", kind: "email" as const }] : []),
     ...table.columns
       .filter((c) => !MERGED.has(c.key) && !INTERNAL.test(c.key))
-      .map((c) => ({ key: c.key, name: c.name, kind: c.prompt ? ("ai" as const) : ("plain" as const), prompt: c.prompt })),
+      .map((c) => ({ key: c.key, name: c.name, kind: c.prompt ? ("ai" as const) : c.key === "phone" ? ("phone" as const) : ("plain" as const), prompt: c.prompt })),
   ];
   const aiPending = columns
     .filter((c) => c.kind === "ai")
@@ -87,7 +87,7 @@ export default async function TablePage({
         actions={
           <>
             {(keys.has("first_name") || keys.has("email")) && <EnrichButton tableId={tableId} scored={scored} />}
-            {(keys.has("first_name") || keys.has("linkedin_url")) && <PhoneButton tableId={tableId} />}
+            {(keys.has("linkedin_url") || keys.has("email")) && <PhoneButton tableId={tableId} />}
             {crm && keys.has("email") && <CrmSyncButton tableId={tableId} provider={crm.provider} />}
             <AddLead floating tableId={tableId} extraColumns={table.columns.filter((c) => !MERGED.has(c.key) && !c.prompt).map((c) => ({ key: c.key, name: c.name }))} />
             <Link href={`/app/sequences/new?table=${tableId}`} className={buttonClass("primary")}>

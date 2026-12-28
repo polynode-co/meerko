@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, enrichmentClaims, enrichmentRuns, eq, inArray, sql, tableRows, type ColumnDef, type Db, type SQL } from "@meerko/db";
+import { and, desc, enrichmentClaims, enrichmentRuns, eq, inArray, sql, tableRows, type ColumnDef, type Db, type SQL } from "@meerko/db";
 import { chargeCredits, CREDIT_PRICES, getBalance, type CreditPolicy } from "./credits.ts";
 import type { EnrichField, EnrichmentProvider } from "./enrichment/types.ts";
 import { runWaterfall, type WaterfallAttempt } from "./enrichment/waterfall.ts";
@@ -15,8 +15,15 @@ const OUTPUT_COLUMNS: Record<EnrichField, Omit<ColumnDef, "key">[]> = {
   phone: [
     { name: "phone", type: "text" },
     { name: "phone_type", type: "text" },
+    { name: "phone_verification", type: "text" },
   ],
 };
+
+/**
+ * What `phone_verification` says for a phone found. Icypeas finds numbers but has no endpoint that checks one, so
+ * nothing may claim `verified` until a provider does.
+ */
+const PHONE_UNVERIFIED = "unverified";
 
 /** Search certainties that already mean "verified", so re-verifying would only burn credits. */
 const VERIFIED = new Set(["ultra_sure", "very_sure"]);
@@ -47,6 +54,10 @@ export interface EnrichRowsResult {
   errors: number;
   firstError?: string;
   creditsSpent: number;
+  /** Lookups not made because the row lacks what they need (no domain, no LinkedIn profile or email). Free. */
+  missingInput: number;
+  /** Phones an `overwrite` left alone, at no charge, because they were found minutes ago (PHONE_RETRY_MINUTES). */
+  recentlyFound: number;
   /** Rows skipped because another call was enriching them at that moment. Nothing is charged for them here. */
   inProgress: number;
   /** Rows in the selection that still need a field, i.e. call again to continue. */
@@ -103,6 +114,8 @@ export async function enrichRows(
     notFound: 0,
     errors: 0,
     creditsSpent: 0,
+    missingInput: 0,
+    recentlyFound: 0,
     inProgress: 0,
     remaining: 0,
   };
@@ -143,6 +156,11 @@ export async function enrichRows(
         continue;
       }
 
+      if (field === "phone" && input.overwrite && (await phoneJustFound(db, rowId, data))) {
+        result.recentlyFound += 1;
+        continue;
+      }
+
       const price = CREDIT_PRICES[field];
       // Out of credits, only providers on the workspace's own keys still run.
       let usable = providers;
@@ -158,9 +176,14 @@ export async function enrichRows(
         outcome = "found";
         const patch =
           field === "email"
-            ? { email: run.value, email_certainty: run.confidence ?? null }
+            ? {
+                email: run.value,
+                email_certainty: run.confidence ?? null,
+                // The row now has something to search a phone with, so the next phone call picks it up.
+                ...(data.phone_type === "missing_input" ? { phone_type: null } : {}),
+              }
             : field === "phone"
-              ? { phone: run.value, phone_type: run.confidence ?? "unknown" }
+              ? { phone: run.value, phone_type: run.confidence ?? "unknown", phone_verification: PHONE_UNVERIFIED }
               : { email_verification: run.value };
         const ownKey = providers.find((p) => p.name === run.provider)?.ownKey ?? false;
         const cost = policy.enabled && !ownKey ? price : 0;
@@ -182,7 +205,7 @@ export async function enrichRows(
         // Every provider lacked input (e.g. no domain). Mark it so the row leaves `remaining`;
         // `overwrite` retries it after the user fills the gap.
         const patch = { [MISS_KEY[field]]: "missing_input" };
-        await settle(rowId, field, data, { patch, outcome: "skipped", provider: null, providerCost: 0, cost: 0 });
+        if (await settle(rowId, field, data, { patch, outcome: "skipped", provider: null, providerCost: 0, cost: 0 })) result.missingInput += 1;
       }
       onLookup?.({ field, outcome, attempts: run.attempts, creditsSpent: charged });
     }
@@ -223,6 +246,31 @@ function needs(field: EnrichField, data: Record<string, unknown>) {
   if (field === "email") return empty(data.email) && empty(data.email_certainty);
   if (field === "phone") return empty(data.phone) && empty(data.phone_type);
   return !empty(data.email) && empty(data.email_verification);
+}
+
+/**
+ * An `overwrite` within this long of finding a phone is taken for a retry (a client that timed out while its call kept
+ * running), not a wish to buy the same number twice.
+ */
+const PHONE_RETRY_MINUTES = 15;
+
+/** Whether the row's current phone was found by a lookup minutes ago. A phone the user cleared or edited doesn't count. */
+async function phoneJustFound(db: Db, rowId: string, data: Record<string, unknown>) {
+  if (!data.phone) return false;
+  const [last] = await db
+    .select({ result: enrichmentRuns.result })
+    .from(enrichmentRuns)
+    .where(
+      and(
+        eq(enrichmentRuns.rowId, rowId),
+        eq(enrichmentRuns.field, "phone"),
+        eq(enrichmentRuns.outcome, "found"),
+        sql`${enrichmentRuns.createdAt} > now() - make_interval(mins => ${PHONE_RETRY_MINUTES}::int)`,
+      ),
+    )
+    .orderBy(desc(enrichmentRuns.createdAt))
+    .limit(1);
+  return (last?.result as { phone?: unknown } | undefined)?.phone === data.phone;
 }
 
 interface Outcome {

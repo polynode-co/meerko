@@ -19,8 +19,8 @@ export const MAX_CREDIT_PACKS = 100;
 /** Mailboxes a workspace may connect on each plan. Only enforced when billing is on (Meerko Cloud). */
 export const PLAN_MAILBOXES: Record<Plan, number> = { free: 1, pro: Number.POSITIVE_INFINITY };
 /**
- * Whether a plan finds phone numbers on Meerko's provider key. A phone costs us $0.40 at Generect, so on Free the 200
- * signup credits would be spent on our money. A workspace's own Generect key is a Pro feature like any own key.
+ * Whether a plan finds phone numbers on Meerko's provider key. A phone costs us $0.18 at Icypeas, so on Free the 200
+ * signup credits would be spent on our money. A workspace's own Icypeas key is a Pro feature like any own key.
  */
 export const PLAN_PHONES: Record<Plan, boolean> = { free: false, pro: true };
 
@@ -145,7 +145,7 @@ export function mailboxLimitText(limit: number, used: { email: string; workspace
 export async function assertPhonesAllowed(db: Db, workspaceId: string) {
   const { plan } = await getBilling(db, workspaceId);
   if (!PLAN_PHONES[plan]) {
-    throw new PlanLimitError("Finding phone numbers needs the Pro plan (Plan & credits in Connections), or your own Generect key on Free.");
+    throw new PlanLimitError("Finding phone numbers needs the Pro plan (Plan & credits in Connections). On Pro, your own Icypeas key finds them with no credits charged. Self-hosted Meerko finds them on your own key for free.");
   }
 }
 

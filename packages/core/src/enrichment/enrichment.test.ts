@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 // Relative, not @meerko/sdk: core doesn't depend on the SDK, it only checks the copy.
 import { PLATFORM_HOSTS as SDK_PLATFORM_HOSTS } from "../../../sdk/src/constants.ts";
-import { companyToRow, IcypeasClient, IcypeasError, icypeasProvider, personToRow, PLATFORM_HOSTS, toDomain } from "./icypeas.ts";
+import { CREDIT_PRICES } from "../credits.ts";
+import { companyToRow, ICYPEAS_COST, IcypeasClient, IcypeasError, icypeasProvider, personToRow, PLATFORM_HOSTS, toDomain } from "./icypeas.ts";
 import { MissingInputError, type EnrichmentProvider } from "./types.ts";
 import { runWaterfall } from "./waterfall.ts";
 
@@ -197,52 +198,26 @@ describe("Icypeas phone search", () => {
     await expect(client(broke.fn).phoneSearch({ email: "ana@acme.example" })).rejects.toMatchObject({ code: "insufficient_funds" });
   });
 
-  it("can leave phones out, so the waterfall doesn't ask it", () => {
-    const { fn } = fakeFetch({});
-    expect(icypeasProvider(client(fn)).supports).toContain("phone");
-    expect(icypeasProvider(client(fn), { phone: false }).supports).not.toContain("phone");
-  });
-
-  describe("then Generect for the numbers Icypeas missed", () => {
+  it("decides alone in the waterfall: a provider that only finds emails isn't asked for a phone", async () => {
     const row = { first_name: "Ana", last_name: "Ruiz", company: "Acme", linkedin_url: "https://linkedin.com/in/ana-example" };
-    const generect = (value: string | null) => {
-      const calls: unknown[] = [];
-      const provider: EnrichmentProvider = {
-        name: "generect",
-        supports: ["email", "phone"],
-        enrich: async (field, r) => {
-          calls.push({ field, r });
-          return value ? { value, confidence: "mobile", providerCost: 0.4 } : { value: null, providerCost: 0 };
-        },
-      };
-      return { provider, calls };
+    const generect: EnrichmentProvider = {
+      name: "generect",
+      supports: ["email"],
+      enrich: async () => {
+        throw new Error("asked for a phone");
+      },
     };
     const icypeas = (body: unknown) => icypeasProvider(client(fakeFetch({ "/sync/phone-search": [body] }).fn));
+    expect(await runWaterfall([icypeas(found), generect], "phone", row)).toMatchObject({ value: "+33600000000", provider: "icypeas", providerCost: 20 });
+    const miss = await runWaterfall([icypeas(notFound), generect], "phone", row);
+    expect(miss).toMatchObject({ value: null, provider: null, providerCost: 0 });
+    expect(miss.attempts.map((a) => [a.provider, a.outcome])).toEqual([["icypeas", "not_found"]]);
+  });
 
-    it("Icypeas hit: Generect isn't asked", async () => {
-      const g = generect("+34600111222");
-      const res = await runWaterfall([icypeas(found), g.provider], "phone", row);
-      expect(res).toMatchObject({ value: "+33600000000", provider: "icypeas", providerCost: 20 });
-      expect(g.calls).toHaveLength(0);
-    });
-
-    it("Icypeas miss, Generect hit", async () => {
-      const g = generect("+34600111222");
-      const res = await runWaterfall([icypeas(notFound), g.provider], "phone", row);
-      expect(res).toMatchObject({ value: "+34600111222", confidence: "mobile", provider: "generect", providerCost: 0.4 });
-      expect(res.attempts.map((a) => [a.provider, a.outcome])).toEqual([["icypeas", "not_found"], ["generect", "found"]]);
-    });
-
-    it("both miss: nothing found, nothing paid", async () => {
-      const res = await runWaterfall([icypeas(notFound), generect(null).provider], "phone", row);
-      expect(res).toMatchObject({ value: null, provider: null, providerCost: 0 });
-      expect(res.attempts.map((a) => a.outcome)).toEqual(["not_found", "not_found"]);
-    });
-
-    it("no Generect key: Icypeas alone decides", async () => {
-      expect(await runWaterfall([icypeas(found)], "phone", row)).toMatchObject({ value: "+33600000000", provider: "icypeas" });
-      expect(await runWaterfall([icypeas(notFound)], "phone", row)).toMatchObject({ value: null, provider: null, providerCost: 0 });
-    });
+  it("keeps about half of a phone's price at Icypeas' $0.009 a credit", () => {
+    const costUsd = ICYPEAS_COST.phoneFound * 0.009;
+    const priceUsd = CREDIT_PRICES.phone / 100;
+    expect(costUsd / priceUsd).toBeLessThanOrEqual(0.5);
   });
 });
 

@@ -87,7 +87,7 @@ export function EnrichButton({ tableId, scored = false }: { tableId: string; sco
   );
 }
 
-/** Finds phone numbers for up to 25 rows per click: 80 credits per number found, on Pro or your own Generect key. */
+/** Finds phone numbers for up to 25 rows per click: 40 credits per number found, on Pro (0 on your own Icypeas key). */
 export function PhoneButton({ tableId }: { tableId: string }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -102,7 +102,7 @@ export function PhoneButton({ tableId }: { tableId: string }) {
         disabled={pending}
         onClick={() => start(async () => setResult(await findPhones(tableId)))}
         className={buttonClass("ghost")}
-        title="80 credits per number found; misses are free"
+        title="40 credits per number found; misses are free. Rows need a LinkedIn profile or an email"
       >
         <Phone />
         {pending ? "Finding phones…" : "Find phones"}

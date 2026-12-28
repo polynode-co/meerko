@@ -9,7 +9,7 @@ import { GenerectClient, GenerectError, generectProvider, MissingInputError } fr
 const apiKey = process.env.GENERECT_API_KEY;
 if (!apiKey) throw new Error("Set GENERECT_API_KEY");
 const live = !apiKey.startsWith("test_");
-if (live) console.warn("Live key: found emails and phones are charged to your Generect balance.");
+if (live) console.warn("Live key: found emails are charged to your Generect balance.");
 
 const client = new GenerectClient({ apiKey });
 const provider = generectProvider(client);
@@ -57,19 +57,6 @@ await check("email by LinkedIn URL", async () => {
 
 await check("email miss is free", async () => {
   const r = await provider.enrich("email", { linkedin_url: "https://www.linkedin.com/in/sandbox-not-found" });
-  console.log("      ", r);
-  assert(r.value === null && r.providerCost === 0, "a miss came back with a value or a charge");
-});
-
-await check("phone by name and company", async () => {
-  const r = await provider.enrich("phone", { first_name: "Ada", last_name: "Testwell", company: "Microsoft" });
-  console.log("      ", r);
-  assert(r.value === null || (typeof r.value === "string" && r.value.startsWith("+")), "phone isn't E.164");
-  if (r.value) assert(r.confidence === "mobile" || r.confidence === "fixed_line" || r.confidence === "voip", `unexpected phone type ${r.confidence}`);
-});
-
-await check("phone miss is free", async () => {
-  const r = await provider.enrich("phone", { linkedin_url: "https://www.linkedin.com/in/sandbox-not-found" });
   console.log("      ", r);
   assert(r.value === null && r.providerCost === 0, "a miss came back with a value or a charge");
 });

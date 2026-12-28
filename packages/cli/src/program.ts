@@ -448,7 +448,7 @@ program
 program
   .command("enrich <tableId>")
   .description("find and verify emails (or, with --fields phone, phone numbers) for rows that don't have them yet")
-  .option("--fields <list>", "comma-separated: email, email_verification, phone (80 credits each, Pro)", "email,email_verification")
+  .option("--fields <list>", "comma-separated: email, email_verification, phone (40 credits each, Pro)", "email,email_verification")
   .option("-f, --filter <json>", "only enrich rows matching this exact-match filter")
   .option("-l, --limit <n>", "rows per batch (max 50)", "25")
   .option("--all", "keep going in batches until no rows remain")
@@ -473,6 +473,8 @@ program
             `${res.notFound} not found, ${res.errors} errors. ${res.creditsSpent} credits` +
             (res.balance !== undefined ? ` (balance ${res.balance})` : "") +
             `. ${res.remaining} rows remaining.` +
+            (res.missingInput ? ` ${res.missingInput} skipped: the row lacks what the lookup needs${opts.fields.includes("phone") ? " (a phone needs a LinkedIn profile or an email)" : ""}.` : "") +
+            (res.recentlyFound ? ` ${res.recentlyFound} phones left alone: found in the last 15 minutes.` : "") +
             (res.inProgress ? ` ${res.inProgress} skipped: another run is working on them.` : "") +
             (res.firstError ? `\n  First error: ${res.firstError}` : ""),
         );
@@ -990,7 +992,7 @@ keys
       res.provider === "firecrawl"
         ? "Email finding now tries Firecrawl when Icypeas misses; what it finds costs no credits."
         : res.provider === "generect"
-          ? "Missed emails and phone numbers now go through your Generect account, on any plan, with no credits charged."
+          ? "Missed emails now get a last try on your Generect account, with no credits charged."
           : "Searches and enrichment now use it, with no credits charged.";
     console.log(json() ? JSON.stringify(res) : `Saved ${res.provider} key …${res.last4}. ${done}`);
   });

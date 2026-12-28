@@ -1804,7 +1804,7 @@
                       "email",
                       "email_verification"
                     ],
-                    "description": "phone is opt-in (80 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails",
+                    "description": "phone is opt-in (40 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails",
                     "minItems": 1,
                     "type": "array",
                     "items": {
@@ -5574,6 +5574,14 @@
           "creditsSpent": {
             "type": "number"
           },
+          "missingInput": {
+            "type": "number",
+            "description": "Lookups not made, at no charge, because the row lacks what they need: a phone needs a LinkedIn profile URL or an email"
+          },
+          "recentlyFound": {
+            "type": "number",
+            "description": "Phones that overwrite left alone, at no charge, because they were found in the last 15 minutes"
+          },
           "inProgress": {
             "type": "number",
             "description": "Rows skipped, at no charge, because another call was enriching them"
@@ -5599,6 +5607,8 @@
           "notFound",
           "errors",
           "creditsSpent",
+          "missingInput",
+          "recentlyFound",
           "inProgress",
           "remaining"
         ]
