@@ -274,6 +274,7 @@ export interface VersusEntry {
 
 export const versusPages: VersusEntry[] = [
   { slug: "clay-vs-apollo", title: "Clay vs Apollo", summary: "Enrichment tables or a contact database: prices and features from each vendor's own pages." },
+  { slug: "apollo-vs-zoominfo", title: "Apollo vs ZoomInfo", summary: "Two B2B data platforms compared on data, outreach, price and who each one fits." },
   { slug: "instantly-vs-smartlead", title: "Instantly vs Smartlead", summary: "Two cold-email senders compared on price, volume and lead data." },
 ];
 

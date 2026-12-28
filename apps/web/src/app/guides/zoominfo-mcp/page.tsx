@@ -177,7 +177,8 @@ export default function Page() {
         data next to Meerko&apos;s plans are on our <a href="/alternatives/zoominfo" className={link}>ZoomInfo alternative</a> page. If
         you&apos;re weighing data
         providers with an MCP server, the <a href="/guides/apollo-mcp" className={link}>Apollo MCP guide</a> and our{" "}
-        <a href="/alternatives/apollo" className={link}>Apollo alternative</a> page cover the other big one.
+        <a href="/alternatives/apollo" className={link}>Apollo alternative</a> page cover the other big one, and{" "}
+        <a href="/compare/apollo-vs-zoominfo" className={link}>Apollo vs ZoomInfo</a> puts the two side by side.
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>

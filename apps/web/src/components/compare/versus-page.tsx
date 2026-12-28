@@ -40,6 +40,12 @@ export interface Versus {
   faq: [string, string][];
   /** Guide slugs (lib/content) about either tool, linked next to the other head-to-heads. */
   guides?: string[];
+  /** Pages to read next, shown under the intro: where Meerko runs, the docs, sign-up. */
+  links?: [label: string, href: string][];
+  /** When the facts were checked, if not on the shared CHECKED_ON date. */
+  checkedOn?: string;
+  /** How the prices are billed, if not all monthly (shown under the table). */
+  billing?: string;
 }
 
 const box = "bg-lk-box outline outline-1 -outline-offset-1 outline-lk-line";
@@ -86,6 +92,15 @@ export function VersusPage({ v }: { v: Versus }) {
           {title}: features and pricing (2026)
         </h1>
         <p className="max-w-[820px] text-[17px] leading-[1.6] text-lk-muted sm:text-[18px]">{v.intro}</p>
+        {v.links && (
+          <p className="flex flex-wrap gap-x-5 gap-y-2 font-plex text-[13px] tracking-[0.6px] uppercase">
+            {v.links.map(([label, href]) => (
+              <a key={href} href={href} className="text-lk-muted underline-offset-4 hover:text-lk-lime hover:underline">
+                {label} →
+              </a>
+            ))}
+          </p>
+        )}
       </section>
 
       <section className={`${wrap} flex flex-col gap-4 pb-20`}>
@@ -118,7 +133,8 @@ export function VersusPage({ v }: { v: Versus }) {
           </table>
         </div>
         <p className={crumb}>
-          Facts from {a.name}&apos;s and {b.name}&apos;s own pages, checked {CHECKED_ON}. Prices are per month on monthly billing.
+          Facts from {a.name}&apos;s and {b.name}&apos;s own pages, checked {v.checkedOn ?? CHECKED_ON}.{" "}
+          {v.billing ?? "Prices are per month on monthly billing."}
         </p>
       </section>
 

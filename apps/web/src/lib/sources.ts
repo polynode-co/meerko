@@ -57,8 +57,11 @@ export const googleSources = {
 /** US law on commercial email. */
 export const ftcCanSpam = { label: "FTC: CAN-SPAM Act: A Compliance Guide for Business", url: "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business" };
 
-/** Apollo and Instantly, for /alternatives. Only what their own pricing pages state. */
-export const apolloSources = { pricing: { label: "Apollo pricing", url: "https://www.apollo.io/pricing" } };
+/** Apollo and Instantly, for /alternatives and /compare. Only what their own pages state. Apollo's checked 28 Dec 2026. */
+export const apolloSources = {
+  pricing: { label: "Apollo pricing", url: "https://www.apollo.io/pricing" },
+  mcp: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
+};
 export const instantlySources = { pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" } };
 
 /** Reply.io, lemlist, Smartlead and Hunter, for /alternatives and /compare. Each vendor's own pricing page, checked 5 Nov 2026. */
@@ -82,6 +85,8 @@ export const lushaSources = {
 export const zoominfoSources = {
   pricing: { label: "ZoomInfo pricing", url: "https://www.zoominfo.com/pricing" },
   mcp: { label: "ZoomInfo docs: Connect to ZoomInfo MCP", url: "https://docs.gtm.ai/docs/connect-to-zoominfo-mcp" },
+  /** For /compare/apollo-vs-zoominfo, checked 28 Dec 2026. */
+  mcpTools: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
 };
 /** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 14 Dec 2026. */
 export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
