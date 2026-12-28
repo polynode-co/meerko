@@ -115,6 +115,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "chatgpt-crm",
+    topic: "AI agents",
+    title: "ChatGPT as a CRM for outbound",
+    summary: "What a ChatGPT chat forgets about your leads, and a pipeline you run from ChatGPT that syncs to HubSpot or Attio.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "apollo-mcp",
     topic: "AI agents",
     title: "Apollo MCP server: what it does",
