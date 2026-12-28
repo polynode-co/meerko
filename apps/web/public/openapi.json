@@ -5580,7 +5580,7 @@
           },
           "recentlyFound": {
             "type": "number",
-            "description": "Phones that overwrite left alone, at no charge, because they were found in the last 15 minutes"
+            "description": "Emails, verifications and phones that overwrite left alone, at no charge, because they were found in the last 15 minutes"
           },
           "inProgress": {
             "type": "number",
