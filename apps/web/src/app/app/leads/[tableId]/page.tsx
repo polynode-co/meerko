@@ -11,8 +11,8 @@ import { load } from "@/lib/meerko";
 
 const PAGE = 50;
 // "WS · Lead table" (fyeZC) in docs/design/meerko.pen.
-// Shown inside the Name/Company/Email cells instead of as their own columns.
-const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification", "phone_verification"]);
+// Shown inside the Name/Company/Email/Phone cells instead of as their own columns.
+const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification", "phone_type", "phone_verification"]);
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
 const INTERNAL = /(^|_)(urn|uuid)$/;
 

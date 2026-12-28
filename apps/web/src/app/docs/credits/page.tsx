@@ -103,7 +103,7 @@ export default function Page() {
       <H2 id="phones">Phone numbers</H2>
       <p>
         Meerko finds phone numbers on <L href={docsSources.icypeas.url}>Icypeas</L>, from the row&apos;s LinkedIn profile URL, or its email
-        when there&apos;s no profile. A row with neither is marked <C>missing_input</C>, so find emails first. A phone number costs 40
+        when there&apos;s no profile. A row with neither is marked <C>missing_input</C>, and searched again once Meerko finds its email. A phone number costs 40
         credits, only when one is found, and only when you ask for phones: email finding never looks them up. On Meerko Cloud, phones
         are part of Pro, and with your <L href="#own-key">own Icypeas key</L> they cost no Meerko credits. Self-hosted, they run on your
         Icypeas key.

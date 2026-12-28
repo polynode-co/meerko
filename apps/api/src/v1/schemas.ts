@@ -327,6 +327,8 @@ export const EnrichResult = z.object({
   errors: z.number(),
   firstError: z.string().optional(),
   creditsSpent: z.number(),
+  missingInput: z.number().describe("Lookups not made, at no charge, because the row lacks what they need: a phone needs a LinkedIn profile URL or an email"),
+  recentlyFound: z.number().describe("Phones that overwrite left alone, at no charge, because they were found in the last 15 minutes"),
   inProgress: z.number().describe("Rows skipped, at no charge, because another call was enriching them"),
   remaining: z.number(),
   stoppedReason: z.literal("insufficient_credits").optional(),

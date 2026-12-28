@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   createApiKey,
   createTable,
+  enrichRows,
   GenerectClient,
   getBalance,
   grantCredits,
@@ -13,8 +14,9 @@ import {
   setPlan,
   setProviderKey,
   type BillingConfig,
+  type EnrichmentProvider,
 } from "@meerko/core";
-import { createDb, eq, workspaces, type Db } from "@meerko/db";
+import { createDb, enrichmentRuns, eq, tableRows, workspaces, type Db } from "@meerko/db";
 import { createApp } from "./app.ts";
 
 describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () => {
@@ -22,11 +24,13 @@ describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () =
   let phones: string[] = [];
   let sent: { path: string; key: string | null; body: unknown }[] = [];
   let generectCalls = 0;
+  let down = false;
   const icypeas = (apiKey: string) =>
     new IcypeasClient({
       apiKey,
       fetch: (async (url: string, init: RequestInit) => {
         sent.push({ path: new URL(url).pathname, key: new Headers(init.headers).get("authorization"), body: JSON.parse(String(init.body)) });
+        if (down) throw new Error("The operation timed out");
         return Response.json({ success: true, status: phones.length ? "FOUND" : "NOT_FOUND", phones, searchId: "s1" });
       }) as typeof fetch,
     });
@@ -56,6 +60,7 @@ describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () =
     phones = ["+33600000000", "+33100000000"];
     sent = [];
     generectCalls = 0;
+    down = false;
     await setPlan(db, ws, "pro");
   });
   afterAll(async () => {
@@ -67,10 +72,10 @@ describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () =
     await insertRows(db, ws, tableId, [{ first_name: "Ana", last_name: "Ruiz", company: "Acme", ...row }]);
     return tableId;
   };
-  const findPhones = (app: ReturnType<typeof createApp>, tableId: string) =>
+  const findPhones = (app: ReturnType<typeof createApp>, tableId: string, more: Record<string, unknown> = {}) =>
     app.request(`/v1/tables/${tableId}/enrich`, {
       method: "POST",
-      body: JSON.stringify({ fields: ["phone"], limit: 10 }),
+      body: JSON.stringify({ fields: ["phone"], limit: 10, ...more }),
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     });
 
@@ -100,10 +105,51 @@ describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () =
   it("marks a row with no profile URL or email as missing input, without a lookup", async () => {
     const tableId = await newTable({});
     const res = await findPhones(cloud, tableId);
-    expect(await res.json()).toMatchObject({ processed: 1, found: { phone: 0 }, notFound: 0, errors: 0, creditsSpent: 0 });
+    expect(await res.json()).toMatchObject({ processed: 1, found: { phone: 0 }, notFound: 0, missingInput: 1, errors: 0, creditsSpent: 0 });
     expect((await queryRows(db, ws, tableId))[0]!.data).toMatchObject({ phone_type: "missing_input" });
     expect(sent).toHaveLength(0);
     expect(generectCalls).toBe(0);
+  });
+
+  it("looks a skipped row up once its email is found, without overwrite", async () => {
+    const tableId = await newTable({ domain: "acme.example" });
+    const [row] = await queryRows(db, ws, tableId);
+    await findPhones(cloud, tableId);
+    const emails: EnrichmentProvider = { name: "fake", supports: ["email"], enrich: async () => ({ value: "ana@acme.example", confidence: "very_sure", providerCost: 1 }) };
+    await enrichRows(db, ws, tableId, [emails], { fields: ["email"], rowIds: [row!.id], limit: 10 }, { enabled: false });
+    expect(await (await findPhones(cloud, tableId)).json()).toMatchObject({ found: { phone: 1 }, missingInput: 0, creditsSpent: 40, remaining: 0 });
+    expect(sent.at(-1)!.body).toEqual({ email: "ana@acme.example" });
+  });
+
+  it("charges nothing when Icypeas times out, and once when the row is retried", async () => {
+    const tableId = await newTable();
+    const before = await getBalance(db, ws);
+    down = true;
+    expect(await (await findPhones(cloud, tableId)).json()).toMatchObject({ errors: 1, firstError: "The operation timed out", creditsSpent: 0, remaining: 1 });
+    expect(await getBalance(db, ws)).toBe(before);
+    down = false;
+    expect(await (await findPhones(cloud, tableId)).json()).toMatchObject({ found: { phone: 1 }, creditsSpent: 40 });
+    expect(await (await findPhones(cloud, tableId)).json()).toMatchObject({ processed: 0, creditsSpent: 0 });
+    expect(await getBalance(db, ws)).toBe(before - 40);
+  });
+
+  it("charges once when two calls overlap, and when an overwrite is retried", async () => {
+    const tableId = await newTable();
+    const before = await getBalance(db, ws);
+    await Promise.all([findPhones(cloud, tableId, { overwrite: true }), findPhones(cloud, tableId, { overwrite: true })]);
+    expect(await (await findPhones(cloud, tableId, { overwrite: true })).json()).toMatchObject({ found: { phone: 0 }, recentlyFound: 1, creditsSpent: 0 });
+    expect(sent).toHaveLength(1);
+    expect(await getBalance(db, ws)).toBe(before - 40);
+  });
+
+  it("an overwrite runs again once the number is old, or when the user cleared it", async () => {
+    const tableId = await newTable();
+    await findPhones(cloud, tableId);
+    const [row] = await queryRows(db, ws, tableId);
+    await db.update(tableRows).set({ data: { ...row!.data, phone: "" } }).where(eq(tableRows.id, row!.id));
+    expect(await (await findPhones(cloud, tableId, { overwrite: true })).json()).toMatchObject({ found: { phone: 1 }, creditsSpent: 40 });
+    await db.update(enrichmentRuns).set({ createdAt: new Date(Date.now() - 16 * 60_000) }).where(eq(enrichmentRuns.rowId, row!.id));
+    expect(await (await findPhones(cloud, tableId, { overwrite: true })).json()).toMatchObject({ found: { phone: 1 }, recentlyFound: 0, creditsSpent: 40 });
   });
 
   it("needs Pro on Meerko Cloud, even with an own key saved earlier", async () => {

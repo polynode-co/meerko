@@ -473,6 +473,8 @@ program
             `${res.notFound} not found, ${res.errors} errors. ${res.creditsSpent} credits` +
             (res.balance !== undefined ? ` (balance ${res.balance})` : "") +
             `. ${res.remaining} rows remaining.` +
+            (res.missingInput ? ` ${res.missingInput} skipped: the row lacks what the lookup needs${opts.fields.includes("phone") ? " (a phone needs a LinkedIn profile or an email)" : ""}.` : "") +
+            (res.recentlyFound ? ` ${res.recentlyFound} phones left alone: found in the last 15 minutes.` : "") +
             (res.inProgress ? ` ${res.inProgress} skipped: another run is working on them.` : "") +
             (res.firstError ? `\n  First error: ${res.firstError}` : ""),
         );

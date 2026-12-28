@@ -73,14 +73,20 @@ function Cell({ col, data }: { col: LeadColumn; data: Record<string, unknown> })
     );
   }
   const value = str(data[col.key]);
+  if (col.kind === "phone" && !value) {
+    if (data.phone_type === "missing_input") return <span className="font-mono text-[11px] whitespace-nowrap text-lk-dim">no LinkedIn or email · skipped</span>;
+    if (data.phone_type === "not_found") return <span className="font-mono text-[11px] text-lk-dim">not found</span>;
+  }
   if (col.kind === "phone" && value) {
     // Numbers found before phone_verification existed (and typed-in ones) were never checked either.
     const verified = data.phone_verification === "verified";
+    const type = str(data.phone_type);
+    const kind = type && type !== "unknown" ? `${type.replaceAll("_", " ")} · ` : "";
     return (
       <div className="flex items-center gap-2">
         <span className={`size-1.5 shrink-0 rounded-full ${verified ? "bg-ws-green" : "bg-lk-gray"}`} />
         <span className="font-mono text-[12px] whitespace-nowrap text-lk-fg">{value}</span>
-        <span className={`font-mono text-[11px] whitespace-nowrap ${verified ? "text-ws-green" : "text-lk-dim"}`}>{verified ? "verified" : "unverified"}</span>
+        <span className={`font-mono text-[11px] whitespace-nowrap ${verified ? "text-ws-green" : "text-lk-dim"}`}>{kind + (verified ? "verified" : "unverified")}</span>
       </div>
     );
   }
