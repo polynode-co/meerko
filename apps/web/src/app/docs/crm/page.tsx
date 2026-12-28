@@ -36,6 +36,8 @@ export default function Page() {
         One CRM per workspace. Connect it in <L href="/app/settings#crm">Connections → CRM</L>, or with{" "}
         <C>pnpm meerko crm connect hubspot</C> (or <C>attio</C>), which asks for the token without showing it. Never paste a token into
         a chat with your agent. Turn auto-sync off to push only when you ask; disconnecting leaves the contacts already in the CRM.
+        Running the pipeline from a chat is covered in <L href="/guides/claude-crm">Claude as a CRM</L> and{" "}
+        <L href="/guides/chatgpt-crm">ChatGPT as a CRM</L>.
       </p>
 
       <H2 id="hubspot">Connect HubSpot</H2>

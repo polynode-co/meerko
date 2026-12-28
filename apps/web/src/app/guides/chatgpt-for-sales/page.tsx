@@ -132,7 +132,9 @@ export default function Page() {
       <p>
         Meerko watches your inbox when ChatGPT is closed, so replies are waiting, labelled, the next time you ask. Replies and unsubscribes
         stop the sequence for that person. What ChatGPT can send with and without an MCP server is in{" "}
-        <a href="/guides/can-chatgpt-send-emails" className="text-accent hover:underline">Can ChatGPT send emails?</a>
+        <a href="/guides/can-chatgpt-send-emails" className="text-accent hover:underline">Can ChatGPT send emails?</a>{" "}
+        Keeping track of leads and syncing them to HubSpot or Attio is in{" "}
+        <a href="/guides/chatgpt-crm" className="text-accent hover:underline">ChatGPT as a CRM</a>.
       </p>
 
       <H2 id="safety">Confirmations and write actions</H2>

@@ -201,7 +201,8 @@ export default function Page() {
       <p>
         The short version, with what Claude can do once it&apos;s connected, is on <a href="/claude" className={link}>Claude for sales</a>{" "}
         and <a href="/chatgpt" className={link}>ChatGPT for sales</a>. For connectors in general, see{" "}
-        <a href="/guides/claude-for-sales" className={link}>Claude connectors</a>.
+        <a href="/guides/claude-for-sales" className={link}>Claude connectors</a>. The same pipeline from ChatGPT is
+        in <a href="/guides/chatgpt-crm" className={link}>ChatGPT as a CRM</a>.
       </p>
     </GuideShell>
   );
