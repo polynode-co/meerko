@@ -62,11 +62,23 @@ export const apolloSources = {
   pricing: { label: "Apollo pricing", url: "https://www.apollo.io/pricing" },
   mcp: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
 };
-export const instantlySources = { pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" } };
+export const instantlySources = {
+  pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" },
+  /** Checked 28 Dec 2026, for /compare/lemlist-vs-instantly. */
+  mcp: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
+};
 
 /** Reply.io, lemlist, Smartlead and Hunter, for /alternatives and /compare. Each vendor's own pricing page, checked 5 Nov 2026. */
 export const replySources = { pricing: { label: "Reply.io pricing", url: "https://reply.io/pricing/" } };
-export const lemlistSources = { pricing: { label: "lemlist pricing", url: "https://www.lemlist.com/pricing" } };
+export const lemlistSources = {
+  pricing: { label: "lemlist pricing", url: "https://www.lemlist.com/pricing" },
+  /** Checked 28 Dec 2026, for /compare/lemlist-vs-instantly. */
+  mcpSetup: { label: "lemlist developer docs: MCP server setup", url: "https://developer.lemlist.com/mcp/setup" },
+  mcpTools: {
+    label: "lemlist Help Center: lemlist MCP full tools reference",
+    url: "https://help.lemlist.com/en/articles/15565943-lemlist-mcp-full-tools-reference",
+  },
+};
 /** Oxygen, for /alternatives/oxygen. Oxygen's own pricing page (plans, credit table and FAQ), checked 10 Nov 2026. */
 export const oxygenSources = { pricing: { label: "Oxygen pricing", url: "https://www.oxygen-agent.com/pricing" } };
 /** Mailshake, for /alternatives/mailshake. Mailshake's own pricing page (plans, add-ons and FAQ), checked 7 Dec 2026. */
@@ -125,6 +137,14 @@ export const rocketreachSources = {
   mcp: { label: "RocketReach MCP", url: "https://rocketreach.co/resources/products/mcp/" },
   extension: { label: "RocketReach Email Finder Extension", url: "https://rocketreach.co/resources/products/email-finder-extension/" },
   sequences: { label: "RocketReach Sequences", url: "https://rocketreach.co/resources/products/messages/" },
+};
+/** Salesloft, for /alternatives/salesloft. Its pricing page (packages, add-ons and FAQ; no prices published), Cadence page
+ *  and help articles, checked 28 Dec 2026. */
+export const salesloftSources = {
+  pricing: { label: "Salesloft pricing", url: "https://www.salesloft.com/pricing" },
+  cadence: { label: "Salesloft Cadence", url: "https://www.salesloft.com/platform/sales-engagement-software" },
+  email: { label: "Salesloft Help: Available Email Clients", url: "https://help.salesloft.com/s/article/Salesloft-Available-Email-Clients" },
+  mcp: { label: "Salesloft Help: Salesloft MCP Server", url: "https://help.salesloft.com/s/article/Salesloft-MCP-Server" },
 };
 
 /** For /docs/crm. Checked 10 Nov 2026. */

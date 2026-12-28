@@ -128,7 +128,7 @@ export default function Page() {
             </p>
             <ul className="flex list-disc flex-col gap-1.5 pl-6">
               <li><strong className="text-fg">Data and enrichment:</strong> lead search and verified emails.</li>
-              <li><strong className="text-fg">Sending:</strong> sequences from real mailboxes, with deliverability controls.</li>
+              <li><strong className="text-fg">Sending:</strong> sequences from real mailboxes, with deliverability controls. Sales teams often use a sales engagement platform; the <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> page compares one with an open-source engine your agent runs.</li>
               <li><strong className="text-fg">CRM or pipeline:</strong> where replies and deals are tracked.</li>
               <li><strong className="text-fg">Glue:</strong> automation tools, scripts, and increasingly coding agents like Claude Code and Cursor.</li>
             </ul>

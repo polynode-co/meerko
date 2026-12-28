@@ -218,10 +218,6 @@ export default function Page() {
           </tbody>
         </table>
       </div>
-      <p>
-        If you&apos;re weighing a sales engagement platform for a team of reps instead, see how Outreach compares on our{" "}
-        <a href="/alternatives/outreach" className="text-accent hover:underline">Outreach.io alternative</a> page.
-      </p>
 
       <H2 id="checklist">What to check before buying</H2>
       <ul className="flex list-disc flex-col gap-2 pl-6">
@@ -274,7 +270,10 @@ export default function Page() {
         <a href="/docs/emails" className="text-accent hover:underline">emails</a>,{" "}
         <a href="/docs/sequences" className="text-accent hover:underline">sequences</a> and{" "}
         <a href="/docs/replies" className="text-accent hover:underline">replies</a>. Need copy to start from? Use the{" "}
-        <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>.
+        <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>. Weighing
+        a sales engagement platform for a team of reps instead? See the{" "}
+        <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> and{" "}
+        <a href="/alternatives/outreach" className="text-accent hover:underline">Outreach.io alternative</a> comparisons.
       </p>
       <Callout>
         <p>

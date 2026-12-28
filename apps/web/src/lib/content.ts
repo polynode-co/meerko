@@ -270,6 +270,7 @@ export const alternatives: AlternativeEntry[] = [
   { slug: "zoominfo", name: "ZoomInfo", logo: "/logos/zoominfo.png", summary: "ZoomInfo's contact and company data, packages and MCP next to Meerko, from ZoomInfo's own pages." },
   { slug: "seamless-ai", name: "Seamless.AI", logo: "/logos/seamless-ai.png", summary: "Seamless.AI's contact search, credits, Gmail sending and MCP next to Meerko, from Seamless.AI's own pages." },
   { slug: "rocketreach", name: "RocketReach", logo: "/logos/rocketreach.png", summary: "RocketReach's contact lookup plans, export limits and Sequences next to Meerko, from RocketReach's own pages." },
+  { slug: "salesloft", name: "Salesloft", logo: "/logos/salesloft.png", summary: "Salesloft's cadences, dialer, forecasting and per-user pricing next to Meerko, from Salesloft's own pages." },
   { slug: "outreach", name: "Outreach.io", logo: "/logos/outreach.png", summary: "Outreach's sales engagement platform for revenue teams next to Meerko for founders, from Outreach's own pages." },
 ];
 
@@ -284,6 +285,7 @@ export const versusPages: VersusEntry[] = [
   { slug: "clay-vs-apollo", title: "Clay vs Apollo", summary: "Enrichment tables or a contact database: prices and features from each vendor's own pages." },
   { slug: "apollo-vs-zoominfo", title: "Apollo vs ZoomInfo", summary: "Two B2B data platforms compared on data, outreach, price and who each one fits." },
   { slug: "instantly-vs-smartlead", title: "Instantly vs Smartlead", summary: "Two cold-email senders compared on price, volume and lead data." },
+  { slug: "lemlist-vs-instantly", title: "lemlist vs Instantly", summary: "Multichannel outreach or cold email at volume: sending, warm-up, lead data and prices." },
 ];
 
 export const alternativeBySlug = (slug: string) => alternatives.find((a) => a.slug === slug)!;
