@@ -110,6 +110,7 @@ import {
   setIcp,
   setIcpReview,
   WebsiteError,
+  type DomainCheck,
   firecrawlProvider,
   GenerectClient,
   generectProvider,
@@ -207,6 +208,7 @@ import {
   INSTALL_ID_RE,
 } from "@meerko/core";
 import type { ApiKeyScope, Db } from "@meerko/db";
+import { attemptLimiter, websiteLimitMessage } from "./attempt-limiter.ts";
 import { createAnalytics, EVENTS, signupSource, type Analytics } from "./analytics.ts";
 import { leadSearchFailure } from "./lead-search-events.ts";
 import {
@@ -318,6 +320,8 @@ export interface AppDeps {
   slackFetch?: typeof fetch;
   /** Overrides the HubSpot/Attio clients (tests). */
   crm?: CrmDeps;
+  /** Checks in DNS that a found lead's domain still exists before saving it (server.ts passes dnsDomainCheck()). */
+  checkDomain?: DomainCheck;
   /** Overrides fetch and DNS for /v1/websites/read and the consent page's app logos (tests). */
   websiteFetch?: { fetch?: typeof fetch; resolve?: (host: string) => Promise<string[]> };
   /** Builds a Firecrawl client for a workspace's own key (overridable in tests). */
@@ -387,20 +391,6 @@ export interface AppDeps {
   analytics?: Analytics;
   /** Stripe on Meerko Cloud: plans, credit packs and plan limits. Unset (self-hosting) turns all of it off. */
   billing?: BillingConfig;
-}
-
-/** Allows `max` calls per key in any `windowMs`. Per instance, which is enough to stop guessing. */
-function attemptLimiter(max: number, windowMs: number) {
-  const hits = new Map<string, number[]>();
-  return {
-    allow(key: string, now = Date.now()) {
-      const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-      const ok = recent.length < max;
-      if (ok) recent.push(now);
-      hits.set(key, recent);
-      return ok;
-    },
-  };
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -1599,15 +1589,20 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   // The "first customers" onboarding: the agent reads the person's site and decides who they sell to. Free, so
   // limited per workspace to keep Meerko from being used as a fetch proxy.
   // A page that's re-rendered or re-asked for (the welcome page, an agent retrying) is served from an hour's cache
-  // and doesn't count against the limit.
-  const websiteReads = attemptLimiter(30, 60 * 60_000);
+  // and doesn't count against the limit. An agent checking the leads it just found reads them all at once, so the
+  // limit fits a first session's burst (#238: about 80 reads), and a refusal says how many more and when.
+  const websiteReads = attemptLimiter(120, 60 * 60_000);
   const websiteCache = new Map<string, { site: Awaited<ReturnType<typeof readWebsite>>; at: number }>();
   v1.post("/websites/read", async (c) => {
     const { url } = await parse(websiteInput, await c.req.json());
     const cacheKey = url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "");
     const cached = websiteCache.get(cacheKey);
     if (cached && Date.now() - cached.at < 60 * 60_000) return c.json(cached.site);
-    if (!websiteReads.allow(c.var.workspaceId)) throw new HTTPException(429, { message: "Too many websites read this hour. Try again later." });
+    if (!websiteReads.allow(c.var.workspaceId)) {
+      const next = websiteReads.next(c.var.workspaceId);
+      c.header("retry-after", String(next.minutes * 60));
+      return c.json({ error: websiteLimitMessage(websiteReads.max, next) }, 429);
+    }
     try {
       const site = await readWebsite(url, deps.websiteFetch);
       if (websiteCache.size > 500) websiteCache.delete(websiteCache.keys().next().value!);
@@ -1652,13 +1647,14 @@ export function createApp(db: Db, deps: AppDeps = {}) {
           icy.client,
           { kind, query: input.query as IcypeasQuery, limit: input.limit, tableId: input.table_id, tableName: input.table_name },
           icy.credits,
+          deps.checkDomain,
         );
         // Only a search that saved leads is `leads_searched`: it marks the person as having found leads (lifecycle/sequence.ts).
         await analytics.capture({
           distinctId: actor(c),
           event: result.inserted > 0 ? EVENTS.leadsSearched : EVENTS.leadsSearchEmpty,
           workspaceId: c.var.workspaceId,
-          properties: { kind, limit: input.limit ?? null, total: result.total, inserted: result.inserted, credits_spent: result.creditsSpent, capped_by_credits: "cappedByCredits" in result, filters: Object.keys(input.query) },
+          properties: { kind, limit: input.limit ?? null, total: result.total, inserted: result.inserted, credits_spent: result.creditsSpent, capped_by_credits: "cappedByCredits" in result, dead_domains: result.deadDomains ?? 0, filters: Object.keys(input.query) },
         });
         await reportCreditsLow(c.var.workspaceId, before);
         return c.json(result, 201);

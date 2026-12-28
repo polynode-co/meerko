@@ -317,6 +317,7 @@ export const SearchResult = z.object({
   addedColumns: z.array(Column),
   creditsSpent: z.number(),
   locations,
+  deadDomains: z.number().optional().describe("Rows whose website no longer exists: `domain` is empty and `dead_domain` has what the lead database listed"),
   cappedByCredits: z.boolean().optional(),
 });
 export const EnrichResult = z.object({

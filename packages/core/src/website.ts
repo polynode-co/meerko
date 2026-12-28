@@ -53,7 +53,7 @@ async function assertPublic(url: URL, resolve: (host: string) => Promise<string[
   try {
     addresses = isIP(host) ? [host] : await resolve(host);
   } catch {
-    throw new WebsiteError(`Couldn't find ${host}. Check the address.`);
+    throw new WebsiteError(`Couldn't find ${host}. Check the address; if it came from a lead, the business may have let the domain go, so treat its website as unknown.`);
   }
   if (addresses.length === 0 || addresses.some(isPrivateAddress)) throw new WebsiteError(`Meerko can only read public websites`);
 }

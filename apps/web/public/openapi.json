@@ -1654,7 +1654,7 @@
           "leads"
         ],
         "summary": "Read a website's text, to work out who it sells to (free)",
-        "description": "Meerko fetches the home page and returns its text; your agent decides the ideal customer from it. Public sites only.",
+        "description": "Meerko fetches the home page and returns its text; your agent decides the ideal customer from it. Public sites only, up to 120 an hour per workspace; a 429 says how many more it can read and when.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7072,6 +7072,10 @@
               ]
             },
             "description": "How each location value in the query was read"
+          },
+          "deadDomains": {
+            "description": "Rows whose website no longer exists: `domain` is empty and `dead_domain` has what the lead database listed",
+            "type": "number"
           },
           "cappedByCredits": {
             "type": "boolean"
