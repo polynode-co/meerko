@@ -272,7 +272,8 @@ export default function Page() {
         <a href="/docs/replies" className="text-accent hover:underline">replies</a>. Need copy to start from? Use the{" "}
         <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>. Weighing
         a sales engagement platform for a team of reps instead? See the{" "}
-        <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> comparison.
+        <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> and{" "}
+        <a href="/alternatives/outreach" className="text-accent hover:underline">Outreach.io alternative</a> comparisons.
       </p>
       <Callout>
         <p>

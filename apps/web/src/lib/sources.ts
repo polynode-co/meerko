@@ -110,6 +110,16 @@ export const zoominfoSources = {
 };
 /** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 14 Dec 2026. */
 export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
+/** Outreach, for /alternatives/outreach. Its own pages, checked 28 Dec 2026: no prices are published (packages are quoted by sales). */
+export const outreachSources = {
+  pricing: { label: "Outreach pricing and packages", url: "https://www.outreach.ai/pricing" },
+  engagement: { label: "Outreach: Sales engagement platform", url: "https://www.outreach.ai/platform/features/sales-engagement" },
+  forecasting: { label: "Outreach: Sales forecasting software", url: "https://www.outreach.ai/platform/features/forecasting" },
+  enrichment: { label: "Outreach: Smart Data Enrichment", url: "https://www.outreach.ai/why-outreach/agentic-ecosystem/smart-data-enrichment" },
+  mailbox: { label: "Outreach Support: How to connect a primary email", url: "https://support.outreach.io/support/solutions/articles/159000425548-how-to-connect-a-primary-email-to-outreach" },
+  /** Who can use it; the tools themselves are listed at developers.outreach.io/mcp-server/tool-catalog. */
+  mcp: { label: "Outreach Support: Outreach MCP Server overview", url: "https://support.outreach.io/support/solutions/articles/159000425158" },
+};
 /** Seamless.AI, for /alternatives/seamless-ai. Its own pages, checked 21 Dec 2026: no plan prices are published (the
  *  pricing link opens a sales form). */
 export const seamlessSources = {

@@ -17,6 +17,7 @@ const reply: Comparison = {
   name: "Reply.io",
   pitch:
     "Reply.io is a sales engagement platform for email, LinkedIn, calls and SMS, with an AI SDR called Jason. Meerko is an open-source outbound engine you run from Claude, ChatGPT or your coding agent: it finds and verifies emails, sends from your own mailboxes and drafts replies you approve. Self-host it for free or use Meerko Cloud from $49/mo.",
+  links: [["Outreach.io alternative", "/alternatives/outreach"]],
   rows: [
     { label: "Paid plans from", meerko: "$49/mo (Pro)", them: "$59 per user/mo (Email Volume, 1,000 active contacts)", source: replySources.pricing },
     { label: "Mailboxes", meerko: "Your own Gmail, Outlook or IMAP; unlimited on Pro", them: "Unlimited on Email Volume (fair usage), 5 on Multichannel", source: replySources.pricing },
