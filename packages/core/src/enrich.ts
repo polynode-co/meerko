@@ -56,7 +56,7 @@ export interface EnrichRowsResult {
   creditsSpent: number;
   /** Lookups not made because the row lacks what they need (no domain, no LinkedIn profile or email). Free. */
   missingInput: number;
-  /** Phones an `overwrite` left alone, at no charge, because they were found minutes ago (PHONE_RETRY_MINUTES). */
+  /** Results an `overwrite` left alone, at no charge, because they were found minutes ago (RETRY_MINUTES). One per field. */
   recentlyFound: number;
   /** Rows skipped because another call was enriching them at that moment. Nothing is charged for them here. */
   inProgress: number;
@@ -156,7 +156,7 @@ export async function enrichRows(
         continue;
       }
 
-      if (field === "phone" && input.overwrite && (await phoneJustFound(db, rowId, data))) {
+      if (input.overwrite && (await justFound(db, rowId, field, data))) {
         result.recentlyFound += 1;
         continue;
       }
@@ -187,7 +187,8 @@ export async function enrichRows(
               : { email_verification: run.value };
         const ownKey = providers.find((p) => p.name === run.provider)?.ownKey ?? false;
         const cost = policy.enabled && !ownKey ? price : 0;
-        if (await settle(rowId, field, data, { patch, outcome: "found", provider: run.provider, providerCost: run.providerCost, cost })) {
+        const checkedEmail = field === "email_verification" ? data.email : undefined;
+        if (await settle(rowId, field, data, { patch, checkedEmail, outcome: "found", provider: run.provider, providerCost: run.providerCost, cost })) {
           result.found[field] += 1;
           result.creditsSpent += cost;
           charged = cost;
@@ -249,32 +250,38 @@ function needs(field: EnrichField, data: Record<string, unknown>) {
 }
 
 /**
- * An `overwrite` within this long of finding a phone is taken for a retry (a client that timed out while its call kept
- * running), not a wish to buy the same number twice.
+ * An `overwrite` within this long of finding a result is taken for a retry (a client that timed out while its call kept
+ * running), not a wish to buy the same result twice.
  */
-const PHONE_RETRY_MINUTES = 15;
+const RETRY_MINUTES = 15;
 
-/** Whether the row's current phone was found by a lookup minutes ago. A phone the user cleared or edited doesn't count. */
-async function phoneJustFound(db: Db, rowId: string, data: Record<string, unknown>) {
-  if (!data.phone) return false;
+/**
+ * Whether the row's current value was found by a lookup minutes ago. One the user cleared or edited doesn't count, nor
+ * does a verification of an email that has changed since.
+ */
+async function justFound(db: Db, rowId: string, field: EnrichField, data: Record<string, unknown>) {
+  if (!data[field]) return false;
   const [last] = await db
     .select({ result: enrichmentRuns.result })
     .from(enrichmentRuns)
     .where(
       and(
         eq(enrichmentRuns.rowId, rowId),
-        eq(enrichmentRuns.field, "phone"),
+        eq(enrichmentRuns.field, field),
         eq(enrichmentRuns.outcome, "found"),
-        sql`${enrichmentRuns.createdAt} > now() - make_interval(mins => ${PHONE_RETRY_MINUTES}::int)`,
+        sql`${enrichmentRuns.createdAt} > now() - make_interval(mins => ${RETRY_MINUTES}::int)`,
       ),
     )
     .orderBy(desc(enrichmentRuns.createdAt))
     .limit(1);
-  return (last?.result as { phone?: unknown } | undefined)?.phone === data.phone;
+  const found = last?.result as Record<string, unknown> | undefined;
+  return found?.[field] === data[field] && (field !== "email_verification" || found?.email === data.email);
 }
 
 interface Outcome {
   patch: Record<string, unknown>;
+  /** The email a verification checked, logged with its run. */
+  checkedEmail?: unknown;
   outcome: "found" | "not_found" | "skipped" | "reused" | "discarded";
   provider: string | null;
   providerCost: number;
@@ -283,9 +290,10 @@ interface Outcome {
 }
 
 async function logRun(db: Pick<Db, "insert">, rowId: string, field: EnrichField, o: Outcome) {
+  const result = o.checkedEmail === undefined ? o.patch : { ...o.patch, email: o.checkedEmail };
   await db
     .insert(enrichmentRuns)
-    .values({ rowId, field, provider: o.provider, outcome: o.outcome, result: o.patch, providerCost: o.providerCost, costCredits: o.cost });
+    .values({ rowId, field, provider: o.provider, outcome: o.outcome, result, providerCost: o.providerCost, costCredits: o.cost });
 }
 
 /**

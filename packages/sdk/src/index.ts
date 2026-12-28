@@ -101,7 +101,7 @@ export interface EnrichResult {
   creditsSpent: number;
   /** Lookups not made, at no charge, because the row lacks what they need. Older servers leave it out, like the next two. */
   missingInput?: number;
-  /** Phones an overwrite left alone, at no charge, because they were found in the last 15 minutes. */
+  /** Emails, verifications and phones an overwrite left alone, at no charge, because they were found in the last 15 minutes. */
   recentlyFound?: number;
   /** Rows skipped, at no charge, because another call was enriching them. Servers from before it existed leave it out. */
   inProgress?: number;

@@ -371,7 +371,7 @@ email_certainty values: ultra_sure, very_sure, probable (deliverability unconfir
         min_icp_score: z.number().int().min(0).max(100).optional().describe("Only rows whose ICP fit is at least this, e.g. 70: spend credits on good fits only"),
         row_ids: z.array(z.string()).max(1000).optional().describe("Only these rows"),
         limit: z.number().int().min(1).max(50).optional().describe("Rows per call (default 25)"),
-        overwrite: z.boolean().optional().describe("Re-run rows that already have a result, charging again for what is found. Phones found in the last 15 minutes are left alone, at no charge (counted in recentlyFound)"),
+        overwrite: z.boolean().optional().describe("Re-run rows that already have a result, charging again for what is found. Results found in the last 15 minutes are left alone, at no charge (counted in recentlyFound); to look one up again sooner, clear its cell first"),
       },
     },
     ({ table_id, ...input }) =>

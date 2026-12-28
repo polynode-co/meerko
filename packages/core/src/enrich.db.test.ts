@@ -86,6 +86,10 @@ describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
   };
   const debits = async () => (await db.select().from(creditLedger).where(eq(creditLedger.workspaceId, workspaceId))).filter((l) => l.delta < 0);
 
+  /** Makes a row's lookups old enough that an overwrite no longer counts as a retry of them. */
+  const ageRuns = (rowId: string) =>
+    db.update(enrichmentRuns).set({ createdAt: new Date(Date.now() - 16 * 60_000) }).where(eq(enrichmentRuns.rowId, rowId));
+
   it("charges each row once when two calls on the same table overlap", async () => {
     await grantCredits(db, workspaceId, 100, "test");
     const slow: EnrichmentProvider = {
@@ -122,12 +126,47 @@ describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
     release();
     expect(await first).toMatchObject({ processed: 1, inProgress: 0, creditsSpent: 5, remaining: 0 });
 
-    // Released: overwrite may run it again. A claim left by a call that died stops counting once it lapses.
+    // Released: overwrite may run it again once the email is old. A claim left by a call that died stops counting once it lapses.
     const [pia] = await queryRows(db, workspaceId, tableId, { filter: { first_name: "Pia" } });
+    await ageRuns(pia!.id);
     await db.insert(enrichmentClaims).values({ rowId: pia!.id, claimId: randomUUID(), expiresAt: new Date(Date.now() - 1000) });
     const again = await enrichRows(db, workspaceId, tableId, [provider], { ...only, overwrite: true }, { enabled: true });
     expect(again).toMatchObject({ processed: 1, inProgress: 0, creditsSpent: 5 });
     expect(await db.select().from(enrichmentClaims).where(eq(enrichmentClaims.rowId, pia!.id))).toEqual([]);
+  });
+
+  it("charges an overwrite once when it's retried, for the email and its verification", async () => {
+    await grantCredits(db, workspaceId, 100, "test");
+    const overwrite = () =>
+      enrichRows(db, workspaceId, tableId, [provider], { fields: ["email", "email_verification"], filter: { first_name: "Paula" }, limit: 25, overwrite: true }, { enabled: true });
+    expect(await overwrite()).toMatchObject({ found: { email: 1, email_verification: 1 }, recentlyFound: 0, creditsSpent: 6 });
+
+    // The client timed out and sent the same request again.
+    calls = [];
+    expect(await overwrite()).toMatchObject({ found: { email: 0, email_verification: 0 }, recentlyFound: 2, creditsSpent: 0, balance: 94 });
+    expect(calls).toEqual([]);
+
+    // Once the results are old, an overwrite is a new request.
+    const [paula] = await queryRows(db, workspaceId, tableId, { filter: { first_name: "Paula" } });
+    await ageRuns(paula!.id);
+    expect(await overwrite()).toMatchObject({ found: { email: 1, email_verification: 1 }, recentlyFound: 0, creditsSpent: 6, balance: 88 });
+  });
+
+  it("an overwrite looks again right away for an email the user cleared, and verifies one the user changed", async () => {
+    await grantCredits(db, workspaceId, 100, "test");
+    const run = (field: "email" | "email_verification") =>
+      enrichRows(db, workspaceId, tableId, [provider], { fields: [field], filter: { first_name: "Paula" }, limit: 25, overwrite: true }, { enabled: true });
+    const setEmail = async (email: string) => {
+      const [paula] = await queryRows(db, workspaceId, tableId, { filter: { first_name: "Paula" } });
+      await db.update(tableRows).set({ data: { ...paula!.data, email } }).where(eq(tableRows.id, paula!.id));
+    };
+    await run("email");
+    await setEmail("");
+    expect(await run("email")).toMatchObject({ found: { email: 1 }, recentlyFound: 0, creditsSpent: 5 });
+
+    await run("email_verification");
+    await setEmail("p.ortiz@webon.example");
+    expect(await run("email_verification")).toMatchObject({ found: { email_verification: 1 }, recentlyFound: 0, creditsSpent: 1 });
   });
 
   it("keeps a value written while the provider was working, and doesn't charge for its own", async () => {

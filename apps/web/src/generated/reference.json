@@ -613,7 +613,7 @@
               "maximum": 50
             },
             "overwrite": {
-              "description": "Re-run rows that already have a result, charging again for what is found. Phones found in the last 15 minutes are left alone, at no charge (counted in recentlyFound)",
+              "description": "Re-run rows that already have a result, charging again for what is found. Results found in the last 15 minutes are left alone, at no charge (counted in recentlyFound); to look one up again sooner, clear its cell first",
               "type": "boolean"
             }
           },

@@ -69,8 +69,9 @@ export default function Page() {
         ]}
       />
       <p>
-        Rows already marked <C>not_found</C> or <C>missing_input</C> are skipped next time unless you ask to overwrite them. A row that hit
-        an error is left as it was and retried on the next call. The CLI loops until done with <C>pnpm meerko enrich &lt;tableId&gt; --all</C>.
+        Rows already marked <C>not_found</C> or <C>missing_input</C> are skipped next time unless you ask to overwrite them.
+        Overwriting leaves results found in the last 15 minutes alone, at no charge, so a retried call doesn&apos;t pay twice; to look one up
+        again sooner, clear its cell first. A row that hit an error is left as it was and retried on the next call. The CLI loops until done with <C>pnpm meerko enrich &lt;tableId&gt; --all</C>.
       </p>
       <p>
         On Pro or self-hosted, add your own Firecrawl key (in Connections, or <C>pnpm meerko keys set firecrawl &lt;key&gt;</C>) and email finding tries it when Icypeas misses, at no Meerko credits: see{" "}
