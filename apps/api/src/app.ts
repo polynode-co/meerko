@@ -209,7 +209,7 @@ import {
 } from "@meerko/core";
 import type { ApiKeyScope, Db } from "@meerko/db";
 import { createAnalytics, EVENTS, signupSource, type Analytics } from "./analytics.ts";
-import { filterKinds, LEAD_SEARCH_PROVIDER, leadSearchFailure } from "./lead-search-events.ts";
+import { filterKinds, filterNames, LEAD_SEARCH_PROVIDER, leadSearchFailure } from "./lead-search-events.ts";
 import {
   createRoutineInput,
   routineTriggerInput,
@@ -1690,7 +1690,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
           distinctId: actor(c),
           event: EVENTS.leadsCounted,
           workspaceId: c.var.workspaceId,
-          properties: { ...about(c, s), total: result.total, empty: result.total === 0, filters: Object.keys(query) },
+          properties: { ...about(c, s), total: result.total, empty: result.total === 0, filters: filterNames(query) },
         });
         return c.json(result);
       } catch (err) {
@@ -1727,7 +1727,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
             empty: returned === 0,
             credits_spent: result.creditsSpent,
             capped_by_credits: "cappedByCredits" in result,
-            filters: Object.keys(input.query),
+            filters: filterNames(input.query),
             table_id: result.tableId,
           },
         });

@@ -72,5 +72,10 @@ const FILTER_KINDS: Record<string, string> = {
 
 /** What a search filters on, as sorted categories: never the filter values, and `other` for a name we don't know. */
 export function filterKinds(query: Record<string, unknown>): string[] {
-  return [...new Set(Object.keys(query).map((k) => FILTER_KINDS[k.toLowerCase()] ?? "other"))].sort();
+  return [...new Set(Object.keys(query).map((k) => (Object.hasOwn(FILTER_KINDS, k.toLowerCase()) ? FILTER_KINDS[k.toLowerCase()]! : "other")))].sort();
+}
+
+/** The filter names a search used, for `filters`. Names come from the caller, so one we don't know is only `other`. */
+export function filterNames(query: Record<string, unknown>): string[] {
+  return [...new Set(Object.keys(query).map((k) => (Object.hasOwn(FILTER_KINDS, k.toLowerCase()) ? k : "other")))];
 }

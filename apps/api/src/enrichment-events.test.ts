@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EnrichLookup } from "@meerko/core";
 import { enrichmentSummary } from "./enrichment-events.ts";
-import { filterKinds } from "./lead-search-events.ts";
+import { filterKinds, filterNames } from "./lead-search-events.ts";
 
 const attempt = (provider: string, outcome: EnrichLookup["outcome"], durationMs: number, error?: string) => ({ provider, outcome, durationMs, providerCost: 0, ...(error ? { error } : {}) });
 
@@ -40,5 +40,12 @@ describe("filterKinds", () => {
       "company_size", "industry", "location", "other", "title",
     ]);
     expect(filterKinds({ industry: {}, headcount: {}, keyword: {} })).toEqual(["company_size", "industry", "keyword"]);
+  });
+});
+
+describe("filterNames", () => {
+  it("keeps the names it knows and hides the rest, which are the caller's own text", () => {
+    expect(filterNames({ currentJobTitle: {}, "currentCompany.headcount": {}, "ana@acme.example": {}, constructor: {} })).toEqual(["currentJobTitle", "currentCompany.headcount", "other"]);
+    expect(filterKinds({ constructor: {} })).toEqual(["other"]);
   });
 });
