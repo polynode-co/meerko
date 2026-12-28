@@ -111,6 +111,14 @@ export const rocketreachSources = {
   extension: { label: "RocketReach Email Finder Extension", url: "https://rocketreach.co/resources/products/email-finder-extension/" },
   sequences: { label: "RocketReach Sequences", url: "https://rocketreach.co/resources/products/messages/" },
 };
+/** Salesloft, for /alternatives/salesloft. Its pricing page (packages, add-ons and FAQ; no prices published), Cadence page
+ *  and help articles, checked 28 Dec 2026. */
+export const salesloftSources = {
+  pricing: { label: "Salesloft pricing", url: "https://www.salesloft.com/pricing" },
+  cadence: { label: "Salesloft Cadence", url: "https://www.salesloft.com/platform/sales-engagement-software" },
+  email: { label: "Salesloft Help: Available Email Clients", url: "https://help.salesloft.com/s/article/Salesloft-Available-Email-Clients" },
+  mcp: { label: "Salesloft Help: Salesloft MCP Server", url: "https://help.salesloft.com/s/article/Salesloft-MCP-Server" },
+};
 
 /** For /docs/crm. Checked 10 Nov 2026. */
 export const crmSources = {
