@@ -61,6 +61,10 @@ export const ftcCanSpam = { label: "FTC: CAN-SPAM Act: A Compliance Guide for Bu
 export const apolloSources = {
   pricing: { label: "Apollo pricing", url: "https://www.apollo.io/pricing" },
   mcp: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
+  /** For /compare/apollo-vs-lusha, checked 28 Dec 2026. */
+  mcpProduct: { label: "Apollo MCP", url: "https://www.apollo.io/product/mcp" },
+  extension: { label: "Apollo Chrome Extension", url: "https://www.apollo.io/product/chrome-extension" },
+  data: { label: "Apollo Data", url: "https://www.apollo.io/product/b2b-data" },
 };
 export const instantlySources = {
   pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" },
@@ -91,6 +95,10 @@ export const woodpeckerSources = { pricing: { label: "Woodpecker pricing", url: 
 export const lushaSources = {
   pricing: { label: "Lusha pricing", url: "https://www.lusha.com/pricing/" },
   engage: { label: "Lusha Engage", url: "https://www.lusha.com/engage/" },
+  /** For /compare/apollo-vs-lusha, checked 28 Dec 2026 (as were the two above). */
+  extension: { label: "Lusha Chrome extension", url: "https://www.lusha.com/lusha-extension/" },
+  data: { label: "Lusha data", url: "https://www.lusha.com/data/" },
+  mcp: { label: "Lusha: Connect Lusha MCP to your AI tools", url: "https://www.lusha.com/campus/ai-connectors/" },
 };
 /** ZoomInfo, for /alternatives/zoominfo. ZoomInfo's pricing page (packages, feature table and FAQ), checked 21 Dec 2026,
  *  and its MCP docs (docs.zoominfo.com redirects to docs.gtm.ai), checked 7 Dec 2026 for /guides/zoominfo-mcp. */
