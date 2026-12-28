@@ -9,6 +9,7 @@ export * from "./enrichment/types.ts";
 export * from "./enrichment/waterfall.ts";
 export * from "./countries.ts";
 export * from "./search.ts";
+export * from "./domain-check.ts";
 export * from "./website.ts";
 export * from "./icp.ts";
 export * from "./credits.ts";

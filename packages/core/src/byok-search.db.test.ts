@@ -5,6 +5,7 @@ import { getBalance, grantCredits, InsufficientCreditsError } from "./credits.ts
 import { IcypeasClient } from "./enrichment/icypeas.ts";
 import { deleteProviderKey, EncryptionNotConfiguredError, getProviderKey, listProviderKeys, SecretBox, setProviderKey } from "./provider-keys.ts";
 import { searchLeads } from "./search.ts";
+import { queryRows } from "./tables.ts";
 
 describe.skipIf(!process.env.DATABASE_URL)("BYOK and search credits (db)", () => {
   const db: Db = process.env.DATABASE_URL ? createDb() : (undefined as never);
@@ -62,5 +63,17 @@ describe.skipIf(!process.env.DATABASE_URL)("BYOK and search credits (db)", () =>
     const res = await searchLeads(db, ws, client, { kind: "companies", query: { location: { include: ["ES"] } }, limit: 10 }, { enabled: false });
     expect(res).toMatchObject({ inserted: 10, creditsSpent: 0 });
     expect(res.cappedByCredits).toBeUndefined();
+  });
+
+  it("saves a lead whose website no longer exists without a domain, and says how many", async () => {
+    const ws = await newWorkspace();
+    const leads = ["gone.example", "acme.example"].map((website) => ({ name: website, website }));
+    const found = { findCompanies: async () => ({ total: 2, leads }) } as unknown as IcypeasClient;
+    const input = { kind: "companies" as const, query: { name: { include: ["x"] } }, limit: 10 };
+    const res = await searchLeads(db, ws, found, input, { enabled: false }, async (d) => (d === "gone.example" ? "dead" : "live"));
+    expect(res).toMatchObject({ inserted: 2, deadDomains: 1 });
+    const rows = await queryRows(db, ws, res.tableId);
+    expect(rows.map((r) => r.data)).toMatchObject([{ domain: null, dead_domain: "gone.example" }, { domain: "acme.example" }]);
+    expect((await searchLeads(db, ws, found, input, { enabled: false })).deadDomains).toBeUndefined();
   });
 });

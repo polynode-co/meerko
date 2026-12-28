@@ -431,6 +431,7 @@ program
     console.log(
       `Saved ${res.inserted} of ${res.total} matching ${kind} to "${res.tableName}" (${res.tableId}).` +
         (res.creditsSpent ? ` ${res.creditsSpent} credits.` : "") +
+        (res.deadDomains ? ` ${res.deadDomains} have a website that no longer exists (see dead_domain).` : "") +
         (res.cappedByCredits ? " Results were capped by your credit balance." : ""),
     );
   });

@@ -68,7 +68,7 @@ describe.skipIf(!process.env.DATABASE_URL)("lead search events (db)", () => {
     found = { total: 2, leads: [person, person] };
     expect((await post("/v1/search/people", { query, limit: 5, table_name: "CTOs" })).status).toBe(201);
     expect(events()).toEqual([
-      { event: "leads_searched", kind: "people", limit: 5, total: 2, returned: 2, inserted: 2, empty: false, credits_spent: 2, capped_by_credits: false, filters: ["currentJobTitle", "location"] },
+      { event: "leads_searched", kind: "people", limit: 5, total: 2, returned: 2, inserted: 2, empty: false, credits_spent: 2, capped_by_credits: false, dead_domains: 0, filters: ["currentJobTitle", "location"] },
     ]);
   });
 

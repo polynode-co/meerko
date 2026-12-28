@@ -94,13 +94,17 @@ export default function Page() {
           ["companies", "company, domain, industry, employees, location, founded_year, description, linkedin_url, company_urn"],
         ]}
       />
-      <p>Domains are saved bare (no https:// or www.), ready for email finding.</p>
+      <p>
+        Domains are saved bare (no https:// or www.), ready for email finding. When a lead&apos;s website no longer exists, <C>domain</C>{" "}
+        stays empty and the old address goes in <C>dead_domain</C>.
+      </p>
 
       <H2 id="limits">Limits and cost</H2>
       <Facts
         items={[
           ["Per call", "Up to 1,000", "Results per search. 25 if you don't say."],
           ["Count first", "Free", <>Pass <C>count_only</C> to see how many match before saving any.</>],
+          ["Reading websites", "120 an hour", <>Per workspace, with <C>read_website</C>. Past that, the answer says how many more and when.</>],
           ["Meerko Cloud", "1 credit", <>Per result saved. With fewer credits, the search saves as many as you can pay for. <L href="/docs/credits">Credits</L>.</>],
         ]}
       />

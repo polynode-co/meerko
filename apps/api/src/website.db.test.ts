@@ -43,6 +43,19 @@ describe.skipIf(!process.env.DATABASE_URL)("reading a website for the first-cust
     for (let i = 0; i < 40; i++) expect((await read("acme.com")).status).toBe(200);
   });
 
+  // Last to read: it uses up the workspace's hour.
+  it("lets a first session's burst through, then says how many more reads and when", async () => {
+    const burst = await Promise.all(Array.from({ length: 125 }, (_, i) => read(`lead-${i}.example`)));
+    expect(burst.slice(0, 80).every((r) => r.status === 200)).toBe(true);
+    const refused = burst.filter((r) => r.status === 429);
+    expect(refused.length).toBeGreaterThan(0);
+    expect(burst.length - refused.length).toBeLessThanOrEqual(120);
+    expect(((await refused[0]!.json()) as { error: string }).error).toMatch(/0 are left now\. It can read \d+ more websites in \d+ minutes/);
+    expect(Number(refused[0]!.headers.get("retry-after"))).toBeGreaterThan(0);
+    // A site read earlier this hour still answers.
+    expect((await read("lead-0.example")).status).toBe(200);
+  });
+
   it("needs a credential", async () => {
     const res = await app.request("/v1/websites/read", { method: "POST", body: JSON.stringify({ url: "acme.com" }) });
     expect(res.status).toBe(401);

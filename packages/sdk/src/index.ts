@@ -788,7 +788,7 @@ export class MeerkoClient {
 
   /** Searches people or companies and writes the results into `tableId`, or a new table named `tableName`. */
   searchLeads(kind: LeadKind, input: { query: LeadQuery; limit?: number; tableId?: string; tableName?: string }) {
-    return this.request<SearchResult & { creditsSpent: number; cappedByCredits?: boolean }>("POST", `/search/${kind}`, {
+    return this.request<SearchResult & { creditsSpent: number; deadDomains?: number; cappedByCredits?: boolean }>("POST", `/search/${kind}`, {
       query: input.query,
       limit: input.limit,
       table_id: input.tableId,

@@ -2,6 +2,7 @@ import type { Db } from "@meerko/db";
 import { chargeCredits, getBalance, InsufficientCreditsError, SEARCH_RESULT_CREDITS, type CreditPolicy } from "./credits.ts";
 import { companyToRow, personToRow, type IcypeasClient, type IcypeasQuery } from "./enrichment/icypeas.ts";
 import { checkLocation, countryCode, countryNames, type LocationCheck } from "./countries.ts";
+import { setAsideDeadDomains, type DomainCheck } from "./domain-check.ts";
 import { createTable, getTable, insertRows } from "./tables.ts";
 
 export type LeadKind = "people" | "companies";
@@ -76,6 +77,8 @@ export async function searchLeads(
   icypeas: IcypeasClient,
   input: SearchLeadsInput,
   policy: CreditPolicy,
+  /** Checks the results' domains before saving them; without it they're saved as the lead database has them. */
+  checkDomain?: DomainCheck,
 ) {
   // Check an existing table before spending credits; create a new one only once the search succeeded.
   const existing = input.tableId ? await getTable(db, workspaceId, input.tableId) : null;
@@ -94,6 +97,7 @@ export async function searchLeads(
       ? await icypeas.findPeople(query, limit).then((r) => ({ total: r.total, rows: r.leads.map(personToRow) }))
       : await icypeas.findCompanies(query, limit).then((r) => ({ total: r.total, rows: r.leads.map(companyToRow) }));
 
+  const deadDomains = checkDomain ? await setAsideDeadDomains(rows.rows, checkDomain) : 0;
   const table = existing ?? (await createTable(db, workspaceId, { name: input.tableName ?? `${input.kind} search` }));
   const { inserted, addedColumns } = await insertRows(db, workspaceId, table.id, rows.rows);
   const creditsSpent = policy.enabled ? inserted * SEARCH_RESULT_CREDITS : 0;
@@ -108,6 +112,8 @@ export async function searchLeads(
     addedColumns,
     creditsSpent,
     locations: locationChecks(input.query),
+    // Rows whose website no longer exists: `domain` is empty and `dead_domain` has what the lead database listed.
+    ...(deadDomains > 0 ? { deadDomains } : {}),
     // Set when the balance, not `limit`, capped the results.
     ...(limit < input.limit && inserted === limit ? { cappedByCredits: true } : {}),
   };
