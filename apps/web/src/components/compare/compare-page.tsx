@@ -97,7 +97,7 @@ export function ComparePage({ c }: { c: Comparison }) {
         )}
         <div className="flex flex-wrap gap-4 pt-2">
           <LimeButton href={site.pricingUrl}>Start free →</LimeButton>
-          <GhostButton href="#switch">Import a {c.name} CSV</GhostButton>
+          <GhostButton href="#switch">Import {/^[aeiou]/i.test(c.name) ? "an" : "a"} {c.name} CSV</GhostButton>
         </div>
       </section>
 

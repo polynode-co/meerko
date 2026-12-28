@@ -218,6 +218,10 @@ export default function Page() {
           </tbody>
         </table>
       </div>
+      <p>
+        If you&apos;re weighing a sales engagement platform for a team of reps instead, see how Outreach compares on our{" "}
+        <a href="/alternatives/outreach" className="text-accent hover:underline">Outreach.io alternative</a> page.
+      </p>
 
       <H2 id="checklist">What to check before buying</H2>
       <ul className="flex list-disc flex-col gap-2 pl-6">

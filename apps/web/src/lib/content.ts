@@ -270,6 +270,7 @@ export const alternatives: AlternativeEntry[] = [
   { slug: "zoominfo", name: "ZoomInfo", logo: "/logos/zoominfo.png", summary: "ZoomInfo's contact and company data, packages and MCP next to Meerko, from ZoomInfo's own pages." },
   { slug: "seamless-ai", name: "Seamless.AI", logo: "/logos/seamless-ai.png", summary: "Seamless.AI's contact search, credits, Gmail sending and MCP next to Meerko, from Seamless.AI's own pages." },
   { slug: "rocketreach", name: "RocketReach", logo: "/logos/rocketreach.png", summary: "RocketReach's contact lookup plans, export limits and Sequences next to Meerko, from RocketReach's own pages." },
+  { slug: "outreach", name: "Outreach.io", logo: "/logos/outreach.png", summary: "Outreach's sales engagement platform for revenue teams next to Meerko for founders, from Outreach's own pages." },
 ];
 
 /** Head-to-head pages under /compare: two other tools side by side, Meerko as a third option. */
