@@ -129,6 +129,13 @@ export const guides: GuideEntry[] = [
     crossLinks: ["cold-email-follow-up"],
   },
   {
+    slug: "salesforce-mcp",
+    topic: "AI agents",
+    title: "Salesforce MCP: what it does",
+    summary: "What Salesforce's MCP servers do from Claude or ChatGPT, what they leave out, and how to run outbound next to them.",
+    crossLinks: ["cold-email-follow-up"],
+  },
+  {
     slug: "attio-mcp",
     topic: "AI agents",
     title: "Attio MCP: what it does",

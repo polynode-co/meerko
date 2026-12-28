@@ -134,6 +134,8 @@ export default function Page() {
         <a href="/guides/hubspot-mcp" className="text-accent hover:underline">HubSpot MCP guide</a>. How HubSpot and Attio fit with an
         outbound pipeline in Claude is in <a href="/guides/claude-crm" className="text-accent hover:underline">Claude as a CRM</a>, and
         Attio&apos;s own server is covered in the <a href="/guides/attio-mcp" className="text-accent hover:underline">Attio MCP guide</a>.
+        If your CRM is Salesforce, its hosted servers are in the{" "}
+        <a href="/guides/salesforce-mcp" className="text-accent hover:underline">Salesforce MCP guide</a>.
       </p>
 
       <H2 id="apollo">Apollo MCP</H2>
