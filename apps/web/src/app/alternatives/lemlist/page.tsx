@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 // Every lemlist cell cites lemlist's pricing page, checked 5 Nov 2026 with the toggle on Monthly
 // (the page opens on Yearly). The page localises currency; the USD figures are the ones it serves by default.
+// The data add-on's emails and phone numbers per 2,000 credits were re-checked 28 Dec 2026.
 const lemlist: Comparison = {
   slug: "lemlist",
   name: "lemlist",
@@ -30,7 +31,7 @@ const lemlist: Comparison = {
       { name: "Email", price: "$69/mo", detail: "Unlimited users and senders, 50,000 emails a month, email and phone finder, lemAgent, MCP and CLI." },
       { name: "Multichannel", price: "$109/mo", detail: "Per user: 5 senders per user, unlimited emails and messages, LinkedIn, SMS and a built-in dialer." },
       { name: "Enterprise", price: "Custom", detail: "Custom roles and permissions, SSO/SAML, a dedicated account manager." },
-      { name: "Lead data add-on", price: "$20/mo", detail: "2,000 credits a month: 400 emails or 100 phone numbers, from 25+ providers." },
+      { name: "Lead data add-on", price: "$20/mo", detail: "2,000 credits a month: 400 emails or 80 phone numbers, from 25+ providers." },
     ],
     note: "Monthly billing as listed on lemlist's pricing page. Quarterly billing saves 10% and yearly 20% ($55/mo Email, $87 per user/mo Multichannel, $16/mo lead data). Buying-intent signals are a separate $29/mo add-on.",
     source: lemlistSources.pricing,
@@ -42,7 +43,7 @@ const lemlist: Comparison = {
     ],
     [
       "Does lemlist include leads?",
-      "lemlist lists a 650M+ lead database and an email and phone finder. Finding contact data uses credits: the $20/mo data add-on gives 2,000 credits, which lemlist says is 400 emails or 100 phone numbers.",
+      "lemlist lists a 650M+ lead database and an email and phone finder. Finding contact data uses credits: the $20/mo data add-on gives 2,000 credits, which lemlist says is 400 emails or 80 phone numbers.",
     ],
     [
       "Is there an open-source alternative to lemlist?",
