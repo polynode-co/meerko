@@ -161,7 +161,8 @@ export default function Page() {
         other end: the code is open, you can run it on your own infrastructure with every lead in your own Postgres, and it keeps sending
         and checking for replies after you close the chat. For the other big data provider with an MCP server, see the{" "}
         <a href="/guides/zoominfo-mcp" className={link}>ZoomInfo MCP guide</a> and our{" "}
-        <a href="/alternatives/zoominfo" className={link}>ZoomInfo alternative</a> page.
+        <a href="/alternatives/zoominfo" className={link}>ZoomInfo alternative</a> page, or the two side by side in{" "}
+        <a href="/compare/apollo-vs-zoominfo" className={link}>Apollo vs ZoomInfo</a>.
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>

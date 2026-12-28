@@ -10,9 +10,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/compare/clay-vs-apollo" },
 };
 
-// Same facts as /alternatives/clay and /alternatives/apollo, checked 5 Nov 2026. Change them there and here together.
+// Same facts as /alternatives/clay and /alternatives/apollo. Change them there and here together.
 const clayVsApollo: Versus = {
   slug: "clay-vs-apollo",
+  checkedOn: "5 Nov 2026 (Clay) and 28 Dec 2026 (Apollo)",
   intro:
     "Clay builds lead tables from 150+ data providers and charges by monthly actions and data credits. Apollo is a per-seat sales platform with a free plan, sequences and pipeline tools. Here's how they compare, using only what each says on its own pricing page.",
   rows: [
@@ -20,7 +21,7 @@ const clayVsApollo: Versus = {
     { label: "How you pay", a: "By actions and data credits a month", aSource: claySources.pricing, b: "Per seat; every seat on the same plan", bSource: apolloSources.pricing },
     { label: "Free plan", a: "500 actions and 100 data credits a month", aSource: claySources.pricing, b: "Free with no time limit", bSource: apolloSources.pricing },
     { label: "Data", a: "150+ providers in one marketplace", aSource: claySources.pricing, b: "Credits for emails and phone numbers", bSource: apolloSources.pricing },
-    { label: "Email sequences", a: "Native sequencer", aSource: claySources.pricing, b: "Included from Basic", bSource: apolloSources.pricing },
+    { label: "Email sequences", a: "Native sequencer", aSource: claySources.pricing, b: "On every plan, limited on Free", bSource: apolloSources.pricing },
     { label: "After the reply", a: "Global Inbox for replies", aSource: claySources.globalInbox, b: "Pipeline tools to manage deals", bSource: apolloSources.pricing },
   ],
   a: {
@@ -55,7 +56,7 @@ const clayVsApollo: Versus = {
         { name: "Free", price: "$0", detail: "Stays free with no time limit." },
         { name: "Basic", price: "$65/mo", detail: "Per seat: email sequencing and core integrations." },
         { name: "Professional", price: "$99/mo", detail: "Per seat: higher credit limits, AI features, call recording." },
-        { name: "Organization", price: "$119/mo", detail: "Per seat, billed annually only, minimum 3 seats." },
+        { name: "Organization", price: "Custom", detail: "Billed annually only, priced by Apollo's sales team." },
       ],
       note: "Per seat, monthly billing. Billed annually, Basic is $49 and Professional $79 a seat a month.",
       source: apolloSources.pricing,
