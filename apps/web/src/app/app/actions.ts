@@ -406,7 +406,9 @@ export async function findPhones(tableId: string) {
   return run(async (c) => {
     const r = await c.enrichRows(tableId, { fields: ["phone"], limit: 25 });
     if (r.stoppedReason === "insufficient_credits") return `Out of credits after ${r.processed} rows`;
-    return `${r.found.phone} phone numbers found, ${r.notFound} not found · ${r.remaining} rows left`;
+    const skipped = r.processed - r.found.phone - r.notFound - r.errors;
+    const noInput = skipped > 0 ? `, ${skipped} skipped (no LinkedIn profile or email)` : "";
+    return `${r.found.phone} phone numbers found, ${r.notFound} not found${noInput} · ${r.remaining} rows left`;
   }, [`/app/leads/${tableId}`, "/app"]);
 }
 

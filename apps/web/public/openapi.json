@@ -1804,7 +1804,7 @@
                       "email",
                       "email_verification"
                     ],
-                    "description": "phone is opt-in (80 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails",
+                    "description": "phone is opt-in (40 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails",
                     "minItems": 1,
                     "type": "array",
                     "items": {

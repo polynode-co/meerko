@@ -63,7 +63,7 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
             ) : credits.enabled ? (
               <>
                 Balance <span className="font-mono font-semibold text-lk-fg">{(credits.balance ?? 0).toLocaleString("en")} credits</span>. Found emails cost 5,
-                verifications 1, search results 1, phone numbers 80; misses are free. Your own keys skip credits.
+                verifications 1, search results 1, phone numbers 40; misses are free. Your own keys skip credits.
               </>
             ) : (
               "Credits are off on this install: searches and enrichment use your own provider keys."

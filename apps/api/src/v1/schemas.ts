@@ -103,7 +103,7 @@ export const enrichInput = z.object({
     .array(z.enum(["email", "email_verification", "phone"]))
     .min(1)
     .default(["email", "email_verification"])
-    .describe("phone is opt-in (80 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails"),
+    .describe("phone is opt-in (40 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails"),
   filter: jsonObject.optional(),
   row_ids: z.array(z.string()).max(1000).optional().describe("Only these rows"),
   min_icp_score: z.number().int().min(0).max(100).optional().describe("Only rows whose ICP fit is at least this (0-100); needs an ICP"),

@@ -12,7 +12,7 @@ import { buttonClass, Pill, stageTone, thText } from "./ui";
 export interface LeadColumn {
   key: string;
   name: string;
-  kind: "person" | "company" | "email" | "ai" | "plain";
+  kind: "person" | "company" | "email" | "phone" | "ai" | "plain";
   prompt?: string;
 }
 
@@ -73,6 +73,17 @@ function Cell({ col, data }: { col: LeadColumn; data: Record<string, unknown> })
     );
   }
   const value = str(data[col.key]);
+  if (col.kind === "phone" && value) {
+    // Numbers found before phone_verification existed (and typed-in ones) were never checked either.
+    const verified = data.phone_verification === "verified";
+    return (
+      <div className="flex items-center gap-2">
+        <span className={`size-1.5 shrink-0 rounded-full ${verified ? "bg-ws-green" : "bg-lk-gray"}`} />
+        <span className="font-mono text-[12px] whitespace-nowrap text-lk-fg">{value}</span>
+        <span className={`font-mono text-[11px] whitespace-nowrap ${verified ? "text-ws-green" : "text-lk-dim"}`}>{verified ? "verified" : "unverified"}</span>
+      </div>
+    );
+  }
   if (col.kind === "ai") {
     if (!value) {
       return (

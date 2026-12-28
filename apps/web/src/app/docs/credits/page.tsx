@@ -22,7 +22,8 @@ export default function Page() {
         ["buying", "Buying credits"],
         ["own-key", "Use your own provider key"],
         ["firecrawl", "Find more emails with Firecrawl"],
-        ["generect", "Phone numbers and Generect"],
+        ["generect", "Missed emails and Generect"],
+        ["phones", "Phone numbers"],
         ["self-hosted", "Self-hosted"],
       ]}
       tools={["get_workspace"]}
@@ -34,7 +35,7 @@ export default function Page() {
           ["Search result saved", "1 per result"],
           ["Email found", "5"],
           ["Email verified", "1"],
-          ["Phone number found", "80, on Pro"],
+          ["Phone number found", "40, on Pro"],
           ["Counting search results", "Free"],
           ["Searches and lookups that find nothing", "Free"],
         ]}
@@ -91,24 +92,27 @@ export default function Page() {
         all Meerko asks it for. Email verification still runs on Icypeas.
       </p>
 
-      <H2 id="generect">Phone numbers and Generect</H2>
+      <H2 id="generect">Missed emails and Generect</H2>
       <p>
-        Meerko looks for phone numbers on Icypeas first, from the row&apos;s LinkedIn profile URL or email, and asks{" "}
-        <L href={docsSources.generect.url}>Generect</L> for the ones Icypeas didn&apos;t find. Generect also gets the emails Icypeas (and
-        Firecrawl, if you added a key) didn&apos;t find. A missed email found this way costs the usual 5 credits. A phone number costs 80
-        credits, only when one is found, and only when you ask for phones: email finding never looks them up. On Meerko Cloud, phones
-        are part of Pro. Rows need a LinkedIn URL or an email for Icypeas; Generect also takes a first and last name plus a company or
-        domain.
-      </p>
-      <p>
-        On Pro or self-hosted, with your own Generect key, phones and missed emails run on your Generect balance instead (and on your
-        Icypeas key first, if you added one), with no Meerko credits:
+        Emails that Icypeas (and Firecrawl, if you added a key) didn&apos;t find get a last try on{" "}
+        <L href={docsSources.generect.url}>Generect</L>, at the usual 5 credits per email found. On Pro or self-hosted, with your own
+        Generect key, they run on your Generect balance instead, with no Meerko credits:
       </p>
       <CodeBlock title="bash" code="pnpm meerko keys set generect <key>" lines={[{ text: "$ pnpm meerko keys set generect <key>" }]} />
+
+      <H2 id="phones">Phone numbers</H2>
+      <p>
+        Meerko finds phone numbers on <L href={docsSources.icypeas.url}>Icypeas</L>, from the row&apos;s LinkedIn profile URL, or its email
+        when there&apos;s no profile. A row with neither is marked <C>missing_input</C>, so find emails first. A phone number costs 40
+        credits, only when one is found, and only when you ask for phones: email finding never looks them up. On Meerko Cloud, phones
+        are part of Pro, and with your <L href="#own-key">own Icypeas key</L> they cost no Meerko credits. Self-hosted, they run on your
+        Icypeas key.
+      </p>
       <p>
         Find phones from a table&apos;s Find phones button, <C>pnpm meerko enrich &lt;tableId&gt; --fields phone</C>, or ask your agent.
-        Results land in the <C>phone</C> column (E.164, like <C>+14155550123</C>) with its <C>phone_type</C>: <C>mobile</C>,{" "}
-        <C>fixed_line</C>, <C>voip</C>, <C>unknown</C> (Icypeas doesn&apos;t say which kind of number it found), or <C>not_found</C>.
+        Results land in the <C>phone</C> column (usually E.164, like <C>+14155550123</C>). <C>phone_type</C> is <C>unknown</C> for a number
+        found (Icypeas doesn&apos;t say which kind it is), or <C>not_found</C>. <C>phone_verification</C> is <C>unverified</C>: Icypeas finds
+        numbers but doesn&apos;t check that they work, so Meerko doesn&apos;t call them verified.
       </p>
 
       <H2 id="self-hosted">Self-hosted</H2>

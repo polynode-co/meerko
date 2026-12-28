@@ -8,7 +8,7 @@ const DEFAULT_BASE_URL = "https://api.generect.com";
  * What Generect charges us in USD at the standard API tier (https://docs.generect.com/billing/pricing). Misses are
  * free. The real figure for each call comes back as `meta.amount_charged` and is what we record.
  */
-export const GENERECT_COST_USD = { emailFound: 0.02, phoneFound: 0.4 } as const;
+export const GENERECT_COST_USD = { emailFound: 0.02 } as const;
 
 export class GenerectError extends Error {
   constructor(
@@ -36,14 +36,6 @@ export interface GenerectEmail {
   charged: number;
 }
 
-export interface GenerectPhone {
-  number: string | null;
-  /** `mobile`, `fixed_line`, `voip`… when found. */
-  type?: string;
-  country?: string;
-  charged: number;
-}
-
 /** Who to look up: a LinkedIn URL alone, or a full name plus where they work. */
 export interface GenerectPerson {
   linkedinUrl?: string;
@@ -51,8 +43,6 @@ export interface GenerectPerson {
   lastName?: string;
   /** Email finding needs a domain. */
   domain?: string;
-  /** Phone finding takes a company name or a domain. */
-  company?: string;
 }
 
 export class GenerectClient {
@@ -85,25 +75,6 @@ export class GenerectClient {
       email: json.data?.valid_email ?? null,
       result: json.data?.result,
       catchAll: asBool(json.data?.catch_all),
-      charged: Number(json.meta?.amount_charged ?? 0),
-    };
-  }
-
-  async findPhone(p: GenerectPerson): Promise<GenerectPhone> {
-    const body = p.linkedinUrl
-      ? { linkedin_url: p.linkedinUrl }
-      : { first_name: p.firstName, last_name: p.lastName, company: p.company ?? p.domain };
-    const json = await this.request<{
-      data?: { phone?: { number?: string | null; status?: string; type?: string; country?: string } };
-      meta?: { amount_charged?: number };
-    }>("POST", "/api/v1/phone/find/", body);
-    const phone = json.data?.phone;
-    const found = phone?.status === "FOUND" && typeof phone.number === "string" && phone.number !== "";
-    return {
-      number: found ? phone!.number! : null,
-      // The docs say `mobile`; the API sends `MOBILE`.
-      type: found ? phone!.type?.toLowerCase() : undefined,
-      country: found ? phone!.country : undefined,
       charged: Number(json.meta?.amount_charged ?? 0),
     };
   }
@@ -148,44 +119,35 @@ const pick = (row: Record<string, unknown>, ...keys: string[]) => {
 };
 
 /** The row's person in Generect's terms, or a MissingInputError naming what the lookup needs. */
-function personFor(field: "email" | "phone", row: Record<string, unknown>): GenerectPerson {
+function personFor(row: Record<string, unknown>): GenerectPerson {
   const linkedinUrl = pick(row, "linkedin_url", "linkedin");
   if (linkedinUrl) return { linkedinUrl };
   const firstName = pick(row, "first_name", "firstname");
   const lastName = pick(row, "last_name", "lastname");
   const domain = rowDomain(row).domain ?? undefined;
-  const company = pick(row, "company") ?? undefined;
-  if (field === "email" && !(firstName && lastName && domain)) {
+  if (!(firstName && lastName && domain)) {
     throw new MissingInputError("email search needs a LinkedIn URL, or a first and last name plus a domain");
   }
-  if (field === "phone" && !(firstName && lastName && (company || domain))) {
-    throw new MissingInputError("phone search needs a LinkedIn URL, or a first and last name plus a company or domain");
-  }
-  return { firstName: firstName!, lastName: lastName!, domain, company };
+  return { firstName, lastName, domain };
 }
 
 /**
- * Generect finds work emails (after Icypeas, for the ones it missed) and phone numbers. On Meerko's key it's metered in
+ * Generect finds work emails (after Icypeas, for the ones it missed). On Meerko's key it's metered in
  * credits like Icypeas; on the workspace's own key (`ownKey`) what it finds costs no Meerko credits.
  * `providerCost` is in USD, as Generect reports it.
  */
 export function generectProvider(client: GenerectClient, opts: { ownKey?: boolean } = {}): EnrichmentProvider {
   return {
     name: "generect",
-    supports: ["email", "phone"] as const,
+    supports: ["email"] as const,
     ownKey: opts.ownKey ?? false,
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
       if (field === "email") {
-        const res = await client.findEmail(personFor("email", row));
+        const res = await client.findEmail(personFor(row));
         if (!res.email || res.result === "invalid") return { value: null, providerCost: res.charged };
         // Generect only returns addresses it validated; a catch-all domain can't confirm the mailbox, so it's probable.
         const confidence = res.catchAll || res.result === "unknown" ? "probable" : "very_sure";
         return { value: res.email, confidence, providerCost: res.charged };
-      }
-      if (field === "phone") {
-        const res = await client.findPhone(personFor("phone", row));
-        if (!res.number) return { value: null, providerCost: res.charged };
-        return { value: res.number, confidence: res.type ?? "unknown", providerCost: res.charged };
       }
       throw new MissingInputError(`Generect doesn't do ${field}`);
     },

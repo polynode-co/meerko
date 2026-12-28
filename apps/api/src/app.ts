@@ -333,7 +333,7 @@ export interface AppDeps {
   websiteFetch?: { fetch?: typeof fetch; resolve?: (host: string) => Promise<string[]> };
   /** Builds a Firecrawl client for a workspace's own key (overridable in tests). */
   firecrawlForKey?: (apiKey: string) => FirecrawlClient;
-  /** Meerko's Generect key (GENERECT_API_KEY): the paid fallback for emails and the source of phone numbers. */
+  /** Meerko's Generect key (GENERECT_API_KEY): the paid fallback for emails. */
   generect?: GenerectClient;
   /** Builds a Generect client for a workspace's own key (overridable in tests). */
   generectForKey?: (apiKey: string) => GenerectClient;
@@ -450,18 +450,17 @@ export function createApp(db: Db, deps: AppDeps = {}) {
    * - email: Icypeas (the workspace's key, else the server's), then Firecrawl on the workspace's own key, then
    *   Generect (the workspace's key, else the server's) for what the others missed;
    * - email_verification: Icypeas;
-   * - phone: Icypeas, then Generect (the workspace's key, else the server's) for the numbers Icypeas missed. A
-   *   workspace on its own Generect key keeps phones on its own keys: Meerko's Icypeas key doesn't search phones there.
+   * - phone: Icypeas (the workspace's key, else the server's).
    * Each provider says whether it runs on the workspace's own key; only the others are metered in credits. Any one
    * provider is enough to enrich.
    */
-  const enrichmentFor = async (workspaceId: string): Promise<{ providers: EnrichmentProvider[]; credits: CreditPolicy; generectOwnKey: boolean }> => {
+  const enrichmentFor = async (workspaceId: string): Promise<{ providers: EnrichmentProvider[]; credits: CreditPolicy }> => {
     const providers: EnrichmentProvider[] = [];
     const generectKey = await ownKey(workspaceId, "generect");
     let icypeasMissing: unknown;
     try {
       const icy = await icypeasFor(workspaceId);
-      providers.push(icypeasProvider(icy.client, { ownKey: icy.ownKey, phone: icy.ownKey || !generectKey }));
+      providers.push(icypeasProvider(icy.client, { ownKey: icy.ownKey }));
     } catch (err) {
       icypeasMissing = err;
     }
@@ -470,7 +469,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (generectKey) providers.push(generectProvider(generectForKey(generectKey), { ownKey: true }));
     else if (deps.generect) providers.push(generectProvider(deps.generect));
     if (providers.length === 0) throw icypeasMissing;
-    return { providers, credits, generectOwnKey: !!generectKey };
+    return { providers, credits };
   };
   const analytics = deps.analytics ?? createAnalytics({});
   const app = new Hono<Env>();
@@ -1572,9 +1571,9 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     // Phones are a Pro feature on Meerko Cloud, on Meerko's keys or the workspace's own (own keys are Pro too).
     if (input.fields.includes("phone")) {
       if (!enrichment.providers.some((p) => p.supports.includes("phone"))) {
-        throw new HTTPException(503, { message: "No phone provider: add your Icypeas or Generect key with `meerko keys set icypeas|generect <key>`, or set ICYPEAS_API_KEY or GENERECT_API_KEY on the server" });
+        throw new HTTPException(503, { message: "No phone provider: add your Icypeas key with `meerko keys set icypeas <key>`, or set ICYPEAS_API_KEY on the server" });
       }
-      if (deps.billing && !enrichment.generectOwnKey) await assertPhonesAllowed(db, c.var.workspaceId);
+      if (deps.billing) await assertPhonesAllowed(db, c.var.workspaceId);
     }
     // "Only good fits": score the table's rows against the ICP and enrich the ones at or above the bar.
     let rowIds = input.row_ids;

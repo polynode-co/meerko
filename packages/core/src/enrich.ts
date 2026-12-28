@@ -15,8 +15,15 @@ const OUTPUT_COLUMNS: Record<EnrichField, Omit<ColumnDef, "key">[]> = {
   phone: [
     { name: "phone", type: "text" },
     { name: "phone_type", type: "text" },
+    { name: "phone_verification", type: "text" },
   ],
 };
+
+/**
+ * What `phone_verification` says for a phone found. Icypeas finds numbers but has no endpoint that checks one, so
+ * nothing may claim `verified` until a provider does.
+ */
+const PHONE_UNVERIFIED = "unverified";
 
 /** Search certainties that already mean "verified", so re-verifying would only burn credits. */
 const VERIFIED = new Set(["ultra_sure", "very_sure"]);
@@ -160,7 +167,7 @@ export async function enrichRows(
           field === "email"
             ? { email: run.value, email_certainty: run.confidence ?? null }
             : field === "phone"
-              ? { phone: run.value, phone_type: run.confidence ?? "unknown" }
+              ? { phone: run.value, phone_type: run.confidence ?? "unknown", phone_verification: PHONE_UNVERIFIED }
               : { email_verification: run.value };
         const ownKey = providers.find((p) => p.name === run.provider)?.ownKey ?? false;
         const cost = policy.enabled && !ownKey ? price : 0;
