@@ -10,20 +10,33 @@ type Lookups = Pick<Resolver, "resolve4" | "resolve6" | "resolveMx">;
 
 const code = (err: unknown) => (err as { code?: string } | null)?.code;
 
+/** Always registered (IANA keeps it). A DNS server that can't find it isn't answering for the public internet. */
+const CONTROL_DOMAIN = "example.com";
+const CONTROL_TTL_MS = 60_000;
+
 /** Checks a domain in DNS: its own address first, then IPv6, mail and `www.` (rows are saved without the www). */
 export function dnsDomainCheck(dns: Lookups = new Resolver({ timeout: 1500, tries: 2 })): DomainCheck {
+  // Some networks (proxy-only, offline, allowlisted) answer "doesn't exist" for every public name. Before calling a
+  // domain dead, look up one that certainly exists, at most once a minute.
+  let control: { ok: Promise<boolean>; at: number } | undefined;
+  const dead = async (): Promise<DomainStatus> => {
+    if (!control || Date.now() - control.at >= CONTROL_TTL_MS) {
+      control = { ok: dns.resolve4(CONTROL_DOMAIN).then((a) => a.length > 0, () => false), at: Date.now() };
+    }
+    return (await control.ok) ? "dead" : "unknown";
+  };
   return async (domain) => {
     try {
       if ((await dns.resolve4(domain)).length > 0) return "live";
     } catch (err) {
       // ENOTFOUND is NXDOMAIN: the name, and so everything under it, doesn't exist.
-      if (code(err) === "ENOTFOUND") return "dead";
+      if (code(err) === "ENOTFOUND") return dead();
       if (code(err) !== "ENODATA") return "unknown";
     }
     const others = await Promise.allSettled([dns.resolve6(domain), dns.resolveMx(domain), dns.resolve4(`www.${domain}`)]);
     if (others.some((r) => r.status === "fulfilled" && r.value.length > 0)) return "live";
     const certain = others.every((r) => r.status === "fulfilled" || code(r.reason) === "ENODATA" || code(r.reason) === "ENOTFOUND");
-    return certain ? "dead" : "unknown";
+    return certain ? dead() : "unknown";
   };
 }
 

@@ -4,7 +4,12 @@ import { rowDomain } from "./enrichment/icypeas.ts";
 
 const fail = (code: string) => async () => Promise.reject(Object.assign(new Error(code), { code }));
 const noData = { resolve4: fail("ENODATA"), resolve6: fail("ENODATA"), resolveMx: fail("ENODATA") };
-const check = (dns: object) => dnsDomainCheck({ ...noData, ...dns } as never)("salon.example");
+type Resolve4 = (host: string) => Promise<string[]>;
+/** Checks salon.example against a DNS server that, unless told otherwise, does find the control domain. */
+const check = (dns: { resolve4?: Resolve4; [method: string]: unknown }, control: Resolve4 = async () => ["93.184.216.34"]) => {
+  const resolve4 = dns.resolve4 ?? noData.resolve4;
+  return dnsDomainCheck({ ...noData, ...dns, resolve4: (host: string) => (host === "example.com" ? control(host) : resolve4(host)) } as never)("salon.example");
+};
 
 describe("dnsDomainCheck", () => {
   it("says a domain with an address is live", async () => {
@@ -25,6 +30,19 @@ describe("dnsDomainCheck", () => {
   it.each(["ETIMEOUT", "ESERVFAIL", "ECONNREFUSED"])("never calls a domain dead because DNS failed (%s)", async (code) => {
     expect(await check({ resolve4: fail(code) })).toBe("unknown");
     expect(await check({ resolveMx: fail(code) })).toBe("unknown");
+  });
+
+  it("never calls a domain dead when the DNS server can't find any public name", async () => {
+    expect(await check({ resolve4: fail("ENOTFOUND") }, fail("ENOTFOUND"))).toBe("unknown");
+    expect(await check({}, fail("ENODATA"))).toBe("unknown");
+    expect(await check({ resolve4: fail("ENOTFOUND") }, fail("ETIMEOUT"))).toBe("unknown");
+  });
+
+  it("looks up the control domain once for a whole search", async () => {
+    const asked: string[] = [];
+    const run = dnsDomainCheck({ ...noData, resolve4: async (host: string) => (asked.push(host), host === "example.com" ? ["93.184.216.34"] : fail("ENOTFOUND")()) } as never);
+    expect(await Promise.all(["a.example", "b.example", "c.example"].map(run))).toEqual(["dead", "dead", "dead"]);
+    expect(asked.filter((h) => h === "example.com")).toHaveLength(1);
   });
 });
 
