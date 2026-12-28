@@ -161,6 +161,9 @@ export default function Page() {
       <p>
         Or use <C>/mcp__meerko__write-sequence</C>, which drafts the steps and shows you previews without enrolling anyone.
       </p>
+      <p>
+        Coming from a sales engagement platform? See how Meerko compares on the <L href="/alternatives/salesloft">Salesloft alternative</L> page.
+      </p>
     </DocsShell>
   );
 }
