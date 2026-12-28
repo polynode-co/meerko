@@ -106,6 +106,8 @@ export async function searchLeads(
     tableId: table.id,
     tableName: table.name,
     total: rows.total,
+    /** Leads the provider sent back, before they were saved. */
+    returned: rows.rows.length,
     inserted,
     addedColumns,
     creditsSpent,

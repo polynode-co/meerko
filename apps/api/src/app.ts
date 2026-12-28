@@ -179,6 +179,7 @@ import {
   verifyStripeEvent,
   type BillingConfig,
   type CreditPolicy,
+  type EnrichLookup,
   type EnrichmentProvider,
   completeSlackInstall,
   connectCrm,
@@ -210,7 +211,7 @@ import {
 import type { ApiKeyScope, Db } from "@meerko/db";
 import { attemptLimiter, websiteLimitMessage } from "./attempt-limiter.ts";
 import { createAnalytics, EVENTS, signupSource, type Analytics } from "./analytics.ts";
-import { leadSearchFailure } from "./lead-search-events.ts";
+import { filterKinds, filterNames, LEAD_SEARCH_PROVIDER, leadSearchFailure } from "./lead-search-events.ts";
 import {
   createRoutineInput,
   routineTriggerInput,
@@ -264,9 +265,13 @@ import {
   workspaceNameInput,
 } from "./v1/schemas.ts";
 import { iconRoutes } from "./icons.ts";
+import { enrichmentSummary } from "./enrichment-events.ts";
+import { clientName, requestChannel } from "./request-channel.ts";
 import { REPLIES_SCOPE_ROUTES } from "./v1/spec.ts";
 
 type Env = {
+  /** `mcpClient`: set only by the hosted /mcp on its in-process calls. A request from outside can't set a binding. */
+  Bindings: { mcpClient?: string };
   Variables: {
     workspaceId: string;
     workspaceName: string;
@@ -278,6 +283,8 @@ type Env = {
     credential: SwitchableCredential | null;
     /** Who analytics events are about: the person behind the credential (for an API key, who made it), else the workspace. Grants nothing. */
     actorId: string;
+    /** Which surface the request came from, on the lead search and enrichment events (request-channel.ts). */
+    channel: ReturnType<typeof requestChannel>;
     /** `replies`: may only read replies and save drafts (see REPLIES_SCOPE_ROUTES). */
     scope: ApiKeyScope;
   };
@@ -391,6 +398,16 @@ export interface AppDeps {
   analytics?: Analytics;
   /** Stripe on Meerko Cloud: plans, credit packs and plan limits. Unset (self-hosting) turns all of it off. */
   billing?: BillingConfig;
+}
+
+const elapsedMs = (startedAt: number) => Math.round(performance.now() - startedAt);
+
+/** What a lead count or search has learned so far, for the event it ends in, whichever that is. */
+interface SearchSoFar {
+  startedAt: number;
+  query?: Record<string, unknown>;
+  /** Unset until a provider is picked. */
+  ownKey?: boolean;
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -918,6 +935,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         actor: { id: oauth.userId, email: oauth.email },
         about: { id: oauth.userId, email: oauth.email },
         credential: { kind: "oauth", id: oauth.grantId } as SwitchableCredential,
+        appName: oauth.clientName,
         scope: "full" as ApiKeyScope,
       };
     }
@@ -1093,11 +1111,12 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       const error = token ? `, error="invalid_token", error_description="The access token is invalid or expired"` : "";
       return c.json({ error: "Sign in to use Meerko" }, 401, { "www-authenticate": `Bearer resource_metadata="${metadata}"${error}` });
     }
+    const mcpClient = clientName("appName" in auth ? auth.appName : null, c.req.header("user-agent"));
     // The tools call this same API in-process, as the caller, through the usual HTTP routes.
     const inProcess = (input: string | URL | Request, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       if (drafter) headers.set(SCOPE_HEADER, "replies");
-      return app.request(input instanceof URL ? input.toString() : input, { ...init, headers });
+      return app.request(input instanceof URL ? input.toString() : input, { ...init, headers }, { mcpClient });
     };
     const client = new MeerkoClient({ apiUrl: issuer(c), apiKey: token, fetch: inProcess as typeof fetch });
     const server = createMcpServer(() => client, drafter ? { only: { tools: DRAFTER_TOOLS, prompts: DRAFTER_PROMPTS } } : {});
@@ -1184,6 +1203,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     c.set("person", auth.actor);
     c.set("credential", auth.credential);
     c.set("actorId", auth.about?.id ?? auth.workspaceId);
+    c.set("channel", requestChannel({ mcpClient: c.env?.mcpClient, session: !!auth.user, declared: c.req.header("x-meerko-channel") }));
     await next();
   });
 
@@ -1545,6 +1565,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   v1.post("/tables/:id/enrich", async (c) => {
+    const startedAt = performance.now();
+    const lookups: EnrichLookup[] = [];
     const input = await parse(enrichInput, await c.req.json());
     const enrichment = await enrichmentFor(c.var.workspaceId);
     // Phones are a Pro feature on Meerko Cloud, on Meerko's keys or the workspace's own (own keys are Pro too).
@@ -1564,8 +1586,26 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       rowIds = rowIds ? fits.filter((id) => rowIds!.includes(id)) : fits;
     }
     const before = await balanceBefore(c.var.workspaceId, enrichment.credits);
-    const result = await enrichRows(db, c.var.workspaceId, c.req.param("id"), enrichment.providers, { ...input, rowIds }, enrichment.credits);
-    await analytics.capture({ distinctId: actor(c), event: EVENTS.rowsEnriched, workspaceId: c.var.workspaceId, properties: { fields: input.fields, limit: input.limit } });
+    const result = await enrichRows(db, c.var.workspaceId, c.req.param("id"), enrichment.providers, { ...input, rowIds }, enrichment.credits, (l) => lookups.push(l));
+    const { totals, providers } = enrichmentSummary(lookups);
+    // `table_id` ties these to the search that filled the table, so found rates split by its filters.
+    const shared = { table_id: c.req.param("id"), ...c.var.channel };
+    await Promise.all([
+      analytics.capture({
+        distinctId: actor(c),
+        event: EVENTS.rowsEnriched,
+        workspaceId: c.var.workspaceId,
+        properties: { fields: input.fields, limit: input.limit, processed: result.processed, credits_spent: result.creditsSpent, duration_ms: elapsedMs(startedAt), ...totals, ...shared },
+      }),
+      ...providers.map((use) =>
+        analytics.capture({
+          distinctId: actor(c),
+          event: EVENTS.enrichmentProviderUsed,
+          workspaceId: c.var.workspaceId,
+          properties: { ...use, own_key: !!enrichment.providers.find((p) => p.name === use.provider)?.ownKey, ...shared },
+        }),
+      ),
+    ]);
     await reportCreditsLow(c.var.workspaceId, before);
     return c.json(result.stoppedReason === "insufficient_credits" && buyUrl ? { ...result, buy_url: buyUrl } : result);
   });
@@ -1619,29 +1659,49 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     // Every way a lead search ends is an event, so a count that never became a search, an empty search and a failed
     // one can be told apart in analytics: leads_counted, leads_searched (leads were saved), leads_search_empty,
     // leads_search_failed (lead-search-events.ts).
-    const failed = async (c: { var: Env["Variables"] }, step: "count" | "search", err: unknown) => {
-      await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsSearchFailed, workspaceId: c.var.workspaceId, properties: { kind, step, ...leadSearchFailure(err) } });
+    /** What every one of those events says about the search; `query` and `ownKey` once they're known. */
+    const about = (c: { var: Env["Variables"] }, s: SearchSoFar) => ({
+      kind,
+      duration_ms: elapsedMs(s.startedAt),
+      provider: s.ownKey === undefined ? null : LEAD_SEARCH_PROVIDER,
+      own_key: s.ownKey ?? null,
+      filter_kinds: s.query ? filterKinds(s.query) : [],
+      ...c.var.channel,
+    });
+    const failed = async (c: { var: Env["Variables"] }, step: "count" | "search", s: SearchSoFar, err: unknown) => {
+      await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsSearchFailed, workspaceId: c.var.workspaceId, properties: { ...about(c, s), step, ...leadSearchFailure(err) } });
       return err;
     };
 
     v1.post(`/search/${kind}/count`, async (c) => {
+      const s: SearchSoFar = { startedAt: performance.now() };
       try {
         const { query } = await parse(countInput, await c.req.json());
+        s.query = query;
         const icy = await icypeasFor(c.var.workspaceId);
+        s.ownKey = icy.ownKey;
         const result = await countLeads(icy.client, kind, query as IcypeasQuery);
-        await analytics.capture({ distinctId: actor(c), event: EVENTS.leadsCounted, workspaceId: c.var.workspaceId, properties: { kind, total: result.total, filters: Object.keys(query) } });
+        await analytics.capture({
+          distinctId: actor(c),
+          event: EVENTS.leadsCounted,
+          workspaceId: c.var.workspaceId,
+          properties: { ...about(c, s), total: result.total, empty: result.total === 0, filters: filterNames(query) },
+        });
         return c.json(result);
       } catch (err) {
-        throw await failed(c, "count", err);
+        throw await failed(c, "count", s, err);
       }
     });
 
     v1.post(`/search/${kind}`, async (c) => {
+      const s: SearchSoFar = { startedAt: performance.now() };
       try {
         const input = await parse(searchInput, await c.req.json());
+        s.query = input.query;
         const icy = await icypeasFor(c.var.workspaceId);
+        s.ownKey = icy.ownKey;
         const before = await balanceBefore(c.var.workspaceId, icy.credits);
-        const result = await searchLeads(
+        const { returned, ...result } = await searchLeads(
           db,
           c.var.workspaceId,
           icy.client,
@@ -1654,12 +1714,24 @@ export function createApp(db: Db, deps: AppDeps = {}) {
           distinctId: actor(c),
           event: result.inserted > 0 ? EVENTS.leadsSearched : EVENTS.leadsSearchEmpty,
           workspaceId: c.var.workspaceId,
-          properties: { kind, limit: input.limit ?? null, total: result.total, inserted: result.inserted, credits_spent: result.creditsSpent, capped_by_credits: "cappedByCredits" in result, dead_domains: result.deadDomains ?? 0, filters: Object.keys(input.query) },
+          properties: {
+            ...about(c, s),
+            limit: input.limit,
+            total: result.total,
+            returned,
+            inserted: result.inserted,
+            empty: returned === 0,
+            credits_spent: result.creditsSpent,
+            capped_by_credits: "cappedByCredits" in result,
+            dead_domains: result.deadDomains ?? 0,
+            filters: filterNames(input.query),
+            table_id: result.tableId,
+          },
         });
         await reportCreditsLow(c.var.workspaceId, before);
         return c.json(result, 201);
       } catch (err) {
-        throw await failed(c, "search", err);
+        throw await failed(c, "search", s, err);
       }
     });
   }

@@ -28,6 +28,8 @@ export const EVENTS = {
   websiteRead: "website_read",
   icpSet: "icp_set",
   rowsEnriched: "rows_enriched",
+  /** One provider's lookups of one field in an enrichment call (enrichment-events.ts), next to its `rows_enriched`. */
+  enrichmentProviderUsed: "enrichment_provider_used",
   sequenceStarted: "sequence_started",
   checkoutStarted: "checkout_started",
   subscriptionChanged: "subscription_changed",
@@ -80,10 +82,16 @@ export interface Analytics {
   readonly posthog: PostHog | null;
   /** Properties every event and exception carries. */
   readonly common: { app_env: string; $release?: string };
-  /** Never throws; resolves once the event is sent, since Cloud Run throttles CPU after the response. */
+  /**
+   * Never throws; resolves once the event is sent, since Cloud Run throttles CPU after the response, or after
+   * CAPTURE_WAIT_MS when PostHog is slow or down, so an outage there can't hold up the request.
+   */
   capture(input: CaptureInput): Promise<void>;
   captureException(err: unknown, distinctId?: string, properties?: Record<string, unknown>): Promise<void>;
 }
+
+/** The longest a request waits for PostHog. Its client retries for over a minute; that carries on in the background. */
+export const CAPTURE_WAIT_MS = 2_000;
 
 export function createAnalytics(env: NodeJS.ProcessEnv = process.env): Analytics {
   const common = { app_env: env.APP_ENV || "local", ...(env.COMMIT_SHA ? { $release: env.COMMIT_SHA } : {}) };
@@ -114,7 +122,11 @@ export function createAnalytics(env: NodeJS.ProcessEnv = process.env): Analytics
           },
           ...(workspaceId ? { groups: { workspace: workspaceId } } : {}),
         });
-        await posthog.flush();
+        const sent = posthog.flush().catch((err: unknown) => console.error("posthog capture failed:", err));
+        let timer: NodeJS.Timeout | undefined;
+        const waited = new Promise<void>((resolve) => (timer = setTimeout(resolve, CAPTURE_WAIT_MS)));
+        await Promise.race([sent, waited]);
+        clearTimeout(timer);
       } catch (err) {
         console.error("posthog capture failed:", err);
       }

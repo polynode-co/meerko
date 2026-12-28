@@ -6,6 +6,7 @@ import { MeerkoClient } from "@meerko/sdk";
 import { MCP_ANALYTICS_OPTIONS } from "./analytics.ts";
 import { createServer } from "./server.ts";
 
+MeerkoClient.channel = "mcp";
 let client: MeerkoClient | undefined;
 const getClient = () => (client ??= MeerkoClient.fromEnv());
 const server = createServer(getClient);

@@ -496,6 +496,9 @@ export type Billing =
     };
 
 export class MeerkoClient {
+  /** Set once by the CLI and the stdio MCP server, so the API can tell their calls from a script's. Never by scripts. */
+  static channel: "cli" | "mcp" | undefined;
+
   constructor(private config: MeerkoConfig) {}
 
   static fromEnv(): MeerkoClient {
@@ -511,7 +514,7 @@ export class MeerkoClient {
   private async call<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
     const res = await (this.config.fetch ?? fetch)(new URL(path, this.config.apiUrl), {
       method,
-      headers: { authorization: `Bearer ${this.config.apiKey}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${this.config.apiKey}`, "content-type": "application/json", ...(MeerkoClient.channel ? { "x-meerko-channel": MeerkoClient.channel } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     // OAuth access tokens last an hour; refresh once and retry.

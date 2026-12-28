@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, enrichmentClaims, enrichmentRuns, eq, inArray, sql, tableRows, type ColumnDef, type Db, type SQL } from "@meerko/db";
 import { chargeCredits, CREDIT_PRICES, getBalance, type CreditPolicy } from "./credits.ts";
 import type { EnrichField, EnrichmentProvider } from "./enrichment/types.ts";
-import { runWaterfall } from "./enrichment/waterfall.ts";
+import { runWaterfall, type WaterfallAttempt } from "./enrichment/waterfall.ts";
 import { addColumn, getTable } from "./tables.ts";
 
 /** Columns each field writes. Certainty is kept next to the email so users can filter on it. */
@@ -55,6 +55,15 @@ export interface EnrichRowsResult {
   balance?: number;
 }
 
+/** One field looked up for one row, for analytics: no row data, only how it went. */
+export interface EnrichLookup {
+  field: EnrichField;
+  /** `skipped`: no provider had the input it needs (e.g. no domain). `error`: nothing found, and a provider failed. */
+  outcome: WaterfallAttempt["outcome"];
+  attempts: WaterfallAttempt[];
+  creditsSpent: number;
+}
+
 /**
  * Enriches rows one at a time through the provider waterfall, writing results back to the row.
  * Credits are charged only for successful results, in the same transaction as the row update.
@@ -68,6 +77,7 @@ export async function enrichRows(
   providers: EnrichmentProvider[],
   input: EnrichRowsInput,
   policy: CreditPolicy,
+  onLookup?: (lookup: EnrichLookup) => void,
 ): Promise<EnrichRowsResult> {
   await getTable(db, workspaceId, tableId);
   for (const field of input.fields) for (const col of OUTPUT_COLUMNS[field]) await addColumn(db, workspaceId, tableId, col);
@@ -142,7 +152,10 @@ export async function enrichRows(
       }
 
       const run = await runWaterfall(usable, field, data);
+      let charged = 0;
+      let outcome: EnrichLookup["outcome"] = "skipped";
       if (run.value !== null && run.value !== undefined) {
+        outcome = "found";
         const patch =
           field === "email"
             ? { email: run.value, email_certainty: run.confidence ?? null }
@@ -154,11 +167,14 @@ export async function enrichRows(
         if (await settle(rowId, field, data, { patch, outcome: "found", provider: run.provider, providerCost: run.providerCost, cost })) {
           result.found[field] += 1;
           result.creditsSpent += cost;
+          charged = cost;
         }
       } else if (run.attempts.some((a) => a.outcome === "not_found")) {
+        outcome = "not_found";
         const patch = { [MISS_KEY[field]]: "not_found" };
         if (await settle(rowId, field, data, { patch, outcome: "not_found", provider: null, providerCost: run.providerCost, cost: 0 })) result.notFound += 1;
       } else if (run.attempts.some((a) => a.outcome === "error")) {
+        outcome = "error";
         // Leave the row untouched so the next call retries it.
         result.errors += 1;
         result.firstError ??= run.attempts.find((a) => a.error)?.error;
@@ -168,6 +184,7 @@ export async function enrichRows(
         const patch = { [MISS_KEY[field]]: "missing_input" };
         await settle(rowId, field, data, { patch, outcome: "skipped", provider: null, providerCost: 0, cost: 0 });
       }
+      onLookup?.({ field, outcome, attempts: run.attempts, creditsSpent: charged });
     }
     return true;
   };

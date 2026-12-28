@@ -288,7 +288,7 @@ describe("runWaterfall", () => {
       {},
     );
     expect(res).toMatchObject({ value: null, provider: null, providerCost: 0 });
-    expect(res.attempts).toEqual([{ provider: "skip", outcome: "skipped", providerCost: 0, error: "no name" }]);
+    expect(res.attempts).toEqual([{ provider: "skip", durationMs: expect.any(Number), outcome: "skipped", providerCost: 0, error: "no name" }]);
   });
 });
 

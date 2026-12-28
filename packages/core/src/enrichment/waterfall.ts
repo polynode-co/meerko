@@ -4,6 +4,8 @@ export interface WaterfallAttempt {
   provider: string;
   outcome: "found" | "not_found" | "skipped" | "error";
   providerCost: number;
+  /** How long the provider took to answer or fail. */
+  durationMs: number;
   error?: string;
 }
 
@@ -28,10 +30,12 @@ export async function runWaterfall(
 ): Promise<WaterfallResult> {
   const attempts: WaterfallAttempt[] = [];
   for (const provider of providers.filter((p) => p.supports.includes(field))) {
+    const startedAt = performance.now();
+    const durationMs = () => Math.round(performance.now() - startedAt);
     try {
       const result = await provider.enrich(field, row);
       const found = result.value !== null && result.value !== undefined;
-      attempts.push({ provider: provider.name, outcome: found ? "found" : "not_found", providerCost: result.providerCost });
+      attempts.push({ provider: provider.name, outcome: found ? "found" : "not_found", providerCost: result.providerCost, durationMs: durationMs() });
       if (found) {
         return { value: result.value, confidence: result.confidence, provider: provider.name, attempts, providerCost: sumCost(attempts) };
       }
@@ -40,6 +44,7 @@ export async function runWaterfall(
         provider: provider.name,
         outcome: err instanceof MissingInputError ? "skipped" : "error",
         providerCost: 0,
+        durationMs: durationMs(),
         error: err instanceof Error ? err.message : String(err),
       });
     }
