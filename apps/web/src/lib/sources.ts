@@ -61,12 +61,28 @@ export const ftcCanSpam = { label: "FTC: CAN-SPAM Act: A Compliance Guide for Bu
 export const apolloSources = {
   pricing: { label: "Apollo pricing", url: "https://www.apollo.io/pricing" },
   mcp: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
+  /** For /compare/apollo-vs-lusha, checked 28 Dec 2026. */
+  mcpProduct: { label: "Apollo MCP", url: "https://www.apollo.io/product/mcp" },
+  extension: { label: "Apollo Chrome Extension", url: "https://www.apollo.io/product/chrome-extension" },
+  data: { label: "Apollo Data", url: "https://www.apollo.io/product/b2b-data" },
 };
-export const instantlySources = { pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" } };
+export const instantlySources = {
+  pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" },
+  /** Checked 28 Dec 2026, for /compare/lemlist-vs-instantly. */
+  mcp: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
+};
 
 /** Reply.io, lemlist, Smartlead and Hunter, for /alternatives and /compare. Each vendor's own pricing page, checked 5 Nov 2026. */
 export const replySources = { pricing: { label: "Reply.io pricing", url: "https://reply.io/pricing/" } };
-export const lemlistSources = { pricing: { label: "lemlist pricing", url: "https://www.lemlist.com/pricing" } };
+export const lemlistSources = {
+  pricing: { label: "lemlist pricing", url: "https://www.lemlist.com/pricing" },
+  /** Checked 28 Dec 2026, for /compare/lemlist-vs-instantly. */
+  mcpSetup: { label: "lemlist developer docs: MCP server setup", url: "https://developer.lemlist.com/mcp/setup" },
+  mcpTools: {
+    label: "lemlist Help Center: lemlist MCP full tools reference",
+    url: "https://help.lemlist.com/en/articles/15565943-lemlist-mcp-full-tools-reference",
+  },
+};
 /** Oxygen, for /alternatives/oxygen. Oxygen's own pricing page (plans, credit table and FAQ), checked 10 Nov 2026. */
 export const oxygenSources = { pricing: { label: "Oxygen pricing", url: "https://www.oxygen-agent.com/pricing" } };
 /** Mailshake, for /alternatives/mailshake. Mailshake's own pricing page (plans, add-ons and FAQ), checked 7 Dec 2026. */
@@ -79,6 +95,10 @@ export const woodpeckerSources = { pricing: { label: "Woodpecker pricing", url: 
 export const lushaSources = {
   pricing: { label: "Lusha pricing", url: "https://www.lusha.com/pricing/" },
   engage: { label: "Lusha Engage", url: "https://www.lusha.com/engage/" },
+  /** For /compare/apollo-vs-lusha, checked 28 Dec 2026 (as were the two above). */
+  extension: { label: "Lusha Chrome extension", url: "https://www.lusha.com/lusha-extension/" },
+  data: { label: "Lusha data", url: "https://www.lusha.com/data/" },
+  mcp: { label: "Lusha: Connect Lusha MCP to your AI tools", url: "https://www.lusha.com/campus/ai-connectors/" },
 };
 /** ZoomInfo, for /alternatives/zoominfo. ZoomInfo's pricing page (packages, feature table and FAQ), checked 21 Dec 2026,
  *  and its MCP docs (docs.zoominfo.com redirects to docs.gtm.ai), checked 7 Dec 2026 for /guides/zoominfo-mcp. */

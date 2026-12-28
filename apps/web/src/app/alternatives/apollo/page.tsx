@@ -14,7 +14,10 @@ const apollo: Comparison = {
   slug: "apollo",
   name: "Apollo",
   checkedOn: "28 Dec 2026",
-  links: [["Apollo vs ZoomInfo", "/compare/apollo-vs-zoominfo"]],
+  links: [
+    ["Apollo vs ZoomInfo", "/compare/apollo-vs-zoominfo"],
+    ["Apollo vs Lusha", "/compare/apollo-vs-lusha"],
+  ],
   pitch:
     "Apollo is a sales platform with a contact database, sequences and pipeline tools. Meerko is an open-source AI sales agent that runs inside Claude, ChatGPT or your coding agent: self-host it for free and keep every lead in your own Postgres, or use Meerko Cloud from $49/mo.",
   rows: [
