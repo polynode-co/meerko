@@ -37,3 +37,40 @@ export function leadSearchFailure(err: unknown): { reason: LeadSearchFailureReas
   }
   return { reason: "internal_error", status: 500 };
 }
+
+/** The provider behind every lead count and search today. */
+export const LEAD_SEARCH_PROVIDER = "icypeas";
+
+const FILTER_KINDS: Record<string, string> = {
+  currentjobtitle: "title",
+  pastjobtitle: "title",
+  location: "location",
+  "currentcompany.location": "location",
+  industry: "industry",
+  "currentcompany.industry": "industry",
+  headcount: "company_size",
+  "currentcompany.headcount": "company_size",
+  headcountgrowth: "company_growth",
+  "currentcompany.headcountgrowth": "company_growth",
+  revenue: "company_revenue",
+  "currentcompany.revenue": "company_revenue",
+  type: "company_type",
+  name: "company",
+  domain: "company",
+  currentcompanyname: "company",
+  currentcompanywebsite: "company",
+  currentcompanyurn: "company",
+  keyword: "keyword",
+  "currentcompany.keyword": "keyword",
+  firstname: "person_name",
+  lastname: "person_name",
+  skills: "background",
+  languages: "background",
+  school: "background",
+  totalyearsofexperience: "background",
+};
+
+/** What a search filters on, as sorted categories: never the filter values, and `other` for a name we don't know. */
+export function filterKinds(query: Record<string, unknown>): string[] {
+  return [...new Set(Object.keys(query).map((k) => FILTER_KINDS[k.toLowerCase()] ?? "other"))].sort();
+}

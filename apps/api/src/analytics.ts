@@ -28,6 +28,8 @@ export const EVENTS = {
   websiteRead: "website_read",
   icpSet: "icp_set",
   rowsEnriched: "rows_enriched",
+  /** One provider's lookups of one field in an enrichment call (enrichment-events.ts), next to its `rows_enriched`. */
+  enrichmentProviderUsed: "enrichment_provider_used",
   sequenceStarted: "sequence_started",
   checkoutStarted: "checkout_started",
   subscriptionChanged: "subscription_changed",
