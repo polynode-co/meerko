@@ -284,6 +284,7 @@ export const versusPages: VersusEntry[] = [
   { slug: "clay-vs-apollo", title: "Clay vs Apollo", summary: "Enrichment tables or a contact database: prices and features from each vendor's own pages." },
   { slug: "apollo-vs-zoominfo", title: "Apollo vs ZoomInfo", summary: "Two B2B data platforms compared on data, outreach, price and who each one fits." },
   { slug: "instantly-vs-smartlead", title: "Instantly vs Smartlead", summary: "Two cold-email senders compared on price, volume and lead data." },
+  { slug: "lemlist-vs-instantly", title: "lemlist vs Instantly", summary: "Multichannel outreach or cold email at volume: sending, warm-up, lead data and prices." },
 ];
 
 export const alternativeBySlug = (slug: string) => alternatives.find((a) => a.slug === slug)!;

@@ -17,6 +17,7 @@ const lemlist: Comparison = {
   name: "lemlist",
   pitch:
     "lemlist is a multichannel outreach platform with its own lead database. Meerko is an open-source outbound engine you run from Claude, ChatGPT or your coding agent: it finds and verifies emails, sends from your own mailboxes and drafts replies you approve. Self-host it for free or use Meerko Cloud from $49/mo.",
+  links: [["lemlist vs Instantly", "/compare/lemlist-vs-instantly"]],
   rows: [
     { label: "Paid plans from", meerko: "$49/mo (Pro)", them: "$69/mo (Email, 50,000 emails a month)", source: lemlistSources.pricing },
     { label: "Users and senders", meerko: "Unlimited mailboxes on Pro", them: "Unlimited users and email senders on Email", source: lemlistSources.pricing },

@@ -140,8 +140,9 @@ export default function Page() {
         Instantly&apos;s help center says the server comes free with it.<Cite s={S.help} /> The campaigns your assistant builds run on
         Instantly, from the email accounts in your Instantly workspace, under your plan&apos;s sending limits. Instantly&apos;s 450M+ lead
         database is sold separately, through an Instantly Credits plan.<Cite s={S.pricing} /> Instantly&apos;s plans are on our{" "}
-        <a href="/alternatives/instantly" className={link}>Instantly alternative</a> page, and how it compares with Smartlead is in{" "}
-        <a href="/compare/instantly-vs-smartlead" className={link}>Instantly vs Smartlead</a>; Smartlead&apos;s own server is in the{" "}
+        <a href="/alternatives/instantly" className={link}>Instantly alternative</a> page, and how it compares with other senders is in{" "}
+        <a href="/compare/instantly-vs-smartlead" className={link}>Instantly vs Smartlead</a> and{" "}
+        <a href="/compare/lemlist-vs-instantly" className={link}>lemlist vs Instantly</a>; Smartlead&apos;s own server is in the{" "}
         <a href="/guides/smartlead-mcp" className={link}>Smartlead MCP guide</a>.
       </p>
 
