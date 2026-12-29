@@ -3,52 +3,26 @@
  * inside the no-preference query, so with prefers-reduced-motion the figures are static, in their final state.
  * `data-view` comes from in-view.tsx.
  */
-.line {
-  stroke-dasharray: 1;
-}
-.glow {
-  opacity: 0;
-}
-
-/* The lever turns about its foot, inside the collar. */
-.throw,
-.figure .tip {
-  transform-origin: 43.4% 42.8%;
+.answer {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* FIG.2 and FIG.3: each plays its one move when first seen, then glows as it lands. */
-  [data-view="ready"] .settle {
-    transform: translateY(-16px);
+  /* When first seen, the ticks, the replies and the "replied" tags arrive once, one after the other (`--late`). */
+  [data-view="ready"] :is(.land, .answer) {
+    opacity: 0;
   }
-  [data-view="ready"] .throw {
-    transform: rotate(-26deg);
+  :is([data-view="on"], [data-view="off"]) .land {
+    animation: land 0.8s cubic-bezier(0.3, 0, 0.2, 1) calc(0.3s + var(--late) * 0.35s) both;
   }
-  :is([data-view="on"], [data-view="off"]) .settle {
-    animation: settle 1.3s cubic-bezier(0.3, 0, 0.2, 1) 0.2s both;
-  }
-  :is([data-view="on"], [data-view="off"]) .throw {
-    animation: throw 1.1s cubic-bezier(0.5, 0, 0.2, 1) 0.4s both;
-  }
-  :is([data-view="on"], [data-view="off"]) .flash {
-    animation: flash 1.6s ease-in-out 1.2s both;
-  }
-  [data-view="ready"] .line {
-    stroke-dashoffset: 1;
-  }
-  :is([data-view="on"], [data-view="off"]) .line {
-    animation: draw 1.2s ease-out both;
-  }
-  /* AI, then Meerko, then the mailbox: about 2s in all, once. */
-  :is([data-view="on"], [data-view="off"]) .glow {
-    animation: pass 1.1s ease-in-out calc(0.5s + var(--step) * 0.5s) both;
+  :is([data-view="on"], [data-view="off"]) .answer {
+    animation: answer 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(0.5s + var(--late) * 0.5s) both;
   }
   :is([data-view="on"], [data-view="off"]) .float {
-    animation:
-      float 7s ease-in-out calc(var(--step, 0) * 0.6s) infinite,
-      shimmer 6s ease-in-out calc(var(--step, 0) * 0.6s) infinite;
+    animation: float 7s ease-in-out calc(var(--step, 0) * 0.6s) infinite;
   }
-  /* The line and the glow run once, so they finish, like the moves above; only the endless float stops off screen. */
+  /* The arrivals run once, so they finish; only the endless float stops off screen. */
   [data-view="off"] .float {
     animation-play-state: paused;
   }
@@ -56,67 +30,39 @@
 
 /* A small answer to the pointer, only where there is one. */
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .lift,
-  .tip {
+  .lift {
     transition: transform 0.5s ease-out;
   }
   .figure:hover .lift {
     transform: translateY(-5px);
   }
-  .figure:hover .tip {
-    transform: rotate(-9deg);
-  }
 }
 
-@keyframes settle {
+@keyframes land {
   from {
-    transform: translateY(-16px);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes throw {
-  from {
-    transform: rotate(-26deg);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes flash {
-  0%,
-  100% {
-    filter: brightness(1) drop-shadow(0 0 0 rgb(from var(--accent) r g b / 0));
-  }
-  45% {
-    filter: brightness(1.1) drop-shadow(0 0 12px rgb(from var(--accent) r g b / 0.6));
-  }
-}
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes pass {
-  0%,
-  100% {
     opacity: 0;
+    transform: translateY(-22px);
   }
   50% {
-    opacity: 0.26;
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes answer {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes float {
   50% {
     transform: translateY(-3px);
-  }
-}
-@keyframes shimmer {
-  50% {
-    filter: brightness(1.1);
   }
 }

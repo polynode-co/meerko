@@ -10,7 +10,7 @@ import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
-import { MailboxFigure, SequenceFigure, StackFigure, SwitchFigure } from "./figures";
+import { EmailsFigure, ListFigure, RepliesFigure, SequenceFigure } from "./figures";
 import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeaderBar } from "./header-bar";
@@ -204,19 +204,9 @@ function Showcase() {
 
 const features: { title: string; text: string; figure: React.ReactNode; extra?: React.ReactNode; tall?: boolean }[] = [
   {
-    title: "Runs inside the AI you use",
-    text: `Ask Claude or ChatGPT in plain words. Meerko gives it ${toolCount} tools for outbound: it finds the people, verifies their work emails and keeps them in a table you can open any time.`,
-    figure: <StackFigure />,
-  },
-  {
-    title: "Sent from your own mailbox",
-    text: "Connect Gmail or Outlook once. Emails go out under your name, within the daily limit you set, and replies come back to the inbox you already read.",
-    figure: <MailboxFigure />,
-  },
-  {
-    title: "Nothing goes out until you say so",
-    text: "Emails wait in Meerko for your OK. When someone answers, your AI drafts the reply, and you can approve that draft in Slack.",
-    figure: <SwitchFigure />,
+    title: "A list of the right people, ready to email",
+    text: "Say who you sell to. You get a table of people who fit, with their work emails found and checked. If there's no email to find, that lookup is free.",
+    figure: <ListFigure />,
     tall: true,
     extra: (
       <div className={`${body} flex h-11 flex-wrap items-center gap-x-5 gap-y-2`}>
@@ -236,8 +226,18 @@ const features: { title: string; text: string; figure: React.ReactNode; extra?: 
     ),
   },
   {
-    title: "Stops when they reply",
-    text: "Follow-ups go out on the days you pick, in the same thread. The moment a lead answers, their sequence ends on its own.",
+    title: "A first email ready for each of them",
+    text: "Your AI writes it around each person's name, company and role. You read it, ask for changes and approve. No blank page.",
+    figure: <EmailsFigure />,
+  },
+  {
+    title: "Replies in the inbox you already read",
+    text: "Emails go out from your own address, under your own name, so answers come back to you like any other email.",
+    figure: <RepliesFigure />,
+  },
+  {
+    title: "No more chasing people who already answered",
+    text: "Follow-ups you approve go out on the days you pick, and stop when someone replies. You come back to conversations.",
     figure: <SequenceFigure />,
     extra: (
       <a href={site.signupUrl} className={`${blackButton} w-fit`}>
@@ -273,8 +273,8 @@ function Features() {
     // #product: the other marketing pages' nav links here.
     <section id="product" aria-labelledby="features-title" className={`${section} scroll-mt-10 overflow-hidden`}>
       <Rule />
-      <Head id="features-title" title="Your AI does the legwork. You keep the send button.">
-        From the first lead to the last follow-up, it all runs from one chat.
+      <Head id="features-title" title="Conversations with buyers, without prospecting by hand.">
+        Ask in the AI you already use. This is what you end up with.
       </Head>
       <div className="relative w-full max-w-[1400px] lg:px-[100px] lg:pt-[60px] lg:pb-[100px]">
         <BigCube />
@@ -287,7 +287,7 @@ function Features() {
                   <Badge icon={<Layers aria-hidden strokeWidth={1.5} />}>
                     {i + 1}/{features.length}
                   </Badge>
-                  <h3 className={h2}>{title}</h3>
+                  <h3 className={`${h2} text-balance`}>{title}</h3>
                   <p className={sub}>{text}</p>
                 </div>
                 {extra}
