@@ -48,7 +48,7 @@ function PlanCard({ name, price, per, title, note, features, cta, href, children
           {cta}
         </a>
         <div className="flex flex-col gap-5 px-2.5 pt-6 pb-8 sm:px-[26px]">
-          <p className={`${h3} text-center`}>What&apos;s included</p>
+          <p className={`${h3} text-center`}>What you get</p>
           <ul className="flex flex-col gap-3">
             {features.map((f) => (
               <li key={f} className={`${body} flex items-start gap-2.5 text-[#0a0a0a]/70`}>
@@ -90,7 +90,7 @@ export function Plans({ offerOpen }: { offerOpen: boolean }) {
           price={`$${yearly ? Math.round(proPrices.year / 12) : proPrices.month}`}
           per={yearly ? `/month, $${proPrices.year} billed yearly` : "/month"}
           title={`${proPlan.sub}.`}
-          note="For founders and teams sending every week."
+          note="When you email new people every week."
           features={proPlan.features}
           cta={proPlan.cta}
           href={proPlan.href}

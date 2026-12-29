@@ -111,7 +111,7 @@ function Hero() {
           <h1 className="text-[36px] leading-[1.12] tracking-[-1.8px] text-balance [word-spacing:2px] sm:text-[48px] sm:leading-[1.17] sm:tracking-[-2.8px]">
             Your AI finds your next customers and emails them from your inbox.
           </h1>
-          <p className={`${sub} max-w-[602px]`}>Start with your site. Meerko finds the people you sell to, verifies their emails and holds every message until you approve it.</p>
+          <p className={`${sub} max-w-[602px]`}>You ask in Claude or ChatGPT. Meerko looks up the people you sell to, checks their work emails and sends nothing until you approve it.</p>
         </div>
         <div className="relative mt-5 w-full max-w-[560px] p-4">
           <Ticks />
@@ -314,7 +314,7 @@ const steps: { id: string; menu: string; title: string; text: string; note: stri
     menu: "Connect",
     title: "Connect your AI",
     text: "Open Meerko's listing in Claude or ChatGPT, press connect and sign in with Google. Your account is made on the way.",
-    note: "Nothing to install.",
+    note: "You only do this once.",
     visual: (
       <div aria-hidden className="flex items-center">
         <span className={`${tile} grid size-[124px] -rotate-6 place-items-center`}>
@@ -357,8 +357,8 @@ function Steps() {
   return (
     <section aria-labelledby="steps-title" className={section}>
       <Rule />
-      <Head id="steps-title" title="Three steps. The first is a click.">
-        Connect, ask, approve. Your AI does the rest.
+      <Head id="steps-title" title="From a blank chat to your first email sent">
+        You connect Meerko, ask for leads in plain words and approve what gets sent.
       </Head>
       <div className="flex w-full max-w-[1400px] gap-[60px] lg:px-5 lg:pt-[60px]">
         <StepMenu items={steps.map(({ id, menu }) => ({ id, name: menu }))} />
@@ -395,16 +395,16 @@ function Steps() {
 const jobs = [
   { tag: "Leads", text: "People and companies, by search", Icon: UserSearch, place: "right-[-70px] top-[-20px]" },
   { tag: "Sending", text: "From your Gmail or Outlook", Icon: Send, place: "right-[-60px] top-[-10px]" },
-  { tag: "Control", text: "Approve each one, or let it run", Icon: SlidersHorizontal, place: "right-[-50px] top-[-40px]" },
-  { tag: "Replies", text: "Caught, labelled and drafted", Icon: MessageCircle, place: "left-[-50px] top-[-50px]" },
+  { tag: "Approval", text: "You see each email before it's sent", Icon: SlidersHorizontal, place: "right-[-50px] top-[-40px]" },
+  { tag: "Answers", text: "Sorted by your AI, reply drafted", Icon: MessageCircle, place: "left-[-50px] top-[-50px]" },
 ];
 
 function Jobs() {
   return (
     <section aria-labelledby="jobs-title" className={`${section} overflow-hidden`}>
       <Rule />
-      <Head id="jobs-title" title="Built for the whole outbound job.">
-        Lead search, email finding, sequences and replies share one place, so nothing gets copied between tools.
+      <Head id="jobs-title" title="What Meerko takes off your plate">
+        It finds the leads, sends the emails and catches the replies. You approve.
       </Head>
       <div tabIndex={0} role="group" aria-label="What Meerko does" className={`${css.strip} w-full snap-x overflow-x-auto pt-6 pb-10 lg:pt-[60px]`}>
         <ul className="flex w-max gap-4 lg:gap-[26px]">
@@ -429,8 +429,8 @@ function OnePlace() {
       <Cubes id="cubes-faint" faint />
       <div className={`${section} relative`}>
         <Rule />
-        <Head id="one-title" title="One engine. The whole outbound stack.">
-          Your AI writes, your mailbox sends, and Meerko keeps the two in step from the first lead to the reply.
+        <Head id="one-title" title="Where your AI meets your mailbox">
+          One writes, the other sends, and Meerko keeps them in step from first lead to reply.
         </Head>
         <EngineLoop />
       </div>
@@ -551,13 +551,13 @@ function Closing() {
         <Ribbon className="right-[17.7%]" />
         <div className="relative flex w-full max-w-[503px] flex-col items-center gap-6 text-center">
           <h2 id="start-title" className={`${h2} text-balance`}>
-            Someone out there needs what you sell.
+            Put a meerkat on the lookout.
           </h2>
-          <p className={`${body} text-black/60`}>Put a meerkat on the lookout.</p>
+          <p className={`${body} text-black/60`}>Type in your website and see who it finds.</p>
           <div className="w-full pt-3 sm:px-4">
             <SiteForm />
           </div>
-          <p className={`${body} text-black/60`}>{FREE_CREDITS} free credits · Open source · You approve every send</p>
+          <p className={`${body} text-black/60`}>{FREE_CREDITS} free credits to begin with. Nothing is sent without your OK.</p>
         </div>
       </div>
     </section>
