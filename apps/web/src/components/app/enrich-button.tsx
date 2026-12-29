@@ -1,57 +1,57 @@
 "use client";
 
-import { MailSearch, Phone } from "lucide-react";
-import { useState, useTransition } from "react";
-import { enrichEmailsBatch, findPhones, type ActionResult } from "@/app/app/actions";
+import { MailSearch, Phone, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { buttonClass, monoLabel } from "./ui";
+import { useState, useTransition } from "react";
+import { enrichEmailsBatch, findPhones } from "@/app/app/actions";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/choice";
+import type { Run } from "./leads-notes";
 
 const PER_CLICK = 25;
 
 /**
- * Finds and verifies emails for up to 25 rows per click, in batches of 5 so the button can count up and the table
+ * Finds and verifies emails for up to 25 rows per click, in batches of 5 so the page can count up and the table
  * fills in as emails are found (each row takes a few seconds). With an ICP, it offers to spend credits on good fits
  * (70+) only, on by default.
  */
-export function EnrichButton({ tableId, scored = false }: { tableId: string; scored?: boolean }) {
+export function useFindEmails(tableId: string, scored: boolean) {
   const router = useRouter();
   const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState<{ done: number; total: number; found: number } | null>(null);
-  const [result, setResult] = useState<ActionResult | null>(null);
+  const [run, setRun] = useState<Run | null>(null);
   const [goodFitsOnly, setGoodFitsOnly] = useState(true);
 
-  const run = async () => {
+  const start = async () => {
     setRunning(true);
-    setResult(null);
+    setRun({ state: "running", text: "Finding emails…", phoneOnly: true });
     const minScore = scored && goodFitsOnly ? 70 : undefined;
     let done = 0;
     let found = 0;
     let notFound = 0;
-    let total = PER_CLICK;
     let inProgress = 0;
     try {
       while (done < PER_CLICK) {
         const r = await enrichEmailsBatch(tableId, minScore, Math.min(5, PER_CLICK - done));
         if (!r.ok) {
-          setResult({ ok: false, error: r.error });
+          setRun({ state: "failed", text: r.error });
           return;
         }
         done += r.processed;
         found += r.found;
         notFound += r.notFound;
         inProgress = r.inProgress;
-        total = Math.min(PER_CLICK, done + r.remaining);
-        setProgress({ done, total, found });
+        const total = Math.min(PER_CLICK, done + r.remaining);
+        setRun({ state: "running", text: `${done} of ${total} checked · ${found} found`, progress: { done, total } });
         router.refresh();
         if (r.outOfCredits) {
-          setResult({ ok: false, error: `Out of credits after ${done} rows: ${found} emails found` });
+          setRun({ state: "failed", text: `Out of credits after ${done} rows: ${found} emails found` });
           return;
         }
         if (r.processed === 0 || r.remaining === 0) break;
       }
-      setResult({
-        ok: true,
-        message:
+      setRun({
+        state: "done",
+        text:
           done === 0
             ? inProgress > 0
               ? "Another run is already finding emails for these rows"
@@ -60,53 +60,60 @@ export function EnrichButton({ tableId, scored = false }: { tableId: string; sco
                 : "Every row already has an email or a result"
             : `${found} ${found === 1 ? "email" : "emails"} found, ${notFound} not found. Misses are free.`,
       });
+    } catch (err) {
+      setRun(null);
+      throw err;
     } finally {
       setRunning(false);
-      setProgress(null);
     }
   };
+  return { running, run, start, scored, goodFitsOnly, setGoodFitsOnly };
+}
+export type FindEmails = ReturnType<typeof useFindEmails>;
 
+export const FIT_TITLE = "Only leads whose ICP fit is 70 or more";
+
+export function EnrichButton({ emails }: { emails: FindEmails }) {
+  const { running, run } = emails;
   return (
-    <div className="flex items-center gap-3">
-      {(progress || result) && (
-        <span role="status" aria-live="polite" className={`max-w-xs text-[12.5px] ${result && !result.ok ? "text-ws-red" : progress ? "text-lk-fg" : "text-lk-muted"}`}>
-          {progress ? `${progress.done} of ${progress.total} checked · ${progress.found} found` : result?.ok ? result.message : result?.error}
+    <>
+      {emails.scored && (
+        <span title={FIT_TITLE} className="inline-flex">
+          <Checkbox checked={emails.goodFitsOnly} disabled={running} onChange={(e) => emails.setGoodFitsOnly(e.target.checked)}>
+            <span className="text-kit-muted">Fit 70+ only</span>
+          </Checkbox>
         </span>
       )}
-      {scored && (
-        <label className={`flex cursor-pointer items-center gap-2 ${monoLabel} !text-lk-muted`} title="Only leads whose ICP fit is 70 or more">
-          <input type="checkbox" checked={goodFitsOnly} disabled={running} onChange={(e) => setGoodFitsOnly(e.target.checked)} className="size-3.5 accent-lk-fg" />
-          Fit 70+ only
-        </label>
-      )}
-      <button disabled={running} onClick={run} className={buttonClass("secondary")}>
-        <MailSearch className={running ? "animate-pulse text-ws-acc-ink" : ""} />
-        {running ? (progress ? `Finding emails… ${progress.done}/${progress.total}` : "Finding emails…") : "Find & verify emails"}
-      </button>
-    </div>
+      <Button disabled={running} onClick={emails.start} className={running ? "!px-3" : ""} icon={running ? <MailSearch aria-hidden /> : <Sparkles aria-hidden />}>
+        {running ? (run?.progress ? `Finding emails… ${run.progress.done}/${run.progress.total}` : "Finding emails…") : "Find & verify emails"}
+      </Button>
+    </>
   );
 }
 
 /** Finds phone numbers for up to 25 rows per click: 40 credits per number found, on Pro (0 on your own Icypeas key). */
-export function PhoneButton({ tableId }: { tableId: string }) {
-  const [pending, start] = useTransition();
-  const [result, setResult] = useState<ActionResult | null>(null);
+export function useFindPhones(tableId: string) {
+  const [running, start] = useTransition();
+  const [result, setResult] = useState<Run | null>(null);
+  return {
+    running,
+    run: running ? ({ state: "running", text: "Finding phones…", phoneOnly: true } satisfies Run) : result,
+    start: () =>
+      start(async () => {
+        const res = await findPhones(tableId);
+        if (!res.ok) setResult({ state: "failed", text: res.error });
+        // Running out of credits still comes back as a result, with what was found before that.
+        else setResult({ state: res.message?.startsWith("Out of credits") ? "failed" : "done", text: res.message ?? "" });
+      }),
+  };
+}
+
+export const PHONE_TITLE = "40 credits per number found; misses are free. Rows need a LinkedIn profile or an email";
+
+export function PhoneButton({ running, onClick }: { running: boolean; onClick: () => void }) {
   return (
-    <div className="flex items-center gap-3">
-      {result && (
-        <span role="status" className={`max-w-xs text-[12.5px] ${result.ok ? "text-lk-muted" : "text-ws-red"}`}>
-          {result.ok ? result.message : result.error}
-        </span>
-      )}
-      <button
-        disabled={pending}
-        onClick={() => start(async () => setResult(await findPhones(tableId)))}
-        className={buttonClass("ghost")}
-        title="40 credits per number found; misses are free. Rows need a LinkedIn profile or an email"
-      >
-        <Phone />
-        {pending ? "Finding phones…" : "Find phones"}
-      </button>
-    </div>
+    <Button disabled={running} onClick={onClick} title={PHONE_TITLE} icon={<Phone aria-hidden />}>
+      {running ? "Finding phones…" : "Find phones"}
+    </Button>
   );
 }
