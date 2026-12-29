@@ -50,8 +50,14 @@ export function TableHeader({
     fn();
   };
   const ask = () => (setRefused(undefined), setDeleting("ask"));
+  const cancel = () => {
+    setRefused(undefined);
+    setDeleting("cancelled");
+    // On a phone the question came from the menu. On a desktop this is hidden, and the bin takes the focus.
+    menu.current?.querySelector("button")?.focus();
+  };
   const confirm = deleting === "ask" && (
-    <DeleteTable tableId={tableId} rowCount={rowCount} refused={!!refused} onError={setRefused} onCancel={() => (setRefused(undefined), setDeleting("cancelled"))} />
+    <DeleteTable tableId={tableId} rowCount={rowCount} refused={!!refused} onError={setRefused} onCancel={cancel} />
   );
   const newSequence = (className = "") => (
     <ButtonLink href={`/app/sequences/new?table=${tableId}`} variant="primary" marked full={!!className} icon={<Send aria-hidden />} className={className}>
