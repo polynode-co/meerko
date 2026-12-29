@@ -4,8 +4,6 @@ import { LkToc } from "@/components/lookout/marketing/toc";
 
 // The legal pages (/privacy, /terms), from the .pen design "LK · Legal template" (liF7V).
 
-export const LEGAL_UPDATED = "28 November 2026";
-
 /** Who runs Meerko Cloud: the same company as Antwork (its privacy and terms pages say the same). */
 export const LEGAL_ENTITY = {
   name: "Polynode Technologies, S.L.",
@@ -109,13 +107,15 @@ export function ContactCard({ title, email }: { title: string; email: string }) 
 export interface LegalShellProps {
   title: string;
   path: string;
+  /** When this page's text last changed. Each page has its own date. */
+  updated: string;
   toc: [id: string, label: string][];
   summary: [icon: LucideIcon, title: string, body: string][];
   children: React.ReactNode;
 }
 
 /** Contents on the left (legal menu, then this page's sections), the document on the right. */
-export function LegalShell({ title, path, toc, summary, children }: LegalShellProps) {
+export function LegalShell({ title, path, updated, toc, summary, children }: LegalShellProps) {
   return (
     <LkPage>
       <div className="mx-auto flex w-full max-w-[1440px] gap-[72px] px-6 pt-14 pb-24 lg:px-36 lg:pt-20">
@@ -146,7 +146,7 @@ export function LegalShell({ title, path, toc, summary, children }: LegalShellPr
             <Kicker as="p">Legal</Kicker>
             <h1 className="text-[40px] leading-[1.05] font-semibold tracking-[-1.4px] text-lk-fg sm:text-[52px] sm:tracking-[-1.9px]">{title}</h1>
             <p className="flex flex-col gap-1 font-plex text-[12.5px] tracking-[0.6px] text-lk-dim uppercase sm:flex-row sm:gap-x-5">
-              <span>Last updated {LEGAL_UPDATED}</span>
+              <span>Last updated {updated}</span>
               <span>Covers Meerko Cloud, not self-hosted installs</span>
             </p>
           </header>
