@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CodeBlock } from "@/components/site/code-block";
 import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
@@ -34,6 +35,11 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
+const cursorConfig = `{
+  "mcpServers": {
+    "instantly": { "url": "https://mcp.instantly.ai" }
+  }
+}`;
 
 const rows: [label: string, instantly: string, meerko: string][] = [
   ["Server", "Hosted at mcp.instantly.ai", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -146,15 +152,7 @@ export default function Page() {
           <Cite s={S.quickstart} />
         </li>
       </ul>
-      <Sample title="Cursor: mcp.json">
-        {`{
-  "mcpServers": {
-    "instantly": {
-      "url": "https://mcp.instantly.ai"
-    }
-  }
-}`}
-      </Sample>
+      <CodeBlock title="Cursor: mcp.json" code={cursorConfig} lines={cursorConfig.split("\n").map((text) => ({ text }))} />
       <p>
         An API key is the fallback for clients that can&apos;t sign in with OAuth. Create an API v2 key under Settings → Integrations → API
         Keys, choosing the scopes your workflows need, and point the client at{" "}
