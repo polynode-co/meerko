@@ -147,7 +147,7 @@ function ApprovalCard({ className = "" }: { className?: string }) {
           <span className="text-[17px] leading-none tracking-[-0.2px]">Lucía M.</span>
           <span className="text-[13px] leading-none text-black/60">Head of Growth, Ledgr</span>
         </div>
-        <span className="ml-auto text-[13px] text-black/60">Email 1 of 3</span>
+        <span className="ml-auto text-[13px] whitespace-nowrap text-black/60">Email 1 of 3</span>
       </div>
       <div className={`${css.inter} flex flex-col gap-2.5 bg-[#f3f2ef] p-3.5 text-[13.5px] leading-[1.5] tracking-[-0.1px]`}>
         <p>Hi Lucía,</p>
@@ -185,7 +185,7 @@ function Showcase() {
         <ul className="grid w-full max-w-[950px] grid-cols-2 gap-1 md:grid-cols-4">
           {worksWith.map(([name, src, href]) => (
             <li key={name} className="bg-white/50 p-3 backdrop-blur-[5px] transition hover:bg-white/80">
-              <a href={href} className="relative flex h-[73px] items-center justify-center gap-2.5 text-[22px] tracking-[-0.7px]">
+              <a href={href} className="relative flex h-[73px] items-center justify-center gap-2.5 text-[22px] tracking-[-0.7px] max-[359px]:gap-2 max-[359px]:text-[19px]">
                 <Ticks />
                 <Logo src={src} size={28} />
                 {name}
@@ -314,12 +314,12 @@ const steps: { id: string; menu: string; title: string; text: string; note: stri
     text: "Open Meerko's listing in Claude or ChatGPT, press connect and sign in with Google. Your account is made on the way.",
     note: "You only do this once.",
     visual: (
-      <div aria-hidden className="flex items-center">
-        <span className={`${tile} grid size-[124px] -rotate-6 place-items-center`}>
+      <div aria-hidden className="flex w-full items-center justify-center">
+        <span className={`${tile} grid size-[124px] shrink-0 -rotate-6 place-items-center`}>
           <Logo src={logo.claude} size={60} />
         </span>
         <span className="h-px w-14 border-t border-dashed border-(--accent-line)" />
-        <span className={`${tile} grid size-[124px] rotate-6 place-items-center`}>
+        <span className={`${tile} grid size-[124px] shrink-0 rotate-6 place-items-center`}>
           <LogoMark size={74} />
         </span>
       </div>
@@ -360,7 +360,7 @@ function Steps() {
       </Head>
       <div className="flex w-full max-w-[1400px] gap-[60px] lg:px-5 lg:pt-[60px]">
         <StepMenu items={steps.map(({ id, menu }) => ({ id, name: menu }))} />
-        <ol className="flex flex-1 flex-col gap-14 lg:gap-12 lg:border-l lg:border-black/[0.06] lg:pt-8 lg:pb-[49px]">
+        <ol className="flex min-w-0 flex-1 flex-col gap-14 lg:gap-12 lg:border-l lg:border-black/[0.06] lg:pt-8 lg:pb-[49px]">
           {steps.map(({ id, title, text, note, visual }, i) => (
             <li key={id} id={id} className="flex scroll-mt-[130px] flex-col gap-8 lg:min-h-[384px] lg:flex-row lg:items-center lg:gap-10 lg:pl-10">
               <div className="flex flex-col gap-5 lg:w-1/2 lg:shrink-0 xl:w-[480px]">
@@ -379,7 +379,7 @@ function Steps() {
                   )}
                 </div>
               </div>
-              <div className="grid flex-1 place-items-center">{visual}</div>
+              <div className="grid min-w-0 flex-1 grid-cols-1 place-items-center">{visual}</div>
             </li>
           ))}
         </ol>
@@ -527,10 +527,10 @@ function Pricing() {
 
 // ------------------------------------------------------------------ closing
 
-/** Three lines that leave together, bend once and join again. */
+/** Three lines that leave together, bend once and join again. Only where they clear the panel's text. */
 function Ribbon({ className }: { className: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 130 720" preserveAspectRatio="none" fill="none" className={`absolute inset-y-0 hidden h-full w-[130px] stroke-(--accent-line) lg:block ${className}`}>
+    <svg aria-hidden viewBox="0 0 130 720" preserveAspectRatio="none" fill="none" className={`absolute inset-y-0 hidden h-full w-[130px] stroke-(--accent-line) min-[1340px]:block ${className}`}>
       {[180, 262, 344].map((y) => (
         <path key={y} d={`M129 0V${y}C129 ${y + 130} 1 ${y + 70} 1 ${y + 200}V720`} vectorEffect="non-scaling-stroke" />
       ))}
