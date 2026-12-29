@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, code, DataTable, GuideShell, H2, link, ListingA, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { site } from "@/lib/site";
 
 // Targets "chatgpt crm" (50/mo, 90 in Oct) (DataForSEO, US, Dec 2026; polynode-co/meerko#227). The ChatGPT version of
@@ -21,7 +20,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const state: [question: string, chat: string, meerko: string][] = [
   [
@@ -112,38 +110,19 @@ export default function Page() {
         workspace settings.<Cite s={S.memory} /> That suits your tone or who you sell to. A pipeline needs the opposite: every person,
         every time, with nothing missing. Here is what that means for outbound:
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[520px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Question</th>
-              <th className="px-4 py-3 font-normal">ChatGPT with nothing connected</th>
-              <th className="px-4 py-3 font-normal">ChatGPT with Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {state.map(([question, chat, meerko]) => (
-              <tr key={question} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{question}</th>
-                <td className="px-4 py-3.5">{chat}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["Question", "ChatGPT with nothing connected", "ChatGPT with Meerko"]} rows={state} highlight={2} widths={["28%", "36%", "36%"]} />
 
       <H2 id="existing">ChatGPT with HubSpot or Attio</H2>
       <p>If your customer records already live in a CRM, connect it to ChatGPT and keep it as the place where the data lives.</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">HubSpot.</strong> Its connector for ChatGPT reads contacts, deals, tickets, campaigns and engagement
+          <strong className={strong}>HubSpot.</strong> Its connector for ChatGPT reads contacts, deals, tickets, campaigns and engagement
           history, creates and updates records, and logs calls, meetings, tasks and notes, with each user&apos;s own HubSpot permissions.
           ChatGPT shows a proposed change first so you can confirm it. A Super Admin, or a user with App Marketplace permissions, installs
           it first.<Cite s={S.hubspot} /> More in the <a href="/guides/hubspot-mcp" className={link}>HubSpot MCP guide</a>.
         </li>
         <li>
-          <strong className="text-fg">Attio.</strong> In ChatGPT, open Apps, search for Attio, connect it and sign in. It searches, reads,
+          <strong className={strong}>Attio.</strong> In ChatGPT, open Apps, search for Attio, connect it and sign in. It searches, reads,
           creates and updates records, and works with lists, notes and tasks; write operations ask for confirmation.
           <Cite s={S.attio} /> More in the <a href="/guides/attio-mcp" className={link}>Attio MCP guide</a>.
         </li>
@@ -157,7 +136,7 @@ export default function Page() {
       <p>
         With Meerko connected, the state lives in Meerko and ChatGPT works on it, so a new conversation starts from the same pipeline as the
         last one. A lead becomes contacted when the first email goes out and replied when they answer. Those moves only go forward, so a
-        late reply never pulls a won lead back. In a new conversation, type <code className="font-mono text-fg">@</code>, pick Meerko and
+        late reply never pulls a won lead back. In a new conversation, type <code className={code}>@</code>, pick Meerko and
         ask:
       </p>
       {prompts.map(([title, prompt]) => (
@@ -172,7 +151,7 @@ export default function Page() {
 
       <H2 id="sync">Syncing to HubSpot or Attio</H2>
       <p>Connect one CRM per workspace in Meerko, and it keeps that CRM updated with the people you email:</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>A lead goes to your CRM within a minute or two of Meerko emailing it, and again whenever its stage changes.</li>
         <li>Contacts are matched by email, so an existing contact is updated, not duplicated. Empty cells never overwrite your CRM.</li>
         <li>HubSpot gets the stage as Lead status. Attio has no standard field for it, so stages stay in Meerko.</li>
@@ -190,7 +169,7 @@ export default function Page() {
       </Callout>
 
       <H2 id="setup">How to set it up</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>

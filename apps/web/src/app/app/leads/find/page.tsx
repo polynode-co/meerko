@@ -1,32 +1,30 @@
 import { Coins } from "lucide-react";
 import Link from "next/link";
 import { FindLeads } from "@/components/app/find-leads";
-import { AgentHint, Page, PageHeader } from "@/components/app/ui";
+import { Page } from "@/components/app/ui";
+import { PageHeading } from "@/components/ui/heading";
+import { AgentHint } from "@/components/ui/notice";
 import { load } from "@/lib/meerko";
-
-// "WS · Find leads" (Cr4ix) in docs/design/meerko.pen.
 
 export default async function FindLeadsPage() {
   const [tables, credits] = await load((c) => Promise.all([c.listTables(), c.getCredits()]));
   return (
     <Page>
-      <PageHeader
+      <PageHeading
         eyebrow={
           <>
-            <Link href="/app/leads" className="hover:text-lk-fg">
-              Leads
-            </Link>{" "}
-            /
+            <Link href="/app/leads">Leads</Link> /
           </>
         }
         title="Find leads"
         meta={credits.enabled ? "Counting is free · 1 credit per lead added" : "Counting is free"}
         actions={
+          // Below `lg` the balance is in the bar at the top.
           credits.enabled && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-lk-line bg-white px-2.5 py-[5px] font-mono text-[12px] text-lk-fg">
-              <Coins className="size-[13px] text-lk-muted" />
-              {(credits.balance ?? 0).toLocaleString("en")}
-              <span className="text-[11px] text-lk-dim">credits</span>
+            <span className="hidden h-10 items-center gap-2 rounded-kit border border-kit-line-strong bg-white px-3.5 text-[14px] text-kit-muted lg:inline-flex">
+              <Coins aria-hidden className="size-4" />
+              <span className="font-semibold text-kit-text">{(credits.balance ?? 0).toLocaleString("en")}</span>
+              credits
             </span>
           )
         }

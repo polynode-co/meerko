@@ -1,6 +1,7 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Fields, H2, L, ListingL } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Fields, H2, L, ListingL } from "@/components/site/prose";
+import { bullets, numbers, strong } from "@/components/site/type";
 import { mcpUrl } from "@/lib/meerko";
 import { PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
 import { docsSources } from "@/lib/sources";
@@ -63,7 +64,7 @@ export default function Page() {
       <p>
         <ListingL client="perplexity">Connect Perplexity to Meerko</ListingL>: Meerko&apos;s listing in Perplexity&apos;s connector
         directory opens. Connect it there, then continue with Google on Meerko&apos;s page, check what Perplexity will be able to do, and
-        click <strong className="text-fg">Allow</strong>. There is no URL to paste. More in <L href="/perplexity">Meerko for Perplexity</L>.
+        click <strong className={strong}>Allow</strong>. There is no URL to paste. More in <L href="/perplexity">Meerko for Perplexity</L>.
       </p>
       <p>
         Then name the connector in your request: <C>Using Meerko, find 5 CTOs at fintechs in Spain</C>.
@@ -74,17 +75,17 @@ export default function Page() {
         Muse is available in the US and Canada (<L href={docsSources.museAvailability.url}>Meta&apos;s announcement</L>). Add Meerko as a
         custom connector either way (<L href={docsSources.museConnectors.url}>Meta&apos;s help page</L>):
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           Send Muse: <C>Add my Meerko connector: {url}</C>
         </li>
         <li>
-          Or open <strong className="text-fg">Settings</strong>, then <strong className="text-fg">Connectors</strong>, then{" "}
-          <strong className="text-fg">Add custom connector</strong>, and paste the URL.
+          Or open <strong className={strong}>Settings</strong>, then <strong className={strong}>Connectors</strong>, then{" "}
+          <strong className={strong}>Add custom connector</strong>, and paste the URL.
         </li>
       </ul>
       <p>
-        Then open the sign-in link Muse gives you, continue with Google and click <strong className="text-fg">Allow</strong>. Meta doesn&apos;t
+        Then open the sign-in link Muse gives you, continue with Google and click <strong className={strong}>Allow</strong>. Meta doesn&apos;t
         review custom connectors, and asks you to grant access to them with caution.
       </p>
 
@@ -93,46 +94,46 @@ export default function Page() {
         Mistral Vibe was called Le Chat. Add Meerko as a custom connector at <L href="https://chat.mistral.ai">chat.mistral.ai</L>, or see{" "}
         <L href="/mistral">Meerko for Mistral Vibe</L> for what to ask once it&apos;s connected:
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
-          In the left sidebar, open <strong className="text-fg">Context</strong>, then <strong className="text-fg">Connectors</strong>.
+          In the left sidebar, open <strong className={strong}>Context</strong>, then <strong className={strong}>Connectors</strong>.
         </li>
         <li>
-          Click <strong className="text-fg">New connector</strong> (top right) and choose <strong className="text-fg">Add custom connector</strong>.
+          Click <strong className={strong}>New connector</strong> (top right) and choose <strong className={strong}>Add custom connector</strong>.
         </li>
         <li>
-          Under <strong className="text-fg">1. Details</strong>, set <strong className="text-fg">Server</strong> to this URL and{" "}
-          <strong className="text-fg">Title</strong> to <C>Meerko</C>. The <strong className="text-fg">Description</strong> is optional, for
+          Under <strong className={strong}>1. Details</strong>, set <strong className={strong}>Server</strong> to this URL and{" "}
+          <strong className={strong}>Title</strong> to <C>Meerko</C>. The <strong className={strong}>Description</strong> is optional, for
           example <C>Find leads, verify emails and send sequences from your own mailbox</C>.
         </li>
       </ol>
       <CodeBlock title="Server URL" code={url} lines={[{ text: url }]} />
-      <ol start={4} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={4} className={numbers}>
         <li>
-          Under <strong className="text-fg">2. Authentication</strong>, leave <strong className="text-fg">Authentication Method</strong> on{" "}
-          <strong className="text-fg">Auto-detect</strong>: it finds Meerko&apos;s OAuth.
+          Under <strong className={strong}>2. Authentication</strong>, leave <strong className={strong}>Authentication Method</strong> on{" "}
+          <strong className={strong}>Auto-detect</strong>: it finds Meerko&apos;s OAuth.
         </li>
         <li>
-          Click <strong className="text-fg">Add connector</strong>, then continue with Google on Meerko&apos;s page and click{" "}
-          <strong className="text-fg">Allow</strong>.
+          Click <strong className={strong}>Add connector</strong>, then continue with Google on Meerko&apos;s page and click{" "}
+          <strong className={strong}>Allow</strong>.
         </li>
         <li>
           In a new chat, ask: <C>find 5 CTOs at fintechs in Spain</C>.
         </li>
       </ol>
       <p>
-        The connectors list has the tabs <strong className="text-fg">My connectors</strong>, <strong className="text-fg">Shared with me</strong>{" "}
-        and <strong className="text-fg">All</strong>. A connector that still needs sign-in shows under{" "}
-        <strong className="text-fg">Needs attention</strong> with a warning icon: click it to finish signing in. On first open, Vibe may show a{" "}
-        <strong className="text-fg">New Connectors, powered by MCP</strong> dialog, whose <strong className="text-fg">View Connectors</strong>{" "}
+        The connectors list has the tabs <strong className={strong}>My connectors</strong>, <strong className={strong}>Shared with me</strong>{" "}
+        and <strong className={strong}>All</strong>. A connector that still needs sign-in shows under{" "}
+        <strong className={strong}>Needs attention</strong> with a warning icon: click it to finish signing in. On first open, Vibe may show a{" "}
+        <strong className={strong}>New Connectors, powered by MCP</strong> dialog, whose <strong className={strong}>View Connectors</strong>{" "}
         button leads to the same page. Adding a custom connector needs an admin; on the Free, Pro and Student plans the account owner is the
         admin (<L href={docsSources.mistralConnectors.url}>Mistral&apos;s docs</L>).
       </p>
       <p>
-        Vibe also has <strong className="text-fg">Skills</strong> under Context. Meerko&apos;s skills are{" "}
+        Vibe also has <strong className={strong}>Skills</strong> under Context. Meerko&apos;s skills are{" "}
         <L href={PLUGIN_SKILLS_GITHUB}>SKILL.md files on GitHub</L>: per <L href={docsSources.mistralSkills.url}>Mistral&apos;s docs</L>, click{" "}
-        <strong className="text-fg">New Skill</strong> under <strong className="text-fg">Context</strong> →{" "}
-        <strong className="text-fg">Skills</strong> and paste one in.
+        <strong className={strong}>New Skill</strong> under <strong className={strong}>Context</strong> →{" "}
+        <strong className={strong}>Skills</strong> and paste one in.
       </p>
 
       <H2 id="config">Clients with a JSON config</H2>

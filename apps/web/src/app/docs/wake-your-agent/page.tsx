@@ -1,7 +1,7 @@
 import { BellRing, CalendarClock, ShieldCheck } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, Cards, Fields, H2, L, Step, Tool } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Callout, Cards, Fields, H2, L, Step, Tool } from "@/components/site/prose";
 import { publicApiUrl } from "@/lib/meerko";
 
 export const metadata = docsMetadata("wake-your-agent", "Autopilot: wake your AI agent on replies or a schedule | Meerko docs");

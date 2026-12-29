@@ -1,5 +1,6 @@
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Facts, Fields, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, C, Facts, Fields, H2, L, Tool } from "@/components/site/prose";
+import { strong } from "@/components/site/type";
 import { docsSources } from "@/lib/sources";
 
 export const metadata = docsMetadata("finding-leads", "Find B2B leads from your coding agent | Meerko docs");
@@ -46,7 +47,7 @@ export default function Page() {
       </p>
       <p>
         Rules can&apos;t tell a denim factory from a fashion brand, so your agent can move a score by up to 30 points with a one-line
-        reason (<Tool name="update_rows" /> with <C>icp_reviews</C>). Then spend credits where they count: Find &amp; verify emails offers <strong className="text-fg">Fit 70+ only</strong>,
+        reason (<Tool name="update_rows" /> with <C>icp_reviews</C>). Then spend credits where they count: Find &amp; verify emails offers <strong className={strong}>Fit 70+ only</strong>,
         and agents pass <C>min_icp_score</C> to <Tool name="enrich_rows" />.
       </p>
       <AskAgent>Score the leads in my &quot;First customers&quot; table against my ICP, fix any score that looks wrong, then find emails for the ones at 70 or more.</AskAgent>
@@ -63,11 +64,11 @@ export default function Page() {
       <H2 id="dashboard">In the dashboard</H2>
       <p>
         The same search is on <L href="/app/leads/find">Leads → Find leads</L>. Pick People or Companies, fill in the filters (job titles
-        and titles to exclude, location, industry, keywords and headcount), then press <strong className="text-fg">Count matches</strong> to
+        and titles to exclude, location, industry, keywords and headcount), then press <strong className={strong}>Count matches</strong> to
         see how many there are, for free. Under the location it shows what it read: a country by name or code (Spain, España, ES) is the
         whole country, and anything else is matched as text, with a warning when it looks like a misspelt country. When the count looks right, set how many to save (up to 1,000), choose a table or name a new
-        one, and press <strong className="text-fg">Find and add</strong>. The rows land in the table, ready for{" "}
-        <strong className="text-fg">Find &amp; verify emails</strong>.
+        one, and press <strong className={strong}>Find and add</strong>. The rows land in the table, ready for{" "}
+        <strong className={strong}>Find &amp; verify emails</strong>.
       </p>
 
       <H2 id="filters">Filters</H2>

@@ -1,42 +1,35 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { deleteTable } from "@/app/app/actions";
-import { buttonClass } from "./ui";
+import { Button } from "@/components/ui/button";
 
-/** Deletes the table after an inline confirmation (no browser dialog). Refused while a sequence is sending to it. */
-export function DeleteTable({ tableId, rowCount }: { tableId: string; rowCount: number }) {
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string>();
+/**
+ * The question before a table goes, inline (no browser dialog). Deleting is refused while a sequence is sending to it:
+ * `onError` hears why, and `refused` hides the question so the page can say it instead.
+ */
+export function DeleteTable({ tableId, rowCount, refused, onError, onCancel }: { tableId: string; rowCount: number; refused: boolean; onError: (error: string) => void; onCancel: () => void }) {
   const [pending, start] = useTransition();
-
-  if (!confirming) {
-    return (
-      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("ghost")} aria-label="Delete table">
-        <Trash2 />
-      </button>
-    );
-  }
   return (
-    <span className="flex flex-wrap items-center gap-2 text-[12.5px]">
-      <span className={error ? "text-ws-red" : "text-lk-muted"}>{error ?? `Delete the table and its ${rowCount.toLocaleString("en")} leads?`}</span>
-      <button
-        type="button"
-        disabled={pending}
+    <span onKeyDown={(e) => e.key === "Escape" && !pending && onCancel()} className="flex flex-wrap items-center gap-2 text-[14px]">
+      {!refused && <span className="text-kit-muted">{`Delete the table and its ${rowCount.toLocaleString("en")} leads?`}</span>}
+      <Button
+        variant="danger"
+        loading={pending}
+        icon={<Trash2 aria-hidden />}
         onClick={() =>
           start(async () => {
             const res = await deleteTable(tableId);
-            if (!res.ok) setError(res.error);
+            if (!res.ok) onError(res.error);
           })
         }
-        className={buttonClass("danger")}
       >
         {pending ? "Deleting…" : "Delete"}
-      </button>
-      <button type="button" onClick={() => (setConfirming(false), setError(undefined))} className={buttonClass("ghost")}>
+      </Button>
+      <Button variant="ghost" onClick={onCancel} autoFocus>
         Cancel
-      </button>
+      </Button>
     </span>
   );
 }

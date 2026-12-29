@@ -7,6 +7,8 @@
   --accent-ink: var(--color-kit-accent-ink);
   --accent-soft: var(--color-kit-accent-soft);
   --accent-line: var(--color-kit-accent-line);
+  /* The footer's sky (home.module.css). */
+  --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
   --ink: var(--color-kit-ink);
   --text: var(--color-kit-text);
   --text-muted: var(--color-kit-muted);

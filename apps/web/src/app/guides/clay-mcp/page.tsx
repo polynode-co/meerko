@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 import { claySources } from "@/lib/sources";
@@ -26,7 +25,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, clay: string, meerko: string][] = [
   ["Server", "Connector in Claude, ChatGPT and Codex; api.clay.com/v3/mcp for other platforms", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -89,7 +87,7 @@ export default function Page() {
         Clay describes its MCP as a connector that puts its 150+ data providers, AI research agents and your team&apos;s prebuilt
         workflows inside ChatGPT, Claude and Codex.<Cite s={S.guide} /> From a conversation it can:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           Find people and companies, and enrich contacts with an email address and a work history summary. In Claude, results come in
           groups of 20, up to 100 in total.<Cite s={S.claude} />
@@ -111,7 +109,7 @@ export default function Page() {
       <p>
         Clay MCP is built for the research and the first draft. For sending, Clay&apos;s docs say:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           In Claude, Clay doesn&apos;t have access to your Sequencer by default. An admin can make a Function that adds someone to Sequencer
           available for MCP; otherwise Clay suggests asking Claude to send through Gmail or another connected email provider.
@@ -132,20 +130,20 @@ export default function Page() {
       </p>
 
       <H2 id="connect">How to connect Clay MCP</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Claude:</strong> add the Clay connector from Claude&apos;s Connectors page and sign in; a Clay
+          <strong className={strong}>Claude:</strong> add the Clay connector from Claude&apos;s Connectors page and sign in; a Clay
           account is created if you don&apos;t have one. On Claude Enterprise, an admin adds the connector first. Clay says it also works in
           Claude Code, where results come back as text.<Cite s={S.claude} />
         </li>
         <li>
-          <strong className="text-fg">ChatGPT:</strong> find Clay in the app directory and connect the app named Clay (not Clay for Reps),
+          <strong className={strong}>ChatGPT:</strong> find Clay in the app directory and connect the app named Clay (not Clay for Reps),
           sign in, choose your workspace and authorize. On ChatGPT Business, Enterprise or Edu, an admin may need to enable it first.
-          <Cite s={S.chatgpt} /> Then start a prompt with <code className="font-mono text-fg">@Clay</code> in the browser or{" "}
-          <code className="font-mono text-fg">/Clay</code> in the desktop app.<Cite s={S.guide} />
+          <Cite s={S.chatgpt} /> Then start a prompt with <code className={code}>@Clay</code> in the browser or{" "}
+          <code className={code}>/Clay</code> in the desktop app.<Cite s={S.guide} />
         </li>
         <li>
-          <strong className="text-fg">Other platforms:</strong> Clay documents the server for developers of assistants and agent hosts,
+          <strong className={strong}>Other platforms:</strong> Clay documents the server for developers of assistants and agent hosts,
           with OAuth 2.0 (PKCE) and dynamic client registration.<Cite s={S.connect} />
         </li>
       </ul>
@@ -175,30 +173,12 @@ export default function Page() {
         Both servers can find leads and draft outreach from a chat; they differ in what happens after the draft. Meerko is our product, so
         read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Clay MCP
-                <Cite s={S.guide} />
-                <Cite s={S.chatgpt} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, clay, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{clay}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        head={["", ["Clay MCP", <><Cite s={S.guide} /><Cite s={S.chatgpt} /></>], "Meerko"]}
+        rows={rows}
+        highlight={2}
+        widths={["20%", "40%", "40%"]}
+      />
       <p>
         Clay is the deeper data platform, with far more providers and research agents behind one sign-in. Meerko&apos;s case is the other
         end: the code is open, you can run it on your own infrastructure with every lead in your own Postgres, and it sends the sequence
@@ -208,7 +188,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -217,7 +197,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from: Gmail with an app password, Outlook with Sign in with Microsoft, or any IMAP and SMTP inbox (
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>).
@@ -239,8 +219,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so your assistant asks before running them, and reply drafts wait for your approval.
         </p>
       </Callout>

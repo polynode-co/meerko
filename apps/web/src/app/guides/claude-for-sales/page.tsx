@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
+import { Callout, citer, code, GuideShell, H2, link, ListingA, numbers, Sample, strong } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 
 // Targets "claude connectors" (3.6k/mo, KD 13) (DataForSEO, US, Nov 2026). "claude for sales" and "claude sales" belong to
@@ -37,7 +37,7 @@ export default function Page() {
         <p>
           Claude connectors link Claude to outside tools through remote MCP servers. Add a sales connector and Claude can build a lead
           list, write a sequence and work through replies in a normal chat, while you approve anything that emails a real person. For the
-          short version with the setup on one page, see <a href="/claude" className="text-accent hover:underline">Claude for sales</a>.
+          short version with the setup on one page, see <a href="/claude" className={link}>Claude for sales</a>.
         </p>
       }
       toc={[
@@ -83,12 +83,12 @@ export default function Page() {
 
       <H2 id="add">How to add a custom connector</H2>
       <p>On Pro and Max plans, Anthropic&apos;s steps are:<Cite s={customConnectors} /></p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
-          Go to <strong className="text-fg">Customize → Connectors</strong>.
+          Go to <strong className={strong}>Customize → Connectors</strong>.
         </li>
         <li>
-          Click <strong className="text-fg">+ Add</strong>, then <strong className="text-fg">Add custom connector</strong>.
+          Click <strong className={strong}>+ Add</strong>, then <strong className={strong}>Add custom connector</strong>.
         </li>
         <li>Enter a name and the remote MCP server URL, then click Continue.</li>
         <li>Review the detected sign-in settings, then click Add.</li>
@@ -96,13 +96,13 @@ export default function Page() {
       <p>
         Meerko doesn&apos;t need these steps: it&apos;s listed in the Claude Directory.{" "}
         <ListingA client="claude">Connect Claude to Meerko</ListingA> opens the listing, and you connect it there. Meerko signs you in with
-        Google over OAuth, so there&apos;s no API key to paste. To use a connector in a chat, click <strong className="text-fg">+</strong>{" "}
-        at the lower left, open <strong className="text-fg">Connectors</strong> and turn it on for that conversation.
+        Google over OAuth, so there&apos;s no API key to paste. To use a connector in a chat, click <strong className={strong}>+</strong>{" "}
+        at the lower left, open <strong className={strong}>Connectors</strong> and turn it on for that conversation.
         <Cite s={customConnectors} /> The full walkthrough is in the{" "}
-        <a href="/docs/claude" className="text-accent hover:underline">Claude setup guide</a>.
+        <a href="/docs/claude" className={link}>Claude setup guide</a>.
       </p>
       <p>
-        On Team and Enterprise plans an Owner adds the connector under <strong className="text-fg">Organization settings → Connectors</strong>,
+        On Team and Enterprise plans an Owner adds the connector under <strong className={strong}>Organization settings → Connectors</strong>,
         and each member then clicks Connect to sign in with their own account.<Cite s={customConnectors} />
       </p>
 
@@ -119,14 +119,14 @@ export default function Page() {
       <p>
         Meerko checks your inbox for replies every minute on Meerko Cloud, even when Claude is closed. Replies and unsubscribes stop the
         sequence for that person. For the emails themselves, start from the{" "}
-        <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>. What Claude can send with
-        and without a connector is in <a href="/guides/can-claude-send-emails" className="text-accent hover:underline">Can Claude send
+        <a href="/guides/cold-email-templates" className={link}>cold email templates</a>. What Claude can send with
+        and without a connector is in <a href="/guides/can-claude-send-emails" className={link}>Can Claude send
         emails?</a> For the pipeline and HubSpot or Attio sync, see{" "}
-        <a href="/guides/claude-crm" className="text-accent hover:underline">Claude as a CRM</a>.
+        <a href="/guides/claude-crm" className={link}>Claude as a CRM</a>.
       </p>
       <p>
         Search results and email lookups use credits: a found email costs 5, a verification 1 and a search result 1. Sending, replies and
-        drafts are free, and so are misses. See <a href="/docs/credits" className="text-accent hover:underline">credits</a>.
+        drafts are free, and so are misses. See <a href="/docs/credits" className={link}>credits</a>.
       </p>
 
       <H2 id="safety">Keeping a human in the loop</H2>
@@ -137,8 +137,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so Claude asks before running them. Reply drafts wait for your approval; nothing is answered on its own.
         </p>
       </Callout>

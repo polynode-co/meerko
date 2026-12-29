@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { MenuScroll } from "./menu-scroll";
 import { SitePage } from "./page";
 import css from "./site.module.css";
 import { Toc } from "./toc";
@@ -77,10 +78,10 @@ export function ArticleShell({
         <aside className="hidden lg:block">
           <div className={sticky}>
             {search && <div className="relative z-10 pt-12">{search}</div>}
-            <div className={`${css.scroll} flex min-h-0 flex-col gap-8 overflow-y-auto pb-10 ${search ? "pt-7" : "pt-12"}`}>
+            <MenuScroll className={`${css.scroll} flex min-h-0 flex-col gap-8 overflow-y-auto pb-10 ${search ? "pt-7" : "pt-12"}`}>
               {menu}
               {legal && toc.length > 0 && <Toc items={toc} />}
-            </div>
+            </MenuScroll>
           </div>
         </aside>
 

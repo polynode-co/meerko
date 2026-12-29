@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, DataTable, GuideShell, H2, link, Sample, strong } from "@/components/site/guide";
 
 // Targets "ai sdr" (1.6k/mo, KD 27), "ai sales agent(s)" (1.3k, KD 15), "ai bdr" (720, KD 4), "ai sales assistant" (480),
 // "ai agent for sales" (390), "ai sdr software" (320) and "ai sdr tools" (260), KD 7–12 (DataForSEO, US, Nov 2026).
@@ -31,8 +31,6 @@ const jobs: [string, string][] = [
   ["Booking", "Turn an interested reply into a meeting on someone's calendar."],
 ];
 
-const th = "px-4 py-3 font-normal";
-const td = "px-4 py-3.5 align-top";
 
 export default function Page() {
   return (
@@ -81,24 +79,7 @@ export default function Page() {
         A human SDR spends most of the day on the same seven jobs. An AI SDR, AI BDR or AI sales agent is any setup where
         software does some or all of them:
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[520px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className={th}>Job</th>
-              <th className={th}>What it involves</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.map(([k, v]) => (
-              <tr key={k} className="border-t border-line">
-                <th scope="row" className={`${td} font-semibold text-fg`}>{k}</th>
-                <td className={td}>{v}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["Job", "What it involves"]} rows={jobs} widths={["28%", "72%"]} />
       <p>
         Some of these are thinking (research, targeting, writing) and some are plumbing (data lookups, scheduled sends, an
         inbox watched around the clock). Large language models are good at the first kind. The second kind needs a service
@@ -107,44 +88,29 @@ export default function Page() {
 
       <H2 id="models">Two ways to run one</H2>
       <p>
-        <strong className="text-fg">1. A hosted, autonomous AI SDR.</strong> You describe your offer and audience, connect a
+        <strong className={strong}>1. A hosted, autonomous AI SDR.</strong> You describe your offer and audience, connect a
         domain or mailboxes, and the vendor&apos;s agent finds leads, writes, sends and replies. Instantly, for example,
         describes its AI SDR as &quot;fully autonomous&quot;, managing &quot;the entire sequence so reps focus on
         closing.&quot;<Cite s={instantlySdr} /> The appeal is that it runs without you. The cost is that the vendor&apos;s
         model writes in your name, often from infrastructure it manages, with whatever guardrails it chose.
       </p>
       <p>
-        <strong className="text-fg">2. Your own assistant, with outbound tools.</strong> You keep using Claude, ChatGPT or a
+        <strong className={strong}>2. Your own assistant, with outbound tools.</strong> You keep using Claude, ChatGPT or a
         coding agent for the thinking, and connect it to a server that does the plumbing: lead search, email finding, sending
         from your mailbox, reply detection. This is how Meerko works. Your assistant proposes the list and the copy; you
         approve; Meerko sends and watches for replies.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[600px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className={th}>Trade-off</th>
-              <th className={th}>Hosted autonomous AI SDR</th>
-              <th className={th}>Your assistant + tools</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              ["Control", "The vendor's agent decides wording and timing within settings you choose.", "You see and approve the list, the copy and each reply before it goes out."],
-              ["Cost", "A platform price on top of what you already pay for AI.", "Your existing assistant plus usage-priced data and sending."],
-              ["Deliverability", "Often sent from domains or mailboxes the vendor sets up.", "Sent from your own mailbox, within its limits."],
-              ["Brand risk", "An unattended model can send an off-tone or wrong email to a real buyer.", "Nothing reaches a real person without your OK."],
-              ["Effort", "Low once set up.", "You spend a few minutes approving; the waiting and sending run on their own."],
-            ].map(([k, a, b]) => (
-              <tr key={k} className="border-t border-line">
-                <th scope="row" className={`${td} font-semibold text-fg`}>{k}</th>
-                <td className={td}>{a}</td>
-                <td className={td}>{b}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        head={["Trade-off", "Hosted autonomous AI SDR", "Your assistant + tools"]}
+        widths={["20%", "40%", "40%"]}
+        rows={[
+          ["Control", "The vendor's agent decides wording and timing within settings you choose.", "You see and approve the list, the copy and each reply before it goes out."],
+          ["Cost", "A platform price on top of what you already pay for AI.", "Your existing assistant plus usage-priced data and sending."],
+          ["Deliverability", "Often sent from domains or mailboxes the vendor sets up.", "Sent from your own mailbox, within its limits."],
+          ["Brand risk", "An unattended model can send an off-tone or wrong email to a real buyer.", "Nothing reaches a real person without your OK."],
+          ["Effort", "Low once set up.", "You spend a few minutes approving; the waiting and sending run on their own."],
+        ]}
+      />
 
       <H2 id="tools">AI SDR tools compared</H2>
       <p>
@@ -152,108 +118,100 @@ export default function Page() {
         only list a price where the vendor publishes one; &quot;not stated&quot; means we couldn&apos;t find it on the page,
         not that the feature is missing.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[720px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className={th}>Product</th>
-              <th className={th}>What the vendor says it does</th>
-              <th className={th}>Human approval</th>
-              <th className={th}>Pricing on the vendor&apos;s site</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t border-line">
-              <th scope="row" className={`${td} font-semibold text-fg`}>11x (Alice)</th>
-              <td className={td}>
-                Researches each contact and company, writes &quot;for that one contact&quot; and sequences across email, social
-                and rep-led calls. Uses your CRM or its database of 400M contacts. Agents answer replies and escalate sensitive
-                ones to your team.<Cite s={elevenX} />
-              </td>
-              <td className={td}>Not stated for outbound messages; sensitive replies are escalated.<Cite s={elevenX} /></td>
-              <td className={td}>Not published; the site offers a demo call.<Cite s={elevenXHome} /></td>
-            </tr>
-            <tr className="border-t border-line">
-              <th scope="row" className={`${td} font-semibold text-fg`}>Artisan (Ava)</th>
-              <td className={td}>
-                &quot;An autonomous AI BDR&quot; that runs outbound end to end: finds and enriches leads from 250M+ contacts,
-                runs email campaigns sent from your own domains in your reps&apos; names, and handles replies.
-                <Cite s={artisanFull} />
-              </td>
-              <td className={td}>Says it works &quot;with human-in-the-loop controls&quot;.<Cite s={artisan} /></td>
-              <td className={td}>Credit-based plans, scoped to lead volume, mailboxes and dialer seats.<Cite s={artisanFull} /></td>
-            </tr>
-            <tr className="border-t border-line">
-              <th scope="row" className={`${td} font-semibold text-fg`}>AiSDR</th>
-              <td className={td}>
-                Email and LinkedIn sequences, 2B+ profiles with live signals, bounce checks and warm-up, a unified inbox with AI
-                reply classification.<Cite s={aisdr} />
-              </td>
-              <td className={td}>Not stated.</td>
-              <td className={td}>
-                Pay as you go: $1.50 per person prospected, no monthly fee. Team plans: volume-based, billed monthly with
-                quarterly contracts.<Cite s={aisdr} />
-              </td>
-            </tr>
-            <tr className="border-t border-line">
-              <th scope="row" className={`${td} font-semibold text-fg`}>Instantly (AI SDR)</th>
-              <td className={td}>
-                Pulls prospects from a verified B2B database, writes emails per prospect, sends &quot;across rotating inboxes at
-                scale&quot;, qualifies replies and routes meetings to your calendar.<Cite s={instantlySdr} />
-              </td>
-              <td className={td}>Not stated; the page stresses autonomy.<Cite s={instantlySdr} /></td>
-              <td className={td}>Not listed: the AI SDR page links to the general pricing page, which doesn&apos;t name the agent.<Cite s={instantlySdr} /></td>
-            </tr>
-            <tr className="border-t border-line">
-              <th scope="row" className={`${td} font-semibold text-fg`}>Meerko</th>
-              <td className={td}>
-                Tools for your own assistant: people and company search, email finding and verification, sequences from your
-                Gmail, Outlook or IMAP mailbox, 24/7 reply detection, reply drafts and a pipeline. Your assistant writes.
-              </td>
-              <td className={td}>Always: sequences start and replies go out only when you approve.</td>
-              <td className={td}>
-                Free: $0, 200 credits. Pro: $49/month, 4,900 credits. <a href="/pricing" className="text-accent hover:underline">Pricing</a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        head={["Product", "What the vendor says it does", "Human approval", "Pricing on the vendor's site"]}
+        widths={["15%", "37%", "22%", "26%"]}
+        rows={[
+          [
+            "11x (Alice)",
+            <>
+              Researches each contact and company, writes &quot;for that one contact&quot; and sequences across email, social
+              and rep-led calls. Uses your CRM or its database of 400M contacts. Agents answer replies and escalate sensitive
+              ones to your team.<Cite s={elevenX} />
+            </>,
+            <>Not stated for outbound messages; sensitive replies are escalated.<Cite s={elevenX} /></>,
+            <>Not published; the site offers a demo call.<Cite s={elevenXHome} /></>,
+          ],
+          [
+            "Artisan (Ava)",
+            <>
+              &quot;An autonomous AI BDR&quot; that runs outbound end to end: finds and enriches leads from 250M+ contacts,
+              runs email campaigns sent from your own domains in your reps&apos; names, and handles replies.
+              <Cite s={artisanFull} />
+            </>,
+            <>Says it works &quot;with human-in-the-loop controls&quot;.<Cite s={artisan} /></>,
+            <>Credit-based plans, scoped to lead volume, mailboxes and dialer seats.<Cite s={artisanFull} /></>,
+          ],
+          [
+            "AiSDR",
+            <>
+              Email and LinkedIn sequences, 2B+ profiles with live signals, bounce checks and warm-up, a unified inbox with AI
+              reply classification.<Cite s={aisdr} />
+            </>,
+            "Not stated.",
+            <>
+              Pay as you go: $1.50 per person prospected, no monthly fee. Team plans: volume-based, billed monthly with
+              quarterly contracts.<Cite s={aisdr} />
+            </>,
+          ],
+          [
+            "Instantly (AI SDR)",
+            <>
+              Pulls prospects from a verified B2B database, writes emails per prospect, sends &quot;across rotating inboxes at
+              scale&quot;, qualifies replies and routes meetings to your calendar.<Cite s={instantlySdr} />
+            </>,
+            <>Not stated; the page stresses autonomy.<Cite s={instantlySdr} /></>,
+            <>Not listed: the AI SDR page links to the general pricing page, which doesn&apos;t name the agent.<Cite s={instantlySdr} /></>,
+          ],
+          [
+            "Meerko",
+            <>
+              Tools for your own assistant: people and company search, email finding and verification, sequences from your
+              Gmail, Outlook or IMAP mailbox, 24/7 reply detection, reply drafts and a pipeline. Your assistant writes.
+            </>,
+            "Always: sequences start and replies go out only when you approve.",
+            <>
+              Free: $0, 200 credits. Pro: $49/month, 4,900 credits. <a href="/pricing" className={link}>Pricing</a>
+            </>,
+          ],
+        ]}
+      />
 
       <H2 id="checklist">What to check before buying</H2>
-      <ul className="flex list-disc flex-col gap-2 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Whose domain sends.</strong> If the emails come from your domain, its reputation is on
+          <strong className={strong}>Whose domain sends.</strong> If the emails come from your domain, its reputation is on
           the line; if from the vendor&apos;s lookalike domains, ask who owns them when you leave. Either way, Google asks
           senders to keep the spam rate in Postmaster Tools below 0.3%, and bulk senders to authenticate with SPF, DKIM and
-          DMARC.<Cite s={senderGuidelines} /> Our <a href="/guides/email-deliverability" className="text-accent hover:underline">deliverability guide</a> and{" "}
-          <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a> cover the details.
+          DMARC.<Cite s={senderGuidelines} /> Our <a href="/guides/email-deliverability" className={link}>deliverability guide</a> and{" "}
+          <a href="/guides/gmail-sending-limits" className={link}>Gmail sending limits</a> cover the details.
         </li>
         <li>
-          <strong className="text-fg">An approval step.</strong> Can you review the first emails, or every email? Can you turn
+          <strong className={strong}>An approval step.</strong> Can you review the first emails, or every email? Can you turn
           off fully automatic replies? &quot;Human in the loop&quot; can mean anything from a weekly report to a per-email
           approval.
         </li>
         <li>
-          <strong className="text-fg">The data source.</strong> Where do contacts come from, and are emails verified before
+          <strong className={strong}>The data source.</strong> Where do contacts come from, and are emails verified before
           sending? Bounces hurt your sender reputation; Google suggests cutting volume when messages start bouncing.
           <Cite s={senderGuidelines} />
         </li>
         <li>
-          <strong className="text-fg">Contract length and pricing model.</strong> Per contact, per credit, per seat or a flat
+          <strong className={strong}>Contract length and pricing model.</strong> Per contact, per credit, per seat or a flat
           fee; monthly or a quarterly or annual commitment. AiSDR, for example, bills team plans monthly on quarterly
           contracts.<Cite s={aisdr} />
         </li>
         <li>
-          <strong className="text-fg">Who owns the data.</strong> Can you export leads, sequences and replies if you switch?
+          <strong className={strong}>Who owns the data.</strong> Can you export leads, sequences and replies if you switch?
         </li>
       </ul>
 
       <H2 id="meerko">Run it in Claude or ChatGPT</H2>
       <p>
         If you already pay for Claude or ChatGPT, you can run the SDR work there. Connect Meerko once (
-        <a href="/docs/claude" className="text-accent hover:underline">Claude setup</a>,{" "}
-        <a href="/docs/chatgpt" className="text-accent hover:underline">ChatGPT setup</a>, or{" "}
-        <a href="/docs/claude-code" className="text-accent hover:underline">Claude Code</a>), connect your mailbox, and ask in
+        <a href="/docs/claude" className={link}>Claude setup</a>,{" "}
+        <a href="/docs/chatgpt" className={link}>ChatGPT setup</a>, or{" "}
+        <a href="/docs/claude-code" className={link}>Claude Code</a>), connect your mailbox, and ask in
         plain language:
       </p>
       <Sample title="1 · Build the list">
@@ -266,14 +224,14 @@ export default function Page() {
         {"› Start the sequence from my Gmail. Later: go through new replies, label them, and draft answers for the interested ones so I can approve them."}
       </Sample>
       <p>
-        Behind each prompt are Meerko&apos;s tools: <a href="/docs/finding-leads" className="text-accent hover:underline">finding leads</a>,{" "}
-        <a href="/docs/emails" className="text-accent hover:underline">emails</a>,{" "}
-        <a href="/docs/sequences" className="text-accent hover:underline">sequences</a> and{" "}
-        <a href="/docs/replies" className="text-accent hover:underline">replies</a>. Need copy to start from? Use the{" "}
-        <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>. Weighing
+        Behind each prompt are Meerko&apos;s tools: <a href="/docs/finding-leads" className={link}>finding leads</a>,{" "}
+        <a href="/docs/emails" className={link}>emails</a>,{" "}
+        <a href="/docs/sequences" className={link}>sequences</a> and{" "}
+        <a href="/docs/replies" className={link}>replies</a>. Need copy to start from? Use the{" "}
+        <a href="/guides/cold-email-templates" className={link}>cold email templates</a>. Weighing
         a sales engagement platform for a team of reps instead? See the{" "}
-        <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> and{" "}
-        <a href="/alternatives/outreach" className="text-accent hover:underline">Outreach.io alternative</a> comparisons.
+        <a href="/alternatives/salesloft" className={link}>Salesloft alternative</a> and{" "}
+        <a href="/alternatives/outreach" className={link}>Outreach.io alternative</a> comparisons.
       </p>
       <Callout>
         <p>

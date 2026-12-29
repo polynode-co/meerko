@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { citer, GuideShell, H2 } from "@/components/lookout/docs/guide";
+import { bullets, card, citer, code, GuideShell, H2, link, strong } from "@/components/site/guide";
 import { ftcCanSpam } from "@/lib/sources";
 
 // Targets "cold email subject lines" (1.6k/mo, KD 2, +171% YoY) (DataForSEO, US, Oct 2026).
@@ -48,15 +48,15 @@ export default function Page() {
       ]}
     >
       <H2 id="principles">What makes a subject line work</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
-        <li><strong className="text-fg">Short.</strong> Three to six words, readable at a glance on a phone.</li>
-        <li><strong className="text-fg">Specific.</strong> Their company or situation beats a generic benefit.</li>
-        <li><strong className="text-fg">Plain.</strong> It should look like an email from a colleague, not a newsletter.</li>
-        <li><strong className="text-fg">Honest.</strong> The body has to deliver what the subject promises.</li>
+      <ul className={bullets}>
+        <li><strong className={strong}>Short.</strong> Three to six words, readable at a glance on a phone.</li>
+        <li><strong className={strong}>Specific.</strong> Their company or situation beats a generic benefit.</li>
+        <li><strong className={strong}>Plain.</strong> It should look like an email from a colleague, not a newsletter.</li>
+        <li><strong className={strong}>Honest.</strong> The body has to deliver what the subject promises.</li>
       </ul>
 
       <H2 id="mistakes">Mistakes to avoid</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Fake &quot;Re:&quot; or &quot;Fwd:&quot; on a first email. It&apos;s a trick, and readers notice.</li>
         <li>
           Misleading subjects. In the US, CAN-SPAM requires that the subject line accurately reflect the content of the message.
@@ -68,14 +68,14 @@ export default function Page() {
 
       <H2 id="examples">30 cold email subject line examples</H2>
       <p>
-        Variables like <code className="font-mono text-fg">{"{{company}}"}</code> fill in from your lead list. Meerko sequences use
+        Variables like <code className={code}>{"{{company}}"}</code> fill in from your lead list. Meerko sequences use
         the same format.
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {examples.map(([group, lines]) => (
-          <div key={group} className="flex flex-col gap-2 rounded-xl border border-line px-5 py-4">
-            <p className="font-semibold text-fg">{group}</p>
-            <ul className="flex flex-col gap-1 font-mono text-[15px]">
+          <div key={group} className={`${card} flex min-w-0 flex-col gap-2 px-[17px] py-4`}>
+            <p className="text-[15px] leading-6 font-semibold text-(--ink)">{group}</p>
+            <ul className="flex flex-col gap-1.5 text-[15px] leading-6 break-words">
               {lines.map((l) => (
                 <li key={l}>{l}</li>
               ))}
@@ -91,8 +91,8 @@ export default function Page() {
       </p>
       <p>
         Pair a strong subject with a good first line and a clear ask: see the{" "}
-        <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a> and how to{" "}
-        <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">follow up</a>.
+        <a href="/guides/cold-email-templates" className={link}>cold email templates</a> and how to{" "}
+        <a href="/guides/cold-email-follow-up" className={link}>follow up</a>.
       </p>
     </GuideShell>
   );

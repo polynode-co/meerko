@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -23,7 +22,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, hubspot: string, meerko: string][] = [
   ["Server", "Hosted at mcp.hubspot.com", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -53,7 +51,7 @@ export default function Page() {
         <p>
           The HubSpot MCP server lets an AI assistant such as Claude or ChatGPT read and update the records in your HubSpot account:
           contacts, companies, deals, tickets, notes and tasks, from a chat. HubSpot hosts it at{" "}
-          <code className="font-mono text-fg">mcp.hubspot.com</code> and you sign in with OAuth. It works on the data HubSpot already
+          <code className={code}>mcp.hubspot.com</code> and you sign in with OAuth. It works on the data HubSpot already
           has; it doesn&apos;t find new leads or send the sequence, so for outbound you pair it with a tool that does, such as Meerko, an
           open-source MCP server that finds leads, sends from your own inbox and syncs each contact and its stage to HubSpot.
         </p>
@@ -95,7 +93,7 @@ export default function Page() {
         HubSpot&apos;s remote MCP server is meant for working with an account&apos;s CRM data from an AI tool. Its docs list read and
         write tools for:<Cite s={S.docs} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>CRM records: contacts, companies, deals, tickets, leads, line items, products, appointments, projects and custom objects.</li>
         <li>Activities: calls, emails, meetings, notes and tasks.</li>
         <li>Static segments, pipelines, custom properties and association labels.</li>
@@ -129,17 +127,17 @@ export default function Page() {
         The HubSpot MCP server works on what&apos;s already in your account. For outbound, three things are missing from its list of
         tools:<Cite s={S.docs} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Finding new leads.</strong> It searches your HubSpot records, not people and companies that
+          <strong className={strong}>Finding new leads.</strong> It searches your HubSpot records, not people and companies that
           aren&apos;t in your CRM yet, and it doesn&apos;t find work emails.
         </li>
         <li>
-          <strong className="text-fg">Sending a sequence.</strong> It logs email activities and creates marketing email drafts, but its
+          <strong className={strong}>Sending a sequence.</strong> It logs email activities and creates marketing email drafts, but its
           docs list no tool that sends email or enrolls contacts in a sequence.
         </li>
         <li>
-          <strong className="text-fg">Watching for replies.</strong> It reads what HubSpot has logged when you ask, but it doesn&apos;t
+          <strong className={strong}>Watching for replies.</strong> It reads what HubSpot has logged when you ask, but it doesn&apos;t
           check an inbox on its own or stop follow-ups when someone answers.
         </li>
       </ul>
@@ -148,29 +146,7 @@ export default function Page() {
       <p>
         They do different jobs and work well connected together. Meerko is our product, so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                HubSpot MCP
-                <Cite s={S.docs} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, hubspot, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{hubspot}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["HubSpot MCP", <Cite key="c" s={S.docs} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         HubSpot is where your deals, tickets and the rest of the customer record live. Meerko covers the outbound before that: it builds
         the list, sends from your own mailbox, keeps checking for replies after you close the chat, and pushes the people it has emailed
@@ -178,7 +154,7 @@ export default function Page() {
       </p>
 
       <H2 id="sync">What Meerko writes to HubSpot</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>A lead goes to HubSpot as a contact within a minute or two of Meerko emailing it, and again whenever its stage changes.</li>
         <li>Contacts are matched by email, so an existing contact is updated, not duplicated. Empty cells never overwrite HubSpot.</li>
         <li>Name, email, job title, company and website go to the contact; the stage goes to Lead status.</li>
@@ -187,31 +163,14 @@ export default function Page() {
       <p>
         So a reply shows up in HubSpot as a Lead status change, on HubSpot&apos;s default options:
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[420px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Meerko stage</th>
-              <th className="px-4 py-3 font-normal">HubSpot Lead status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stages.map(([meerko, hubspot]) => (
-              <tr key={meerko} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-mono font-semibold text-fg">{meerko}</th>
-                <td className="px-4 py-3.5">{hubspot}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable mono head={["Meerko stage", "HubSpot Lead status"]} rows={stages} widths={["40%", "60%"]} />
       <p>
         A won lead keeps its last status. HubSpot connects with a service key; the scopes and the full field list are in{" "}
         <a href="/docs/crm" className={link}>HubSpot and Attio sync</a>.
       </p>
 
       <H2 id="meerko">How to fill HubSpot from Claude or ChatGPT</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -220,7 +179,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>), and HubSpot in Connections → CRM
           with a service key.
@@ -245,7 +204,7 @@ export default function Page() {
       <Callout>
         <p>
           Add the HubSpot key in the dashboard&apos;s Connections, or with{" "}
-          <code className="font-mono text-fg">pnpm meerko crm connect hubspot</code>, never in a chat. Meerko stores it encrypted, so it
+          <code className={code}>pnpm meerko crm connect hubspot</code>, never in a chat. Meerko stores it encrypted, so it
           doesn&apos;t pass through your assistant.
         </p>
       </Callout>
