@@ -136,7 +136,6 @@ export function HeroDemo() {
           <Email />
         </div>
       </div>
-      <figcaption className={`${home.mono} mt-7 text-center text-[12px] text-balance text-black/60`}>Example run. The people and companies are made up.</figcaption>
     </figure>
   );
 }
