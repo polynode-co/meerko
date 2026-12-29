@@ -32,7 +32,7 @@ const parts: Part[] = [
     note: "Meerko searches for people and companies, then finds and verifies their work emails.",
     tools: [
       { name: "Icypeas", src: `${integrations}/icypeas.png`, at: "left-[30px] top-[22px]", note: "Icypeas runs Meerko's lead search and email finding. It's built in." },
-      { name: "Firecrawl", src: `${integrations}/firecrawl.png`, at: "left-[10px] top-[52px]", note: "Add your own Firecrawl key and Meerko tries it when Icypeas finds no email." },
+      { name: "Firecrawl", src: `${integrations}/firecrawl.png`, at: "left-[10px] top-[52px]", note: "On Pro or self-hosted, Meerko tries your Firecrawl key when Icypeas finds no email." },
     ],
   },
   {

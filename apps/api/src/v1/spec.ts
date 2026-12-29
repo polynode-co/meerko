@@ -133,7 +133,7 @@ export const V1: Operation[] = [
   // --- credits ---
   { method: "get", path: "/credits", id: "getCredits", tag: "credits", summary: "Credit balance, and where a person tops up", access: "any", response: s.Credits },
   { method: "get", path: "/provider-keys", id: "listProviderKeys", tag: "credits", summary: "Your own provider keys (last 4 only)", access: "any", response: obj({ keys: z.array(s.ProviderKey) }) },
-  { method: "put", path: "/provider-keys/:provider", id: "setProviderKey", tag: "credits", summary: "Store your own Icypeas, Firecrawl or Generect key; lookups through it spend no credits", access: "any", body: s.providerKeyInput, response: obj({ provider: z.string(), last4: z.string() }) },
+  { method: "put", path: "/provider-keys/:provider", id: "setProviderKey", tag: "credits", summary: "Store your own Icypeas, Firecrawl or Generect key (on Pro or self-hosted); lookups through it spend no credits", access: "any", body: s.providerKeyInput, response: obj({ provider: z.string(), last4: z.string() }) },
   { method: "delete", path: "/provider-keys/:provider", id: "deleteProviderKey", tag: "credits", summary: "Remove a provider key", access: "any", response: deleted },
 
   // --- settings (mostly the dashboard's) ---

@@ -431,7 +431,7 @@
               }
             },
             "limit": {
-              "description": "Max results to fetch (default 25). Each result costs 1 credit (none with your own Icypeas key); count first.",
+              "description": "Max results to fetch (default 25). Each result costs 1 credit (none with your own Icypeas key, on Pro or self-hosted); count first.",
               "type": "integer",
               "minimum": 1,
               "maximum": 1000
@@ -1293,7 +1293,7 @@
       "drafts": "answers to replies, waiting for your approval",
       "icp": "who this brand sells to; every lead is scored 0-100 against it",
       "routines": "Autopilot: routines your own AI runs, when replies arrive or on a schedule",
-      "keys": "bring your own provider keys (calls through them cost no credits)",
+      "keys": "bring your own provider keys, on Pro or self-hosted (calls through them cost no credits)",
       "crm": "push contacted leads to HubSpot or Attio",
       "credits": "show the workspace credit balance"
     },

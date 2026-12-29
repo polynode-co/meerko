@@ -3,7 +3,7 @@
  * --accent, so trying another accent is this one line, e.g. `--accent: #fa5c5c`.
  */
 .page {
-  --accent: var(--color-ws-acc);
+  --accent: var(--color-kit-accent);
 
   /* Derived: text on white, badge background, and two neighbours for the glow. */
   --accent-ink: color-mix(in oklab, var(--accent) 56%, black);

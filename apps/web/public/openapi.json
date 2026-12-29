@@ -4015,7 +4015,7 @@
         "tags": [
           "credits"
         ],
-        "summary": "Store your own Icypeas, Firecrawl or Generect key; lookups through it spend no credits",
+        "summary": "Store your own Icypeas, Firecrawl or Generect key (on Pro or self-hosted); lookups through it spend no credits",
         "parameters": [
           {
             "name": "provider",
@@ -4047,7 +4047,7 @@
         },
         "responses": {
           "200": {
-            "description": "Store your own Icypeas, Firecrawl or Generect key; lookups through it spend no credits",
+            "description": "Store your own Icypeas, Firecrawl or Generect key (on Pro or self-hosted); lookups through it spend no credits",
             "content": {
               "application/json": {
                 "schema": {
