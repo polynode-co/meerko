@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { focusRing } from "./button";
 import { capsLabel } from "./card";
 
-const copyLook = `inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] font-semibold whitespace-nowrap text-kit-muted transition-colors hover:text-kit-text ${focusRing}`;
+const copyLook = `inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] font-semibold whitespace-nowrap text-kit-muted transition-colors hover:text-kit-text [&_svg]:size-3.5 ${focusRing}`;
 
 /** "Copy" with an icon, flipping to "Copied" for a moment. `className` replaces the plain-text look (e.g. a buttonClass). */
 export function CopyButton({ text, label = "Copy", done = "Copied", className = copyLook, onCopied }: { text: string; label?: string; done?: string; className?: string; onCopied?: () => void }) {
@@ -22,7 +22,7 @@ export function CopyButton({ text, label = "Copy", done = "Copied", className = 
       }
       className={className}
     >
-      {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
+      {copied ? <Check aria-hidden className="size-[13px]" /> : <Copy aria-hidden className="size-[13px]" />}
       <span aria-live="polite">{copied ? done : label}</span>
     </button>
   );
