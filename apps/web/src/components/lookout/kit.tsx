@@ -135,7 +135,7 @@ export async function LkNav({ links, transparent = false, wide = false }: { link
 }
 
 /** "Made by the Antwork team" (Polynode's other product), tagged so Antwork's analytics see where the visit came from. */
-const ANTWORK_URL = "https://antwork.io/?utm_source=meerko&utm_medium=referral&utm_campaign=footer";
+export const ANTWORK_URL = "https://antwork.io/?utm_source=meerko&utm_medium=referral&utm_campaign=footer";
 
 export function LkFooter() {
   const links: [string, string][] = [
@@ -174,7 +174,8 @@ export function LkFooter() {
   );
 }
 
-const directory: [string, string, string][] = [
+/** The footer's links, also used by the home page's light footer. */
+export const directory: [string, string, string][] = [
   ["Claude", "Claude for sales", "/claude"],
   ["ChatGPT", "ChatGPT for sales", "/chatgpt"],
   ["Perplexity", "The Meerko connector", "/perplexity"],

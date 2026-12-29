@@ -8,10 +8,10 @@ import { SESSION_COOKIE } from "@/lib/meerko";
 import { FREE_CREDITS, foundingOffer } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
-import { LkLandscapeFooter } from "../lookout/kit";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
 import { MailboxFigure, SequenceFigure, StackFigure, SwitchFigure } from "./figures";
+import { LightFooter } from "./footer";
 import { HeaderBar } from "./header-bar";
 import css from "./home.module.css";
 import { Badge, Cubes, Head, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
@@ -753,9 +753,6 @@ function Closing() {
   );
 }
 
-// The site's own footer, with this page's accent in place of the lime.
-const footerColors = { "--color-lk-lime": "var(--accent)" } as React.CSSProperties;
-
 export function HomeLanding() {
   return (
     <div className={`${css.page} ${fustat.variable} ${dmMono.variable}`}>
@@ -772,9 +769,7 @@ export function HomeLanding() {
         <Pricing />
         <Closing />
       </main>
-      <div className="font-sans" style={footerColors}>
-        <LkLandscapeFooter />
-      </div>
+      <LightFooter />
     </div>
   );
 }
