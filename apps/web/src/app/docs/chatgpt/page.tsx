@@ -1,7 +1,8 @@
 import { MessageSquare } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, L, ListingL, Step } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Callout, H2, L, ListingL, Step } from "@/components/site/prose";
+import { strong } from "@/components/site/type";
 
 export const metadata = docsMetadata("chatgpt", "Connect Meerko to ChatGPT | Meerko docs");
 
@@ -37,7 +38,7 @@ export default function Page() {
       <Step n={2} id="sign-in" title="Sign in">
         <p>
           ChatGPT sends you to Meerko&apos;s sign-in: continue with Google, check what ChatGPT will be able to do, and click{" "}
-          <strong className="text-fg">Allow</strong>. The connection then shows up under{" "}
+          <strong className={strong}>Allow</strong>. The connection then shows up under{" "}
           <L href="/app/settings">Connections → Connected apps</L> in Meerko.
         </p>
       </Step>

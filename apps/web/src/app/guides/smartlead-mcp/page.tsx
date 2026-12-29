@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -25,7 +24,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, smartlead: string, meerko: string][] = [
   ["Server", "Hosted at mcp.smartlead.ai/mcp", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -45,7 +43,7 @@ export default function Page() {
       description={metadata.description as string}
       lead={
         <p>
-          Smartlead MCP is Smartlead&apos;s hosted MCP server, at <code className="font-mono text-fg">mcp.smartlead.ai/mcp</code>: it lets
+          Smartlead MCP is Smartlead&apos;s hosted MCP server, at <code className={code}>mcp.smartlead.ai/mcp</code>: it lets
           an AI assistant such as Claude, ChatGPT, Cursor or Codex work your Smartlead account, from building and starting campaigns to
           adding leads, reading the Master Inbox and pulling analytics. You connect it by signing in to Smartlead or with a Smartlead API
           key, and the campaigns still send from Smartlead. If you&apos;d rather your agent ran the whole thing on open-source code, Meerko
@@ -91,11 +89,11 @@ export default function Page() {
       <p>
         Smartlead&apos;s API docs describe a hosted, remote server that covers campaigns, leads, analytics, email accounts, the Master Inbox,
         Smart Delivery placement tests and Smart Prospect search.<Cite s={S.overview} /> The tools are grouped into toolsets, with names
-        like <code className="font-mono text-fg">create_campaign</code>,{" "}
-        <code className="font-mono text-fg">add_leads_to_campaign</code> and{" "}
-        <code className="font-mono text-fg">fetch_master_inbox_replies</code>:<Cite s={S.tools} />
+        like <code className={code}>create_campaign</code>,{" "}
+        <code className={code}>add_leads_to_campaign</code> and{" "}
+        <code className={code}>fetch_master_inbox_replies</code>:<Cite s={S.tools} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Campaigns and sequences: create a campaign, save its steps, set its schedule, then start, pause or stop it.</li>
         <li>Leads: add leads to campaigns and work with the leads already in them.</li>
         <li>Inbox: read replies in the Master Inbox and answer in the thread.</li>
@@ -119,8 +117,8 @@ export default function Page() {
       <p>
         Signing in creates a Smartlead API key named after the app, and deleting that key disconnects it.<Cite s={S.overview} /> For Claude
         Code, Cursor, Codex and other clients, you can instead copy a key from Settings → API Keys in Smartlead<Cite s={S.help} /> and send
-        it as <code className="font-mono text-fg">Authorization: Bearer</code>. The older{" "}
-        <code className="font-mono text-fg">/sse?user_api_key=</code> endpoint still works, but Smartlead advises against it for new setups
+        it as <code className={code}>Authorization: Bearer</code>. The older{" "}
+        <code className={code}>/sse?user_api_key=</code> endpoint still works, but Smartlead advises against it for new setups
         because the key sits in the URL.<Cite s={S.overview} /> MCP calls count against your API rate limit, 200 requests a minute by
         default.<Cite s={S.overview} />
       </p>
@@ -142,29 +140,7 @@ export default function Page() {
         Both servers let an assistant run cold email from a chat; they differ in where the sending and the data live. Meerko is our
         product, so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Smartlead MCP
-                <Cite s={S.overview} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, smartlead, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{smartlead}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["Smartlead MCP", <Cite key="c" s={S.overview} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         Smartlead is built for volume: unlimited email accounts on every plan, sending rotated across them, and agency tooling such as client
         workspaces.<Cite s={S.pricing} /> Meerko&apos;s case is the other end: the code is open, you can run it on your own infrastructure
@@ -173,7 +149,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -182,7 +158,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from: Gmail with an app password, Outlook with Sign in with Microsoft, or any IMAP and SMTP inbox (
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>).
@@ -203,8 +179,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so your assistant asks before running them, and by default reply drafts wait for your approval.
         </p>
       </Callout>

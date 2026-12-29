@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, GuideShell, H2, link, ListingA, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -23,7 +22,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 export default function Page() {
   return (
@@ -87,16 +85,16 @@ export default function Page() {
     >
       <H2 id="answer">What ChatGPT can and can&apos;t do with email</H2>
       <p>What ChatGPT can do with email depends on what you&apos;ve connected:</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Nothing connected:</strong> ChatGPT writes the email, you copy and send it.
+          <strong className={strong}>Nothing connected:</strong> ChatGPT writes the email, you copy and send it.
         </li>
         <li>
-          <strong className="text-fg">Gmail or Outlook connected:</strong> ChatGPT drafts an email and you send it from the same
+          <strong className={strong}>Gmail or Outlook connected:</strong> ChatGPT drafts an email and you send it from the same
           conversation, one at a time (details below).<Cite s={S.releaseNotes} />
         </li>
         <li>
-          <strong className="text-fg">An outbound MCP server such as Meerko:</strong> sequences from your own mailbox, with follow-ups sent
+          <strong className={strong}>An outbound MCP server such as Meerko:</strong> sequences from your own mailbox, with follow-ups sent
           days later, a daily limit, and replies that stop the sequence.
         </li>
       </ul>
@@ -123,21 +121,21 @@ export default function Page() {
         apps you can use depends on your plan, region and, on a work account, your workspace&apos;s settings; some need an admin to set
         them up first.<Cite s={S.connectedApps} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Reads and summarizes:</strong> ask about a thread, what you should follow up on, or what a customer
+          <strong className={strong}>Reads and summarizes:</strong> ask about a thread, what you should follow up on, or what a customer
           asked for last week.<Cite s={S.gmailPlugin} />
         </li>
         <li>
-          <strong className="text-fg">Drafts and sends:</strong> ChatGPT drafts an email in the chat and you choose to send it, on the web on
+          <strong className={strong}>Drafts and sends:</strong> ChatGPT drafts an email in the chat and you choose to send it, on the web on
           Plus, Pro, Business and Enterprise plans.<Cite s={S.releaseNotes} />
         </li>
         <li>
-          <strong className="text-fg">Asks before acting:</strong> ChatGPT may ask for approval before it reads information or completes an
+          <strong className={strong}>Asks before acting:</strong> ChatGPT may ask for approval before it reads information or completes an
           action, and each app&apos;s permissions range from always asking to allowing all actions.<Cite s={S.connectedApps} />
         </li>
         <li>
-          <strong className="text-fg">Runs tasks on new mail:</strong> eligible users can create a task in ChatGPT Work that runs when a new
+          <strong className={strong}>Runs tasks on new mail:</strong> eligible users can create a task in ChatGPT Work that runs when a new
           Gmail message arrives; if an action needs approval, the task pauses until you review it.<Cite s={S.connectedApps} />
         </li>
       </ul>
@@ -152,7 +150,7 @@ export default function Page() {
         Meerko is listed in ChatGPT&apos;s plugin directory. It adds outbound on top of your Gmail: ChatGPT writes the sequence, and Meerko
         sends it from your own Gmail or Google Workspace address and follows up until someone replies, also when ChatGPT is closed.
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           Open <ListingA client="chatgpt">Meerko in ChatGPT&apos;s plugin directory</ListingA> and connect it.
         </li>
@@ -164,7 +162,7 @@ export default function Page() {
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>.
         </li>
         <li>
-          In a new conversation, type <code className="font-mono text-fg">@</code>, pick Meerko and ask for a test email, then a sequence.
+          In a new conversation, type <code className={code}>@</code>, pick Meerko and ask for a test email, then a sequence.
         </li>
       </ol>
       <Sample title="From Gmail, with follow-ups">
@@ -182,7 +180,7 @@ export default function Page() {
         Meerko is an open-source outbound agent that runs as an MCP server. It sends from your own mailbox and keeps working when the chat
         is closed. The setup takes four steps:
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Create a Meerko account</a> (Meerko Cloud starts with 200 free credits), or{" "}
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
@@ -195,7 +193,7 @@ export default function Page() {
           Microsoft, and other providers over IMAP and SMTP. See <a href="/docs/mailboxes" className={link}>Mailboxes</a>.
         </li>
         <li>
-          In a new conversation, type <code className="font-mono text-fg">@</code>, pick Meerko and ask in plain language, as in the
+          In a new conversation, type <code className={code}>@</code>, pick Meerko and ask in plain language, as in the
           prompts below.
         </li>
       </ol>
@@ -216,14 +214,14 @@ export default function Page() {
 
       <H2 id="approval">Confirming what gets sent</H2>
       <p>
-        MCP tools carry hints that tell ChatGPT what they do. OpenAI defines <code className="font-mono text-fg">destructiveHint</code> as
+        MCP tools carry hints that tell ChatGPT what they do. OpenAI defines <code className={code}>destructiveHint</code> as
         true when a tool can cause outcomes that are hard to reverse, and ChatGPT uses these hints to decide when to ask for confirmation.
         <Cite s={S.fullDocs} />
       </p>
       <Callout>
         <p>
-          Meerko marks the three tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the three tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so ChatGPT and Claude ask before running them. Reply drafts wait for your approval: nothing is answered on its own.
         </p>
       </Callout>

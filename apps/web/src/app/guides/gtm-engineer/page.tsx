@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { citer, GuideShell, H2 } from "@/components/lookout/docs/guide";
+import { bullets, citer, DataTable, GuideShell, H2, link, numbers, strong } from "@/components/site/guide";
 import { gtmSources as S } from "@/lib/sources";
 
 // Targets "gtm engineer" (3.6k/mo, +86% YoY), "what is a gtm engineer" (480, KD 4), "gtm engineer salary" (260, KD 1)
@@ -61,13 +61,13 @@ export default function Page() {
     >
             <H2 id="what">What does GTM stand for?</H2>
             <p>
-              GTM means <strong className="text-fg">go-to-market</strong>: everything a company does to reach and win customers. A
+              GTM means <strong className={strong}>go-to-market</strong>: everything a company does to reach and win customers. A
               GTM engineer is the person who turns that work into software instead of manual effort.
             </p>
 
             <H2 id="does">What does a GTM engineer do?</H2>
             <p>The work spans sales, marketing and operations. Examples from Clay&apos;s guide:<Cite s={S.clay} /></p>
-            <ul className="flex list-disc flex-col gap-1.5 pl-6">
+            <ul className={bullets}>
               <li>Automate manual seller work, such as account research.</li>
               <li>Update the CRM automatically from call transcripts.</li>
               <li>Monitor complaints against competitors.</li>
@@ -79,31 +79,15 @@ export default function Page() {
             </p>
 
             <H2 id="vs">GTM engineer vs RevOps vs SDR</H2>
-            <div className="overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[560px] text-left text-[15px]">
-                <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-                  <tr>
-                    <th className="px-5 py-3 font-normal">Role</th>
-                    <th className="px-5 py-3 font-normal">Focus</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ["GTM engineer", "Designs and builds the system (project-based, weeks).", S.apollo],
-                    ["RevOps", "Maintains and governs it (ongoing, monthly or quarterly).", S.apollo],
-                    ["SDR", "Works the leads the system produces: outreach, follow-up, booking meetings.", null],
-                  ].map(([role, focus, src]) => (
-                    <tr key={role as string} className="border-t border-line">
-                      <th scope="row" className="px-5 py-3.5 font-semibold text-fg">{role as string}</th>
-                      <td className="px-5 py-3.5">
-                        {focus as string}
-                        {src && <Cite s={src as typeof S.apollo} />}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              head={["Role", "Focus"]}
+              widths={["24%", "76%"]}
+              rows={[
+                ["GTM engineer", <>Designs and builds the system (project-based, weeks).<Cite s={S.apollo} /></>],
+                ["RevOps", <>Maintains and governs it (ongoing, monthly or quarterly).<Cite s={S.apollo} /></>],
+                ["SDR", "Works the leads the system produces: outreach, follow-up, booking meetings."],
+              ]}
+            />
             <p>
               Apollo puts it in one line: &quot;A GTM Engineer builds the system; RevOps maintains and governs it.&quot;
               <Cite s={S.apollo} />
@@ -111,7 +95,7 @@ export default function Page() {
 
             <H2 id="skills">Skills</H2>
             <p>Apollo lists these as core technical skills:<Cite s={S.apollo} /></p>
-            <ul className="flex list-disc flex-col gap-1.5 pl-6">
+            <ul className={bullets}>
               <li>APIs and webhooks, plus SQL and Python or JavaScript for light applications.</li>
               <li>Workflow automation and prompt engineering.</li>
               <li>Email deliverability.</li>
@@ -126,32 +110,32 @@ export default function Page() {
               Clay names tools like Clay, n8n, Zapier, Lovable and Bolt, and languages like TypeScript, Python and SQL.
               <Cite s={S.clay} /> A typical outbound stack covers four jobs:
             </p>
-            <ul className="flex list-disc flex-col gap-1.5 pl-6">
-              <li><strong className="text-fg">Data and enrichment:</strong> lead search and verified emails.</li>
-              <li><strong className="text-fg">Sending:</strong> sequences from real mailboxes, with deliverability controls. Sales teams often use a sales engagement platform; the <a href="/alternatives/salesloft" className="text-accent hover:underline">Salesloft alternative</a> page compares one with an open-source engine your agent runs.</li>
-              <li><strong className="text-fg">CRM or pipeline:</strong> where replies and deals are tracked.</li>
-              <li><strong className="text-fg">Glue:</strong> automation tools, scripts, and increasingly coding agents like Claude Code and Cursor.</li>
+            <ul className={bullets}>
+              <li><strong className={strong}>Data and enrichment:</strong> lead search and verified emails.</li>
+              <li><strong className={strong}>Sending:</strong> sequences from real mailboxes, with deliverability controls. Sales teams often use a sales engagement platform; the <a href="/alternatives/salesloft" className={link}>Salesloft alternative</a> page compares one with an open-source engine your agent runs.</li>
+              <li><strong className={strong}>CRM or pipeline:</strong> where replies and deals are tracked.</li>
+              <li><strong className={strong}>Glue:</strong> automation tools, scripts, and increasingly coding agents like Claude Code and Cursor.</li>
             </ul>
 
             <H2 id="salary">GTM engineer salary</H2>
             <p>
               Cargo analyzed 509 US job postings that disclosed pay, from April to July 2026. The median was{" "}
-              <strong className="text-fg">$159,000</strong>; the middle half earned between $135,000 and $190,000, and the full range
+              <strong className={strong}>$159,000</strong>; the middle half earned between $135,000 and $190,000, and the full range
               ran from about $65,000 to $410,000.<Cite s={S.cargo} /> Only about a quarter of the postings stated pay at all.
               <Cite s={S.cargo} />
             </p>
 
             <H2 id="become">How to become a GTM engineer</H2>
-            <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+            <ol className={numbers}>
               <li>Learn enough SQL and HTTP APIs to move data between tools.</li>
               <li>
                 Build one outbound pipeline end to end: a lead list, enrichment, a sequence with{" "}
-                <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">follow-ups</a> and reply handling.
+                <a href="/guides/cold-email-follow-up" className={link}>follow-ups</a> and reply handling.
               </li>
               <li>Learn email deliverability: mailbox limits, send windows and unsubscribes.</li>
               <li>
                 Use a coding agent to build and run the pieces faster (see{" "}
-                <a href="/guides/claude-code-for-sales" className="text-accent hover:underline">Claude Code for sales</a>), and show
+                <a href="/guides/claude-code-for-sales" className={link}>Claude Code for sales</a>), and show
                 the result as a portfolio.
               </li>
             </ol>

@@ -1,6 +1,7 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Facts, Fields, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, C, Facts, Fields, H2, L, Tool } from "@/components/site/prose";
+import { numbers, strong } from "@/components/site/type";
 
 export const metadata = docsMetadata("tables");
 
@@ -48,7 +49,7 @@ export default function Page() {
       <H2 id="import">Importing</H2>
       <p>
         In the dashboard, <L href="/app/leads">Leads → Import CSV</L> turns a CSV with a header row (up to 10,000 rows and 10 MB)
-        into a new table, and <strong className="text-fg">Add lead</strong> on a table&apos;s page adds one person by hand (an email is
+        into a new table, and <strong className={strong}>Add lead</strong> on a table&apos;s page adds one person by hand (an email is
         required; without a table yet, it creates &quot;My leads&quot;). <Tool name="import_rows" /> takes up to 10,000 rows per call; unknown keys become new columns. From the terminal, the CLI reads
         a CSV with a header row or a JSON array:
       </p>
@@ -62,7 +63,7 @@ export default function Page() {
         An AI column has a prompt: an instruction with <C>{"{{column_key}}"}</C> placeholders, like <C>{"Score ICP fit 1-5 for {{company}}: {{description}}"}</C>.
         Meerko doesn&apos;t run the prompt itself. Your agent does, with its own model and reasoning, so there are no AI credits to buy:
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <Tool name="manage_table" /> (<C>action: &quot;add_column&quot;</C>) creates the column with its prompt.
         </li>

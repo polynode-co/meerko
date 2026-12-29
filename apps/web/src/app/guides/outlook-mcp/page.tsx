@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -26,7 +25,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [option: string, runs: string, send: string, followUp: string][] = [
   ["Claude's Microsoft 365 connector", "In Claude", "Only if your organization turns on write tools", "No"],
@@ -86,28 +84,7 @@ export default function Page() {
     >
       <H2 id="compare">What each option can do</H2>
       <p>&quot;Follow up&quot; means sending the next step days later on its own, without an open chat.</p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Option</th>
-              <th className="px-4 py-3 font-normal">Runs</th>
-              <th className="px-4 py-3 font-normal">Send</th>
-              <th className="px-4 py-3 font-normal">Follow up</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([option, runs, send, followUp]) => (
-              <tr key={option} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{option}</th>
-                <td className="px-4 py-3.5">{runs}</td>
-                <td className="px-4 py-3.5">{send}</td>
-                <td className="px-4 py-3.5">{followUp}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["Option", "Runs", "Send", "Follow up"]} rows={rows} widths={["22%", "26%", "26%", "26%"]} />
 
       <H2 id="claude">Claude&apos;s Microsoft 365 connector</H2>
       <p>
@@ -137,7 +114,7 @@ export default function Page() {
 
       <H2 id="microsoft">Microsoft&apos;s Mail MCP server</H2>
       <p>
-        Microsoft documents a Mail MCP server (<code className="font-mono text-fg">mcp_MailTools</code>), in preview, hosted for each
+        Microsoft documents a Mail MCP server (<code className={code}>mcp_MailTools</code>), in preview, hosted for each
         Microsoft 365 tenant. Its tools create, get, search, update and delete messages, list sent mail, send a new email or a draft, and
         reply or reply all, acting as the signed-in user. Microsoft says these app-specific servers are kept for backward compatibility and
         that new projects should use Work IQ MCP instead.<Cite s={S.msMail} />
@@ -153,10 +130,10 @@ export default function Page() {
       <p>
         Softeria&apos;s ms-365-mcp-server is an open-source (MIT) server that runs locally with npx and maps Microsoft Graph endpoints to
         tools, Outlook mail among them. Personal accounts work by default, and work or school accounts need its{" "}
-        <code className="font-mono text-fg">--org-mode</code> flag. It signs in with a device code and keeps the token in your
-        system&apos;s credential store, and a <code className="font-mono text-fg">--read-only</code> mode leaves out the tools that write.
-        <Cite s={S.softeria} /> Its mail tools include <code className="font-mono text-fg">send-mail</code> and{" "}
-        <code className="font-mono text-fg">create-draft-email</code>. A local server holds a token to your mailbox on your machine; treat
+        <code className={code}>--org-mode</code> flag. It signs in with a device code and keeps the token in your
+        system&apos;s credential store, and a <code className={code}>--read-only</code> mode leaves out the tools that write.
+        <Cite s={S.softeria} /> Its mail tools include <code className={code}>send-mail</code> and{" "}
+        <code className={code}>create-draft-email</code>. A local server holds a token to your mailbox on your machine; treat
         it like any software with that access.
       </p>
 
@@ -165,7 +142,7 @@ export default function Page() {
         The options above give your assistant hands on your inbox while you chat. None of them keeps working after you close the chat.
         Meerko is built for that part of outbound:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           It sends multi-step sequences from your own Outlook or Microsoft 365 mailbox, with a daily limit per mailbox (50 by default) and a
           ramp for new inboxes, from 10 a day up to the limit over 21 days.
@@ -183,7 +160,7 @@ export default function Page() {
       </p>
 
       <H2 id="how-to">How to set it up from Claude or ChatGPT</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Create a Meerko account</a> (Meerko Cloud starts with 200 free credits), or{" "}
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
