@@ -161,6 +161,32 @@ describe.skipIf(!process.env.DATABASE_URL)("connecting mailboxes (db)", () => {
     expect((await plain.json()).error).toMatch(/use 465 or 587/);
   });
 
+  it("resumes a held mailbox over the API and the MCP tool, and answers 404 for an unknown one", async () => {
+    const hold = { heldAt: new Date(), holdReason: "bounces" as const, holdDetail: "6 hard bounces" };
+    const [held] = await db
+      .insert(mailboxes)
+      .values({ workspaceId: ws, provider: "gmail_imap", email: `held-${run}@meerko.ai`, encryptedPassword: "x", ...hold })
+      .returning();
+    const patch = (id: string, body: object) => v1(`/mailboxes/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+
+    const res = await patch(held!.id, { resume: true });
+    expect(res.status).toBe(200);
+    expect((await res.json()).mailbox).toMatchObject({ id: held!.id, heldAt: null, holdReason: null });
+    expect((await patch(held!.id, {})).status).toBe(200);
+    expect((await patch("00000000-0000-0000-0000-000000000000", { resume: true })).status).toBe(404);
+    expect((await patch("00000000-0000-0000-0000-000000000000", {})).status).toBe(404);
+
+    await db.update(mailboxes).set(hold).where(eq(mailboxes.id, held!.id));
+    const mcp = await app.request("/mcp", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "manage_mailbox", arguments: { action: "update", mailbox_id: held!.id, resume: true } } }),
+    });
+    const { result } = await mcp.json();
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0].text)).toMatchObject({ id: held!.id, heldAt: null });
+  });
+
   it("limits attempts per workspace", async () => {
     const limited = createApp(db, { secretBox: box, imap });
     const statuses: number[] = [];

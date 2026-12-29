@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb, dataTables, eq, mailboxes, sequenceMailboxes, sequences, workspaces, type Db } from "@meerko/db";
 import { GMAIL_SCOPES, GoogleOAuth } from "./mail/gmail.ts";
-import { connectGmail, createOAuthState, deleteMailbox, listMailboxes, MailboxInUseError, OAuthStateError, readOAuthActor, readOAuthReturnTo, readOAuthState, sendTestEmail } from "./mailboxes.ts";
+import { connectGmail, createOAuthState, deleteMailbox, listMailboxes, MailboxInUseError, OAuthStateError, readOAuthActor, readOAuthReturnTo, readOAuthState, sendTestEmail, updateMailbox } from "./mailboxes.ts";
 import { SecretBox } from "./provider-keys.ts";
+import { NotFoundError } from "./tables.ts";
 
 describe.skipIf(!process.env.DATABASE_URL)("mailboxes (db)", () => {
   const db: Db = process.env.DATABASE_URL ? createDb() : (undefined as never);
@@ -71,6 +72,31 @@ describe.skipIf(!process.env.DATABASE_URL)("mailboxes (db)", () => {
     expect((await pool()).map((p) => p.mailboxId)).toEqual([m2!.id]);
     await expect(deleteMailbox(db, a!.id, m2!.id)).rejects.toBeInstanceOf(MailboxInUseError);
     expect(await pool()).toHaveLength(1);
+  });
+
+  it("resumes a held mailbox on its own or with other changes, and only in its own workspace", async () => {
+    const [a, b] = await db.insert(workspaces).values([{ name: "mailbox-test" }, { name: "mailbox-test" }]).returning();
+    const hold = { heldAt: new Date(), holdReason: "bounces" as const, holdDetail: "6 hard bounces" };
+    const [m] = await db
+      .insert(mailboxes)
+      .values({ workspaceId: a!.id, provider: "gmail_imap", email: "held@a.test", encryptedPassword: "x", dailyLimit: 30, ...hold })
+      .returning();
+    const unknown = "00000000-0000-0000-0000-000000000000";
+
+    // Nothing to change: the mailbox as it is, still held, and still out of another workspace's reach.
+    expect(await updateMailbox(db, a!.id, m!.id, {})).toMatchObject({ id: m!.id, dailyLimit: 30, holdReason: "bounces" });
+    for (const patch of [{}, { resume: true }]) {
+      await expect(updateMailbox(db, b!.id, m!.id, patch)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(updateMailbox(db, a!.id, unknown, patch)).rejects.toBeInstanceOf(NotFoundError);
+    }
+    expect((await listMailboxes(db, a!.id))[0]!.heldAt).not.toBeNull();
+
+    // The API passes every field, undefined when the caller left it out.
+    const alone = await updateMailbox(db, a!.id, m!.id, { dailyLimit: undefined, displayName: undefined, ramp: undefined, resume: true });
+    expect(alone).toMatchObject({ id: m!.id, email: "held@a.test", dailyLimit: 30, heldAt: null, holdReason: null, holdDetail: null });
+
+    await db.update(mailboxes).set(hold).where(eq(mailboxes.id, m!.id));
+    expect(await updateMailbox(db, a!.id, m!.id, { dailyLimit: 20, resume: true })).toMatchObject({ dailyLimit: 20, heldAt: null, holdReason: null });
   });
 
   it("rejects forged and other-key states", async () => {
