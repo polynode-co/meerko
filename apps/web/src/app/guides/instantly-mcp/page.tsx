@@ -6,7 +6,8 @@ import { site } from "@/lib/site";
 import { instantlySources } from "@/lib/sources";
 
 // Targets "instantly mcp" (polynode-co/strategy#72). Instantly's facts are from its developer docs (MCP introduction, quickstart,
-// tools and authentication) and its help center articles on MCP, Claude and ChatGPT, all checked 30 Nov 2026.
+// tools and authentication) and its help center articles on MCP, Claude and ChatGPT, checked 30 Nov 2026. How clients connect
+// (introduction, quickstart and authentication) was checked again 29 Dec 2026.
 export const metadata: Metadata = {
   title: "Instantly MCP: What It Does, and an Open-Source Cold Email Engine Your Agent Runs | Meerko",
   description:
@@ -36,7 +37,7 @@ const Cite = citer(sources);
 
 const rows: [label: string, instantly: string, meerko: string][] = [
   ["Server", "Hosted at mcp.instantly.ai", "Hosted at api.meerko.ai/mcp, or self-hosted"],
-  ["Sign-in", "Instantly API key, or Instantly sign-in in Claude and ChatGPT", "OAuth (Google sign-in)"],
+  ["Sign-in", "OAuth (Instantly sign-in), or an API key for clients without OAuth", "OAuth (Google sign-in)"],
   ["Sending", "Instantly campaigns, from the email accounts in your Instantly workspace", "Multi-step sequences from your own Gmail, Outlook or IMAP mailbox"],
   ["Lead data", "Leads you add; Instantly's lead database is a separate Instantly Credits plan", "People and company search, with work emails found and verified"],
   ["Replies", "Read, reply to and forward emails; campaign analytics", "Watches your inbox, labels replies, stops the sequence, drafts answers you approve"],
@@ -50,12 +51,13 @@ export default function Page() {
       eyebrow="Guide · AI agents"
       h1="Instantly MCP: what it does, and an open-source cold email engine your agent runs"
       description={metadata.description as string}
+      updated={{ label: "29 Dec 2026", iso: "2026-12-29" }}
       lead={
         <p>
           Instantly MCP is Instantly&apos;s hosted MCP server, at <code className={code}>mcp.instantly.ai</code>: it lets an
           AI assistant such as Claude, ChatGPT or Cursor manage your Instantly workspace, from creating and pausing campaigns to adding
-          leads, reading replies and pulling analytics. You connect it with an Instantly API key, or by signing in to Instantly, and the
-          campaigns still send from Instantly. If you&apos;d rather your agent ran the whole thing on open-source code, Meerko finds the
+          leads, reading replies and pulling analytics. You connect it by signing in to Instantly, with an API key only for clients that can&apos;t
+          sign in, and the campaigns still send from Instantly. If you&apos;d rather your agent ran the whole thing on open-source code, Meerko finds the
           leads, sends the sequence from your own inbox and watches for replies.
         </p>
       }
@@ -70,7 +72,11 @@ export default function Page() {
       faq={[
         [
           "Does Instantly have an MCP server?",
-          "Yes. Instantly hosts one at mcp.instantly.ai. Most MCP clients connect with an Instantly API v2 key sent in the Authorization header; in Claude you can add it as a custom connector and sign in to Instantly instead, and ChatGPT has an Instantly plugin.",
+          "Yes. Instantly hosts one at mcp.instantly.ai. Claude, ChatGPT, Claude Code, Cursor, Codex, VS Code, Gemini CLI and other clients that support OAuth connect by signing in to Instantly.",
+        ],
+        [
+          "Do I need an API key for Instantly MCP?",
+          "Not if your client supports OAuth sign-in, as Claude, ChatGPT and Cursor do: you sign in to Instantly, pick a workspace and click Allow. For a client that can't sign in, create an Instantly API v2 key and send it in the Authorization header to https://mcp.instantly.ai/mcp.",
         ],
         [
           "What can the Instantly MCP server do?",
@@ -117,21 +123,48 @@ export default function Page() {
 
       <H2 id="connect">How to connect Instantly MCP</H2>
       <p>
-        In Claude, Instantly&apos;s help center has you add a custom connector under Customize → Connectors with this URL, then sign in to
-        your Instantly account; no API key is needed. On Claude Team or Enterprise, an admin adds the connector first.
-        <Cite s={S.connectors} />
+        If your client supports OAuth sign-in, you don&apos;t need an API key: give it the server URL, then sign in to Instantly in the
+        browser window it opens, pick a workspace and click Allow. You need the Owner, Admin or Editor role in that workspace.
+        <Cite s={S.quickstart} />
       </p>
-      <Sample title="Instantly MCP connector URL">https://mcp.instantly.ai</Sample>
+      <Sample title="Instantly MCP server URL">https://mcp.instantly.ai</Sample>
+      <ul className={bullets}>
+        <li>
+          Claude: add a custom connector with that URL under Customize → Connectors. On Claude Team or Enterprise, an owner adds it for the
+          organization first.<Cite s={S.quickstart} />
+        </li>
+        <li>
+          ChatGPT: in Instantly, open Integrations → AI connectors, click Add to ChatGPT, install the plugin and authorize your Instantly
+          account.<Cite s={S.connectors} />
+        </li>
+        <li>
+          Cursor: add a server with that URL to <code className={code}>~/.cursor/mcp.json</code>, or to{" "}
+          <code className={code}>.cursor/mcp.json</code> for one project, and sign in when Cursor asks.<Cite s={S.quickstart} />
+        </li>
+        <li>
+          Claude Code, Codex, VS Code and Gemini CLI: they sign in too, and Instantly&apos;s quickstart has the command or config for each.
+          <Cite s={S.quickstart} />
+        </li>
+      </ul>
+      <Sample title="Cursor: mcp.json">
+        {`{
+  "mcpServers": {
+    "instantly": {
+      "url": "https://mcp.instantly.ai"
+    }
+  }
+}`}
+      </Sample>
       <p>
-        In ChatGPT, Instantly has a plugin: in Instantly, open Integrations → AI connectors, click Add to ChatGPT, install the plugin and
-        authorize your Instantly account.<Cite s={S.connectors} /> For Cursor, n8n and other MCP clients, create an API v2 key under Settings → Integrations → API Keys,
-        choosing the scopes your workflows need, and point the client at{" "}
-        <code className={code}>https://mcp.instantly.ai/mcp</code>.<Cite s={S.quickstart} />
+        An API key is the fallback for clients that can&apos;t sign in with OAuth. Create an API v2 key under Settings → Integrations → API
+        Keys, choosing the scopes your workflows need, and point the client at{" "}
+        <code className={code}>https://mcp.instantly.ai/mcp</code>, with <code className={code}>/mcp</code> at the end.
+        <Cite s={S.auth} />
       </p>
       <p>
-        Instantly recommends sending the key in the <code className={code}>Authorization</code> header (or{" "}
-        <code className={code}>x-instantly-api-key</code>), because a key put in the URL path, as in{" "}
-        <code className={code}>/mcp/YOUR_API_KEY</code>, may be recorded in server logs.<Cite s={S.auth} /> The assistant can
+        Instantly prefers the key in the <code className={code}>Authorization</code> header, or in{" "}
+        <code className={code}>x-instantly-api-key</code> if your client can&apos;t send that one. A key put in the URL path, as in{" "}
+        <code className={code}>/mcp/YOUR_API_KEY</code>, may be recorded in server logs.<Cite s={S.auth} /> With a key, the assistant can
         only do what the key permits, so treat it like a password and give it the narrowest scopes that work.<Cite s={S.help} />
       </p>
 

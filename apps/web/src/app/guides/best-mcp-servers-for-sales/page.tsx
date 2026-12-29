@@ -17,6 +17,7 @@ const S = {
   apollo: { label: "Apollo docs: Apollo MCP", url: "https://docs.apollo.io/docs/apollo-mcp" },
   clay: { label: "Clay: Clay MCP guide", url: "https://www.clay.com/guides/clay-mcp" },
   instantly: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
+  instantlyAuth: { label: "Instantly developer docs: MCP authentication", url: "https://developer.instantly.ai/mcp/authentication" },
   smartlead: { label: "Smartlead API docs: MCP overview", url: "https://api.smartlead.ai/mcp/overview" },
   lemlist: { label: "lemlist developer docs: MCP server setup", url: "https://developer.lemlist.com/mcp/setup" },
   zoominfo: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
@@ -32,7 +33,7 @@ const rows: [server: string, official: string, where: string, auth: string, job:
   ["HubSpot", "Yes", "Hosted (mcp.hubspot.com)", "OAuth", "Read and write CRM records", S.hubspot],
   ["Apollo", "Yes", "Hosted (mcp.apollo.io/mcp)", "OAuth or master API key", "Search, enrichment, sequences, one-off emails", S.apollo],
   ["Clay", "Yes", "Connector in Claude, ChatGPT, Codex", "Sign-in", "Research, contacts, Clay Functions", S.clay],
-  ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "API key, or sign-in in Claude", "Campaigns, leads, replies, analytics", S.instantly],
+  ["Instantly", "Yes", "Hosted (mcp.instantly.ai)", "OAuth, or API key as a fallback", "Campaigns, leads, replies, analytics", S.instantly],
   ["Smartlead", "Yes", "Hosted (mcp.smartlead.ai/mcp)", "OAuth or API key", "Campaigns, leads, Master Inbox, analytics", S.smartlead],
   ["lemlist", "Yes", "Hosted (app.lemlist.com/mcp)", "OAuth or API key", "Campaigns, lead search, enrichment, inbox", S.lemlist],
   ["ZoomInfo", "Yes", "Hosted (mcp.zoominfo.com/mcp)", "OAuth, with a ZoomInfo license", "Company and contact data, intent, research", S.zoominfo],
@@ -154,8 +155,9 @@ export default function Page() {
 
       <H2 id="instantly">Instantly MCP</H2>
       <p>
-        Instantly hosts its server at <code className={code}>mcp.instantly.ai</code> and connects with an Instantly API key.
-        Its docs say it exposes the full Instantly V2 API as tools: email accounts and warmup, campaigns, leads and lead lists, reading and
+        Instantly hosts its server at <code className={code}>mcp.instantly.ai</code>. Clients that support OAuth, such as Claude,
+        ChatGPT and Cursor, connect by signing in to Instantly; an API key is the fallback for those that don&apos;t.
+        <Cite s={S.instantlyAuth} /> Its docs say it exposes the full Instantly V2 API as tools: email accounts and warmup, campaigns, leads and lead lists, reading and
         replying to emails, and analytics.<Cite s={S.instantly} /> The campaigns it builds still send from Instantly. Setup, what stays in
         Instantly and a side-by-side with Meerko are in the{" "}
         <a href="/guides/instantly-mcp" className={link}>Instantly MCP guide</a>.
