@@ -111,7 +111,7 @@ function Hero() {
           <h1 className="text-[36px] leading-[1.12] tracking-[-1.8px] text-balance [word-spacing:2px] sm:text-[48px] sm:leading-[1.17] sm:tracking-[-2.8px]">
             Your AI finds your next customers and emails them from your inbox.
           </h1>
-          <p className={`${sub} max-w-[602px]`}>You ask in Claude or ChatGPT. Meerko looks up the people you sell to, checks their work emails and sends nothing until you approve it.</p>
+          <p className={`${sub} max-w-[602px]`}>Your website already shows who you sell to. Meerko reads it, your AI finds those people, and nothing is sent until you approve it.</p>
         </div>
         <div className="relative mt-5 w-full max-w-[560px] p-4">
           <Ticks />
