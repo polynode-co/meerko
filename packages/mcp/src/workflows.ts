@@ -1,8 +1,8 @@
-// Meerko's workflows: one source for the MCP prompts (server.ts registers them as slash commands) and the skills in
-// the Perplexity and Claude plugins (scripts/perplexity-plugin.mts and scripts/claude-plugin.mts write
-// integrations/perplexity-plugin/ and integrations/claude-plugin/ from them). Each is a
-// short recipe over the tools; anything that emails someone waits for the user's OK. Plain data, no SDK imports, so
-// the scripts can read it without loading the server.
+// Meerko's workflows: one source for the MCP prompts (server.ts registers them as slash commands), the skills served
+// over MCP (skills.ts, servedSkillFile below) and the skills in the Perplexity and Claude plugins
+// (scripts/perplexity-plugin.mts and scripts/claude-plugin.mts write integrations/perplexity-plugin/ and
+// integrations/claude-plugin/ from them). Each is a short recipe over the tools; anything that emails someone waits
+// for the user's OK. Plain data, no SDK imports, so the scripts can read it without loading the server.
 
 export interface WorkflowArg {
   /** What the prompt's argument asks for, shown by the client. */
@@ -93,3 +93,62 @@ export const WORKFLOWS: Workflow[] = [
 
 /** The recipe as a skill reads it: each argument named the way the user would give it in the chat. */
 export const skillText = (w: Workflow) => w.text(Object.fromEntries(Object.entries(w.args).map(([k, a]) => [k, a.inSkill])));
+
+/** In the Claude plugin's skills and the ones served over MCP, since a skill is what the AI reads before it reaches for the tools. */
+export const CAUTION =
+  "Some Meerko tools send real email to real people, delete data for good or change a mailbox's settings, and searching for leads and finding emails spend credits. Ask me before you send, delete or change a mailbox, and never start, approve or send an email I haven't told you to.";
+
+/** A workflow as a SKILL.md: YAML front matter with its name and description, a title, an opening line, the recipe, and what follows it. */
+export const skillFile = (w: Workflow, opts: { name: string; descriptionSuffix: string; toolsLine: string; after?: string }) =>
+  [
+    "---",
+    `name: ${opts.name}`,
+    `description: ${JSON.stringify(`${w.description} ${opts.descriptionSuffix}`)}`,
+    "---",
+    "",
+    `# ${w.title}`,
+    "",
+    opts.toolsLine,
+    "",
+    skillText(w),
+    "",
+    ...(opts.after ? [opts.after, ""] : []),
+  ].join("\n");
+
+// The skills served over MCP end with the whole flow their recipe is part of, so the AI knows what comes before and
+// after it and where it has to wait for the user. The prompts and the plugins' skills are the recipe alone.
+const FLOW = {
+  outbound:
+    "## From an ideal customer to a sent email\n\n" +
+    "The recipe above is part of this flow. Do the part I asked for, then tell me the next step and wait for me.\n\n" +
+    "1. Ideal customer. get_workspace shows it (icp). If it isn't set, agree with me who I sell to and save it with set_icp.\n" +
+    "2. Search. Count the matches with find_leads (count_only) before you save any: counting is free, saving leads can spend credits.\n" +
+    "3. Emails. enrich_rows finds and verifies work emails, and can spend credits. Check my balance with get_workspace first and tell me what it will cost.\n" +
+    '4. Draft. Write the sequence and save it with manage_sequence (action "create"). Saving it sends nothing.\n' +
+    '5. Preview. Show me the emails as real leads would get them (list_sequences, view "preview") and change them until I\'m happy.\n' +
+    "6. Send, only once I've approved it. Then add the leads with enroll_rows and start it with start_sequence. If my workspace approves each email (sending_mode in get_workspace), show me the ones waiting (list_sequences, view \"pending\") and release with approve_emails only those I approve.",
+  replies:
+    "## From a reply to an answer\n\n" +
+    "1. List. list_replies shows the replies nobody has sorted yet.\n" +
+    "2. Classify. Set each one's intent with classify_reply.\n" +
+    "3. Draft. Check sending_mode in get_workspace first. If my workspace sends reply drafts on its own, saving a draft with draft_reply sends it, so show me the text and wait for my OK before you save it.\n" +
+    '4. Approve. Show me the drafts (list_replies, view "drafts"). I approve each one in Meerko, or tell you which to release with approve_emails.',
+};
+
+/** Which flows each workflow is part of. */
+const FLOWS_OF: Record<string, (keyof typeof FLOW)[]> = {
+  "find-leads": ["outbound"],
+  "first-customers": ["outbound"],
+  "write-sequence": ["outbound"],
+  "triage-replies": ["replies"],
+  pipeline: ["outbound", "replies"],
+};
+
+/** A workflow as the SKILL.md Meerko's MCP server serves. The client already has the tools, so nothing on connecting. */
+export const servedSkillFile = (w: Workflow) =>
+  skillFile(w, {
+    name: w.name,
+    descriptionSuffix: "Uses Meerko's tools.",
+    toolsLine: CAUTION,
+    after: (FLOWS_OF[w.name] ?? []).map((f) => FLOW[f]).join("\n\n"),
+  });

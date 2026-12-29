@@ -8,6 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { instrument } from "@posthog/mcp";
 import { createServer as createMcpServer, DRAFTER_PROMPTS, DRAFTER_TOOLS } from "@meerko/mcp/server";
 import { MCP_ANALYTICS_OPTIONS } from "@meerko/mcp/analytics";
+import { answerModern, createModernServer, isModernRequest, mcpSkillsEnabled } from "@meerko/mcp/modern";
 import { MeerkoClient } from "@meerko/sdk";
 import {
   addColumn,
@@ -366,6 +367,8 @@ export interface AppDeps {
   allowPrivateHooks?: boolean;
   /** MCP Events for ChatGPT (`events/*`, routine.due). On unless MEERKO_MCP_EVENTS=0. */
   mcpEvents?: boolean;
+  /** Meerko's workflows as skills over MCP. MEERKO_MCP_SKILLS=1 or 0; unset, on only where APP_ENV is dev. */
+  mcpSkills?: boolean;
   /** Overrides fetch for Autopilot's calls (tests). */
   hookFetch?: typeof fetch;
   /**
@@ -952,8 +955,11 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (!(err instanceof OAuthError)) throw err;
     return c.json({ error: err.error, error_description: err.message }, err.error === "invalid_client" ? 401 : 400, { "cache-control": "no-store" });
   };
+  const skills = deps.mcpSkills ?? mcpSkillsEnabled();
+  // MCP revision 2026-07-28, served only with the skills on, names the method in headers too.
+  const modernHeaders = skills ? ["mcp-method", "mcp-name"] : [];
   // Browser-based MCP clients (e.g. the MCP Inspector) call these cross-origin. No cookies are involved.
-  const publicCors = cors({ origin: "*", allowHeaders: ["authorization", "content-type", "mcp-protocol-version"], exposeHeaders: ["www-authenticate"] });
+  const publicCors = cors({ origin: "*", allowHeaders: ["authorization", "content-type", "mcp-protocol-version", ...modernHeaders], exposeHeaders: ["www-authenticate"] });
   app.use("/.well-known/*", publicCors);
   app.use("/oauth/register", publicCors);
   app.use("/oauth/token", publicCors);
@@ -1119,12 +1125,12 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       return app.request(input instanceof URL ? input.toString() : input, { ...init, headers }, { mcpClient });
     };
     const client = new MeerkoClient({ apiUrl: issuer(c), apiKey: token, fetch: inProcess as typeof fetch });
-    const server = createMcpServer(() => client, drafter ? { only: { tools: DRAFTER_TOOLS, prompts: DRAFTER_PROMPTS } } : {});
     // PostHog MCP analytics ($mcp_tool_call, sessions, errors). Instrumented here, not in createServer, so the docs
     // reference built from packages/mcp has no analytics in it. MCP_ANALYTICS_OPTIONS keeps every tool's schema as
     // declared: no injected `context`/`llm_model`/`conversation_id` arguments (their text tripped ChatGPT's approval
     // classifier).
-    if (analytics.posthog) {
+    const instrumented = <T extends object>(server: T): T => {
+      if (!analytics.posthog) return server;
       instrument(server, analytics.posthog, {
         ...MCP_ANALYTICS_OPTIONS,
         // The same person as on the web dashboard (user id), so agent and dashboard activity join up.
@@ -1148,25 +1154,35 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         eventProperties: async () => ({ ...analytics.common, surface: drafter ? "mcp_drafter" : "mcp" }),
         logger: (message) => console.warn(`[posthog-mcp] ${message}`),
       });
-    }
-    // MCP Events (ChatGPT, core/routines/mcp-events.ts): the SDK has no events support, so `events/*` are answered
-    // here, and `initialize` advertises `events`. Only single requests on the full connector; anything else goes on.
+      return server;
+    };
     const events = !drafter && (deps.mcpEvents ?? mcpEventsEnabled());
-    let method: unknown;
-    if (events) {
-      const rpc = (await c.req.raw.clone().json().catch(() => null)) as { id?: unknown; method?: unknown; params?: unknown } | null;
-      method = rpc && !Array.isArray(rpc) ? rpc.method : undefined;
-      if (isEventsMethod(method)) {
-        await server.close();
-        const answer = await answerEventsRequest(db, auth.actor?.id ?? null, method, rpc!.params, { box, fetch: deps.hookFetch, allowPrivate: deps.allowPrivateHooks });
-        return c.json({ jsonrpc: "2.0", id: rpc!.id ?? null, ...answer });
-      }
+    const rpc = events || (skills && !drafter) ? ((await c.req.raw.clone().json().catch(() => null)) as { id?: unknown; method?: unknown; params?: unknown } | null) : null;
+    const method = rpc && !Array.isArray(rpc) ? rpc.method : undefined;
+    // Workflows served as skills (packages/mcp/src/modern.ts): only to clients on MCP revision 2026-07-28, which a
+    // second server answers. Everyone else, and everyone with the flag off, stays on the server below. The drafter has
+    // none: its agent runs with nobody there to approve, on the routine's own brief.
+    const modern = skills && !drafter && rpc !== null && (await isModernRequest(c.req.raw, rpc));
+    // MCP Events (ChatGPT, core/routines/mcp-events.ts): the SDK has no events support, so `events/*` are answered
+    // here, and `initialize` (`server/discover` on 2026-07-28) advertises `events`. Only single requests on the full
+    // connector; anything else goes on.
+    if (events && isEventsMethod(method)) {
+      const answer = await answerEventsRequest(db, auth.actor?.id ?? null, method, rpc!.params, { box, fetch: deps.hookFetch, allowPrivate: deps.allowPrivateHooks });
+      // Every result on 2026-07-28 says whether it's complete.
+      if (modern && "result" in answer) answer.result = { resultType: "complete", ...answer.result };
+      return c.json({ jsonrpc: "2.0", id: rpc!.id ?? null, ...answer });
     }
-    const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    await server.connect(transport);
+    const server = modern ? null : instrumented(createMcpServer(() => client, drafter ? { only: { tools: DRAFTER_TOOLS, prompts: DRAFTER_PROMPTS } } : {}));
+    const answer = async () => {
+      if (!server) return answerModern(c.req.raw, rpc, async () => instrumented(await createModernServer(() => client)));
+      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      await server.connect(transport);
+      return transport.handleRequest(c.req.raw);
+    };
     try {
-      const res = await transport.handleRequest(c.req.raw);
-      if (events && method === "initialize" && res.headers.get("content-type")?.includes("application/json")) {
+      const res = await answer();
+      const handshake = method === "initialize" || (modern && method === "server/discover");
+      if (events && handshake && res.headers.get("content-type")?.includes("application/json")) {
         const doc = (await res.clone().json().catch(() => null)) as { result?: { capabilities?: Record<string, unknown> } } | null;
         const caps = doc?.result?.capabilities;
         if (caps && !("events" in caps)) {
@@ -1178,7 +1194,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       }
       return res;
     } finally {
-      await server.close();
+      await server?.close();
       // Cloud Run throttles CPU once the response is sent, so events go out before it.
       await analytics.posthog?.flush().catch(() => {});
     }

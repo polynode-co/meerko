@@ -33,6 +33,7 @@
 import { TOOL_ANNOTATIONS } from "../packages/mcp/src/annotations.ts";
 import {
   AUTHOR as author,
+  CAUTION,
   CLAUDE_DOCS_URL as DOCS_URL,
   copyOf,
   DATA_AND_OPT_OUT,
@@ -62,10 +63,6 @@ if (!DESCRIPTION.endsWith(APPROVAL)) throw new Error("plugin-files.mts's DESCRIP
 const ACTIONS =
   " Its tools can send real email from your mailboxes, delete leads, tables and sequences for good, change your mailboxes' settings, spend credits, and give you a link to the page where you buy more.";
 const description = `${DESCRIPTION.slice(0, -APPROVAL.length)}${ACTIONS}${APPROVAL}`;
-
-/** In every skill, since a skill is what Claude reads before it reaches for the tools. */
-const CAUTION =
-  "Some Meerko tools send real email to real people, delete data for good or change a mailbox's settings, and searching for leads and finding emails spend credits. Ask me before you send, delete or change a mailbox, and never start, approve or send an email I haven't told you to.";
 
 const skill = (w: (typeof WORKFLOWS)[number]) =>
   skillFile(w, {

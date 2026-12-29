@@ -6,9 +6,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { skillText, WORKFLOWS, type Workflow } from "../packages/mcp/src/workflows.ts";
+import { CAUTION, skillFile, WORKFLOWS } from "../packages/mcp/src/workflows.ts";
 
-export { WORKFLOWS };
+export { CAUTION, skillFile, WORKFLOWS };
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -69,22 +69,6 @@ export interface PluginFile {
 
 /** A file of the repo, copied into a plugin as it is. */
 export const copyOf = (repoPath: string) => readFileSync(join(root, repoPath));
-
-/** A workflow as a SKILL.md: YAML front matter with its name and description, a title, a line on where the tools are, the recipe. */
-export const skillFile = (w: Workflow, opts: { name: string; descriptionSuffix: string; toolsLine: string }) =>
-  [
-    "---",
-    `name: ${opts.name}`,
-    `description: ${JSON.stringify(`${w.description} ${opts.descriptionSuffix}`)}`,
-    "---",
-    "",
-    `# ${w.title}`,
-    "",
-    opts.toolsLine,
-    "",
-    skillText(w),
-    "",
-  ].join("\n");
 
 /** Every file under the folder, relative to it. */
 const onDisk = (dir: string, prefix = ""): string[] =>
