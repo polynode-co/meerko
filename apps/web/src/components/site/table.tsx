@@ -58,9 +58,9 @@ export function DataTable({
                     data-label={head[i]}
                     className={`min-w-0 break-words md:px-[19px] md:py-3.5 ${
                       tiles
-                        ? "max-md:rounded-[6px] max-md:bg-(--surface) max-md:p-2.5 max-md:text-[14px] max-md:leading-[21px] max-md:before:block max-md:before:text-[13px] max-md:before:leading-5 max-md:before:text-(--text-muted) max-md:before:content-[attr(data-label)]"
+                        ? "max-md:rounded-[6px] max-md:bg-(--surface) max-md:p-2.5 max-md:text-[14px] max-md:leading-[21px] max-md:before:block max-md:before:text-[13px] max-md:before:leading-5 max-md:before:content-[attr(data-label)]"
                         : "max-md:p-0 max-md:text-(--text-muted)"
-                    } ${i === highlight ? "font-medium max-md:before:font-semibold max-md:before:text-(--accent-ink)" : ""}`}
+                    } ${i === highlight ? "font-medium max-md:before:font-semibold max-md:before:text-(--accent-ink)" : "max-md:before:text-(--text-muted)"}`}
                   >
                     {cell}
                   </td>

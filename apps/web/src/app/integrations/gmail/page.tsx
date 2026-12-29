@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { H2, RampChart, Timeline, citer } from "@/components/lookout/marketing/ui";
 import { IntegrationShell } from "@/components/integrations/integration-shell";
+import { RampChart } from "@/components/integrations/ramp-chart";
+import { citer } from "@/components/site/marketing";
+import { C, H2, L, Timeline } from "@/components/site/prose";
 import { mailMergeSources } from "@/lib/sources";
 
 // Targets "gmail mail merge" / "mail merge for gmail" (5.4k/mo, KD 58), "free mail merge for gmail" (140) and
@@ -29,7 +31,7 @@ export default function GmailIntegration() {
           Meerko sends each lead their own email from your Gmail or Google Workspace inbox, filled in from their row in a table. Follow-ups
           go out days later in the same thread, and the sequence stops for anyone who answers. Every email sits in your Sent folder and every
           reply lands in your inbox. Sending mail merges with GMass today? See the{" "}
-          <a href="/alternatives/gmass" className="text-lk-lime hover:underline">GMass alternative</a>.
+          <L href="/alternatives/gmass">GMass alternative</L>.
         </p>
       }
       steps={[
@@ -74,7 +76,7 @@ export default function GmailIntegration() {
       <H2 id="how">How it works</H2>
       <p>
         Your leads live in a table, one row each. A sequence is a list of steps: step 1 has a subject, and any{" "}
-        <code className="font-plex text-[15px] text-lk-fg">{"{{column}}"}</code> in a subject or body is filled in from the lead&apos;s row.
+        <C>{"{{column}}"}</C> in a subject or body is filled in from the lead&apos;s row.
         Meerko sends during a window you choose (9:00 to 17:00, Monday to Friday by default, in the recipient&apos;s timezone) and adds an
         unsubscribe link and Gmail&apos;s one-click unsubscribe header to every email.
       </p>
@@ -84,7 +86,7 @@ export default function GmailIntegration() {
         threads
         <Cite s={mailMergeSources.gmail} />. Meerko adds what a cold email needs around that: the follow-ups, the stop on reply and a
         reply inbox. Step-by-step instructions for each way to mail merge in Gmail are in{" "}
-        <a href="/guides/gmail-mail-merge" className="text-lk-lime hover:underline">how to mail merge in Gmail</a>.
+        <L href="/guides/gmail-mail-merge">how to mail merge in Gmail</L>.
       </p>
 
       <H2 id="safe">Sending safely from Gmail</H2>
@@ -92,8 +94,7 @@ export default function GmailIntegration() {
         Each mailbox has a daily limit (50 by default, from 1 to 500) and waits 3 to 7 minutes between sends, so nothing goes out in a
         burst. A newly connected mailbox ramps up from 10 a day to its limit over 21 days, and Meerko checks SPF, DKIM and DMARC for your
         domain. Several mailboxes can share one sequence. More in the{" "}
-        <a href="/guides/gmail-sending-limits" className="text-lk-lime hover:underline">Gmail sending limits</a> and{" "}
-        <a href="/guides/email-deliverability" className="text-lk-lime hover:underline">deliverability</a> guides.
+        <L href="/guides/gmail-sending-limits">Gmail sending limits</L> and <L href="/guides/email-deliverability">deliverability</L> guides.
       </p>
       <RampChart />
       <p>
@@ -104,7 +105,7 @@ export default function GmailIntegration() {
       <H2 id="agent">Or let your agent run it</H2>
       <p>
         Everything above also works from Claude Code, Cursor or Codex: ask for a lead list, have your agent write the sequence, and approve
-        it before anything is sent. See <a href="/docs/claude-code" className="text-lk-lime hover:underline">Claude Code setup</a>.
+        it before anything is sent. See <L href="/docs/claude-code">Claude Code setup</L>.
       </p>
     </IntegrationShell>
   );

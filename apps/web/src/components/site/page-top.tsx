@@ -1,6 +1,8 @@
+import { Plus } from "lucide-react";
 import { JsonLd } from "@/components/json-ld";
 import { site } from "@/lib/site";
 import { Ticks } from "../ui/marks";
+import { LogoTile } from "./marketing";
 import { wrap } from "./type";
 
 type Crumb = [label: string, path: string];
@@ -51,11 +53,32 @@ export interface PageTopProps {
   above?: React.ReactNode;
   /** Under the lead, inside the corner marks: buttons, a search field. */
   children?: React.ReactNode;
+  /** Under the corner marks, e.g. a line of small print. */
+  below?: React.ReactNode;
   center?: boolean;
+  /** A smaller title, for a narrow column. */
+  small?: boolean;
 }
 
+/** Two logos side by side with a label, over a comparison's or an integration's title. No `src` is Meerko's own mark. */
+export function LogoPair({ a, b, versus = false, label }: { a: { src?: string; alt?: string }; b: { src?: string; alt?: string }; versus?: boolean; label: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3.5 text-[14px] leading-5">
+      <LogoTile size={44} {...a} />
+      {versus ? <span className="text-(--text-muted)">vs</span> : <Plus aria-hidden className="size-3.5 text-(--text-muted)" strokeWidth={1.5} />}
+      <LogoTile size={44} {...b} />
+      <p className="font-medium text-(--accent-ink)">{label}</p>
+    </div>
+  );
+}
+
+const titleSize = {
+  normal: "sm:text-[48px] sm:tracking-[-2.3px]",
+  small: "sm:text-[44px] sm:tracking-[-2px] lg:text-[36px] lg:tracking-[-1.5px] xl:text-[44px] xl:tracking-[-2px]",
+};
+
 /** The top of a page: breadcrumbs, then the label, title and lead between corner marks. */
-export function PageTop({ crumbs, trail, label, title, lead, above, children, center = false }: PageTopProps) {
+export function PageTop({ crumbs, trail, label, title, lead, above, children, below, center = false, small = false }: PageTopProps) {
   return (
     <header className={`flex w-full flex-col gap-5 ${center ? "mx-auto max-w-[822px] text-center" : ""}`}>
       {crumbs && <Breadcrumbs items={crumbs} trail={trail} />}
@@ -63,21 +86,22 @@ export function PageTop({ crumbs, trail, label, title, lead, above, children, ce
       <div className={`relative flex flex-col p-5 ${center ? "items-center" : ""}`}>
         <Ticks />
         {label && <p className="mb-2.5 font-label text-[12px] leading-5 text-(--accent-ink)">{label}</p>}
-        <h1 className="font-head text-[32px] leading-[1.13] tracking-[-1.3px] text-balance text-(--ink) sm:text-[48px] sm:leading-[1.15] sm:tracking-[-2.3px]">{title}</h1>
+        <h1 className={`font-head text-[32px] leading-[1.13] tracking-[-1.3px] text-balance text-(--ink) sm:leading-[1.15] ${titleSize[small ? "small" : "normal"]}`}>{title}</h1>
         {lead && <div className="mt-3.5 max-w-[780px] text-[17px] leading-[27px] text-(--text-muted)">{lead}</div>}
         {children && <div className="mt-[30px] w-full">{children}</div>}
       </div>
+      {below}
     </header>
   );
 }
 
-/** PageTop at the top of a marketing page. `aside` sits to its right on wide screens (a chat, a window) and under it on small ones. */
+/** PageTop at the top of a marketing page. `aside` sits to its right on wide screens (a chat, a window) and under it on small ones; the next section then opens with its divider. */
 export function MarketingTop({ aside, ...top }: PageTopProps & { aside?: React.ReactNode }) {
   return (
-    <section className={`${wrap} pt-24 lg:pt-[138px]`}>
+    <section className={`${wrap} pt-24 lg:pt-[138px] ${aside ? "pb-14 lg:pb-[88px]" : ""}`}>
       {aside ? (
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
-          <PageTop {...top} />
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+          <PageTop small {...top} />
           {aside}
         </div>
       ) : (

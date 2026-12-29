@@ -77,7 +77,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       link: { href: "/docs/claude-code", label: "Claude Code setup" },
     },
     chat: {
-      window: "CLAUDE — NEW CHAT",
+      window: "Claude — new chat",
       prompt: "Find 20 heads of growth at Series A fintechs in Spain and verify their emails.",
       tools: ["Find people", "Find and verify emails"],
       reply: "Found 20 and verified 17 work emails. They're in a table called “Fintech growth, Spain”. Want a 3-step sequence for them?",
@@ -171,7 +171,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       ],
     },
     chat: {
-      window: "CHATGPT — NEW CHAT",
+      window: "ChatGPT — new chat",
       prompt: "@Meerko find 20 heads of growth at Series A fintechs in Spain and verify their emails.",
       tools: ["Find people", "Find and verify emails"],
       reply: "Found 20 and verified 17 work emails. Want me to write a 3-step sequence and show you a preview first?",
@@ -257,7 +257,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       ],
     },
     chat: {
-      window: "PERPLEXITY — NEW THREAD",
+      window: "Perplexity — new thread",
       prompt: "Using Meerko, find 20 heads of growth at Series A fintechs in Spain and verify their emails.",
       tools: ["Find people", "Find and verify emails"],
       reply: "Found 20 and verified 17 work emails. They're in a table called “Fintech growth, Spain”. Want a 3-step sequence for them?",
@@ -356,7 +356,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       link: { href: PLUGIN_SKILLS_GITHUB, label: "The skills on GitHub" },
     },
     chat: {
-      window: "MISTRAL VIBE — NEW CHAT",
+      window: "Mistral Vibe — new chat",
       prompt: "Find 20 heads of growth at Series A fintechs in Spain and verify their emails.",
       tools: ["Find people", "Find and verify emails"],
       reply: "Found 20 and verified 17 work emails. They're in a table called “Fintech growth, Spain”. Want a 3-step sequence for them?",
