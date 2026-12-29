@@ -7,6 +7,7 @@ import { approveEmails } from "@/app/app/actions";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
+import { Outcome } from "@/components/ui/notice";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -42,9 +43,9 @@ export function PendingEmails({ sequenceId, emails, total, names = {}, quiet = f
         </span>
       </div>
       {result && (
-        <p role="status" className={`border-b border-kit-line px-4 py-2.5 text-[14px] ${result.ok ? "bg-kit-success-soft text-kit-success" : "bg-kit-danger-soft text-kit-danger"}`}>
+        <Outcome ok={result.ok} className="border-b border-kit-line px-4 py-2.5">
           {result.text}
-        </p>
+        </Outcome>
       )}
       {emails.map((e) => {
         const name = names[e.enrollment_id];

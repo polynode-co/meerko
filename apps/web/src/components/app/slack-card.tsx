@@ -8,6 +8,7 @@ import { band, Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button, focusRing } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 
 /**
@@ -31,6 +32,7 @@ export function SlackCard({
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [webhookOpen, setWebhookOpen] = useState(!appAvailable);
+  const [leaving, setLeaving] = useState(false);
 
   const act = (fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) =>
     start(async () => {
@@ -75,15 +77,13 @@ export function SlackCard({
                 variant="ghost"
                 size="sm"
                 disabled={pending}
-                onClick={() => {
-                  if (!window.confirm("Stop posting to Slack?")) return;
-                  act(removeSlack);
-                }}
+                onClick={() => setLeaving(true)}
               >
                 Disconnect
               </Button>
             </span>
           )}
+          {leaving && <ConfirmDialog title="Stop posting to Slack?" confirm="Disconnect" onClose={() => setLeaving(false)} onConfirm={() => act(removeSlack)} />}
         </div>
       ) : (
         <div className="flex flex-col gap-2.5 px-[18px] py-3.5">

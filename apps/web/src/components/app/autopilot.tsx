@@ -29,7 +29,7 @@ import { Card, CardHead, headLink } from "@/components/ui/card";
 import { Chip, type ChipTone } from "@/components/ui/chip";
 import { RadioRow, Toggle } from "@/components/ui/choice";
 import { CopyButton, CopyField } from "@/components/ui/copy";
-import { Dialog, DialogBody, DialogFoot, SidePanel } from "@/components/ui/dialog";
+import { ConfirmDialog, SidePanel } from "@/components/ui/dialog";
 import { labelClass, Textarea, TextInput } from "@/components/ui/field";
 import { Callout, Notice } from "@/components/ui/notice";
 import { Table, TableHead, Td, Th, thText, Tr } from "@/components/ui/table";
@@ -84,7 +84,7 @@ const keepFields = (send: (data: FormData) => void) => (e: FormEvent<HTMLFormEle
   startTransition(() => send(data));
 };
 
-const radioList ="overflow-hidden rounded-kit border border-kit-line-strong";
+const radioList = "overflow-hidden rounded-kit border border-kit-line-strong";
 
 /** Name, brief and when. Creates a routine in a side panel, or edits one inside its card. */
 function RoutineForm({ routine, hasReplies, onDone }: { routine?: Routine; hasReplies: boolean; onDone: () => void }) {
@@ -103,7 +103,7 @@ function RoutineForm({ routine, hasReplies, onDone }: { routine?: Routine; hasRe
   const repliesTaken = hasReplies && routine?.when !== "replies";
 
   const form = (
-    <form id={id} onSubmit={keepFields(submit)}className="flex flex-col gap-5">
+    <form id={id} onSubmit={keepFields(submit)} className="flex flex-col gap-5">
       {routine && <input type="hidden" name="id" value={routine.id} />}
       <input type="hidden" name="when" value={when} />
       <TextInput label="Name" name="name" required maxLength={80} defaultValue={routine?.name} placeholder="Answer new replies" />
@@ -262,7 +262,7 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
         <p className={note}>{setup.howItRuns}</p>
 
         {canSetTrigger ? (
-          <form onSubmit={keepFields(save)}className="flex flex-col gap-5">
+          <form onSubmit={keepFields(save)} className="flex flex-col gap-5">
             <input type="hidden" name="id" value={routine.id} />
             <input type="hidden" name="kind" value={kind} />
             <fieldset className="min-w-0">
@@ -493,23 +493,9 @@ function RoutineCard({ routine: r, hasReplies }: { routine: Routine; hasReplies:
         </span>
       </CardHead>
       {deleting && (
-        <Dialog title={`Delete “${r.name}”?`} onClose={() => setDeleting(false)} width={440}>
-          <DialogBody>Its run history goes with it.</DialogBody>
-          <DialogFoot>
-            <Button variant="ghost" onClick={() => setDeleting(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                setDeleting(false);
-                act(() => deleteRoutine(r.id));
-              }}
-            >
-              Delete
-            </Button>
-          </DialogFoot>
-        </Dialog>
+        <ConfirmDialog title={`Delete “${r.name}”?`} confirm="Delete" onClose={() => setDeleting(false)} onConfirm={() => act(() => deleteRoutine(r.id))}>
+          Its run history goes with it.
+        </ConfirmDialog>
       )}
 
       {editing ? (

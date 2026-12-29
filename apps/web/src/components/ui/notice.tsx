@@ -29,6 +29,17 @@ export function Notice({ tone = "info", title, icon, action, children, className
   );
 }
 
+/** What came of a form or a button, as a plain line with its icon: beside the button, in a dialog or along the bottom of a card. */
+export function Outcome({ ok = false, children, className = "" }: { ok?: boolean; children: ReactNode; className?: string }) {
+  const Icon = ok ? CircleCheck : TriangleAlert;
+  return (
+    <p role={ok ? "status" : "alert"} className={`flex items-start gap-2 text-[14px] leading-5 ${ok ? "text-kit-success" : "text-kit-danger"} ${className}`}>
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  );
+}
+
 /** A note with a small label, a title and a sentence. `info` is white, with the label in the yellow's ink. */
 export function Callout({ tone = "info", label, title, icon, children }: { tone?: NoticeTone; label?: ReactNode; title?: ReactNode; icon?: LucideIcon; children?: ReactNode }) {
   const look = looks[tone];

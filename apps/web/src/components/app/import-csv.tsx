@@ -7,7 +7,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { FileDrop } from "@/components/ui/file-drop";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 
 /** Opens a small form: a CSV with a header row becomes a new table, and the browser goes to it. */
 export function ImportCsv({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {
@@ -46,7 +46,7 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             </p>
           </div>
           <TextInput name="name" label="Table name" placeholder="Defaults to the file name" />
-          {state && !state.ok && !pending && <FormNote>{state.error}</FormNote>}
+          {state && !state.ok && !pending && <Outcome>{state.error}</Outcome>}
         </DialogBody>
         <DialogFoot>
           <Button variant="ghost" onClick={onClose}>

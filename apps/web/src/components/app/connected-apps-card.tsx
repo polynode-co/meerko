@@ -10,6 +10,7 @@ import { formatWhen } from "@/components/app/ui";
 import { Button, buttonClass } from "@/components/ui/button";
 import { capsLabel, Card, headLink, IconTile } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import type { ListedClient } from "@/lib/official-listings";
 
 /** Connections → Your agent: agents and the CLI that signed in with OAuth. Disconnecting ends their access at once. */
@@ -28,6 +29,7 @@ export function ConnectedAppsCard({
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
+  const [asking, setAsking] = useState<ConnectedApp>();
   return (
     <section id="agent" className="scroll-mt-6">
       <SectionHead title="Your agent" note="signed in over MCP">
@@ -57,13 +59,7 @@ export function ConnectedAppsCard({
                 variant="ghost"
                 size="sm"
                 disabled={pending}
-                onClick={() => {
-                  if (!window.confirm(`Disconnect ${a.name}? It loses access to this workspace right away.`)) return;
-                  start(async () => {
-                    const res = await disconnectApp(a.id);
-                    setError(res.ok ? undefined : res.error);
-                  });
-                }}
+                onClick={() => setAsking(a)}
                 aria-label={`Disconnect ${a.name}`}
               >
                 Disconnect
@@ -95,6 +91,21 @@ export function ConnectedAppsCard({
           </Outcome>
         )}
       </Card>
+      {asking && (
+        <ConfirmDialog
+          title={`Disconnect ${asking.name}?`}
+          confirm="Disconnect"
+          onClose={() => setAsking(undefined)}
+          onConfirm={() =>
+            start(async () => {
+              const res = await disconnectApp(asking.id);
+              setError(res.ok ? undefined : res.error);
+            })
+          }
+        >
+          It loses access to this workspace right away.
+        </ConfirmDialog>
+      )}
     </section>
   );
 }

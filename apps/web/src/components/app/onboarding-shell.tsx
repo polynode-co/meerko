@@ -50,7 +50,7 @@ export function OnboardingShell({
           <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${on ? "bg-kit-ink" : "bg-white ring-1 ring-kit-line-strong ring-inset"}`} />
         ))}
       </div>
-      <header className="flex min-h-[65px] sm:min-h-[69px]shrink-0 items-center justify-between gap-4 px-5 pt-5 pb-4 sm:px-12 sm:pt-[22px] sm:pb-[18px]">
+      <header className="flex min-h-[65px] sm:min-h-[69px] shrink-0 items-center justify-between gap-4 px-5 pt-5 pb-4 sm:px-12 sm:pt-[22px] sm:pb-[18px]">
         <span className="flex items-center gap-2">
           <LogoMark size={39} />
           <span className="font-head text-[26px] leading-none tracking-[-1px] text-kit-ink">meerko</span>

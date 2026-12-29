@@ -7,6 +7,7 @@ import { approveDraft, classifyReply, discardDraft, sendReply, type ActionResult
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
 import { labelClass, Select, Textarea } from "@/components/ui/field";
+import { Outcome } from "@/components/ui/notice";
 import { label } from "./ui";
 
 /**
@@ -77,9 +78,7 @@ export function DraftPanel({
   const fromPhone = <p className={`text-center text-[13px] sm:hidden ${blocked ? "text-kit-danger" : "text-kit-muted"}`}>{blocked ? "Sending is off until the mailbox is back" : "From your mailbox, same thread"}</p>;
 
   const feedback = result && (
-    <p role="status" className={`text-[14px] ${result.ok ? "text-kit-success" : "text-kit-danger"}`}>
-      {result.ok ? (result.message ?? "Saved") : result.error}
-    </p>
+    <Outcome ok={result.ok}>{result.ok ? (result.message ?? "Saved") : result.error}</Outcome>
   );
 
   if (!draft) {

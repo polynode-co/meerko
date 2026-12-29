@@ -11,7 +11,7 @@ import { capsLabel, Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { RadioCard } from "@/components/ui/choice";
 import { CopyButton } from "@/components/ui/copy";
-import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { labelClass, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 
@@ -29,6 +29,7 @@ export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUr
   const [revoking, startRevoke] = useTransition();
   const [error, setError] = useState<string>();
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<ApiKey>();
   // The last key the person closed the reveal dialog on, so it isn't shown again.
   const [seen, setSeen] = useState<string>();
   const newKey = created?.ok && created.key && created.key !== seen ? created.key : null;
@@ -76,13 +77,7 @@ export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUr
                 size="sm"
                 className="justify-self-end"
                 disabled={revoking}
-                onClick={() => {
-                  if (!window.confirm(`Revoke "${k.name}"? Anything using it stops working.`)) return;
-                  startRevoke(async () => {
-                    const res = await revokeApiKey(k.id);
-                    setError(res.ok ? undefined : res.error);
-                  });
-                }}
+                onClick={() => setAsking(k)}
                 aria-label={`Revoke ${k.name}`}
               >
                 Revoke
@@ -97,6 +92,22 @@ export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUr
         )}
         {!canManage && <p className={`${band} ${rowSub}`}>Sign in with your account, not an API key, to create or revoke keys.</p>}
       </Card>
+
+      {asking && (
+        <ConfirmDialog
+          title={`Revoke "${asking.name}"?`}
+          confirm="Revoke"
+          onClose={() => setAsking(undefined)}
+          onConfirm={() =>
+            startRevoke(async () => {
+              const res = await revokeApiKey(asking.id);
+              setError(res.ok ? undefined : res.error);
+            })
+          }
+        >
+          Anything using it stops working.
+        </ConfirmDialog>
+      )}
 
       {open && !newKey && (
         <Dialog title="Create API key" onClose={() => setOpen(false)} width={520}>

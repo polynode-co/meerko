@@ -4,7 +4,8 @@ import { Pause, Play } from "lucide-react";
 import { useState, useTransition } from "react";
 import { setSequenceRunning } from "@/app/app/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { Outcome } from "@/components/ui/notice";
 
 /** Start (or resume) and pause. Starting sends real emails, so it asks for confirmation. */
 export function SequenceToggle({ id, status }: { id: string; status: "draft" | "active" | "paused" }) {
@@ -20,11 +21,7 @@ export function SequenceToggle({ id, status }: { id: string; status: "draft" | "
     });
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 max-sm:flex-1">
-      {error && (
-        <span role="alert" className="max-w-xs text-[13px] text-kit-danger">
-          {error}
-        </span>
-      )}
+      {error && <Outcome className="max-w-xs">{error}</Outcome>}
       {running ? (
         <Button icon={<Pause aria-hidden />} loading={pending} onClick={toggle}>
           {pending ? "Saving…" : "Pause sending"}
@@ -37,23 +34,9 @@ export function SequenceToggle({ id, status }: { id: string; status: "draft" | "
         </span>
       )}
       {asking && (
-        <Dialog title={`${verb}?`} onClose={() => setAsking(false)} width={440}>
-          <DialogBody>Emails go to real people from your mailbox, within the send window.</DialogBody>
-          <DialogFoot>
-            <Button variant="ghost" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setAsking(false);
-                toggle();
-              }}
-            >
-              {verb}
-            </Button>
-          </DialogFoot>
-        </Dialog>
+        <ConfirmDialog title={`${verb}?`} confirm={verb} variant="primary" onClose={() => setAsking(false)} onConfirm={toggle}>
+          Emails go to real people from your mailbox, within the send window.
+        </ConfirmDialog>
       )}
     </div>
   );

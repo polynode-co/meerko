@@ -6,7 +6,7 @@ import { createTable, deleteTable, renameTable } from "@/app/app/actions";
 import { Button, IconButton, type ButtonVariant } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { errorClass, TextInput } from "@/components/ui/field";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 
 /** "New table": a name, then the browser opens the empty table to add leads to. */
 export function NewTable({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {
@@ -34,7 +34,7 @@ function NewTableDialog({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit}>
         <DialogBody>
           <TextInput name="name" label="Table name" required maxLength={120} />
-          {state && !state.ok && !pending && <FormNote>{state.error}</FormNote>}
+          {state && !state.ok && !pending && <Outcome>{state.error}</Outcome>}
         </DialogBody>
         <DialogFoot>
           <Button variant="ghost" onClick={onClose}>

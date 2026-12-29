@@ -8,7 +8,7 @@ import { Button, linkClass } from "@/components/ui/button";
 import { capsLabel, Card, CardHead } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 
 const regionName = (code: string) => {
   try {
@@ -57,7 +57,7 @@ function SearchError({ error }: { error: string }) {
   const buy = error.match(/^(.*?)\.? Buy more credits: (https?:\/\/\S+)$/s);
   return (
     <div className="flex basis-full flex-col items-start gap-3">
-      <FormNote>{buy ? `${buy[1]}.` : error}</FormNote>
+      <Outcome>{buy ? `${buy[1]}.` : error}</Outcome>
       {buy && (
         <a href={buy[2]} className={linkClass}>
           Buy more credits <ArrowRight aria-hidden />

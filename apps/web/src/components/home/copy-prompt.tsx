@@ -1,7 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
-import { CopyButton } from "@/app/app/settings/dialog";
+import { CopyButton } from "@/components/ui/copy";
 
 /** The Copy button on a home page prompt. Sends `first_prompt_copied`, like the prompts shown after connecting an AI. */
 export function CopyPrompt({ text, index, client = "claude" }: { text: string; index: number; client?: "claude" | "chatgpt" }) {

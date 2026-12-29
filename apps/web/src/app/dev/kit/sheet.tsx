@@ -9,7 +9,7 @@ import { Card, cardBody, CardHead, headLink, IconTile, StatTile } from "@/compon
 import { Chip, CountBadge, StageChip, StatusChip, type Status } from "@/components/ui/chip";
 import { Checkbox, RadioCard, RadioRow, Toggle } from "@/components/ui/choice";
 import { CopyField, PromptRow } from "@/components/ui/copy";
-import { Dialog, DialogBody, DialogFoot, SidePanel } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogBody, DialogFoot, SidePanel } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput, Select, Textarea, TextInput } from "@/components/ui/field";
 import { FileDrop } from "@/components/ui/file-drop";
@@ -452,17 +452,9 @@ export function KitSheet() {
         </Dialog>
       )}
       {open === "delete" && (
-        <Dialog title="Delete this table?" onClose={() => setOpen(null)}>
-          <DialogBody>It and its 8 leads go for good.</DialogBody>
-          <DialogFoot>
-            <Button variant="ghost" onClick={() => setOpen(null)}>
-              Cancel
-            </Button>
-            <Button variant="danger" icon={<Trash2 />} onClick={() => setOpen(null)}>
-              Delete
-            </Button>
-          </DialogFoot>
-        </Dialog>
+        <ConfirmDialog title="Delete this table?" confirm="Delete" onClose={() => setOpen(null)} onConfirm={() => setToast("success")}>
+          It and its 8 leads go for good.
+        </ConfirmDialog>
       )}
       {open === "panel" && (
         <SidePanel title="Alex P." subtitle="Head of Growth, North" avatar="AP" extra={<StageChip stage="contacted" />} onClose={() => setOpen(null)}>

@@ -1,17 +1,6 @@
 import { Check, LoaderCircle, TriangleAlert, type LucideProps } from "lucide-react";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef } from "react";
 import { Notice } from "@/components/ui/notice";
-
-/** What came of a form, inside it: an error in red, or a confirmation in green. */
-export function FormNote({ ok = false, children, className = "" }: { ok?: boolean; children: ReactNode; className?: string }) {
-  const Icon = ok ? Check : TriangleAlert;
-  return (
-    <p role={ok ? "status" : "alert"} className={`flex items-start gap-2 text-[14px] leading-5 ${ok ? "text-kit-success" : "text-kit-danger"} ${className}`}>
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0 break-words">{children}</span>
-    </p>
-  );
-}
 
 const Spinner = forwardRef<SVGSVGElement, LucideProps>(function Spinner({ className = "", ...rest }, ref) {
   return <LoaderCircle ref={ref} className={`animate-spin motion-reduce:animate-none ${className.replace("text-kit-muted", "text-kit-accent-ink")}`} {...rest} />;

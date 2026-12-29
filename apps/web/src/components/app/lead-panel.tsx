@@ -9,7 +9,7 @@ import { focusRing } from "@/components/ui/button";
 import { capsLabel } from "@/components/ui/card";
 import { StageChip } from "@/components/ui/chip";
 import { SidePanel } from "@/components/ui/dialog";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 import { ScoreRing } from "./score-ring";
 import { Thread } from "./thread";
 
@@ -110,7 +110,7 @@ export function LeadPanel({ tableId, row, fields, onClose }: { tableId: string; 
       <section className="flex flex-col gap-2.5">
         <h3 className={capsLabel}>Sequences</h3>
         {error ? (
-          <FormNote>{error}</FormNote>
+          <Outcome>{error}</Outcome>
         ) : !lead ? (
           <span role="status" className="flex items-center gap-2 text-[14px] text-kit-muted">
             <LoaderCircle aria-hidden className="size-3.5 animate-spin motion-reduce:animate-none" /> Loading
