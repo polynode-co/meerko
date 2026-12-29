@@ -1,4 +1,5 @@
 import type { FoundVia, Icp, SignupAgent } from "@meerko/sdk";
+import { firstPrompts } from "@meerko/sdk/first-prompts";
 
 // The full-page onboarding after sign-up (app/onboarding): its pages, the options on the three question pages, and
 // what the answers turn into. Design: polynode-co/strategy `meerko/design/meerko.pen`, "Onboarding (full page, after
@@ -49,6 +50,16 @@ export const AGENT_CHOICES: Choice<AgentChoice>[] = [
 ];
 
 export const agentLabel = (a: AgentChoice) => AGENT_CHOICES.find((c) => c.value === a)?.label ?? a;
+
+/** The AI an OAuth app's registered name points at ("ChatGPT", "Claude Code"…), if it's one we know. */
+export function agentOf(appName: string | undefined): AgentChoice | null {
+  const n = appName?.toLowerCase() ?? "";
+  if (!n) return null;
+  if (n.includes("claude code")) return "claude_code";
+  if (n.includes("claude")) return "claude";
+  if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
+  return (["codex", "cursor", "gemini", "grok"] as const).find((a) => n.includes(a)) ?? null;
+}
 
 export const PERSONAS = ["founders", "sales", "marketing", "product", "ops_finance", "hr", "agencies", "other"] as const;
 export type Persona = (typeof PERSONAS)[number];
@@ -120,6 +131,11 @@ export function findLeadsPrompt(personas: Persona[], website: string) {
   const who = listing(personas.map((p) => PERSONA_ICP[p].say).filter((s): s is string => !!s)) || "decision-makers who'd buy from me";
   const host = websiteHost(website);
   return host ? `Use Meerko to find 20 ${who} who'd buy from us, with their work emails. My website is ${host}.` : `Use Meerko to find 20 ${who}, with their work emails.`;
+}
+
+/** The onboarding's prompts: the find-leads one above, written from the answers, then the shared first prompts. */
+export function onboardingPrompts(personas: Persona[], website: string) {
+  return [findLeadsPrompt(personas, website), ...firstPrompts({ website: websiteHost(website), icp: icpFromPersonas(personas, null) }).slice(1)];
 }
 
 export const DRAFT_SEQUENCE_PROMPT = "Use Meerko to write a 3-step email sequence for my first leads and enroll them. Leave it as a draft: I'll approve it in Meerko.";

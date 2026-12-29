@@ -42,7 +42,7 @@ export function Modal({ title, onClose, children, width = 600 }: { title: ReactN
 const copyLook = "inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold whitespace-nowrap text-lk-muted transition hover:text-lk-fg";
 
 /** "Copy" with an icon, flipping to "Copied" for a moment. `className` replaces the plain-text look (e.g. a buttonClass). */
-export function CopyButton({ text, label = "Copy", done = "Copied", className = copyLook }: { text: string; label?: string; done?: string; className?: string }) {
+export function CopyButton({ text, label = "Copy", done = "Copied", className = copyLook, onCopied }: { text: string; label?: string; done?: string; className?: string; onCopied?: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -51,6 +51,7 @@ export function CopyButton({ text, label = "Copy", done = "Copied", className = 
         navigator.clipboard?.writeText(text).then(() => {
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
+          onCopied?.();
         })
       }
       className={className}

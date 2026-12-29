@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./first-prompts": "./src/first-prompts.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

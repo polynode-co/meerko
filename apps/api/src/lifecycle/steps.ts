@@ -1,3 +1,4 @@
+import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import type { NextStep } from "./sequence.ts";
 import { APP_URL, button, p, prompt, SETTINGS_URL, SITE, type Block, type Hero } from "./shell.ts";
 
@@ -41,7 +42,7 @@ export const STEP_COPY: Record<NextStep, StepCopy> = {
     headline: "Find your first leads",
     blocks: [
       p("Your AI is connected. Give it your website and it works out who you sell to, then finds them:"),
-      prompt("Use Meerko to find my first customers. My website is …"),
+      prompt(FIND_FIRST_CUSTOMERS_PROMPT),
       button("Or search in the dashboard", `${APP_URL}/leads/find`),
     ],
     welcome: "Your AI is connected, so ask it to find your first customers from your website.",

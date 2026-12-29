@@ -1,3 +1,4 @@
+import { firstPrompts } from "./first-prompts.ts";
 import { approvalWaiting, creditsLow, firstEmailsApproved, mailboxDisconnected, paymentFailed, welcome } from "./notices.ts";
 import { onboardingDay1, onboardingDay3, onboardingDay3Mailbox, onboardingDay7 } from "./onboarding.ts";
 import { SENDERS, type LifecycleEmail, type PostHogEnv } from "./types.ts";
@@ -8,6 +9,7 @@ export type { LifecycleEmail, PostHogEnv } from "./types.ts";
 /** Every lifecycle email, in the order a new user meets them. */
 export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   welcome,
+  firstPrompts,
   onboardingDay1,
   onboardingDay3Mailbox,
   onboardingDay3,
