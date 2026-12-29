@@ -1067,7 +1067,7 @@ export class MeerkoClient {
     return this.request<{ keys: { provider: string; last4: string; createdAt: string }[] }>("GET", "/provider-keys").then((r) => r.keys);
   }
 
-  /** Stores your own provider key (validated first); calls through it cost no Meerko credits. */
+  /** Stores your own provider key, on Pro or self-hosted (validated first); calls through it cost no Meerko credits. */
   setProviderKey(provider: string, key: string) {
     return this.request<{ provider: string; last4: string }>("PUT", `/provider-keys/${provider}`, { key });
   }

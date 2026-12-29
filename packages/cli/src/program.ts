@@ -971,7 +971,7 @@ routinesCmd
     console.log("Deleted.");
   });
 
-const keys = program.command("keys").description("bring your own provider keys (calls through them cost no credits)");
+const keys = program.command("keys").description("bring your own provider keys, on Pro or self-hosted (calls through them cost no credits)");
 
 keys
   .command("ls")
