@@ -104,10 +104,10 @@ export default function TermsPage() {
               ; misses are free.
             </>,
             "Free credits have no cash value and can be withdrawn if they're abused.",
-            "Pro is billed monthly in advance and renews until you cancel it in Settings → Manage billing. Cancelling stops the next renewal; Pro lasts until the end of the month you paid for.",
+            "Pro is billed monthly in advance and renews until you cancel it in Settings → Manage billing. Cancelling stops the next renewal; Pro lasts until the end of the month you paid for. On the yearly plan, Pro is instead billed yearly in advance and renews each year until you cancel it in Settings → Manage billing; after cancelling, it lasts until the end of the year you paid for.",
             "Free and bought credits don't expire while your account is open. Pro's monthly credits can be used in the month they're added and the month after, then lapse; they also lapse when Pro ends. Spending uses the credits that lapse soonest first.",
             <>
-              Payments are processed by Stripe. You can cancel Pro at any time; there are no refunds for part of a month. Other refunds,
+              Payments are processed by Stripe. You can cancel Pro at any time; there are no refunds for part of a billing period. Other refunds,
               including for unused credit packs, are handled case by case: write to {site.contactEmail}. Prices can change with 30 days&apos;
               notice; credits you already bought keep their value.
             </>,
