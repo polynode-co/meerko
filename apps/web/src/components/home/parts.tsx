@@ -1,3 +1,4 @@
+import Image from "next/image";
 import css from "./home.module.css";
 
 // The small repeated pieces of the home page: corner ticks, section rules and heads, badges, buttons and the cube pattern.
@@ -14,6 +15,18 @@ export function Ticks({ pair = false, className = "border-[#0a0a0a]/65" }: { pai
   return (pair ? (["tl", "br"] as const) : (["tl", "tr", "bl", "br"] as const)).map((c) => (
     <span key={c} aria-hidden className={`pointer-events-none absolute z-[1] size-[7px] ${corners[c]} ${className}`} />
   ));
+}
+
+/**
+ * Lucía M., the made-up lead in the page's example emails. The portrait is generated and shows no real person. The pale
+ * circle holds its place while it loads; `className` sets the size.
+ */
+export function LuciaPhoto({ className }: { className: string }) {
+  return (
+    <span aria-hidden className={`shrink-0 overflow-hidden rounded-full bg-(--accent-soft) ${className}`}>
+      <Image src="/landing/demo-lucia.webp" alt="" width={132} height={132} unoptimized loading="eager" className="size-full object-cover" />
+    </span>
+  );
 }
 
 /** The hairline that opens a section, with a small plus in the middle. */

@@ -16,7 +16,7 @@ import { LightFooter } from "./footer";
 import { HeaderBar } from "./header-bar";
 import { HeroDemo } from "./hero-demo";
 import css from "./home.module.css";
-import { Badge, Cubes, Head, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
+import { Badge, Cubes, Head, LuciaPhoto, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
 import { Plans } from "./plans";
 import { SiteForm } from "./site-form";
 import { StepMenu } from "./step-menu";
@@ -142,9 +142,7 @@ function ApprovalCard({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-4 bg-white p-6 text-left shadow-[0_8px_60px_rgb(0_0_0/0.16)] ${className}`}>
       <div className="flex items-center gap-3">
-        <span aria-hidden className="grid size-11 place-items-center rounded-full bg-(--accent-soft) text-[16px] text-(--accent-ink)">
-          LM
-        </span>
+        <LuciaPhoto className="size-11" />
         <div className="flex flex-col gap-1">
           <span className="text-[17px] leading-none tracking-[-0.2px]">Lucía M.</span>
           <span className="text-[13px] leading-none text-black/60">Head of Growth, Ledgr</span>

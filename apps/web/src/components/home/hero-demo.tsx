@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { LogoMark } from "../ui/brand";
 import css from "./hero-demo.module.css";
 import home from "./home.module.css";
+import { LuciaPhoto } from "./parts";
 import { usePlay } from "./use-play";
 
 // The demo under the hero: one 15-second loop on a single clock (hero-demo.module.css), from the prompt to the reply.
@@ -60,7 +61,7 @@ function Email() {
     <div className="relative">
       <div className={`${css.card} flex flex-col gap-4 rounded-[22px] bg-white p-5 sm:p-6`}>
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-full bg-(--accent-soft) text-[15px] text-(--accent-ink)">LM</span>
+          <LuciaPhoto className="size-10" />
           <span className="flex flex-col gap-1">
             <span className="text-[16px] leading-none tracking-[-0.2px]">Lucía M.</span>
             <span className="text-[13px] leading-none text-black/60">Head of Growth, Ledgr</span>
