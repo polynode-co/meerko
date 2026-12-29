@@ -6,7 +6,7 @@ import { checkSite, SITE_PATTERN } from "@/lib/site-hint";
 const HINT = "Enter your company's website, e.g. acme.com";
 
 /**
- * The website field, in the hero and the closing band: your site in, your first customers out (/app/welcome, after
+ * The website field, in the hero and the closing panel: your site in, your first customers out (/app/welcome, after
  * sign-up). A plain GET form, so it works without JS; there `pattern` and `title` keep an email address from going
  * through. With JS the check is `checkSite`, the hint shows under the field, and an email at a company's own domain
  * offers that domain instead.
@@ -20,9 +20,6 @@ export function SiteForm() {
 
   return (
     <div className="w-full">
-      <label htmlFor={id} className="mb-2 block font-mono text-[13px] text-[#16161a]/75">
-        Your website
-      </label>
       <form
         action="/app/welcome"
         method="get"
@@ -35,8 +32,11 @@ export function SiteForm() {
           setHint({ suggest: check.suggest });
           field.focus();
         }}
-        className="flex w-full flex-wrap gap-2"
+        className="flex w-full flex-col gap-2 sm:flex-row sm:gap-1"
       >
+        <label htmlFor={id} className="sr-only">
+          Your website
+        </label>
         <input
           ref={input}
           id={id}
@@ -52,13 +52,13 @@ export function SiteForm() {
           aria-invalid={hint ? true : undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={() => hint && setHint(null)}
-          className="h-[52px] min-w-0 grow-[999] basis-[240px] rounded-[6px] border border-[#16161a] bg-white px-4 text-[16px] text-[#16161a] placeholder:text-[#6f6b64] focus:outline-2 focus:outline-offset-2 focus:outline-[#16161a]"
+          className="h-[46px] w-full min-w-0 shrink-0 rounded-[12px] border border-[#d9d9d9] bg-white px-3 font-sans text-[16px] text-[#0a0a0a] placeholder:text-[#767676] focus:border-[#0a0a0a] focus:outline-none sm:w-auto sm:flex-1 sm:rounded-r-none sm:text-[14px]"
         />
-        <button className="h-[52px] grow rounded-[6px] bg-[#16161a] px-5 text-[16px] font-semibold text-white transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16161a]">
+        <button className="h-[46px] shrink-0 rounded-[12px] bg-[#141414] px-4 text-[14px] tracking-[-0.1px] text-[#fafafa] transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-line) sm:w-[192px] sm:rounded-l-none">
           Find my first customers
         </button>
       </form>
-      <p id={`${id}-hint`} role="status" aria-live="polite" className="mt-2.5 text-left text-[14px] text-[#16161a] empty:mt-0">
+      <p id={`${id}-hint`} role="status" aria-live="polite" className="mt-2.5 text-left font-sans text-[14px] text-[#0a0a0a] empty:mt-0">
         {hint &&
           (hint.suggest ? (
             <>
