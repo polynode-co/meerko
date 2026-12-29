@@ -4,7 +4,7 @@ import { focusRing } from "./button";
 // Checkbox, toggle and radios. The checkbox and radios are the browser's own inputs, so they work in a plain form.
 
 /** The 18px box alone, e.g. in a table row; give it an aria-label. The tick (`bg-kit-tick`) is in globals.css. */
-export const checkClass = `size-[18px] shrink-0 align-middlecursor-pointer appearance-none rounded-[5px] border border-kit-line-strong bg-white bg-[length:0] bg-center bg-no-repeat transition-colors hover:border-kit-dim checked:border-kit-ink checked:bg-kit-ink checked:bg-[length:12px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-kit-danger bg-kit-tick ${focusRing}`;
+export const checkClass = `size-[18px] shrink-0 align-middle cursor-pointer appearance-none rounded-[5px] border border-kit-line-strong bg-white bg-[length:0] bg-center bg-no-repeat transition-colors hover:border-kit-dim checked:border-kit-ink checked:bg-kit-ink checked:bg-[length:12px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-kit-danger bg-kit-tick ${focusRing}`;
 
 /** A checkbox, with its label beside it when it has `children`. Takes everything a plain input takes. */
 export function Checkbox({ children, className = "", ...rest }: { children?: ReactNode } & Omit<ComponentProps<"input">, "type">) {

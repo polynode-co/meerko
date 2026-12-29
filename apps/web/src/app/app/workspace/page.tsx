@@ -1,5 +1,6 @@
 import { Building2, CreditCard, KeyRound, Target, Wrench, type LucideIcon } from "lucide-react";
-import { Page, PageHeader } from "@/components/app/ui";
+import { Page } from "@/components/app/ui";
+import { PageHeading } from "@/components/ui/heading";
 import { ApiKeysCard } from "@/components/app/api-keys-card";
 import { BillingCard } from "@/components/app/billing-card";
 import { ProviderKeysCard } from "@/components/app/provider-keys-card";
@@ -39,9 +40,9 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
 
   return (
     <Page>
-      <PageHeader title="Settings" meta={meta} />
+      <PageHeading title="Settings" meta={meta} />
 
-      <div className="grid gap-6 lg:grid-cols-[176px_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-5 lg:grid-cols-[176px_minmax(0,1fr)] lg:gap-10">
         <SectionNav label="Settings" items={nav} />
 
         <div className="flex min-w-0 flex-col gap-9">
@@ -53,7 +54,7 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
             {billing.enabled && billing.plan === "free" ? (
               <>
                 Your own keys are a Pro feature on Meerko Cloud; on Free, lookups run on Meerko&apos;s keys and your credits. Upgrade below, or{" "}
-                <a href="/docs/self-hosting" className="text-lk-fg underline underline-offset-2">
+                <a href="/docs/self-hosting" className="rounded-sm text-kit-text underline underline-offset-2">
                   self-host Meerko
                 </a>{" "}
                 to use your own keys for free.
@@ -62,7 +63,7 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
               "Your own keys run lookups with no Meerko credits charged."
             ) : credits.enabled ? (
               <>
-                Balance <span className="font-mono font-semibold text-lk-fg">{(credits.balance ?? 0).toLocaleString("en")} credits</span>. Found emails cost 5,
+                Balance <span className="font-semibold text-kit-text">{(credits.balance ?? 0).toLocaleString("en")} credits</span>. Found emails cost 5,
                 verifications 1, search results 1, phone numbers 40; misses are free. Your own keys skip credits.
               </>
             ) : (

@@ -1,14 +1,33 @@
-import { Mail, Waves } from "lucide-react";
+import { CircleHelp, CornerUpRight, FilePenLine, Mail, Pause, Send, ThumbsUp, TriangleAlert, Waves, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { STAGES } from "@meerko/sdk";
-import { buttonClass, Card, CardHead, Count, EmptyState, headLink, intentTone, label, monoLabel, Page, PageHeader, Pill, type PillTone } from "@/components/app/ui";
-import { conversations, needYouCount } from "@/lib/inbox";
 import { GettingStarted } from "@/components/app/getting-started";
+import { label, Page } from "@/components/app/ui";
+import { ButtonLink, focusRing } from "@/components/ui/button";
+import { Card, CardHead, headLink, StatTile } from "@/components/ui/card";
+import { Chip, CountBadge, type ChipTone } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeading } from "@/components/ui/heading";
+import { Table, TableHead, Td, Th, Tr } from "@/components/ui/table";
+import { conversations, needYouCount } from "@/lib/inbox";
 import { load, mcpUrl } from "@/lib/meerko";
 
-// "WS · Overview v3 (Antwork v3 pattern, 2026-11-12)" (DzBNk) in docs/design/meerko.pen.
+type ChipLook = [tone: ChipTone, icon?: LucideIcon];
+type Need = { who: string; sub: string; chip: string; look: ChipLook; state: string; action: string; primary?: boolean; warn?: boolean; href: string };
 
-type Need = { who: string; sub: string; pill: [string, PillTone]; state: string; action: string; primary: boolean; warn?: boolean; href: string };
+const intentLook: Record<string, ChipLook> = {
+  interested: ["success", ThumbsUp],
+  question: ["info", CircleHelp],
+  referral: ["info", CornerUpRight],
+  bounce: ["danger", TriangleAlert],
+};
+const sequenceLook: Record<string, ChipLook> = { active: ["success", Send], paused: ["outline", Pause], draft: ["neutral", FilePenLine] };
+
+/** Up to two letters for the circle in front of a person: "Ana L." is AL. */
+const initials = (name: string) => {
+  const [first = "", second] = name.trim().split(/\s+/);
+  return (second ? first.charAt(0) + second.charAt(0) : first.slice(0, 2)).toUpperCase();
+};
 
 export default async function OverviewPage() {
   const [pipeline, sequences, replies, drafts, mailboxes, onboarding] = await load((c) =>
@@ -19,22 +38,25 @@ export default async function OverviewPage() {
 
   // One row per conversation waiting on the person, as in the Inbox.
   const waiting = conversations(replies, drafts).filter((c) => c.open > 0);
+  // The page's one black button: the first draft that's ready.
+  const firstDraft = waiting.find((c) => c.draft)?.latest.id;
   const needs: Need[] = [
     ...waiting.map(({ latest: r, draft }) => {
       const intent = draft?.intent ?? r.intent;
       return {
         who: r.row?.first_name ? `${r.row.first_name} ${r.row.last_name ?? ""}`.trim() : r.from,
         sub: r.sequenceName ?? r.from,
-        pill: [intent ? label(intent) : "new reply", intent ? intentTone[intent] ?? "neutral" : "neutral"] as [string, PillTone],
+        chip: intent ? label(intent) : "new reply",
+        look: (intent && intentLook[intent]) || (["neutral"] as ChipLook),
         state: draft ? "Draft ready" : intent ? "Reply needed" : "Not sorted yet",
         action: draft ? "Review" : "Reply",
-        primary: !!draft,
+        primary: r.id === firstDraft,
         href: `/app/inbox?reply=${r.id}`,
       };
     }),
     ...mailboxes
       .filter((m) => m.status === "error")
-      .map((m) => ({ who: m.email, sub: "Mailbox", pill: ["lost access", "red"] as [string, PillTone], state: "Sending paused", action: "Reconnect", primary: false, warn: true, href: "/app/settings" })),
+      .map((m) => ({ who: m.email, sub: "Mailbox", chip: "lost access", look: ["danger", TriangleAlert] as ChipLook, state: "Sending paused", action: "Reconnect", warn: true, href: "/app/settings" })),
   ];
   const needYou = needYouCount(replies);
 
@@ -54,30 +76,44 @@ export default async function OverviewPage() {
     ["Won", pipeline.stages.won.toLocaleString("en"), true],
   ];
 
+  const list = stats.map((s) => {
+    const [tone, icon] = sequenceLook[s.status] ?? (["neutral"] as ChipLook);
+    return {
+      id: s.id,
+      name: s.name,
+      href: `/app/sequences/${s.id}`,
+      enrolled: s.enrolled.toLocaleString("en"),
+      sent: s.emailsSent.toLocaleString("en"),
+      replied: s.enrolled ? `${s.replyRate}%` : "—",
+      status: (
+        <Chip tone={tone} icon={icon}>
+          {s.status === "active" ? "sending" : s.status}
+        </Chip>
+      ),
+    };
+  });
+
   return (
     <Page>
-      <PageHeader
+      <PageHeading
         title="Overview"
         meta={`${sending} ${sending === 1 ? "sequence" : "sequences"} sending · ${mailboxes.length} ${mailboxes.length === 1 ? "mailbox" : "mailboxes"} · ${pipeline.total.toLocaleString("en")} leads`}
       />
 
       <GettingStarted onboarding={onboarding} mcpUrl={mcpUrl()} />
 
-      <section className="grid grid-cols-2 overflow-hidden rounded-lg border border-lk-line bg-lk-line [gap:1px] sm:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Results" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
         {metrics.map(([name, value, outcome]) => (
-          <div key={name} className="flex flex-col gap-2.5 bg-white px-[18px] py-4">
-            <span className={monoLabel}>{name}</span>
-            <span className={`font-display text-[28px] leading-none font-bold tracking-[-0.6px] ${outcome && value !== "0" ? "text-ws-acc-ink" : "text-lk-fg"}`}>{value}</span>
-          </div>
+          <StatTile key={name} label={name} value={outcome && value !== "0" ? <span className="text-kit-accent-ink">{value}</span> : value} />
         ))}
       </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Card>
+        <Card className="self-start">
           <CardHead
             title={
               <>
-                Needs you {needYou > 0 && <Count>{needYou}</Count>}
+                Needs you {needYou > 0 && <CountBadge>{needYou}</CountBadge>}
               </>
             }
           >
@@ -86,26 +122,32 @@ export default async function OverviewPage() {
             </Link>
           </CardHead>
           {needs.length === 0 ? (
-            <p className="px-4 py-6 text-[13px] text-lk-muted">Nothing waiting. New replies show up here within a couple of minutes.</p>
+            <p className="px-[18px] py-5 text-[15px] leading-[1.5] text-kit-muted">Nothing waiting. New replies show up here within a couple of minutes.</p>
           ) : (
             needs.slice(0, 6).map((n, i) => (
-              <div key={i} className="flex min-h-14 items-center gap-3 border-b border-lk-line px-4 py-2.5 last:border-0">
+              <div key={i} className="flex min-h-[65px] flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-kit-line px-[18px] py-2.5 last:border-0">
                 <span
-                  className={`grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${n.warn ? "bg-ws-red-soft text-ws-red" : "bg-ws-soft text-lk-muted"}`}
+                  aria-hidden
+                  className={`grid size-[34px] shrink-0 place-items-center rounded-full text-[13px] font-semibold ${n.warn ? "bg-kit-danger-soft text-kit-danger" : "border border-kit-line bg-white text-kit-accent-ink"}`}
                 >
-                  {n.warn ? "!" : n.who.slice(0, 2).toUpperCase()}
+                  {n.warn ? "!" : initials(n.who)}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[13px] font-medium text-lk-fg">{n.who}</span>
-                  <span className="truncate text-[12px] text-lk-dim">{n.sub}</span>
+                  <span className="truncate text-[14px] leading-[1.45] font-medium text-kit-text">{n.who}</span>
+                  <span className="truncate text-[13px] leading-[1.45] text-kit-muted">{n.sub}</span>
                 </span>
-                <span className="hidden w-[110px] sm:block">
-                  <Pill tone={n.pill[1]}>{n.pill[0]}</Pill>
+                {/* On a phone these two go on a line of their own, under the name. */}
+                <span className="flex items-center gap-2.5 max-sm:order-last max-sm:w-full max-sm:pl-12 sm:gap-3.5">
+                  <span className="sm:w-[116px]">
+                    <Chip tone={n.look[0]} icon={n.look[1]}>
+                      {n.chip}
+                    </Chip>
+                  </span>
+                  <span className="text-[13px] whitespace-nowrap text-kit-muted sm:w-[104px]">{n.state}</span>
                 </span>
-                <span className="hidden w-[120px] font-mono text-[11px] text-lk-muted md:block">{n.state}</span>
-                <Link href={n.href} className={`${buttonClass(n.primary ? "primary" : "secondary", "sm")} w-[84px]`}>
+                <ButtonLink href={n.href} variant={n.primary ? "primary" : "outline"} size="sm" className="sm:w-[92px]" aria-label={`${n.action}: ${n.who}`}>
                   {n.action}
-                </Link>
+                </ButtonLink>
               </div>
             ))
           )}
@@ -113,7 +155,7 @@ export default async function OverviewPage() {
 
         <Card className="self-start">
           <CardHead title="Pipeline">
-            <span className="text-[12.5px] text-lk-muted">{pipeline.total.toLocaleString("en")} leads</span>
+            <span className="text-[13px] text-kit-muted">{pipeline.total.toLocaleString("en")} leads</span>
           </CardHead>
           {pipeline.total === 0 ? (
             <EmptyState icon={Waves} title="No leads yet">
@@ -121,26 +163,26 @@ export default async function OverviewPage() {
             </EmptyState>
           ) : (
             <>
-              <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
+              <dl className="flex flex-col gap-2 px-[18px] py-4">
                 {STAGES.map((s) => {
                   const n = pipeline.stages[s];
                   return (
-                    <div key={s} className="flex items-center gap-2.5">
-                      <span className="w-[70px] text-[12.5px] text-lk-muted capitalize">{s}</span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-sm bg-[#f3f0ea]">
+                    <div key={s} className="flex items-center text-[14px] leading-[21px]">
+                      <dt className="w-[84px] shrink-0 text-kit-muted">{s}</dt>
+                      <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-kit-soft">
                         <span
-                          className={`block h-full rounded-sm ${s === "meeting" || s === "won" ? "bg-ws-acc" : s === "lost" ? "bg-lk-gray" : "bg-lk-fg"}`}
+                          className={`block h-full ${s === "meeting" || s === "won" ? "bg-kit-accent" : s === "lost" ? "bg-kit-line-strong" : "bg-kit-ink"}`}
                           style={{ width: `${Math.max(n ? 2 : 1, (n / max) * 100)}%` }}
                         />
                       </span>
-                      <span className="w-10 text-right font-mono text-[12px] text-lk-fg">{n.toLocaleString("en")}</span>
+                      <dd className="min-w-[60px] pl-2 text-right font-label text-[13px] text-kit-text">{n.toLocaleString("en")}</dd>
                     </div>
                   );
                 })}
-              </div>
-              <div className="flex justify-between border-t border-lk-line px-4 py-2.5 text-[12px]">
-                <span className="text-lk-dim">Contacted → meeting</span>
-                <span className="font-mono font-semibold text-lk-fg">{contacted ? `${((meetings / contacted) * 100).toFixed(1)}%` : "—"}</span>
+              </dl>
+              <div className="flex justify-between border-t border-kit-line px-[18px] py-2.5 text-[13px] leading-5">
+                <span className="text-kit-muted">Contacted → meeting</span>
+                <span className="font-label font-medium text-kit-text">{contacted ? `${((meetings / contacted) * 100).toFixed(1)}%` : "—"}</span>
               </div>
             </>
           )}
@@ -153,41 +195,51 @@ export default async function OverviewPage() {
             All sequences →
           </Link>
         </CardHead>
-        {sequences.length === 0 ? (
+        {list.length === 0 ? (
           <EmptyState icon={Mail} title="No sequences yet">
             Ask your agent to “write a 3-step sequence for this table and show me a preview”.
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-lk-line">
-                  {["Sequence", "Enrolled", "Sent", "Replied", "Status"].map((h) => (
-                    <th key={h} className={`bg-ws-head px-4 py-2.5 text-left font-mono text-[10px] font-normal tracking-[1px] text-lk-dim uppercase`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+          <>
+            <Table label="Sequences" className="max-sm:hidden">
+              <TableHead>
+                <Th className="first:!pl-[18px]">Sequence</Th>
+                {["Enrolled", "Sent", "Replied", "Status"].map((h) => (
+                  <Th key={h} className="w-[17%] lg:w-[136px]">
+                    {h}
+                  </Th>
+                ))}
+              </TableHead>
               <tbody>
-                {stats.map((s) => (
-                  <tr key={s.id} className="border-b border-lk-line last:border-0 hover:bg-lk-frame">
-                    <td className="px-4 py-3">
-                      <Link href={`/app/sequences/${s.id}`} className="text-[13px] font-medium text-lk-fg hover:underline">
+                {list.map((s) => (
+                  <Tr key={s.id}>
+                    <Td className="first:!pl-[18px]">
+                      <Link href={s.href} className={`rounded-sm font-medium underline-offset-4 hover:underline ${focusRing}`}>
                         {s.name}
                       </Link>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[12px] text-lk-fg">{s.enrolled.toLocaleString("en")}</td>
-                    <td className="px-4 py-3 font-mono text-[12px] text-lk-fg">{s.emailsSent.toLocaleString("en")}</td>
-                    <td className="px-4 py-3 font-mono text-[12px] font-semibold text-lk-fg">{s.enrolled ? `${s.replyRate}%` : "—"}</td>
-                    <td className="px-4 py-3">
-                      <Pill tone={s.status === "active" ? "signal" : s.status === "paused" ? "red" : "neutral"}>{s.status === "active" ? "sending" : s.status}</Pill>
-                    </td>
-                  </tr>
+                    </Td>
+                    <Td className="font-label text-[13px]">{s.enrolled}</Td>
+                    <Td className="font-label text-[13px]">{s.sent}</Td>
+                    <Td className="font-label text-[13px] font-medium">{s.replied}</Td>
+                    <Td>{s.status}</Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </Table>
+            <div className="sm:hidden">
+              {list.map((s) => (
+                <Link key={s.id} href={s.href} className={`flex flex-col gap-1 border-b border-kit-line px-[18px] py-3 last:border-0 focus-visible:!outline-offset-[-2px] ${focusRing}`}>
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 text-[14px] leading-[1.45] font-medium break-words text-kit-text">{s.name}</span>
+                    {s.status}
+                  </span>
+                  <span className="text-[13px] leading-[1.45] text-kit-muted">
+                    {s.enrolled} enrolled · {s.sent} sent · {s.replied} replied
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </>
         )}
       </Card>
     </Page>

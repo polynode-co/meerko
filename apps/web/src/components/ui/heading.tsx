@@ -12,7 +12,7 @@ export function PageHeading({ eyebrow, title, meta, actions }: { eyebrow?: React
         </Marked>
         {meta && <div className="max-w-[760px] font-label text-[12px] leading-[1.5] text-kit-muted">{meta}</div>}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
     </header>
   );
 }

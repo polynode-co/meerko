@@ -1,19 +1,27 @@
 "use client";
 
-import { EyeOff, Plus } from "lucide-react";
+import { EyeOff, FilePenLine, KeyRound, Plus } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { ApiKey } from "@meerko/sdk";
 import { createApiKey, revokeApiKey } from "@/app/app/actions";
-import { CopyButton, Modal } from "@/app/app/settings/dialog";
-import { headBand, modalBody, modalFoot, outcome, row, SectionHead } from "@/app/app/settings/parts";
-import { buttonClass, Card, field, fieldLabel, formatWhen, monoLabel, Pill } from "@/components/app/ui";
-
-// "WS3 · Modal · Create API key" (z24XPW) and "… · API key created" (EkckJ) in docs/design/meerko.pen.
+import { band, headBand, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
+import { formatWhen } from "@/components/app/ui";
+import { Button } from "@/components/ui/button";
+import { capsLabel, Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { RadioCard } from "@/components/ui/choice";
+import { CopyButton } from "@/components/ui/copy";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { labelClass, TextInput } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
 
 const SCOPES = [
   { value: "full", name: "Full access", note: "everything in this workspace" },
   { value: "replies", name: "Drafts only", note: "read replies, save drafts · for a woken agent" },
 ] as const;
+
+/** The list's columns, once its card is wide enough. Narrower, a key takes two lines. */
+const columns = "@2xl:grid-cols-[minmax(0,1fr)_142px_132px_110px_72px]";
 
 /** Keys for the CLI, MCP server and scripts. A new key is shown once; Meerko keeps only its prefix. */
 export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUrl: string; canManage: boolean }) {
@@ -32,33 +40,41 @@ export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUr
     <section id="api-keys" className="scroll-mt-6">
       <SectionHead title="API keys" note="for the CLI and your own scripts">
         {canManage && (
-          <button type="button" onClick={() => setOpen(true)} className={buttonClass("secondary", "sm")}>
-            <Plus /> Create key
-          </button>
+          <Button size="sm" icon={<Plus />} onClick={() => setOpen(true)}>
+            Create key
+          </Button>
         )}
       </SectionHead>
-      <Card>
+      <Card className="@container">
         {keys.length > 0 && (
-          <div className={headBand}>
-            <span className="flex-1">Name</span>
-            <span className="w-[110px]">Scope</span>
-            <span className="w-[130px]">Key</span>
-            <span className="w-[110px]">Last used</span>
-            {canManage && <span className="w-[64px]" />}
+          <div className={`hidden @2xl:grid ${columns} ${headBand}`}>
+            <span>Name</span>
+            <span>Scope</span>
+            <span>Key</span>
+            <span>Last used</span>
           </div>
         )}
-        {keys.length === 0 && <p className="px-4 py-4 text-[13px] text-lk-muted">No API keys yet.</p>}
+        {keys.length === 0 && <p className="px-[18px] py-3.5 text-[15px] leading-[1.5] text-kit-muted">No API keys yet.</p>}
         {keys.map((k) => (
-          <div key={k.id} className={row}>
-            <span className="min-w-[min(100%,160px)] flex-1 truncate text-[13.5px] font-medium text-lk-fg">{k.name}</span>
-            <span className="md:w-[110px]">
-              <Pill tone={k.scope === "replies" ? "blue" : "neutral"}>{k.scope === "replies" ? "drafts only" : "full access"}</Pill>
+          <div key={k.id} className={`grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1.5 py-2.5 ${columns} ${row}`}>
+            <span className={`truncate ${rowTitle}`}>{k.name}</span>
+            <span className="@max-2xl:justify-self-end">
+              <Chip tone={k.scope === "replies" ? "info" : "neutral"} icon={k.scope === "replies" ? FilePenLine : KeyRound}>
+                {k.scope === "replies" ? "drafts only" : "full access"}
+              </Chip>
             </span>
-            <span className="truncate font-mono text-[11.5px] text-lk-muted md:w-[130px]">{k.prefix}…</span>
-            <span className="font-mono text-[11.5px] text-lk-muted md:w-[110px]">{k.lastUsedAt ? `used ${formatWhen(k.lastUsedAt)}` : "never used"}</span>
+            <span className={`flex min-w-0 gap-1.5 @2xl:contents ${rowSub}`}>
+              <span className="truncate font-label text-[13px] text-kit-muted">{k.prefix}…</span>
+              <span aria-hidden className="@2xl:hidden">
+                ·
+              </span>
+              <span className="text-[13px] whitespace-nowrap text-kit-muted">{k.lastUsedAt ? `used ${formatWhen(k.lastUsedAt)}` : "never used"}</span>
+            </span>
             {canManage && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                className="justify-self-end"
                 disabled={revoking}
                 onClick={() => {
                   if (!window.confirm(`Revoke "${k.name}"? Anything using it stops working.`)) return;
@@ -67,91 +83,77 @@ export function ApiKeysCard({ keys, apiUrl, canManage }: { keys: ApiKey[]; apiUr
                     setError(res.ok ? undefined : res.error);
                   });
                 }}
-                className={`${buttonClass("ghost", "sm")} md:w-[64px]`}
                 aria-label={`Revoke ${k.name}`}
               >
                 Revoke
-              </button>
+              </Button>
             )}
           </div>
         ))}
         {error && (
-          <p role="alert" className={outcome(false)}>
+          <Outcome ok={false} className={band}>
             {error}
-          </p>
+          </Outcome>
         )}
-        {!canManage && <p className="border-t border-lk-line px-4 py-2.5 text-[12px] text-lk-dim">Sign in with your account, not an API key, to create or revoke keys.</p>}
+        {!canManage && <p className={`${band} ${rowSub}`}>Sign in with your account, not an API key, to create or revoke keys.</p>}
       </Card>
 
       {open && !newKey && (
-        <Modal title="Create API key" onClose={() => setOpen(false)} width={520}>
+        <Dialog title="Create API key" onClose={() => setOpen(false)} width={520}>
           <form action={create}>
-            <div className={modalBody}>
-              <label className="flex flex-col gap-1.5">
-                <span className={fieldLabel}>Name</span>
-                <input name="name" required maxLength={100} autoFocus placeholder="laptop or claude-code" className={`${field} font-mono`} />
-              </label>
+            <DialogBody>
+              <TextInput label="Name" name="name" required maxLength={100} placeholder="laptop or claude-code" />
               <fieldset className="flex flex-col gap-2">
-                <legend className={`${fieldLabel} mb-1.5`}>What it can do</legend>
+                <legend className={`${labelClass} mb-1.5`}>What it can do</legend>
                 {SCOPES.map((s) => (
-                  <label
-                    key={s.value}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-lk-line px-3.5 py-3 transition hover:bg-lk-frame has-[:checked]:border-lk-fg"
-                  >
-                    <input type="radio" name="scope" value={s.value} defaultChecked={s.value === "full"} className="size-4 accent-lk-fg" />
-                    <span className="flex flex-col gap-0.5">
-                      <span className="text-[13.5px] font-medium text-lk-fg">{s.name}</span>
-                      <span className="font-mono text-[11px] text-lk-dim">{s.note}</span>
-                    </span>
-                  </label>
+                  <RadioCard key={s.value} name="scope" value={s.value} defaultChecked={s.value === "full"} note={s.note}>
+                    {s.name}
+                  </RadioCard>
                 ))}
               </fieldset>
-              {created && !created.ok && (
-                <p role="alert" className="text-[13px] text-ws-red">
-                  {created.error}
-                </p>
-              )}
-            </div>
-            <div className={modalFoot}>
-              <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>
+              {created && !created.ok && <Notice tone="error">{created.error}</Notice>}
+            </DialogBody>
+            <DialogFoot>
+              <Button variant="ghost" onClick={() => setOpen(false)}>
                 Cancel
-              </button>
-              <button disabled={creating} className={buttonClass("primary")}>
+              </Button>
+              <Button type="submit" variant="primary" loading={creating}>
                 {creating ? "Creating…" : "Create key"}
-              </button>
-            </div>
+              </Button>
+            </DialogFoot>
           </form>
-        </Modal>
+        </Dialog>
       )}
 
       {newKey && loginCommand && (
-        <Modal title={newName ? `Key created: ${newName}` : "Key created"} onClose={closeReveal} width={560}>
-          <div className={modalBody}>
-            <p className="flex items-center gap-2.5 rounded-md bg-ws-acc-soft px-3 py-2.5 text-[13px] font-medium text-ws-acc-ink">
-              <EyeOff className="size-4 shrink-0" /> Copy it now. It won&apos;t be shown again.
-            </p>
-            <div className="flex flex-col gap-1.5">
-              <span className={monoLabel}>API key</span>
-              <div className="flex items-center gap-3 rounded-md border border-lk-line bg-lk-frame px-3 py-2.5">
-                <code className="min-w-0 flex-1 font-mono text-[12.5px] break-all text-lk-fg">{newKey}</code>
-                <CopyButton text={newKey} />
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className={monoLabel}>CLI login · run it in your clone of the Meerko repo</span>
-              <div className="flex items-start gap-3 rounded-md border border-lk-line bg-lk-frame px-3 py-2.5">
-                <code className="min-w-0 flex-1 font-mono text-[12.5px] break-all text-lk-fg">{loginCommand}</code>
-                <CopyButton text={loginCommand} />
-              </div>
-            </div>
-          </div>
-          <div className={modalFoot}>
-            <button type="button" onClick={closeReveal} className={buttonClass("primary")}>
+        <Dialog title={newName ? `Key created: ${newName}` : "Key created"} onClose={closeReveal} width={560}>
+          <DialogBody>
+            <Notice icon={EyeOff}>
+              <span className="font-medium text-kit-accent-ink">Copy it now. It won&apos;t be shown again.</span>
+            </Notice>
+            <Secret label="API key" value={newKey} />
+            <Secret label="CLI login · run it in your clone of the Meerko repo" value={loginCommand} />
+          </DialogBody>
+          <DialogFoot>
+            <Button variant="primary" onClick={closeReveal}>
               Done
-            </button>
-          </div>
-        </Modal>
+            </Button>
+          </DialogFoot>
+        </Dialog>
       )}
     </section>
+  );
+}
+
+/** The kit's CopyField, but wrapping: all of the key is in sight the one time it's shown. */
+function Secret({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className={capsLabel}>{label}</span>
+      <div className="flex items-start gap-3 rounded-kit border border-kit-line bg-kit-head px-3.5 py-[11px]">
+        <code className="min-w-0 flex-1 font-label text-[13px] leading-[1.45] break-all text-kit-text">{value}</code>
+        <CopyButton text={value} />
+      </div>
+    </div>
   );
 }
