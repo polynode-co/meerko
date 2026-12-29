@@ -332,6 +332,8 @@
   }
   .stage[data-play] .ping {
     animation-name: ping;
+    /* Unseen until its first turn. */
+    animation-fill-mode: none;
   }
   .stage[data-play] .chip {
     animation-name: chip;
