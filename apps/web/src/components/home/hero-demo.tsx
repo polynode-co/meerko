@@ -82,7 +82,7 @@ function Email() {
               </span>
             </span>
             <span className="relative">
-              <span className={`${css.approve} block rounded-full bg-[#141414] px-5 py-2.5 text-[15px] leading-none text-white`}>Approve</span>
+              <span className={`${css.approve} block rounded-full border border-(--accent-line) bg-(--accent-soft) px-5 py-2.5 text-[15px] leading-none text-[#0a0a0a]`}>Approve</span>
               <MousePointer2 className={`${css.cursor} absolute top-[62%] left-[62%] z-10 size-7 fill-(--accent) text-[#141414]`} strokeWidth={1.25} />
             </span>
           </div>
@@ -117,9 +117,9 @@ export function HeroDemo() {
         follow-ups stop.
       </p>
       <div aria-hidden className={css.scene}>
-        <div className={`${css.prompt} mx-auto flex w-full items-center gap-3 rounded-[20px] bg-white/85 py-2.5 pr-2.5 pl-4 sm:w-fit sm:rounded-full sm:pl-5`}>
-          <Image src="/logos/agents/claude.svg" alt="" width={22} height={22} className="shrink-0 max-sm:self-start max-sm:mt-1" />
-          <span className="flex-1 text-[16px] leading-[1.45] tracking-[-0.2px]">
+        <div className={`${css.prompt} mx-auto flex w-full items-center gap-2.5 rounded-[14px] bg-white/60 py-2 pr-2 pl-3 sm:w-fit`}>
+          <Image src="/logos/agents/claude.svg" alt="" width={16} height={16} className="shrink-0 max-sm:mt-0.5 max-sm:self-start" />
+          <span className="flex-1 text-[14px] leading-[1.45] tracking-[-0.1px] text-black/75 sm:text-[13px]">
             {prompt.map((text) => (
               <span key={text} className={`${css.chunk} relative block w-fit whitespace-pre md:inline-block`}>
                 <span className={`${css.typed} block`}>{text}</span>
@@ -127,11 +127,11 @@ export function HeroDemo() {
               </span>
             ))}
           </span>
-          <span className={`${css.send} grid size-9 shrink-0 place-items-center rounded-full bg-[#141414] text-white max-sm:self-end`}>
-            <ArrowUp className="size-[18px]" strokeWidth={2} />
+          <span className={`${css.send} grid size-6 shrink-0 place-items-center rounded-full border border-black/15 text-black/45 max-sm:self-end`}>
+            <ArrowUp className="size-3.5" strokeWidth={1.75} />
           </span>
         </div>
-        <div className="mt-6 grid gap-5 lg:mt-9 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-14">
+        <div className="mt-4 grid gap-5 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-14">
           <Leads />
           <Email />
         </div>

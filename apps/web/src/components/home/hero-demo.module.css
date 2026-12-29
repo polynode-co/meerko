@@ -10,9 +10,7 @@
   --loop: 15s;
 }
 .prompt {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent-line) 32%, transparent),
-    0 12px 40px color-mix(in srgb, var(--accent) 20%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 .card,
 .reply {

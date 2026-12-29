@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
+import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
 import { DM_Mono, Fustat } from "next/font/google";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -75,8 +75,7 @@ async function Nav() {
               Log in
             </a>
           )}
-          <ListingLink client="claude" location="home" className="relative hidden h-[50px] items-center bg-white/70 px-3.5 whitespace-nowrap transition hover:bg-white sm:flex lg:hidden xl:flex">
-            <Ticks className="border-(--accent-line)" />
+          <ListingLink client="claude" location="home" className="mr-2 hidden px-1.5 whitespace-nowrap hover:underline sm:inline lg:hidden xl:inline">
             Connect Claude
           </ListingLink>
           <a href={signedIn ? "/app" : site.signupUrl} className="group relative flex h-11 items-center gap-3 bg-[#f5f4f3] pr-4 pl-[5px] text-[16px] whitespace-nowrap transition hover:bg-[#ebeae8] lg:h-[50px] lg:text-[17px]">
@@ -102,8 +101,7 @@ function Hero() {
         <Cubes id="cubes-hero" />
       </div>
       <div className="relative flex flex-col items-center gap-1">
-        <a href={site.githubUrl} className={`${css.mono} relative inline-flex h-10 items-center gap-3 px-2.5 text-[12px] leading-[1.7] text-(--accent-ink) transition hover:text-[#0a0a0a]`}>
-          <Ticks />
+        <a href={site.githubUrl} className={`${css.mono} inline-flex h-10 items-center gap-3 px-2.5 text-[12px] leading-[1.7] text-(--accent-ink) transition hover:text-[#0a0a0a]`}>
           <span aria-hidden className="grid size-5 place-items-center">
             <LogoMark size={20} />
           </span>
@@ -115,25 +113,22 @@ function Hero() {
           </h1>
           <p className={`${sub} max-w-[602px]`}>Start with your site. Meerko finds the people you sell to, verifies their emails and holds every message until you approve it.</p>
         </div>
-        <div className="relative mt-5 w-full max-w-[503px] p-4">
+        <div className="relative mt-5 w-full max-w-[560px] p-4">
           <Ticks />
-          <SiteForm />
+          <SiteForm large />
         </div>
-        <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:gap-[33px]">
-          <ListingLink client="claude" location="home" className="flex min-h-[55px] w-full items-center gap-3.5 rounded-[12px] border border-(--accent-line)/25 bg-white/70 py-2 pr-4 pl-2 backdrop-blur-[5px] transition hover:bg-white sm:w-[303px]">
-            <span className="grid size-[37px] shrink-0 place-items-center rounded-[10px] bg-white">
-              <Logo src={logo.claude} size={22} />
-            </span>
-            <span className="flex flex-col gap-0.5 text-left">
-              <span className="text-[15px] leading-[1.2] tracking-[-0.1px]">Connect Claude to Meerko</span>
-              <span className="text-[12px] leading-[1.2] text-[#0a0a0a]/65">From the Claude directory</span>
-            </span>
-            <ArrowUpRight aria-hidden className="ml-auto size-4 shrink-0 text-[#0a0a0a]/60" strokeWidth={1.75} />
-          </ListingLink>
-          <ListingLink client="chatgpt" location="home" className={`${body} flex min-h-9 items-center gap-2 text-[#0a0a0a]/75 underline-offset-4 hover:text-[#0a0a0a] hover:underline sm:w-[197px]`}>
-            <Logo src={logo.chatgpt} size={20} />
-            or connect ChatGPT
-          </ListingLink>
+        <div className={`${css.inter} mt-3 flex flex-col items-center text-[14px] tracking-[-0.1px] text-black/65 sm:flex-row sm:gap-7`}>
+          {(
+            [
+              ["claude", "Connect Claude to Meerko"],
+              ["chatgpt", "Connect ChatGPT to Meerko"],
+            ] as const
+          ).map(([client, label]) => (
+            <ListingLink key={client} client={client} location="home" className="flex min-h-9 items-center gap-2 whitespace-nowrap underline-offset-4 hover:text-[#0a0a0a] hover:underline">
+              <Logo src={logo[client]} size={16} />
+              {label}
+            </ListingLink>
+          ))}
         </div>
       </div>
     </section>
@@ -182,7 +177,7 @@ const worksWith: [name: string, src: string, href: string][] = [
 
 function Showcase() {
   return (
-    <section aria-label="Product example" className="relative flex flex-col items-center gap-6 overflow-x-clip px-5 pt-5 pb-16 sm:px-10 lg:pb-[100px]">
+    <section aria-label="Product example" className="relative flex flex-col items-center gap-6 overflow-x-clip px-5 pt-8 pb-16 lg:pt-12 sm:px-10 lg:pb-[100px]">
       <div aria-hidden className={`${css.stage} ${css.stageGlow} absolute inset-x-0 bottom-0 h-[610px] overflow-hidden`}>
         <Cubes id="cubes-stage" />
       </div>

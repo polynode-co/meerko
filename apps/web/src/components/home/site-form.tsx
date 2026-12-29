@@ -9,9 +9,9 @@ const HINT = "Enter your company's website, e.g. acme.com";
  * The website field, in the hero and the closing panel: your site in, your first customers out (/app/welcome, after
  * sign-up). A plain GET form, so it works without JS; there `pattern` and `title` keep an email address from going
  * through. With JS the check is `checkSite`, the hint shows under the field, and an email at a company's own domain
- * offers that domain instead.
+ * offers that domain instead. `large` is the hero's: the page's main action.
  */
-export function SiteForm() {
+export function SiteForm({ large = false }: { large?: boolean }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [js, setJs] = useState(false);
@@ -52,9 +52,9 @@ export function SiteForm() {
           aria-invalid={hint ? true : undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={() => hint && setHint(null)}
-          className="h-[46px] w-full min-w-0 shrink-0 rounded-[12px] border border-[#d9d9d9] bg-white px-3 font-sans text-[16px] text-[#0a0a0a] placeholder:text-[#767676] focus:border-[#0a0a0a] focus:outline-none sm:w-auto sm:flex-1 sm:rounded-r-none sm:text-[14px]"
+          className={`${large ? "h-[54px] px-4" : "h-[46px] px-3 sm:text-[14px]"} w-full min-w-0 shrink-0 rounded-[12px] border border-[#d9d9d9] bg-white font-sans text-[16px] text-[#0a0a0a] placeholder:text-[#767676] focus:border-[#0a0a0a] focus:outline-none sm:w-auto sm:flex-1 sm:rounded-r-none`}
         />
-        <button className="h-[46px] shrink-0 rounded-[12px] bg-[#141414] px-4 text-[14px] tracking-[-0.1px] text-[#fafafa] transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-line) sm:w-[192px] sm:rounded-l-none">
+        <button className={`${large ? "h-[54px] text-[16px] font-medium sm:w-[228px]" : "h-[46px] text-[14px] sm:w-[192px]"} shrink-0 rounded-[12px] bg-[#141414] px-4 tracking-[-0.1px] text-[#fafafa] transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-line) sm:rounded-l-none`}>
           Find my first customers
         </button>
       </form>
