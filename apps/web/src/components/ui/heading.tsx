@@ -1,18 +1,28 @@
 import type { ReactNode, Ref } from "react";
 import { Marked } from "./marks";
 
-/** The top of an app page: where it sits ("Leads /"), its title in corner marks, a line about it, and its actions. */
-export function PageHeading({ eyebrow, title, meta, actions }: { eyebrow?: ReactNode; title: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
+/** The top of an app page: where it sits ("Leads /"), its title in corner marks with a chip `beside` it, a line about it, and its actions. */
+export function PageHeading({ eyebrow, title, beside, meta, actions }: { eyebrow?: ReactNode; title: ReactNode; beside?: ReactNode; meta?: ReactNode; actions?: ReactNode }) {
+  const marked = (
+    <Marked className="px-2.5 py-[9px]">
+      <h1 className="font-head text-[26px] leading-[1.15] font-semibold tracking-[-0.8px] break-words text-kit-text sm:text-[32px] sm:tracking-[-1.2px]">{title}</h1>
+    </Marked>
+  );
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="flex max-w-full min-w-0 flex-col items-start gap-1.5">
         {eyebrow && <div className={eyebrowClass}>{eyebrow}</div>}
-        <Marked className="px-2.5 py-[9px]">
-          <h1 className="font-head text-[26px] leading-[1.15] font-semibold tracking-[-0.8px] break-words text-kit-text sm:text-[32px] sm:tracking-[-1.2px]">{title}</h1>
-        </Marked>
+        {beside ? (
+          <div className="flex max-w-full flex-wrap items-center gap-x-3.5 gap-y-2">
+            {marked}
+            {beside}
+          </div>
+        ) : (
+          marked
+        )}
         {meta && <div className="max-w-[760px] font-label text-[12px] leading-[1.5] text-kit-muted">{meta}</div>}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full">{actions}</div>}
     </header>
   );
 }

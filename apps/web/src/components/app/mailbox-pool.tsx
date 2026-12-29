@@ -1,41 +1,66 @@
 "use client";
 
-import { Check, Globe, Mail, Settings2, TriangleAlert, X } from "lucide-react";
+import { Check, CircleCheck, CirclePause, Globe, Mail, RefreshCw, Settings2, TrendingUp, TriangleAlert, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { DomainHealth, Mailbox, MailboxAssignment, SequencePool } from "@meerko/sdk";
 import { updatePool } from "@/app/app/actions";
-import { buttonClass, Card, CardHead, monoLabel, Pill } from "@/components/app/ui";
+import { BrandLogo } from "@/components/ui/brand";
+import { Button, focusRing } from "@/components/ui/button";
+import { Card, CardHead } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { checkClass } from "@/components/ui/choice";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { labelClass } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
 
 const domainOf = (email: string) => email.split("@")[1]!;
 
-function StatusPill({ status, rampDay, held }: { status: "active" | "error"; rampDay: number | null; held?: boolean }) {
-  if (status === "error") return <Pill tone="red">reconnect</Pill>;
-  if (held) return <Pill tone="red">paused · see Settings</Pill>;
-  if (rampDay) return <Pill tone="amber">ramping · {rampDay}/21</Pill>;
-  return <Pill tone="signal">ready</Pill>;
+function MailboxChip({ status, rampDay, held }: { status: "active" | "error"; rampDay: number | null; held?: boolean }) {
+  if (status === "error")
+    return (
+      <Chip tone="danger" icon={TriangleAlert}>
+        reconnect
+      </Chip>
+    );
+  if (held)
+    return (
+      <Chip tone="danger" icon={CirclePause}>
+        paused · see Settings
+      </Chip>
+    );
+  if (rampDay)
+    return (
+      <Chip tone="note" icon={TrendingUp}>
+        ramping · {rampDay}/21
+      </Chip>
+    );
+  return (
+    <Chip tone="success" icon={CircleCheck}>
+      ready
+    </Chip>
+  );
 }
 
-/** The provider's mark, in the provider's colour: Gmail red, Outlook blue, anything else neutral. */
+/** The provider's mark: Gmail's or Outlook's, an envelope for anything else. */
 function MailIcon({ provider }: { provider?: Mailbox["provider"] }) {
-  const tone = provider === "gmail" || provider === "gmail_imap" ? "bg-ws-red-soft text-ws-red" : provider === "outlook" ? "bg-ws-blue-soft text-ws-blue" : "bg-ws-soft text-lk-muted";
   return (
-    <span className={`grid size-[18px] shrink-0 place-items-center rounded ${tone}`}>
-      <Mail className="size-[11px]" />
+    <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-kit-sm bg-kit-soft text-kit-muted">
+      {provider === "gmail" || provider === "gmail_imap" ? <BrandLogo brand="gmail" /> : provider === "outlook" ? <BrandLogo brand="outlook" /> : <Mail className="size-4" />}
     </span>
   );
 }
 
 function DomainChecks({ d }: { d: DomainHealth }) {
-  if (d.spf === "managed") return <span className="text-[12px] text-lk-dim">Gmail address: Google handles SPF, DKIM and DMARC</span>;
+  if (d.spf === "managed") return <span className="text-[13px] text-kit-muted">Gmail address: Google handles SPF, DKIM and DMARC</span>;
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       {(["spf", "dkim", "dmarc"] as const).map((k) => {
         const ok = d[k] === "pass";
         return (
-          <Pill key={k} tone={ok ? "signal" : "red"}>
-            {ok ? <Check className="size-3" /> : <X className="size-3" />}
+          <Chip key={k} tone={ok ? "success" : "danger"} icon={ok ? Check : X}>
             {k.toUpperCase()}
-          </Pill>
+            {!ok && <span className="sr-only"> missing</span>}
+          </Chip>
         );
       })}
     </span>
@@ -76,82 +101,73 @@ export function MailboxPoolCard({
             Sending from
             {pool.mailboxes.length > 1 && (
               <span title={assignmentText}>
-                <Pill>rotation on</Pill>
+                <Chip icon={RefreshCw}>rotation on</Chip>
               </span>
             )}
           </>
         }
       >
-        <button type="button" onClick={() => setEditing(true)} className={buttonClass("secondary", "sm")}>
-          <Settings2 /> Edit pool
-        </button>
+        <Button size="sm" icon={<Settings2 aria-hidden />} onClick={() => setEditing(true)}>
+          Edit pool
+        </Button>
       </CardHead>
 
-      <div className="flex flex-col gap-3 border-b border-lk-line px-4 py-3.5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <span className="flex items-baseline gap-2">
-            <span className="font-display text-[26px] leading-none font-bold tracking-[-0.6px] text-lk-fg">{pool.sentToday}</span>
-            <span className="text-[13px] text-lk-muted">of {pool.capacityToday} today</span>
-          </span>
-          {nextSend && (
-            <span className="font-mono text-[11px] text-lk-muted">
-              next {nextSend.at}
-              {nextSend.from ? ` · ${nextSend.from}` : ""}
-            </span>
-          )}
-        </div>
-        <div className="flex h-1.5 overflow-hidden rounded-full bg-ws-soft">
+      <div className="flex flex-col gap-2.5 border-b border-kit-line px-4 py-3.5">
+        <span className="flex items-baseline gap-2">
+          <span className="font-head text-[26px] leading-none font-semibold tracking-[-0.6px] text-kit-text">{pool.sentToday}</span>
+          <span className="text-[14px] text-kit-muted">of {pool.capacityToday} today</span>
+        </span>
+        <div aria-hidden className="flex h-1.5 overflow-hidden rounded-full bg-kit-soft">
           {pool.mailboxes.map((m, i) => (
             <span
               key={m.id}
               style={{ width: `${(m.sentToday / total) * 100}%`, opacity: m.status === "error" ? 1 : Math.max(0.3, 1 - i * 0.35) }}
-              className={m.status === "error" ? "bg-ws-red" : "bg-lk-fg"}
+              className={m.status === "error" ? "bg-kit-danger" : "bg-kit-black"}
             />
           ))}
         </div>
+        {nextSend && (
+          <span className="text-[13px] [overflow-wrap:anywhere] text-kit-muted">
+            Next {nextSend.at}
+            {nextSend.from ? ` from ${nextSend.from}` : ""}
+          </span>
+        )}
       </div>
 
       {/* A list, not a table: a long address truncates instead of pushing the card into a horizontal scroll. */}
       <ul>
         {pool.mailboxes.map((m) => (
-          <li key={m.id} className="flex flex-col gap-1.5 border-b border-lk-line px-4 py-3 last:border-0">
-            <span className="flex min-w-0 items-center gap-2">
-              <MailIcon provider={providerOf(m.id)} />
-              <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-lk-fg" title={m.email}>
+          <li key={m.id} className="flex items-center gap-3 border-b border-kit-line px-4 py-3 last:border-0">
+            <MailIcon provider={providerOf(m.id)} />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-[14px] font-medium text-kit-text" title={m.email}>
                 {m.email}
               </span>
-              <span className="shrink-0">
-                <StatusPill status={m.status} rampDay={m.rampDay} held={m.held} />
+              <span className="font-label text-[12px] text-kit-muted">
+                {m.sentToday} / {m.effectiveLimit} today · {m.leads.toLocaleString("en")} {m.leads === 1 ? "lead" : "leads"}
               </span>
             </span>
-            <span className="flex flex-wrap gap-x-4 gap-y-0.5 pl-[26px] font-mono text-[11.5px] text-lk-muted">
-              <span>
-                <span className="text-lk-fg">
-                  {m.sentToday} / {m.effectiveLimit}
-                </span>{" "}
-                today
-              </span>
-              <span>
-                <span className="text-lk-fg">{m.leads.toLocaleString("en")}</span> {m.leads === 1 ? "lead" : "leads"}
-              </span>
-            </span>
+            <MailboxChip status={m.status} rampDay={m.rampDay} held={m.held} />
           </li>
         ))}
       </ul>
 
       {poolDomains.map((d) => (
-        <div key={d.domain} className="flex flex-wrap items-center gap-3 border-t border-lk-line bg-ws-head px-4 py-2.5">
-          <span className={monoLabel}>Domain</span>
-          {/* Room for most domains on one line; the checks wrap below before a long one is cut. */}
-          <span className="min-w-0 flex-[1_1_13rem] truncate font-mono text-[12px] text-lk-fg" title={d.domain}>
-            {d.domain}
+        <div key={d.domain} className="flex flex-col gap-2 border-t border-kit-line bg-kit-head px-4 py-3">
+          <span className="flex min-w-0 items-baseline gap-2.5 text-[14px]">
+            <span className="text-[13px] text-kit-muted">Domain</span>
+            <span className="min-w-0 truncate font-medium text-kit-text" title={d.domain}>
+              {d.domain}
+            </span>
           </span>
-          <DomainChecks d={d} />
-          {missingOf(d).length > 0 && (
-            <a href="/guides/email-deliverability" className="text-[12.5px] font-semibold text-ws-red hover:underline">
-              Add {listOf(missingOf(d))} →
-            </a>
-          )}
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <DomainChecks d={d} />
+            {missingOf(d).length > 0 && (
+              <a href="/guides/email-deliverability" className={`rounded-sm text-[13px] font-semibold text-kit-danger underline-offset-4 hover:underline ${focusRing}`}>
+                Add {listOf(missingOf(d))} →
+              </a>
+            )}
+          </span>
         </div>
       ))}
 
@@ -193,113 +209,105 @@ function EditPoolModal({
     });
 
   return (
-    <div role="dialog" aria-modal aria-label="Mailbox pool" className="fixed inset-0 z-50 grid place-items-center bg-[rgba(22,22,26,0.35)] p-4" onClick={onClose}>
-      <div
-        className="flex max-h-[90dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl border border-lk-line bg-white shadow-[0_12px_40px_rgba(22,22,26,0.15)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-lk-line px-5 py-4">
-          <p className="text-[15px] font-semibold text-lk-fg">Mailbox pool</p>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-lk-dim transition hover:bg-lk-frame hover:text-lk-fg">
-            <X className="size-4" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-3.5 overflow-y-auto px-5 py-4">
-          <p className="text-[13px] text-lk-muted">This sequence sends from every mailbox you tick.</p>
-          {byDomain.map(([domain, list]) => (
-            <div key={domain} className="flex flex-col gap-1.5">
-              <p className="flex items-center gap-1.5 font-mono text-[11px] text-lk-muted">
-                <Globe className="size-3.5" /> {domain}
-              </p>
-              <div className="overflow-hidden rounded-md border border-lk-line">
-                {list.map((m) => {
-                  const on = selected.has(m.id);
-                  return (
-                    <label key={m.id} className={`flex cursor-pointer items-center gap-2.5 border-lk-line px-3 py-2.5 transition [&:not(:first-child)]:border-t ${on ? "bg-lk-frame" : "hover:bg-lk-frame"}`}>
-                      <input type="checkbox" checked={on} onChange={() => toggle(m.id)} className="size-4 accent-lk-fg" />
-                      <MailIcon provider={m.provider} />
-                      <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-lk-fg">{m.email}</span>
-                      <span className="hidden font-mono text-[11px] text-lk-dim sm:inline">
-                        {m.rampDay ? `${m.effectiveLimit}/day → ${m.dailyLimit}` : `${m.dailyLimit}/day`}
-                      </span>
-                      <StatusPill status={m.status} rampDay={m.rampDay} held={m.heldAt !== null} />
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          <div className="flex flex-col gap-2 pt-1">
-            <p className={monoLabel}>Assign new leads</p>
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-ws-soft p-1">
-              {(
-                [
-                  ["capacity", "Most room today", "Fills the emptiest mailbox first"],
-                  ["even", "Even split", "Same number of leads each"],
-                ] as const
-              ).map(([value, title, desc]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setAssignment(value)}
-                  aria-pressed={assignment === value}
-                  className={`flex flex-col gap-0.5 rounded-md border px-3 py-2 text-left transition ${assignment === value ? "border-lk-line bg-white shadow-[0_1px_2px_rgba(22,22,26,0.06)]" : "border-transparent hover:bg-white/60"}`}
-                >
-                  <span className={`text-[13px] font-semibold ${assignment === value ? "text-lk-fg" : "text-lk-muted"}`}>{title}</span>
-                  <span className="text-[12px] text-lk-dim">{desc}</span>
-                </button>
-              ))}
+    <Dialog title="Mailbox pool" onClose={onClose} width={600}>
+      <DialogBody>
+        <p>This sequence sends from every mailbox you tick.</p>
+        {byDomain.map(([domain, list]) => (
+          <div key={domain} className="flex flex-col gap-1.5">
+            <p className="flex items-center gap-1.5 text-[13px] break-words">
+              <Globe aria-hidden className="size-3.5 shrink-0" /> {domain}
+            </p>
+            <div className="overflow-hidden rounded-kit border border-kit-line-strong">
+              {list.map((m) => {
+                const on = selected.has(m.id);
+                return (
+                  <label
+                    key={m.id}
+                    className={`flex cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1.5 border-kit-line px-3 py-2.5 transition-colors hover:bg-kit-surface [&:not(:first-child)]:border-t ${on ? "bg-kit-surface" : ""}`}
+                  >
+                    <input type="checkbox" checked={on} onChange={() => toggle(m.id)} className={checkClass} />
+                    <MailIcon provider={m.provider} />
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-kit-text max-sm:basis-[60%]" title={m.email}>
+                      {m.email}
+                    </span>
+                    <span className="font-label text-[12px] max-sm:hidden">{m.rampDay ? `${m.effectiveLimit}/day → ${m.dailyLimit}` : `${m.dailyLimit}/day`}</span>
+                    <span className="max-sm:ml-[68px]">
+                      <MailboxChip status={m.status} rampDay={m.rampDay} held={m.heldAt !== null} />
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </div>
+        ))}
 
-          {badDomains.map((d) => (
-            <p key={d.domain} className="flex items-center gap-2.5 rounded-md border border-[#f3c9c9] bg-ws-red-soft px-3 py-2.5 text-[13px] text-ws-red">
-              <TriangleAlert className="size-4 shrink-0" />
-              <span className="flex-1">
-                {d.domain} has no {listOf(missingOf(d), "or")} record, so Gmail may send its mail to spam.
-              </span>
-              <a href="/guides/email-deliverability" className="font-semibold whitespace-nowrap hover:underline">
+        <div role="group" aria-labelledby="assign-leads" className="flex flex-col gap-2">
+          <p id="assign-leads" className={labelClass}>
+            Assign new leads
+          </p>
+          <div className="grid gap-1 rounded-kit bg-kit-soft p-1 sm:grid-cols-2">
+            {(
+              [
+                ["capacity", "Most room today", "Fills the emptiest mailbox first"],
+                ["even", "Even split", "Same number of leads each"],
+              ] as const
+            ).map(([value, title, desc]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setAssignment(value)}
+                aria-pressed={assignment === value}
+                className={`flex flex-col gap-0.5 rounded-kit-sm border px-3 py-2 text-left transition-colors ${focusRing} ${assignment === value ? "border-kit-line-strong bg-white" : "border-transparent hover:bg-white/60"}`}
+              >
+                <span className={`text-[14px] font-semibold ${assignment === value ? "text-kit-text" : "text-kit-muted"}`}>{title}</span>
+                <span className="text-[13px] text-kit-muted">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {badDomains.map((d) => (
+          <Notice
+            key={d.domain}
+            tone="error"
+            action={
+              <a href="/guides/email-deliverability" className={`rounded-sm whitespace-nowrap text-kit-danger underline-offset-4 hover:underline ${focusRing}`}>
                 Fix it →
               </a>
-            </p>
-          ))}
-          {error && (
-            <p role="alert" className="text-[13px] text-ws-red">
-              {error}
-            </p>
-          )}
-        </div>
+            }
+          >
+            {d.domain} has no {listOf(missingOf(d), "or")} record, so Gmail may send its mail to spam.
+          </Notice>
+        ))}
+        {error && <Notice tone="error">{error}</Notice>}
+      </DialogBody>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-lk-line bg-ws-head px-5 py-3.5">
-          <span className="flex flex-col">
-            <span className="text-[13px] font-semibold text-lk-fg">
-              {chosen.length} {chosen.length === 1 ? "mailbox" : "mailboxes"} · up to {capacity} emails today
-            </span>
-            <span className="text-[12px] text-lk-dim">Leads already emailed keep their mailbox.</span>
+      <DialogFoot>
+        <span className="mr-auto flex min-w-0 flex-col text-[13px] text-kit-muted">
+          <span className="text-[14px] font-semibold text-kit-text">
+            {chosen.length} {chosen.length === 1 ? "mailbox" : "mailboxes"} · up to {capacity} emails today
           </span>
-          <span className="flex gap-2">
-            <button type="button" onClick={onClose} className={buttonClass()}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={saving || chosen.length === 0}
-              onClick={() =>
-                start(async () => {
-                  const res = await updatePool(sequenceId, [...selected], assignment);
-                  if (res.ok) onClose();
-                  else setError(res.error);
-                })
-              }
-              className={buttonClass("primary")}
-            >
-              {saving ? "Saving…" : "Save pool"}
-            </button>
-          </span>
-        </div>
-      </div>
-    </div>
+          Leads already emailed keep their mailbox.
+        </span>
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
+          marked
+          loading={saving}
+          disabled={chosen.length === 0}
+          onClick={() =>
+            start(async () => {
+              const res = await updatePool(sequenceId, [...selected], assignment);
+              if (res.ok) onClose();
+              else setError(res.error);
+            })
+          }
+        >
+          {saving ? "Saving…" : "Save pool"}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
