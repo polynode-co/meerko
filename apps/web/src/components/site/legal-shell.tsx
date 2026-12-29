@@ -3,7 +3,7 @@ import { ArticleShell, SideMenu } from "./article-shell";
 import { LogoTile } from "./marketing";
 import { PageTop } from "./page-top";
 import { H2 } from "./prose";
-import { LEGAL_ENTITY, LEGAL_UPDATED } from "./legal";
+import { LEGAL_ENTITY } from "./legal";
 import { card, h3, link } from "./type";
 
 // The legal pages: /privacy and /terms.
@@ -48,13 +48,15 @@ export function ContactCard({ title, email }: { title: string; email: string }) 
 export interface LegalShellProps {
   title: string;
   path: string;
+  /** When this page's text last changed. Each page has its own date. */
+  updated: string;
   toc: [id: string, label: string][];
   summary: [icon: LucideIcon, title: string, body: string][];
   children: React.ReactNode;
 }
 
 /** The legal menu and this page's sections on the left; the short version, then the document, on the right. */
-export function LegalShell({ title, path, toc, summary, children }: LegalShellProps) {
+export function LegalShell({ title, path, updated, toc, summary, children }: LegalShellProps) {
   return (
     <ArticleShell
       layout="legal"
@@ -63,7 +65,7 @@ export function LegalShell({ title, path, toc, summary, children }: LegalShellPr
       top={
         <PageTop label="Legal" title={title}>
           <p className="-mt-1 flex flex-col text-[13px] leading-[22px] text-(--text-muted) sm:flex-row sm:gap-x-5">
-            <span>Last updated {LEGAL_UPDATED}</span>
+            <span>Last updated {updated}</span>
             <span>Covers Meerko Cloud, not self-hosted installs</span>
           </p>
         </PageTop>
