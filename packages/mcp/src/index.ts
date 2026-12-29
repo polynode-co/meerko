@@ -1,10 +1,11 @@
 #!/usr/bin/env -S npx tsx
+import { randomBytes } from "node:crypto";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { instrument } from "@posthog/mcp";
 import { PostHog } from "posthog-node";
 import { MeerkoClient } from "@meerko/sdk";
 import { MCP_ANALYTICS_OPTIONS } from "./analytics.ts";
-import { createModernServer, mcpSkillsEnabled } from "./modern.ts";
+import { createModernServer, mcpConfirmFormEnabled, mcpSkillsEnabled } from "./modern.ts";
 import { createServer } from "./server.ts";
 
 MeerkoClient.channel = "mcp";
@@ -47,11 +48,14 @@ if (key) {
   process.stdin.once("end", flush);
 }
 
-if (mcpSkillsEnabled()) {
+const skills = mcpSkillsEnabled();
+// One process serves one person, so a key made here is enough to check their answers.
+const confirm = mcpConfirmFormEnabled() ? { key: randomBytes(32), principal: "stdio" } : undefined;
+if (skills || confirm) {
   // The skills need MCP revision 2026-07-28 (modern.ts). A client that opens on an earlier one gets the same tools and
-  // prompts, without them.
+  // prompts without them, and the form before sending or deleting if it shows forms.
   const { serveStdio } = await import("@modelcontextprotocol/server/stdio");
-  serveStdio(async ({ era }) => instrumented(await createModernServer(getClient, { skills: era === "modern" })));
+  serveStdio(async ({ era }) => instrumented(await createModernServer(getClient, { skills: skills && era === "modern", confirm })));
 } else {
   await instrumented(createServer(getClient)).connect(new StdioServerTransport());
 }

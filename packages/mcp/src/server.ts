@@ -21,9 +21,11 @@ async function run(fn: () => Promise<unknown>) {
   try {
     return { content: [{ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(await fn(), null, 2)) }] };
   } catch (err) {
-    return { isError: true, content: [{ type: "text" as const, text: withoutPasswordLinks((err as Error).message) }] };
+    return failed(err);
   }
 }
+
+const failed = (err: unknown) => ({ isError: true, content: [{ type: "text" as const, text: withoutPasswordLinks((err as Error).message) }] });
 
 /**
  * Through MCP Meerko offers only sign-in links for mailboxes (#186), so no answer points at a page where a mail
@@ -81,12 +83,21 @@ export const DRAFTER_TOOLS = ["list_replies", "classify_reply", "draft_reply", "
 export const DRAFTER_PROMPTS = ["triage-replies"];
 
 /**
+ * Runs before some tools (confirm.ts: the form before anything is sent or deleted). `ask` returns the answer to give
+ * instead of running the tool, or undefined to run it. If it throws, the tool doesn't run.
+ */
+export interface ToolGuard {
+  tools: string[];
+  ask: (tool: string, args: Record<string, unknown>, extra: unknown, client: MeerkoClient) => Promise<unknown>;
+}
+
+/**
  * Every Meerko tool and prompt, calling the API through `client` (resolved per call, so a missing key is a tool
  * error, not a crash). `only` limits the server to some of them (the /mcp/drafter endpoint); the API enforces
  * the same limit on the credential, so this only keeps the agent from seeing tools it can't use.
  * `server` registers them on a server made elsewhere: modern.ts's, for clients on MCP revision 2026-07-28.
  */
-export function createServer(client: () => MeerkoClient, opts: { only?: { tools: string[]; prompts: string[] }; server?: McpServer } = {}) {
+export function createServer(client: () => MeerkoClient, opts: { only?: { tools: string[]; prompts: string[] }; server?: McpServer; guard?: ToolGuard } = {}) {
   const server = opts.server ?? new McpServer(SERVER_INFO);
   const only = opts.only;
   const registered = new Set<string>();
@@ -116,6 +127,21 @@ export function createServer(client: () => MeerkoClient, opts: { only?: { tools:
   const tool = ((name: string, config: Record<string, unknown>, ...rest: unknown[]) => {
     if (only && !only.tools.includes(name)) return undefined;
     registered.add(name);
+    const guard = opts.guard;
+    if (guard?.tools.includes(name)) {
+      const handler = rest[0] as (args: Record<string, unknown>, extra: unknown) => unknown;
+      rest = [
+        async (args: Record<string, unknown>, extra: unknown) => {
+          let instead: unknown;
+          try {
+            instead = await guard.ask(name, args, extra, client());
+          } catch (err) {
+            return failed(err);
+          }
+          return instead ?? handler(args, extra);
+        },
+      ];
+    }
     // Every tool gets its title and behaviour hints from annotations.ts, which the app directories require. The title
     // goes both top-level and in `annotations.title`: the Claude Connectors Directory reads the latter (#154).
     const annotations = TOOL_ANNOTATIONS[name] ?? ({} as Partial<(typeof TOOL_ANNOTATIONS)[string]>);
