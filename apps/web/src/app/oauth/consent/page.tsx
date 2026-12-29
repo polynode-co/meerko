@@ -144,7 +144,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
       <PostHogIdentify user={user} workspace={workspace} />
       <div className="flex items-center gap-3">
         <span className={tile}>
-          <LogoMark size={32} />
+          <LogoMark size={38} />
         </span>
         <ArrowLeftRight aria-hidden className="size-4 text-kit-muted" />
         <AppTile name={info.client_name} logo={info.client_logo ?? null} />
@@ -170,11 +170,11 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-[15px] font-semibold text-kit-text">{title}</span>
-              <span className="text-[14px] leading-[1.5] text-kit-muted">{body}</span>
+              <span className="text-[15px] leading-[1.5] text-kit-muted">{body}</span>
             </span>
           </div>
         ))}
-        <p className="flex items-center gap-3 border-t border-kit-line pt-3.5 text-[14px] leading-[1.5] text-kit-text">
+        <p className="flex items-center gap-3 border-t border-kit-line pt-3.5 text-[15px] leading-[1.5] text-kit-text">
           <Lock aria-hidden className="mx-1.5 size-4 shrink-0 text-kit-muted" /> It can&apos;t create API keys or connect other apps.
         </p>
       </div>

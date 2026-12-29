@@ -28,13 +28,16 @@ export function CopyButton({ text, label = "Copy", done = "Copied", className = 
   );
 }
 
-/** An address, key or command to copy. Long ones scroll sideways; line breaks stay. */
-export function CopyField({ value, label, onCopied }: { value: string; label?: ReactNode; onCopied?: () => void }) {
+/** An address, key or command to copy. Line breaks stay; long lines scroll sideways, or `wrap`. */
+export function CopyField({ value, label, wrap = false, onCopied }: { value: string; label?: ReactNode; wrap?: boolean; onCopied?: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {label && <span className={capsLabel}>{label}</span>}
       <div className="flex items-start gap-3 rounded-kit border border-kit-line bg-kit-head px-3.5 py-[11px]">
-        <code tabIndex={0} className={`min-w-0 flex-1 overflow-x-auto font-label text-[13px] leading-[1.45] whitespace-pre text-kit-text [scrollbar-width:thin] ${focusRing}`}>
+        <code
+          tabIndex={wrap ? undefined : 0}
+          className={`min-w-0 flex-1 font-label text-[13px] leading-[1.45] text-kit-text ${wrap ? "[overflow-wrap:anywhere] whitespace-pre-wrap" : `overflow-x-auto whitespace-pre [scrollbar-width:thin] ${focusRing}`}`}
+        >
           {value}
         </code>
         <CopyButton text={value} onCopied={onCopied} />
