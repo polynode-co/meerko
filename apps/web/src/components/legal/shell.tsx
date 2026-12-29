@@ -1,17 +1,11 @@
 import { Mail, type LucideIcon } from "lucide-react";
 import { Kicker, LkPage } from "@/components/lookout/kit";
 import { LkToc } from "@/components/lookout/marketing/toc";
+import { LEGAL_ENTITY, LEGAL_UPDATED } from "@/components/site/legal";
 
 // The legal pages (/privacy, /terms), from the .pen design "LK · Legal template" (liF7V).
 
-export const LEGAL_UPDATED = "28 November 2026";
-
-/** Who runs Meerko Cloud: the same company as Antwork (its privacy and terms pages say the same). */
-export const LEGAL_ENTITY = {
-  name: "Polynode Technologies, S.L.",
-  address: "C/ Gordoniz 22-7, 48012 Bilbao (Bizkaia), Spain",
-  taxId: "ESB75994186",
-};
+export { LEGAL_ENTITY, LEGAL_UPDATED };
 
 const legalNav: [label: string, href: string][] = [
   ["Privacy policy", "/privacy"],
