@@ -38,6 +38,7 @@ export default function PrivacyPage() {
     <LegalShell
       title="Privacy policy"
       path="/privacy"
+      updated="28 November 2026"
       toc={toc}
       summary={[
         [MailCheck, "We only keep Gmail messages from your Meerko threads", "Replies to emails Meerko sent, and messages from people in your sequences. The rest of your inbox is never stored."],

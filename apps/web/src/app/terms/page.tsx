@@ -29,6 +29,7 @@ export default function TermsPage() {
     <LegalShell
       title="Terms of service"
       path="/terms"
+      updated="29 December 2026"
       toc={toc}
       summary={[
         [MailWarning, "You're the sender", "Email only people you're allowed to contact, and follow anti-spam law. Meerko adds the unsubscribe link; the rest is on you."],
