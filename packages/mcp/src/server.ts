@@ -352,7 +352,7 @@ Company fields: name, industry (LinkedIn industry names, e.g. "Financial Service
       inputSchema: {
         type: z.enum(["people", "companies"]),
         query: z.record(z.string(), z.record(z.string(), z.unknown())),
-        limit: z.number().int().min(1).max(1000).optional().describe("Max results to fetch (default 25). Each result costs 1 credit (none with your own Icypeas key); count first."),
+        limit: z.number().int().min(1).max(1000).optional().describe("Max results to fetch (default 25). Each result costs 1 credit (none with your own Icypeas key, on Pro or self-hosted); count first."),
         table_id: z.string().optional().describe("Append results to this table"),
         table_name: z.string().optional().describe("Name for a new table, used when table_id is omitted"),
         count_only: z.boolean().optional().describe("Only return how many leads match. Free; use before a paid search."),
