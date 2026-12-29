@@ -1,5 +1,5 @@
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Callout, Facts, Fields, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, C, Callout, Facts, Fields, H2, L, Tool } from "@/components/site/prose";
 
 export const metadata = docsMetadata("emails", "Find and verify work emails | Meerko docs");
 

@@ -12,5 +12,10 @@ export const mono = "font-label";
 export const display = "font-head";
 /** A card's heading, 20px. */
 export const h3 = `${display} text-[20px] leading-[1.3] tracking-[-0.6px] text-(--ink)`;
+/** Inline code, words that stand out, and lists, in an article's text. */
+export const code = "rounded-[4px] bg-(--surface-2) px-1 py-0.5 font-mono text-[0.88em] break-words text-(--ink)";
+export const strong = "font-semibold text-(--ink)";
+export const bullets = "flex list-[square] flex-col gap-2.5 pl-[18px] marker:text-(--accent-line)";
+export const numbers = "flex list-decimal flex-col gap-2.5 pl-6 marker:font-medium marker:text-(--accent-ink)";
 /** A link inside a sentence. */
 export const link = "text-(--ink) underline decoration-(--accent-line) underline-offset-4 hover:decoration-(--ink)";

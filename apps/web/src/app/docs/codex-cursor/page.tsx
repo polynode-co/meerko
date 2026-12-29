@@ -1,6 +1,7 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, H2, L } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, H2, L } from "@/components/site/prose";
+import { strong } from "@/components/site/type";
 import { mcpUrl } from "@/lib/meerko";
 import { docsSources } from "@/lib/sources";
 
@@ -33,7 +34,7 @@ export default function Page() {
       </p>
       {block("bash", [`codex mcp add meerko --url ${url}`, "codex mcp login meerko"], true)}
       <p>
-        The login opens Meerko in your browser: continue with Google and click <strong className="text-fg">Allow</strong>. Or add it to{" "}
+        The login opens Meerko in your browser: continue with Google and click <strong className={strong}>Allow</strong>. Or add it to{" "}
         <C>~/.codex/config.toml</C> by hand and run the login after:
       </p>
       {block("~/.codex/config.toml", ["[mcp_servers.meerko]", `url = "${url}"`])}

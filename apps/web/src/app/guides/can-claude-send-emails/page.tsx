@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -31,7 +30,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 export default function Page() {
   return (
@@ -95,16 +93,16 @@ export default function Page() {
         &quot;send a sequence&quot;.<Cite s={S.customConnectors} /> Without one, it can write a subject line, a first email or a reply,
         but sending is up to you. With a connector, what it can do depends on that connector&apos;s tools:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">No connector:</strong> Claude drafts, you copy and send.
+          <strong className={strong}>No connector:</strong> Claude drafts, you copy and send.
         </li>
         <li>
-          <strong className="text-fg">Claude&apos;s Gmail connector:</strong> one email at a time from your Gmail, while you&apos;re in
+          <strong className={strong}>Claude&apos;s Gmail connector:</strong> one email at a time from your Gmail, while you&apos;re in
           the chat (details below).
         </li>
         <li>
-          <strong className="text-fg">An outbound connector such as Meerko:</strong> sequences from your own mailbox, with follow-ups
+          <strong className={strong}>An outbound connector such as Meerko:</strong> sequences from your own mailbox, with follow-ups
           sent days later, a daily limit, and replies that stop the sequence.
         </li>
       </ul>
@@ -117,33 +115,33 @@ export default function Page() {
       <p>
         &quot;Claude email&quot; covers three different jobs, and each needs something different:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Sending:</strong> Claude drafts in any chat. To send, it needs a connector with a send tool: the
+          <strong className={strong}>Sending:</strong> Claude drafts in any chat. To send, it needs a connector with a send tool: the
           Gmail connector has one, and the Microsoft 365 connector has one once your organization turns on its write tools.
           <Cite s={S.claudeDocs} />
           <Cite s={S.claudeM365} />
         </li>
         <li>
-          <strong className="text-fg">Reading:</strong> with Gmail or Microsoft 365 connected, Claude searches your mail and answers
+          <strong className={strong}>Reading:</strong> with Gmail or Microsoft 365 connected, Claude searches your mail and answers
           questions from what it finds, such as what a customer said about a deadline. It sees only the mail your own account can
           reach.<Cite s={S.claudeDocs} />
           <Cite s={S.claudeM365} />
         </li>
         <li>
-          <strong className="text-fg">Following up:</strong> a mail connector gives Claude tools, not a sequence. Nothing in it remembers
+          <strong className={strong}>Following up:</strong> a mail connector gives Claude tools, not a sequence. Nothing in it remembers
           which step each person is on, sends the next one days later, stops when someone replies, or holds to a daily limit. That takes an
           outbound tool connected to Claude, such as Meerko (<a href="#how-to" className={link}>below</a>).
         </li>
       </ul>
       <H2 id="connect">How to connect Gmail or Outlook to Claude</H2>
       <p>
-        <strong className="text-fg">Gmail:</strong> open the Connectors directory in Claude, select Gmail, then connect and sign in to
+        <strong className={strong}>Gmail:</strong> open the Connectors directory in Claude, select Gmail, then connect and sign in to
         Google. It&apos;s available on every Claude plan; on Team and Enterprise plans it appears only after an Owner or Primary Owner
         enables it.<Cite s={S.claudeDocs} />
       </p>
       <p>
-        <strong className="text-fg">Outlook:</strong> Claude&apos;s Microsoft 365 connector is also on every plan and covers Outlook mail
+        <strong className={strong}>Outlook:</strong> Claude&apos;s Microsoft 365 connector is also on every plan and covers Outlook mail
         and calendar, Teams, SharePoint and OneDrive. It&apos;s read-only by default. For work and school accounts an organization owner
         enables it and a Microsoft Entra administrator consents once for the tenant; personal Microsoft accounts need no admin setup and
         aren&apos;t shown on Team and Enterprise plans.<Cite s={S.claudeM365} /> More in the{" "}
@@ -176,7 +174,7 @@ export default function Page() {
         Meerko is an open-source outbound agent that runs as an MCP server. It sends from your own mailbox and keeps working when the chat
         is closed. The setup takes four steps:
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Create a Meerko account</a> (Meerko Cloud starts with 200 free credits), or{" "}
           <a href="/docs/self-hosting" className={link}>self-host it</a>.
@@ -213,8 +211,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the three tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the three tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so Claude and ChatGPT ask before running them. Reply drafts wait for your approval: nothing is answered on its own.
         </p>
       </Callout>

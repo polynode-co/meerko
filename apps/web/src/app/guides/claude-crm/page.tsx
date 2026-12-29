@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, code, DataTable, GuideShell, H2, link, ListingA, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { site } from "@/lib/site";
 
 // Targets "claude crm" (110/mo, 260 in Oct) (DataForSEO, US, Nov 2026). /claude, the landing page, also mentions it; this guide
@@ -19,7 +18,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const stages: [stage: string, how: string][] = [
   ["new", "Every lead starts here."],
@@ -83,15 +81,15 @@ export default function Page() {
       ]}
     >
       <H2 id="ways">Two ways to use Claude as a CRM</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Connect the CRM you have.</strong> HubSpot&apos;s and Attio&apos;s MCP servers let Claude look up,
+          <strong className={strong}>Connect the CRM you have.</strong> HubSpot&apos;s and Attio&apos;s MCP servers let Claude look up,
           create and update records in that CRM from a chat. The CRM stays the place where the data lives. Salesforce and
           Pipedrive host their own servers too: see the <a href="/guides/salesforce-mcp" className={link}>Salesforce MCP guide</a> and
           the <a href="/guides/pipedrive-mcp" className={link}>Pipedrive MCP guide</a>.
         </li>
         <li>
-          <strong className="text-fg">Run outbound from Claude.</strong> An outbound tool connected to Claude finds the leads, sends the
+          <strong className={strong}>Run outbound from Claude.</strong> An outbound tool connected to Claude finds the leads, sends the
           sequence and moves each lead through stages as replies come in. Meerko does that, and pushes the leads it has emailed to HubSpot
           or Attio so the CRM stays up to date.
         </li>
@@ -100,7 +98,7 @@ export default function Page() {
 
       <H2 id="hubspot">Claude with HubSpot</H2>
       <p>
-        HubSpot&apos;s remote MCP server connects at the <code className="font-mono text-fg">mcp.hubspot.com</code> endpoint with OAuth
+        HubSpot&apos;s remote MCP server connects at the <code className={code}>mcp.hubspot.com</code> endpoint with OAuth
         2.0. HubSpot lists read and write access to CRM objects (contacts, companies, deals, tickets, carts, products, orders, line items,
         invoices, quotes, subscriptions and lists) and engagements (calls, emails, meetings, notes and tasks). Users, teams, owners,
         campaigns and website content are read-only.<Cite s={S.hubspot} />
@@ -114,7 +112,7 @@ export default function Page() {
 
       <H2 id="attio">Claude with Attio</H2>
       <p>
-        Attio hosts its MCP server at <code className="font-mono text-fg">https://mcp.attio.com/mcp</code>. In Claude.ai or Claude
+        Attio hosts its MCP server at <code className={code}>https://mcp.attio.com/mcp</code>. In Claude.ai or Claude
         Desktop, Attio&apos;s steps are to open Settings → Connectors → Browse connectors, search for Attio and install it; you sign in
         with your Attio account over OAuth, with no API key.<Cite s={S.attio} />
       </p>
@@ -130,24 +128,7 @@ export default function Page() {
         A CRM&apos;s server gives Claude your records, but it doesn&apos;t send the emails or notice the replies. With Meerko connected,
         every lead has a stage, and the first three move on their own:
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[480px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Stage</th>
-              <th className="px-4 py-3 font-normal">How it&apos;s set</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stages.map(([stage, how]) => (
-              <tr key={stage} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-mono font-semibold text-fg">{stage}</th>
-                <td className="px-4 py-3.5">{how}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable mono head={["Stage", "How it's set"]} rows={stages} widths={["24%", "76%"]} />
       <p>
         Automatic moves only go forward, so a late reply never pulls a won lead back. Meerko checks your inbox for replies every minute on
         Meerko Cloud, even with Claude closed, and stops the sequence for anyone who replies. Claude reads the pipeline and moves leads
@@ -161,7 +142,7 @@ export default function Page() {
 
       <H2 id="sync">Syncing to HubSpot or Attio</H2>
       <p>Connect one CRM per workspace, and Meerko keeps it updated with the people you email:</p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>A lead goes to your CRM within a minute or two of Meerko emailing it, and again whenever its stage changes.</li>
         <li>Contacts are matched by email, so an existing contact is updated, not duplicated. Empty cells never overwrite your CRM.</li>
         <li>
@@ -177,13 +158,13 @@ export default function Page() {
       <Callout>
         <p>
           Add the CRM token in the dashboard&apos;s Connections, or with{" "}
-          <code className="font-mono text-fg">pnpm meerko crm connect hubspot</code> (or <code className="font-mono text-fg">attio</code>
+          <code className={code}>pnpm meerko crm connect hubspot</code> (or <code className={code}>attio</code>
           ), never in a chat. Meerko stores it encrypted, so it doesn&apos;t pass through Claude.
         </p>
       </Callout>
 
       <H2 id="setup">How to set it up</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>

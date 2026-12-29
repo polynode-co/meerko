@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -26,7 +25,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, lemlist: string, meerko: string][] = [
   ["Server", "Hosted at app.lemlist.com/mcp", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -47,7 +45,7 @@ export default function Page() {
       description={metadata.description as string}
       lead={
         <p>
-          lemlist MCP is lemlist&apos;s hosted MCP server, at <code className="font-mono text-fg">app.lemlist.com/mcp</code>: it lets an
+          lemlist MCP is lemlist&apos;s hosted MCP server, at <code className={code}>app.lemlist.com/mcp</code>: it lets an
           AI assistant such as Claude, ChatGPT or Cursor work your lemlist account, from building and starting campaigns to searching
           lemlist&apos;s lead database, finding emails, reading the inbox and pulling campaign stats. You connect it by signing in to
           lemlist or with an API key, and the campaigns still run in lemlist. If you&apos;d rather your agent ran outbound on open-source
@@ -94,7 +92,7 @@ export default function Page() {
         lemlist&apos;s developer docs describe the server as a way to manage campaigns, search leads and analyze performance from your AI
         assistant.<Cite s={S.setup} /> Its help center lists every tool in eight areas:<Cite s={S.tools} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Campaigns and sequences: create campaigns, add and edit steps, preview emails, set the sender, start and pause.</li>
         <li>Leads and sourcing: search lemlist&apos;s B2B database by title, company, location, industry and headcount, and import leads.</li>
         <li>Enrichment: find and verify emails, find phone numbers and enrich whole lists.</li>
@@ -107,10 +105,10 @@ export default function Page() {
       <p>
         The reference marks the tools that change something, such as starting a campaign or sending a reply, as needing your
         confirmation, and the enrichment tools as consuming lemlist credits.<Cite s={S.tools} /> If an assistant only needs part of
-        lemlist, a <code className="font-mono text-fg">?bucket=</code> parameter on the URL (<code className="font-mono text-fg">builder</code>,{" "}
-        <code className="font-mono text-fg">prospecting</code>, <code className="font-mono text-fg">crm</code>,{" "}
-        <code className="font-mono text-fg">engagement</code>, <code className="font-mono text-fg">deliverability</code> or{" "}
-        <code className="font-mono text-fg">insights</code>) exposes a smaller set. lemlist is clear that this narrows what the server
+        lemlist, a <code className={code}>?bucket=</code> parameter on the URL (<code className={code}>builder</code>,{" "}
+        <code className={code}>prospecting</code>, <code className={code}>crm</code>,{" "}
+        <code className={code}>engagement</code>, <code className={code}>deliverability</code> or{" "}
+        <code className={code}>insights</code>) exposes a smaller set. lemlist is clear that this narrows what the server
         advertises, not what it can reach, so access is limited by scoping the API key.<Cite s={S.setup} />
       </p>
 
@@ -118,14 +116,14 @@ export default function Page() {
       <p>
         lemlist recommends OAuth: add a custom connector with the URL below, and the first time a lemlist tool runs your browser opens a
         consent page where you pick your team.<Cite s={S.setup} /> In Claude Code it&apos;s{" "}
-        <code className="font-mono text-fg">claude mcp add --transport http lm https://app.lemlist.com/mcp</code>.
+        <code className={code}>claude mcp add --transport http lm https://app.lemlist.com/mcp</code>.
       </p>
       <Sample title="lemlist MCP server URL">https://app.lemlist.com/mcp</Sample>
       <p>
         lemlist warns against putting &quot;lemlist&quot; in the name you give the server when you use OAuth: many clients build their app
         name from it, and lemlist refuses to register an app whose name claims its brand. In ChatGPT, lemlist has an official plugin you
         install from Plugins and sign in to. For Cursor and other clients, you can instead generate an API key under Settings → Team →
-        Integrations and send it in the <code className="font-mono text-fg">X-API-Key</code> header.<Cite s={S.setup} />
+        Integrations and send it in the <code className={code}>X-API-Key</code> header.<Cite s={S.setup} />
       </p>
 
       <H2 id="lemlist">What still happens in lemlist</H2>
@@ -142,29 +140,7 @@ export default function Page() {
         Both servers let an assistant run outbound from a chat; they differ in where the sending and the data live. Meerko is our
         product, so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                lemlist MCP
-                <Cite s={S.tools} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, lemlist, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{lemlist}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["lemlist MCP", <Cite key="c" s={S.tools} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         lemlist covers more ground: LinkedIn, calls and other channels alongside email, and its own lead database with phone numbers,
         <Cite s={S.pricing} /> plus domain and mailbox setup from the same assistant.<Cite s={S.tools} /> Meerko&apos;s case is the other end: the code is open,
@@ -173,7 +149,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -182,7 +158,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from: Gmail with an app password, Outlook with Sign in with Microsoft, or any IMAP and SMTP inbox (
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>).
@@ -203,8 +179,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so your assistant asks before running them, and by default reply drafts wait for your approval.
         </p>
       </Callout>

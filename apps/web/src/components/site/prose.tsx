@@ -6,7 +6,7 @@ import { Callout as Note } from "../ui/notice";
 import { Sample } from "./code-block";
 import { NumberTile } from "./marketing";
 import { DataTable } from "./table";
-import { card, display, h3 as cardTitle, label as labelClass, link } from "./type";
+import { card, code, display, h3 as cardTitle, label as labelClass, link } from "./type";
 
 // What articles are written with: docs, guides and legal pages.
 
@@ -29,7 +29,7 @@ export function H3({ id, children }: { id?: string; children: React.ReactNode })
 
 /** Inline code. */
 export function C({ children }: { children: React.ReactNode }) {
-  return <code className="rounded-[4px] bg-(--surface-2) px-1 py-0.5 font-mono text-[0.88em] break-words text-(--ink)">{children}</code>;
+  return <code className={code}>{children}</code>;
 }
 
 /** A link in the text. An outside address opens in a new tab. */

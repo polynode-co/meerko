@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
+import { Callout, GuideShell, H2, link, ListingA, Sample } from "@/components/site/guide";
 
 // Agent how-to #1. Every step is a real Meerko tool call: find_leads (count_only,
 // then save), enrich_rows, query_rows, manage_sequence. Credit prices are linked, not quoted, so they can't go stale.
@@ -51,7 +51,7 @@ export default function Page() {
       <H2 id="before">Before you start</H2>
       <p>
         Add Meerko to Claude from <ListingA client="claude">its listing in the Claude Directory</ListingA> and sign in (the steps are in{" "}
-        <a href="/docs/claude" className="text-lk-lime hover:underline">Connect Meerko to Claude</a>). A Free Meerko account is
+        <a href="/docs/claude" className={link}>Connect Meerko to Claude</a>). A Free Meerko account is
         enough. Then open a new chat.
       </p>
 
@@ -81,7 +81,7 @@ export default function Page() {
         Meerko looks up each person&apos;s work email from their name and company domain, then verifies it. Rows come back with the email,
         how certain it is, and whether it&apos;s deliverable. Not every CTO has a findable address; the ones that don&apos;t cost nothing.
         How this compares with a standalone email finder is on the{" "}
-        <a href="/alternatives/snov" className="text-lk-lime hover:underline">Snov.io alternative</a> page.
+        <a href="/alternatives/snov" className={link}>Snov.io alternative</a> page.
       </p>
       <Callout>
         <p>
@@ -101,7 +101,7 @@ export default function Page() {
       <p>
         From here it&apos;s one more prompt to write a three-step sequence and send it from your own Gmail or Outlook, with replies coming
         back into the same chat. That&apos;s next week&apos;s how-to; the{" "}
-        <a href="/guides/cold-email-follow-up" className="text-lk-lime hover:underline">follow-up guide</a> covers the cadence in the
+        <a href="/guides/cold-email-follow-up" className={link}>follow-up guide</a> covers the cadence in the
         meantime.
       </p>
     </GuideShell>

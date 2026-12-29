@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -21,7 +20,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, zoominfo: string, meerko: string][] = [
   ["Server", "Hosted at mcp.zoominfo.com/mcp", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -86,14 +84,14 @@ export default function Page() {
         audiences and generate account and contact research without leaving the conversation.<Cite s={S.connect} /> Its tools come in two
         kinds:<Cite s={S.tools} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Data tools:</strong> search and enrich companies and contacts (up to 25 records per enrich call),
+          <strong className={strong}>Data tools:</strong> search and enrich companies and contacts (up to 25 records per enrich call),
           find similar companies and contacts, find recommended contacts at an account, search and enrich intent signals and
           &quot;scoops&quot; (business events), enrich company news, and browse your GTM Studio audiences.
         </li>
         <li>
-          <strong className="text-fg">Context agents:</strong> account research and contact research, which ZoomInfo says combine its data
+          <strong className={strong}>Context agents:</strong> account research and contact research, which ZoomInfo says combine its data
           with your CRM and conversation data into a briefing in one tool call, and a tool that updates your GTM context.
         </li>
       </ul>
@@ -110,19 +108,19 @@ export default function Page() {
       </p>
 
       <H2 id="connect">How to connect ZoomInfo MCP</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Claude:</strong> in Claude.ai, Claude Desktop or Claude Cowork, open Settings, then Connectors,
-          search for ZoomInfo and connect. In Claude Code, install the <code className="font-mono text-fg">zoominfo</code> plugin from
-          Anthropic&apos;s marketplace or add the server, then run <code className="font-mono text-fg">/mcp</code> to sign in.
+          <strong className={strong}>Claude:</strong> in Claude.ai, Claude Desktop or Claude Cowork, open Settings, then Connectors,
+          search for ZoomInfo and connect. In Claude Code, install the <code className={code}>zoominfo</code> plugin from
+          Anthropic&apos;s marketplace or add the server, then run <code className={code}>/mcp</code> to sign in.
           <Cite s={S.connect} />
         </li>
         <li>
-          <strong className="text-fg">ChatGPT:</strong> open the Apps panel, search for ZoomInfo, connect and sign in with your ZoomInfo
+          <strong className={strong}>ChatGPT:</strong> open the Apps panel, search for ZoomInfo, connect and sign in with your ZoomInfo
           credentials.<Cite s={S.connect} />
         </li>
         <li>
-          <strong className="text-fg">Other clients:</strong> Codex, Cursor, VS Code, Antigravity, Perplexity and any MCP client that
+          <strong className={strong}>Other clients:</strong> Codex, Cursor, VS Code, Antigravity, Perplexity and any MCP client that
           supports Streamable HTTP and OAuth 2.0 can add the server URL; the first use opens a ZoomInfo or SSO sign-in in the browser.
           <Cite s={S.connect} />
         </li>
@@ -146,30 +144,12 @@ export default function Page() {
         Both servers can find leads from a chat; they differ in who can use them and in what happens after the list. Meerko is our product,
         so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                ZoomInfo MCP
-                <Cite s={S.connect} />
-                <Cite s={S.tools} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, zoominfo, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{zoominfo}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        head={["", ["ZoomInfo MCP", <><Cite s={S.connect} /><Cite s={S.tools} /></>], "Meerko"]}
+        rows={rows}
+        highlight={2}
+        widths={["20%", "40%", "40%"]}
+      />
       <p>
         ZoomInfo is the deeper data platform, with intent signals, business events and research agents behind one sign-in. Meerko&apos;s
         case is the other end: no data contract to start, the code is open, you can run it on your own infrastructure with every lead in
@@ -182,7 +162,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -191,7 +171,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from: Gmail with an app password, Outlook with Sign in with Microsoft, or any IMAP and SMTP inbox (
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>).
@@ -214,8 +194,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so your assistant asks before running them, and reply drafts wait for your approval.
         </p>
       </Callout>

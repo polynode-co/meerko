@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { citer, GuideShell, H2 } from "@/components/lookout/docs/guide";
+import { bullets, citer, GuideShell, H2, link, strong } from "@/components/site/guide";
 import { ftcCanSpam, googleSources as G } from "@/lib/sources";
 
 // Targets "spf dkim dmarc" (1.6k/mo, KD 25), "email warmup" (880, KD 29) and "email deliverability" (1k, KD 44)
@@ -42,10 +42,10 @@ export default function Page() {
       ]}
     >
       <H2 id="auth">SPF, DKIM and DMARC in one minute</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
-        <li><strong className="text-fg">SPF</strong> is a DNS record listing the servers allowed to send email for your domain.</li>
-        <li><strong className="text-fg">DKIM</strong> signs each email with a key published in your DNS, so receivers can check it wasn&apos;t forged or changed.</li>
-        <li><strong className="text-fg">DMARC</strong> tells receivers what to do when SPF or DKIM fail, and where to send reports.</li>
+      <ul className={bullets}>
+        <li><strong className={strong}>SPF</strong> is a DNS record listing the servers allowed to send email for your domain.</li>
+        <li><strong className={strong}>DKIM</strong> signs each email with a key published in your DNS, so receivers can check it wasn&apos;t forged or changed.</li>
+        <li><strong className={strong}>DMARC</strong> tells receivers what to do when SPF or DKIM fail, and where to send reports.</li>
       </ul>
       <p>
         Gmail sets a minimum DKIM key length of 1024 bits and recommends 2048.<Cite s={G.senderGuidelines} />
@@ -53,7 +53,7 @@ export default function Page() {
 
       <H2 id="all">Gmail&apos;s rules for all senders</H2>
       <p>From Gmail&apos;s email sender guidelines:<Cite s={G.senderGuidelines} /></p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Set up SPF or DKIM for your sending domain.</li>
         <li>Have valid forward and reverse DNS (PTR) records for your sending IPs.</li>
         <li>Use a TLS connection to send.</li>
@@ -63,7 +63,7 @@ export default function Page() {
 
       <H2 id="bulk">Extra rules for bulk senders</H2>
       <p>If you send 5,000 or more messages a day to Gmail accounts, Gmail also requires:<Cite s={G.senderGuidelines} /></p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Both SPF and DKIM, plus DMARC for your sending domain.</li>
         <li>A From: domain aligned with your SPF or DKIM domain.</li>
         <li>One-click unsubscribe for marketing and subscribed messages, with a clearly visible unsubscribe link in the body.</li>
@@ -74,9 +74,9 @@ export default function Page() {
         A new mailbox or domain has no sending history, so start small. Send a handful of emails a day, mostly to people likely to
         reply, and increase volume gradually over a few weeks while you watch replies and bounces. If complaints rise, slow down.
         Keep cold volume per mailbox well under Gmail&apos;s caps: see{" "}
-        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>. Some sending tools
+        <a href="/guides/gmail-sending-limits" className={link}>Gmail sending limits</a>. Some sending tools
         automate warm-up; how one of them compares with Meerko is on the{" "}
-        <a href="/alternatives/woodpecker" className="text-accent hover:underline">Woodpecker alternative</a> page.
+        <a href="/alternatives/woodpecker" className={link}>Woodpecker alternative</a> page.
       </p>
 
       <H2 id="unsub">Unsubscribes</H2>
@@ -87,7 +87,7 @@ export default function Page() {
       <p>
         Meerko adds a visible unsubscribe link and one-click unsubscribe headers to every sequence email, and an unsubscribe stops
         every sequence in your workspace for that address. What you send still matters most: short, relevant emails and{" "}
-        <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">a few well-spaced follow-ups</a>.
+        <a href="/guides/cold-email-follow-up" className={link}>a few well-spaced follow-ups</a>.
       </p>
     </GuideShell>
   );

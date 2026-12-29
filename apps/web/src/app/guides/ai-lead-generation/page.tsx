@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { Callout, citer, GuideShell, H2, link, Sample } from "@/components/site/guide";
 
 // Targets "ai lead generation" (1.6k/mo, KD 30), "ai lead gen" (1.6k), "lead generation software" (720, KD 10),
 // "outbound lead generation" (260, KD 3) and "ai prospecting tool" (DataForSEO, US, Nov 2026).
@@ -15,7 +15,6 @@ const gmailLimits = { label: "Gmail Help: Limits for sending & getting mail", ur
 const sources = [senderGuidelines, gmailLimits];
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 export default function Page() {
   return (

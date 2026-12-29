@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, code, DataTable, GuideShell, H2, link, Sample, type Source } from "@/components/site/guide";
 
 // Targets "gmail mcp" (1.3k/mo, KD 13) (DataForSEO, US, Nov 2026).
 export const metadata: Metadata = {
@@ -71,30 +70,7 @@ export default function Page() {
     >
       <H2 id="compare">What each option can do</H2>
       <p>&quot;Follow up&quot; means sending the next step days later on its own, without an open chat.</p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[680px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Option</th>
-              <th className="px-4 py-3 font-normal">Read and search</th>
-              <th className="px-4 py-3 font-normal">Draft</th>
-              <th className="px-4 py-3 font-normal">Send</th>
-              <th className="px-4 py-3 font-normal">Follow up</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([option, read, draft, send, followUp]) => (
-              <tr key={option} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{option}</th>
-                <td className="px-4 py-3.5">{read}</td>
-                <td className="px-4 py-3.5">{draft}</td>
-                <td className="px-4 py-3.5">{send}</td>
-                <td className="px-4 py-3.5">{followUp}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["Option", "Read and search", "Draft", "Send", "Follow up"]} rows={rows} widths={["20%", "20%", "20%", "20%", "20%"]} />
 
       <H2 id="claude">Claude&apos;s Gmail connector</H2>
       <p>
@@ -105,7 +81,7 @@ export default function Page() {
       <p>
         Anthropic&apos;s connector docs page lists the same sending tools, plus moving email to Trash and marking it as spam.
         <Cite s={S.claudeDocs} /> For everything else Claude does with email, from reading to follow-ups, see{" "}
-        <a href="/guides/can-claude-send-emails" className="text-accent hover:underline">email with Claude</a>.
+        <a href="/guides/can-claude-send-emails" className={link}>email with Claude</a>.
       </p>
       <p>
         On Team and Enterprise plans an Owner enables the connector first, and decides whether members may let sends run without asking
@@ -114,7 +90,7 @@ export default function Page() {
 
       <H2 id="google">Google&apos;s Gmail MCP server</H2>
       <p>
-        Google publishes a Gmail MCP server at <code className="font-mono text-fg">https://gmailmcp.googleapis.com/mcp/v1</code> as part of
+        Google publishes a Gmail MCP server at <code className={code}>https://gmailmcp.googleapis.com/mcp/v1</code> as part of
         the Google Workspace Developer Preview Program. You have to configure it before use. Its tools are create_draft, get_message,
         get_thread, list_drafts, list_labels, search_threads, and tools to add and remove labels.<Cite s={S.googleMcp} /> There&apos;s no
         send tool in that list: it suits an assistant that prepares drafts for you to send.
@@ -126,7 +102,7 @@ export default function Page() {
         doesn&apos;t say what the Gmail connector can do beyond that, so we won&apos;t guess. ChatGPT, once you connect Gmail or
         Outlook, can draft an email and send it from the chat when you choose to, on the web on Plus, Pro, Business and Enterprise plans.
         <Cite s={S.openaiNotes} /> What ChatGPT&apos;s Gmail app does and doesn&apos;t do is in{" "}
-        <a href="/guides/can-chatgpt-send-emails#chatgpt-gmail" className="text-accent hover:underline">ChatGPT with Gmail</a>.
+        <a href="/guides/can-chatgpt-send-emails#chatgpt-gmail" className={link}>ChatGPT with Gmail</a>.
       </p>
       <p>
         Community servers fill the gaps. GongRzhe&apos;s Gmail-MCP-Server runs locally (with npx or Docker) using your own Google Cloud
@@ -140,11 +116,11 @@ export default function Page() {
         The options above give your assistant hands on your inbox while you chat. None of them keeps working after you close the chat. Meerko
         is built for that part of outbound:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           It sends multi-step sequences from your own Gmail, with a daily limit per mailbox (50 by default) and a ramp for new inboxes. See{" "}
-          <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>. Unlike a{" "}
-          <a href="/guides/gmail-mail-merge" className="text-accent hover:underline">Gmail mail merge</a>, each follow-up replies in the same
+          <a href="/guides/gmail-sending-limits" className={link}>Gmail sending limits</a>. Unlike a{" "}
+          <a href="/guides/gmail-mail-merge" className={link}>Gmail mail merge</a>, each follow-up replies in the same
           thread.
         </li>
         <li>It checks your inbox for replies every minute on Meerko Cloud, labels them and stops the sequence for anyone who replied.</li>
@@ -153,9 +129,9 @@ export default function Page() {
       <p>
         It connects to Gmail and Google Workspace with an app password, sending through Gmail&apos;s SMTP server and reading replies over
         IMAP. Outlook and Microsoft 365 connect with Sign in with Microsoft (see{" "}
-        <a href="/guides/outlook-mcp" className="text-accent hover:underline">Outlook MCP</a>), and other providers over IMAP and SMTP.
+        <a href="/guides/outlook-mcp" className={link}>Outlook MCP</a>), and other providers over IMAP and SMTP.
         Details are in{" "}
-        <a href="/docs/mailboxes" className="text-accent hover:underline">Mailboxes</a>. Once it&apos;s connected, ask your assistant:
+        <a href="/docs/mailboxes" className={link}>Mailboxes</a>. Once it&apos;s connected, ask your assistant:
       </p>
       <Sample title="Claude, ChatGPT or Claude Code">
         {"› Connect my Gmail to Meerko, then show me today's sending limit and any replies waiting on me."}

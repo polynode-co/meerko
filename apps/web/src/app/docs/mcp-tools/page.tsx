@@ -1,7 +1,9 @@
-import { ChevronDown, ShieldCheck } from "lucide-react";
-import { OpenOnHash } from "@/components/lookout/docs/search";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, L } from "@/components/lookout/docs/ui";
+import { ShieldCheck } from "lucide-react";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { OpenOnHash } from "@/components/site/open-on-hash";
+import { C, Callout, H2, L } from "@/components/site/prose";
+import { Count, Entry, EntryList, JumpLinks, Params, Tag } from "@/components/site/reference";
+import { card } from "@/components/site/type";
 import { type McpTool, cantUndo, docHref, mcp, needsApproval, toolByName, toolGroups, toolParams } from "@/lib/docs";
 
 export const metadata = docsMetadata("mcp-tools", "Meerko MCP tools reference | Meerko docs");
@@ -21,52 +23,28 @@ function ToolEntry({ tool }: { tool: McpTool }) {
   const [first, ...rest] = tool.description.split("\n");
   const { params, nested } = toolParams(tool);
   return (
-    <details id={tool.name} className="group scroll-mt-24 border-t border-line first:border-t-0 open:bg-raised">
-      <summary className="flex cursor-pointer list-none items-start gap-4 px-[18px] py-3.5 [&::-webkit-details-marker]:hidden">
-        <span className="w-[170px] shrink-0 pt-px font-mono text-[13.5px] text-accent">{tool.name}</span>
-        <span className="min-w-0 flex-1 text-[15px] leading-normal">{first}</span>
-        {needsApproval(tool) && (
-          <span className="hidden shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[12px] text-accent sm:inline-flex">
-            <ShieldCheck className="size-3" /> can send email · needs your OK
-          </span>
-        )}
-        {cantUndo(tool) && (
-          <span className="hidden shrink-0 rounded-full bg-ink px-2 py-0.5 font-mono text-[12px] sm:inline-flex">can&apos;t undo</span>
-        )}
-        {tool.annotations.readOnlyHint && <span className="hidden shrink-0 rounded-full bg-ink px-2 py-0.5 font-mono text-[12px] sm:inline-flex">read-only</span>}
-        <ChevronDown className="mt-1 size-3.5 shrink-0 transition group-open:rotate-180" />
-      </summary>
-      <div className="flex flex-col gap-4 px-[18px] pb-5">
-        {rest.length > 0 && <p className="text-[15px] leading-[1.55] whitespace-pre-line">{rest.join("\n")}</p>}
-        {[{ of: "", params }, ...nested].map(({ of, params: ps }) => (
-          <div key={of} className="flex flex-col gap-2">
-            <p className="font-mono text-[12px] tracking-[0.14em] uppercase">{of ? `Each item in ${of}` : "Parameters"}</p>
-            {ps.length === 0 ? (
-              <p className="text-sm">None.</p>
-            ) : (
-              <div className="overflow-x-auto rounded-[10px] border border-line">
-                <table className="w-full text-left text-[13.5px]">
-                  <tbody>
-                    {ps.map((p) => (
-                      <tr key={p.name} className="border-t border-line align-top first:border-t-0">
-                        <td className="px-3.5 py-2.5 font-mono whitespace-nowrap text-fg">{p.name}</td>
-                        <td className="px-3.5 py-2.5 font-mono text-xs whitespace-nowrap">{p.type}</td>
-                        <td className="px-3.5 py-2.5">
-                          <span className={`rounded-full px-2 py-0.5 font-mono text-[12px] ${p.required ? "bg-accent-soft text-accent" : "bg-ink"}`}>
-                            {p.required ? "required" : "optional"}
-                          </span>
-                        </td>
-                        <td className="min-w-[220px] px-3.5 py-2.5 leading-[1.45]">{p.description || idSource[p.name] || ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </details>
+    <Entry
+      id={tool.name}
+      summary={
+        <>
+          <span className="font-mono text-[13px] leading-6 text-(--accent-ink)">{tool.name}</span>
+          {/* Its own line, under the name and the tags. */}
+          <span className="order-last basis-full text-[15px] leading-6">{first}</span>
+          {needsApproval(tool) && (
+            <Tag strong>
+              <ShieldCheck aria-hidden className="size-3" /> can send email · needs your OK
+            </Tag>
+          )}
+          {cantUndo(tool) && <Tag>can&apos;t undo</Tag>}
+          {tool.annotations.readOnlyHint && <Tag>read-only</Tag>}
+        </>
+      }
+    >
+      {rest.length > 0 && <p className="whitespace-pre-line">{rest.join("\n")}</p>}
+      {[{ of: "", params }, ...nested].map(({ of, params: ps }) => (
+        <Params key={of} title={of ? `Each item in ${of}` : "Parameters"} items={ps.map((p) => ({ ...p, description: p.description || idSource[p.name] }))} />
+      ))}
+    </Entry>
   );
 }
 
@@ -102,30 +80,24 @@ export default function Page() {
         </p>
       </Callout>
 
-      <nav aria-label="Tool groups" className="flex flex-wrap gap-2">
-        {toolGroups.map((g) => (
-          <a key={g.id} href={`#${g.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold text-fg hover:border-accent/35 hover:text-accent">
-            {g.label} <span className="font-mono text-[12px] font-normal text-muted">{g.tools.length}</span>
-          </a>
-        ))}
-        <a href="#commands" className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold text-fg hover:border-accent/35 hover:text-accent">
-          Commands <span className="font-mono text-[12px] font-normal text-muted">{mcp.prompts.length}</span>
-        </a>
-      </nav>
+      <JumpLinks
+        label="Tool groups"
+        items={[...toolGroups.map((g) => ({ id: g.id, label: g.label, count: g.tools.length })), { id: "commands", label: "Commands", count: mcp.prompts.length }]}
+      />
 
       {toolGroups.map((g) => (
         <section key={g.id} className="flex flex-col gap-3">
           <H2 id={g.id}>
-            {g.label} <span className="font-mono text-[13px] font-normal text-muted">{g.tools.length}</span>
+            {g.label} <Count n={g.tools.length} />
           </H2>
           <p className="text-[15px]">
             How it works: <L href={docHref(g.page)}>{g.label}</L>.
           </p>
-          <div className="overflow-hidden rounded-xl border border-line">
+          <EntryList>
             {g.tools.map((name) => (
               <ToolEntry key={name} tool={toolByName(name)} />
             ))}
-          </div>
+          </EntryList>
         </section>
       ))}
 
@@ -135,12 +107,12 @@ export default function Page() {
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {mcp.prompts.map((p) => (
-          <div key={p.name} className="flex flex-col gap-2 rounded-xl border border-line bg-raised px-[18px] py-4">
-            <p className="font-mono text-[13px] text-accent">/mcp__meerko__{p.name}</p>
-            <p className="font-semibold text-fg">{p.title}</p>
-            <p className="text-[15px] leading-[1.55]">{p.description}</p>
+          <div key={p.name} className={`${card} flex min-w-0 flex-col gap-1.5 px-[17px] py-4`}>
+            <p className="font-mono text-[13px] leading-5 break-words text-(--accent-ink)">/mcp__meerko__{p.name}</p>
+            <p className="text-[15px] leading-6 font-semibold text-(--ink)">{p.title}</p>
+            <p className="text-[15px] leading-6 text-(--text-muted)">{p.description}</p>
             {p.arguments.length > 0 && (
-              <p className="font-mono text-xs">
+              <p className="mt-auto pt-1 font-mono text-[12px] leading-5 text-(--text-muted)">
                 {p.arguments.map((a) => `${a.name}${a.required ? "" : "?"}`).join(" · ")}
               </p>
             )}

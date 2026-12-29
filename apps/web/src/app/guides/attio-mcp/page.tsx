@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -19,7 +18,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, attio: string, meerko: string][] = [
   ["Server", "Hosted at mcp.attio.com/mcp", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -42,7 +40,7 @@ export default function Page() {
         <p>
           Attio MCP is Attio&apos;s hosted MCP server: it lets an AI assistant such as Claude or ChatGPT search, read, create and update
           the records in your Attio workspace (people, companies, deals, lists, notes and tasks) from a chat. You add{" "}
-          <code className="font-mono text-fg">https://mcp.attio.com/mcp</code> and sign in with your Attio account. It works on what your
+          <code className={code}>https://mcp.attio.com/mcp</code> and sign in with your Attio account. It works on what your
           workspace already holds; it doesn&apos;t find new leads, send a sequence or watch for replies, so for outbound you pair it with a
           tool that does, such as Meerko, an open-source MCP server that finds leads, sends from your own inbox and syncs each contact it
           emails to Attio.
@@ -85,7 +83,7 @@ export default function Page() {
         Attio MCP gives an AI tool access to your Attio workspace, acting as your Attio user with your permissions. Its docs group the
         tools like this:<Cite s={S.attio} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Records: search, list, create, update, upsert and merge people, companies, deals and custom objects.</li>
         <li>Lists and views: create lists, add records to them, move entries between stages, and create or change table and kanban views.</li>
         <li>Notes, tasks and comments: log a note on a record, create and complete follow-up tasks, comment on records.</li>
@@ -116,46 +114,24 @@ export default function Page() {
         Attio MCP works on what&apos;s already in your workspace. For outbound, three things are missing from its list of tools:
         <Cite s={S.attio} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Finding new leads.</strong> Its search covers the records in your Attio workspace, not people and
+          <strong className={strong}>Finding new leads.</strong> Its search covers the records in your Attio workspace, not people and
           companies that aren&apos;t in your CRM yet, and it doesn&apos;t find work emails.
         </li>
         <li>
-          <strong className="text-fg">Sending a sequence.</strong> It searches and reads the emails Attio has synced, but its docs list no
+          <strong className={strong}>Sending a sequence.</strong> It searches and reads the emails Attio has synced, but its docs list no
           tool that sends an email or runs follow-ups.
         </li>
         <li>
-          <strong className="text-fg">Watching for replies.</strong> It reads what Attio holds when you ask, but it doesn&apos;t check an
+          <strong className={strong}>Watching for replies.</strong> It reads what Attio holds when you ask, but it doesn&apos;t check an
           inbox on its own or stop follow-ups when someone answers.
         </li>
       </ul>
 
       <H2 id="compare">Attio MCP and Meerko side by side</H2>
       <p>They do different jobs and work well connected together. Meerko is our product, so read its column with that in mind.</p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Attio MCP
-                <Cite s={S.attio} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, attio, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{attio}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["Attio MCP", <Cite key="c" s={S.attio} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         Attio is where your deals, pipelines and the rest of the customer record live. Meerko covers the outbound before that: it builds
         the list, sends from your own mailbox, keeps checking for replies after you close the chat, and pushes the people it has emailed
@@ -163,7 +139,7 @@ export default function Page() {
       </p>
 
       <H2 id="sync">What Meerko writes to Attio</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>A lead goes to Attio as a person within a minute or two of Meerko emailing it, and again whenever its stage changes.</li>
         <li>People are matched by email, so an existing record is updated, not duplicated. Empty cells never overwrite Attio.</li>
         <li>
@@ -179,7 +155,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to fill Attio from Claude or ChatGPT</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -188,7 +164,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>), and Attio in Connections → CRM
           with an API key.
@@ -213,7 +189,7 @@ export default function Page() {
       <Callout>
         <p>
           Add the Attio key in the dashboard&apos;s Connections, or with{" "}
-          <code className="font-mono text-fg">pnpm meerko crm connect attio</code>, never in a chat. Meerko stores it encrypted, so it
+          <code className={code}>pnpm meerko crm connect attio</code>, never in a chat. Meerko stores it encrypted, so it
           doesn&apos;t pass through your assistant.
         </p>
       </Callout>
