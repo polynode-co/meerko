@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { foundingOffer, proPrices } from "@/lib/pricing";
+import { foundingFirstYear, foundingOffer, proPrices } from "@/lib/pricing";
 
 // The Pro card's price with a Monthly / Yearly switch. Yearly shows the per-month equivalent and the founding offer
 // while it runs (the offer itself is checked at Checkout: places left and each workspace's 30-day window).
@@ -11,7 +11,6 @@ const tab = "px-3 py-[6px] font-plex text-[12px] font-semibold tracking-[0.6px] 
 export function ProPrice() {
   const [yearly, setYearly] = useState(false);
   const offerOpen = Date.now() < Date.parse(foundingOffer.endsAt);
-  const firstYear = Math.round((proPrices.year * (100 - foundingOffer.percentOff)) / 100);
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="Billing period" className="flex w-fit outline outline-1 -outline-offset-1 outline-lk-line">
@@ -40,7 +39,7 @@ export function ProPrice() {
       </p>
       {yearly && offerOpen && (
         <p className="font-plex text-[12.5px] leading-snug tracking-[0.4px] text-lk-lime">
-          Founding offer: {foundingOffer.percentOff}% off your first year (${firstYear}) for the first {foundingOffer.places}{" "}
+          Founding offer: {foundingOffer.percentOff}% off your first year (${foundingFirstYear}) for the first {foundingOffer.places}{" "}
           customers, until {foundingOffer.until}.
         </p>
       )}

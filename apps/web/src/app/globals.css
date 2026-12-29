@@ -29,6 +29,17 @@
   --color-lk-paper-hi: #f6f6f3;
   --color-lk-lime: #a8f326;
 
+  /* Home page, "Night shift" (.pen "Round 4 · E"): near-black, white buttons, --color-ws-acc yellow as the accent and
+     --color-signal teal for "verified" only. The greys are a step lighter than the .pen's, for contrast (AA at any size). */
+  --color-ns-bg: #08090b;
+  --color-ns-cell: #060708;
+  --color-ns-card: #111316;
+  --color-ns-raised: #16191d;
+  --color-ns-line: #24282e;
+  --color-ns-fg: #f4f5f6;
+  --color-ns-muted: #b4b9c0;
+  --color-ns-dim: #8d939c;
+
   /* Workspace v3 (.pen "WS3 · …", 2026-11-12): light app, Antwork v3 patterns, saffron for outcomes. */
   --color-ws-side: #faf8f3;
   --color-ws-head: #fbfaf6;

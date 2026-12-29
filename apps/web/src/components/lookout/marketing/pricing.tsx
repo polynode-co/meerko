@@ -1,7 +1,7 @@
 import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import { alternatives } from "@/lib/content";
-import { freePlan, pricingFaq, proPlan, proPrices } from "@/lib/pricing";
+import { creditCosts, creditPack, freePlan, pricingFaq, proPlan, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { CHECKED_ON, stackPrices } from "@/lib/sources";
 import { Kicker, LimeButton, Window, lead, pageTitle, sectionTitle } from "../kit";
@@ -83,7 +83,7 @@ function Plans() {
           Or self-host it for free: open source, AGPL-3.0 →
         </a>
         <a href="/docs/credits" className="hover:text-lk-fg">
-          Credit packs: 1,000 for $10, any plan, never expire →
+          Credit packs: {creditPack.credits.toLocaleString("en-US")} for ${creditPack.price}, any plan, never expire →
         </a>
       </div>
     </div>
@@ -92,10 +92,10 @@ function Plans() {
 
 // What a credit buys on Meerko Cloud (packages/core/src/credits.ts: charged per successful result, misses free).
 const costs: [n: string, what: string, note: string][] = [
-  ["5", "a found work email", "Misses are free"],
-  ["1", "a lead from search", "Per result returned"],
-  ["1", "an email verification", "Per result"],
-  ["0", "sending, reply detection and drafts", "Always free"],
+  [`${creditCosts.foundEmail}`, "a found work email", "Misses are free"],
+  [`${creditCosts.lead}`, "a lead from search", "Per result returned"],
+  [`${creditCosts.verification}`, "an email verification", "Per result"],
+  [`${creditCosts.sending}`, "sending, reply detection and drafts", "Always free"],
 ];
 
 function Credits() {
