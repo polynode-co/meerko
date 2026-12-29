@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { citer, code, GuideShell, H2, link, Sample } from "@/components/site/guide";
+import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 
 // Targets "claude code use cases" (320/mo, KD 13), "claude code marketing" (90, KD 13) and "claude code for sales" (DataForSEO, US, Oct–Nov 2026).
@@ -43,7 +44,7 @@ export default function Page() {
       sources={sources}
       faq={[
         ["Can Claude Code send emails?", "Not by itself. It uses the tools of the MCP servers you connect; with an outbound server like Meerko it can draft and schedule emails that send from your own mailbox."],
-        ["What is an MCP server?", "A program that gives an AI agent tools, such as searching leads or sending a sequence. Claude Code connects to MCP servers you add with `claude mcp add`."],
+        ["What is an MCP server?", "A program that gives an AI agent tools, such as searching leads or sending a sequence. Claude Code connects to MCP servers you add with claude mcp add."],
         ["Does this work in Cursor or Codex too?", "Yes. Any agent that supports MCP can use the same server; Meerko's setup guides cover Claude, ChatGPT, Claude Code, Cursor, Codex and Grok (Grok through its connectors page)."],
       ]}
     >
@@ -51,7 +52,8 @@ export default function Page() {
       <p>
         Claude Code can use tools beyond its built-in set through the Model Context Protocol (MCP): you add a server, and its
         tools become available in your session.<Cite s={claudeMcp} /> For outbound, that server needs tools for lead data,
-        sending and replies. Meerko&apos;s MCP server provides 39 of them, plus four ready-made commands.
+        sending and replies. Meerko&apos;s MCP server provides {mcp.tools.length} of them, plus{" "}
+        {mcp.prompts.length} ready-made commands.
       </p>
 
       <H2 id="use-cases">Use cases</H2>

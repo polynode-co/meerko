@@ -54,7 +54,7 @@ export const googleSources = {
   restrictedScopes: { label: "Google Cloud Help: Restricted scope verification", url: "https://support.google.com/cloud/answer/13465431" },
 };
 
-/** US law on commercial email. */
+/** US law on commercial email. Checked 29 Dec 2026 in a browser: ftc.gov answers 404 to scripts, on every page tried, but the guide is there. */
 export const ftcCanSpam = { label: "FTC: CAN-SPAM Act: A Compliance Guide for Business", url: "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business" };
 
 /** Apollo and Instantly, for /alternatives and /compare. Only what their own pages state. Apollo's checked 28 Dec 2026. */
@@ -262,8 +262,12 @@ export const docsSources = {
   /** Checked 11 Dec 2026: Pro and Plus (rolling out), Business, Enterprise, Edu; reminders and recurring checks under Scheduled. */
   openaiDotsStart: { label: "OpenAI Help: Getting started with your dot", url: "https://help.openai.com/articles/20001530" },
   geminiMcp: { label: "Gemini CLI docs: MCP servers", url: "https://geminicli.com/docs/tools/mcp-server/" },
-  /** Checked 28 Nov 2026: Settings → Connectors, or ask Muse; Meta doesn't review custom connectors. */
-  museConnectors: { label: "Meta Help Center: How Muse works with Connectors", url: "https://www.meta.com/help/artificial-intelligence/1687253048996149/" },
+  /**
+   * Checked 29 Dec 2026 in a browser (meta.com answers 400 to scripts): for a service not in the Connector list you ask
+   * Muse to create a custom connector and it guides you; Settings → Connectors is only for listed ones. Meta doesn't
+   * review custom connectors.
+   */
+  museConnectors: { label: "Meta Help Center: How Muse works with Connectors", url: "https://www.meta.com/help/superintelligence/1687253048996149/" },
   /** Checked 28 Nov 2026: "a personal AI agent available in the US and Canada". */
   museAvailability: { label: "Meta: The Future Is for Everyone: Muse for Small Business", url: "https://about.fb.com/news/2026/09/introducing-muse-small-business/" },
   /**

@@ -1133,16 +1133,16 @@ const pages: Spec[] = [
     via: "Add Meerko as a custom connector",
     cta: { label: "Connect Muse to Meerko →", href: "#setup" },
     question: "Can Meta's Muse connect to Meerko?",
-    answer: `Yes. Muse adds custom connectors by URL, from a message or from its settings. Add Meerko's and Muse gets ${toolCount} tools ${answerTail}`,
+    answer: `Yes. Ask Muse to add Meerko as a custom connector, with its URL, and it guides you through it. Muse then gets ${toolCount} tools ${answerTail}`,
     only: [
-      { title: "Add it by asking", body: "Send Muse the connector's URL in a message and it adds it.", source: docsSources.museConnectors },
+      { title: "Add it by asking", body: "Ask Muse for a custom connector in a message and it guides you through it.", source: docsSources.museConnectors },
       { title: "In the US and Canada", body: "Meta's personal agent is available there.", source: docsSources.museAvailability },
     ],
     setup: {
       title: "Connect Meerko to Muse in three steps",
       sub: "Meta doesn't review custom connectors, and asks you to grant access to them with caution.",
       steps: [
-        { title: "Send the URL", body: "Send Muse: Add my Meerko connector, followed by the URL. Or open Settings, then Connectors, then Add custom connector.", copyUrl: true },
+        { title: "Send the URL", body: "Send Muse: Add my Meerko connector, followed by the URL. Muse guides you through the rest.", copyUrl: true },
         { title: "Sign in", body: `Open the sign-in link Muse gives you. ${signIn}` },
         { title: "Ask", body: "Ask Muse in plain language." },
       ],
@@ -1156,7 +1156,7 @@ const pages: Spec[] = [
     faq: [
       [
         "How do I add a custom connector to Muse?",
-        "Send Muse a message like Add my Meerko connector with the URL from this page, or open Settings, then Connectors, then Add custom connector. Then open the sign-in link it gives you.",
+        "Send Muse a message like Add my Meerko connector with the URL from this page, and it guides you through it. Then open the sign-in link it gives you.",
       ],
     ],
     sources: [docsSources.museConnectors, docsSources.museAvailability],
