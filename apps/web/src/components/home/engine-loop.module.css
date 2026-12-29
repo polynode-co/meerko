@@ -5,19 +5,39 @@
  */
 .stage {
   --loop: 18s;
-  /* The diagram's scale, and whether the cursors rest in view. */
-  --s: 0.8;
+  /* Scale of the diagram, scale of the cursors and chips, and whether the cursors rest in view. */
+  --s: 1.1;
+  --c: 0.8;
   --rest: 0;
   container-type: inline-size;
 }
+@media (min-width: 22.5rem) {
+  .stage {
+    --s: 1.35;
+  }
+}
 @media (min-width: 40rem) {
   .stage {
-    --s: 1;
+    --s: 1.4;
+    --c: 1;
+  }
+}
+@media (min-width: 48rem) {
+  .stage {
+    --s: 1.6;
   }
 }
 @media (min-width: 64rem) {
   .stage {
+    --s: 1.7;
+    --c: 1.15;
     --rest: 1;
+  }
+}
+@media (min-width: 80rem) {
+  .stage {
+    --s: 2.3;
+    --c: 1.3;
   }
 }
 
@@ -39,11 +59,18 @@
 }
 
 /* ---- the diagram ---- */
+.diagram {
+  scale: var(--s);
+}
+/* Hairlines at any scale. */
+.diagram > svg {
+  stroke-width: calc(1px / var(--s));
+}
 .lit,
 .held {
   fill: color-mix(in srgb, var(--accent) 20%, transparent);
   stroke: var(--accent-line);
-  stroke-width: 1.5;
+  stroke-width: calc(1.75px / var(--s));
   opacity: 0;
 }
 .wash {
@@ -65,9 +92,15 @@
   outline: 2px solid var(--accent-line);
   outline-offset: 2px;
 }
-.tool::before {
+/* Some logos come on a white square: multiplied, it takes the yellow behind it. */
+.tool,
+.tool img {
+  mix-blend-mode: multiply;
+}
+.pop::before {
   content: "";
   position: absolute;
+  z-index: -1;
   inset: -3px -5px;
   border-radius: 7px;
   background: color-mix(in srgb, var(--accent) 38%, white);
@@ -75,11 +108,12 @@
 }
 .pop {
   position: relative;
+  isolation: isolate;
 }
 
 /* Pointed at: this part lights up, the others step back. */
 .glow[data-on="true"] .held,
-.tool[data-held]::before {
+.tool[data-held] .pop::before {
   opacity: 1;
 }
 .part[data-on="true"] .label {
@@ -106,24 +140,43 @@
   opacity: var(--rest);
   transform: translate(var(--hx), var(--hy));
 }
-/* `h` is where it rests, `t` where it works. */
+.size {
+  display: block;
+  position: relative;
+  scale: var(--c);
+  transform-origin: 0 0;
+}
+/* `h` is where it rests, `t` where it works; both place the tag, whose arrow tip is up to 100px to the side. */
 .claude {
+  /* The far left, so its way in and out goes round the "Lead finding" label. */
+  --wx: -49cqw;
   --hx: -46cqw;
   --hy: 14px;
-  --tx: calc(-88px * var(--s) - 93px);
-  --ty: calc(-26px * var(--s) + 14px);
+  --tx: calc(-52px * var(--s) - 93px * var(--c));
+  --ty: calc(-40px * var(--s) + 14px * var(--c));
 }
 .chatgpt {
   --hx: -46cqw;
-  --hy: 150px;
-  --tx: calc(-72px * var(--s) - 100px);
-  --ty: calc(96px * var(--s) + 14px);
+  --hy: 90px;
+  --tx: calc(-52px * var(--s) - 93px * var(--c));
+  --ty: calc(-20px * var(--s) + 14px * var(--c));
 }
 .you {
-  --hx: calc(46cqw - 56px);
+  --hx: calc(46cqw - 56px * var(--c));
   --hy: 10px;
-  --tx: calc(24px * var(--s) + 16px);
-  --ty: calc(-28px * var(--s) + 14px);
+  --tx: calc(24px * var(--s) + 16px * var(--c));
+  --ty: calc(-28px * var(--s) + 14px * var(--c));
+}
+@media (min-width: 40rem) {
+  .claude {
+    --tx: calc(-88px * var(--s) - 93px * var(--c));
+    --ty: calc(-26px * var(--s) + 14px * var(--c));
+  }
+  .chatgpt {
+    --hy: 150px;
+    --tx: calc(-72px * var(--s) - 100px * var(--c));
+    --ty: calc(96px * var(--s) + 14px * var(--c));
+  }
 }
 .ping {
   --at: 0.1;
@@ -147,17 +200,22 @@
 .chip {
   position: absolute;
   /* Small screens: one place for all of them, above the circles. */
-  top: calc(50% - 114px * var(--s) - 48px);
+  top: calc(50% - 114px * var(--s) - 66px);
   left: 50%;
   translate: -50% 0;
   border: 1px solid var(--accent-line);
   border-radius: 8px;
   background: #fff;
-  padding: 4px 10px;
-  font-size: 12px;
-  line-height: 18px;
+  padding: 0.35em 0.85em;
+  font-size: max(12px, 12px * var(--c));
+  line-height: 1.5;
   white-space: nowrap;
   opacity: 0;
+}
+@media (min-width: 40rem) {
+  .chip {
+    top: calc(50% - 114px * var(--s) - 48px);
+  }
 }
 .chipFind {
   --at: 0.13;
@@ -184,68 +242,68 @@
     --hy: 241.5px;
   }
   .you {
-    --hx: calc(48.6cqw - 56px);
+    --hx: calc(48.6cqw - 56px * var(--c));
     --hy: -10.5px;
   }
   /* Beside the cursor or the label they belong to. */
   .chip {
     translate: none;
   }
-  .chipFind,
-  .chipWrite {
-    right: calc(50% + 192px);
+  .chipFind {
+    top: calc(50% - 26px * var(--s) + 18px * var(--c));
+    right: calc(50% + 88px * var(--s) + 103px * var(--c));
     left: auto;
   }
-  .chipFind {
-    top: calc(50% - 8px);
-  }
   .chipWrite {
-    top: calc(50% + 114px);
+    top: calc(50% + 96px * var(--s) + 18px * var(--c));
+    right: calc(50% + 72px * var(--s) + 110px * var(--c));
+    left: auto;
   }
   .chipApprove {
-    top: calc(50% - 14px);
-    left: calc(50% + 124px);
+    top: calc(50% - 28px * var(--s) + 18px * var(--c));
+    left: calc(50% + 24px * var(--s) + 82px * var(--c));
   }
   .chipSend {
-    top: calc(50% - 100px);
-    left: calc(50% + 116px);
+    top: calc(50% - 96px * var(--s));
+    left: calc(50% + 114px * var(--s));
   }
   .chipReply {
-    top: calc(50% + 84px);
-    left: calc(50% + 116px);
+    top: calc(50% + 82px * var(--s));
+    left: calc(50% + 114px * var(--s));
   }
 }
 
-/* ---- the lines under the diagram ---- */
-.example,
+@media (min-width: 80rem) {
+  .claude {
+    --hy: -240px;
+  }
+}
+
+/* ---- the note under the diagram ---- */
 .note {
   position: absolute;
-  top: calc(50% + 114px * var(--s) + 40px);
+  top: calc(50% + 114px * var(--s) + 34px);
   left: 50%;
   width: min(100%, 470px);
   translate: -50% 0;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-}
-.example {
-  color: rgb(0 0 0 / 0.6);
-  font-size: 12px;
-  line-height: 24px;
-}
-.note {
   color: rgb(0 0 0 / 0.75);
   font-size: 15px;
   line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
 }
 .note[data-shown] {
   opacity: 1;
 }
 @media (min-width: 64rem) {
-  .example,
   .note {
-    top: calc(50% + 114px + 72px);
     width: 720px;
+  }
+}
+@media (min-width: 80rem) {
+  .note {
+    font-size: 17px;
   }
 }
 
@@ -256,18 +314,11 @@
   .actors,
   .glow,
   .label,
-  .tool::before,
-  .note,
-  .example {
+  .pop::before,
+  .note {
     transition:
       opacity 0.25s ease-out,
       background-color 0.25s ease-out;
-  }
-  .stage[data-play] .example {
-    opacity: 1;
-  }
-  .stage[data-focus] .example {
-    opacity: 0;
   }
   .stage[data-play] :is(.lit, .pop, .ping, .chip) {
     animation: var(--loop) linear calc(var(--at) * var(--loop)) infinite both;
@@ -357,9 +408,15 @@
 }
 @keyframes claude {
   0%,
-  2% {
+  1.5% {
     opacity: var(--rest);
     transform: translate(var(--hx), var(--hy));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  5% {
+    opacity: var(--rest);
+    transform: translate(var(--wx), calc(var(--ty) - 10px));
+    animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1);
   }
   10% {
     opacity: 1;
@@ -372,6 +429,12 @@
   25% {
     opacity: 1;
     transform: translate(var(--tx), var(--ty));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  30.5% {
+    opacity: var(--rest);
+    transform: translate(var(--wx), calc(var(--ty) - 10px));
+    animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1);
   }
   35% {
     opacity: var(--rest);
@@ -431,7 +494,7 @@
     transform: translate(var(--hx), var(--hy));
   }
   51%,
-  60% {
+  65.5% {
     opacity: 1;
     transform: translate(var(--tx), var(--ty));
   }
@@ -443,7 +506,7 @@
     opacity: 1;
     transform: translate(var(--tx), var(--ty));
   }
-  70%,
+  74%,
   100% {
     opacity: var(--rest);
     transform: translate(var(--hx), var(--hy));
