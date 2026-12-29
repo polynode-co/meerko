@@ -54,7 +54,7 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      // It shows over dark pages too, so it brings the light site's colours with it. Not `light`: that turns the page white.
+      // It sits outside every page, so it brings the site's colours with it.
       className={`${css.site} fixed right-4 bottom-4 left-4 z-50 overflow-hidden rounded-[16px] border border-(--line) shadow-[0_16px_48px_rgb(0_0_0/0.18)] sm:left-auto sm:w-[420px]`}
     >
       <div className="relative flex flex-col items-start gap-3 py-[18px] pr-[104px] pl-[21px]">

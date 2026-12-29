@@ -117,12 +117,12 @@ function Demo() {
   );
 }
 
-/** The article with the "Try it" box after its first section and the demo before its last one. */
-function withBoxes(children: ReactNode): ReactNode[] {
+/** The article with the "Try it" box after its first section and the demo before its last one. `tryBox={false}` leaves the box out. */
+function withBoxes(children: ReactNode, tryBox: boolean): ReactNode[] {
   const parts = Children.toArray(children);
   const heads = parts.flatMap((p, i) => (isValidElement(p) && (p as ReactElement).type === H2 ? [i] : []));
   const [second, last] = [heads[1] ?? parts.length, heads.length > 2 ? heads[heads.length - 1] : parts.length];
-  return [...parts.slice(0, second), <TryIt key="try-it" />, ...parts.slice(second, last), <Demo key="demo" />, ...parts.slice(last)];
+  return [...parts.slice(0, second), tryBox && <TryIt key="try-it" />, ...parts.slice(second, last), <Demo key="demo" />, ...parts.slice(last)];
 }
 
 export interface GuideShellProps {
@@ -194,7 +194,8 @@ export function GuideShell({ slug, eyebrow, h1, lead, toc, sources, faq, cta = "
         </div>
       }
     >
-      {withBoxes(children)}
+      {/* The "docs" closing panel says the same as the box. */}
+      {withBoxes(children, cta !== "docs")}
 
       <div className="mt-6">
         <ClosingPanel stacked mark titleAs="p" title={c.title} body={c.body}>

@@ -24,11 +24,6 @@
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* In articles written for the dark pages this one colours words, not fills, so it takes the shade that reads on white. */
-.site.site {
-  --color-lk-lime: var(--color-kit-accent-ink);
-}
-
 /* Side menus show their scrollbar only while hovered or focused. */
 .scroll {
   scrollbar-width: thin;

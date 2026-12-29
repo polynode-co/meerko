@@ -1,5 +1,4 @@
 import { type LucideIcon, ShieldCheck } from "lucide-react";
-import Image from "next/image";
 import { ListingLink } from "@/components/analytics/listing-link";
 import type { ListedClient, ListingLocation } from "@/lib/official-listings";
 import { Callout as Note } from "../ui/notice";
@@ -150,14 +149,4 @@ export function Timeline({ steps, highlight }: { steps: [label: string, text: st
 /** "Ask your agent": an example prompt. */
 export function AskAgent({ children }: { children: string }) {
   return <Sample title="In Claude Code" copy={false}>{`› ${children}`}</Sample>;
-}
-
-/** A picture in an article, with an optional caption. Give the file's real size. */
-export function Picture({ src, alt, width, height, caption }: { src: string; alt: string; width: number; height: number; caption?: React.ReactNode }) {
-  return (
-    <figure className="flex flex-col gap-2.5">
-      <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 1024px) 760px, 100vw" className="h-auto w-full rounded-[12px] border border-(--line)" />
-      {caption && <figcaption className="text-[13px] leading-5 text-(--text-muted)">{caption}</figcaption>}
-    </figure>
-  );
 }

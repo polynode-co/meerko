@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { site } from "@/lib/site";
 import { Ticks } from "../ui/marks";
 import { LogoTile } from "./marketing";
-import { wrap } from "./type";
+import { narrowButtons, wrap } from "./type";
 
 type Crumb = [label: string, path: string];
 
@@ -88,7 +88,7 @@ export function PageTop({ crumbs, trail, label, title, lead, above, children, be
         {label && <p className="mb-2.5 font-label text-[12px] leading-5 text-(--accent-ink)">{label}</p>}
         <h1 className={`font-head text-[32px] leading-[1.13] tracking-[-1.3px] text-balance text-(--ink) sm:leading-[1.15] ${titleSize[small ? "small" : "normal"]}`}>{title}</h1>
         {lead && <div className="mt-3.5 max-w-[780px] text-[17px] leading-[27px] text-(--text-muted)">{lead}</div>}
-        {children && <div className="mt-[30px] w-full">{children}</div>}
+        {children && <div className={`mt-[30px] w-full ${narrowButtons}`}>{children}</div>}
       </div>
       {below}
     </header>
@@ -100,7 +100,7 @@ export function MarketingTop({ aside, ...top }: PageTopProps & { aside?: React.R
   return (
     <section className={`${wrap} pt-24 lg:pt-[138px] ${aside ? "pb-14 lg:pb-[88px]" : ""}`}>
       {aside ? (
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
           <PageTop small {...top} />
           {aside}
         </div>
