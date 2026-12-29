@@ -2,6 +2,7 @@
 
 import { ArrowRight, ArrowUpRight, Mail, MoreHorizontal, Pencil, Plus, Send, ShieldCheck, Sparkles, Table2, Trash2, Upload, Webhook } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { SidebarContent, type SidebarProps } from "@/components/app/sidebar";
 import { BrandLogo, Logo } from "@/components/ui/brand";
 import { Button, ButtonLink, IconButton, linkClass, type ButtonVariant } from "@/components/ui/button";
 import { Card, cardBody, CardHead, headLink, IconTile, StatTile } from "@/components/ui/card";
@@ -27,6 +28,16 @@ const people = [
   { id: "1", name: "Alex P.", email: "alex@north.example", title: "Head of Growth", company: "North", status: "verified" as Status, fit: 92, stage: "contacted" },
   { id: "2", name: "Sam R.", email: "sam@harbor.example", title: "VP Marketing", company: "Harbor", status: "unverified" as Status, fit: 61, stage: "new" },
   { id: "3", name: "Robin T.", email: "", title: "Growth Manager", company: "Field", status: "not found" as Status, fit: 24, stage: "new" },
+];
+
+const workspaces = [
+  { id: "1", name: "North", role: "owner" as const, current: true },
+  { id: "2", name: "Harbor", role: "owner" as const, current: false },
+];
+const sidebars: SidebarProps[] = [
+  { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, credits: { enabled: true, balance: 640 } },
+  { workspace: "North with a broken mailbox", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: true, inboxCount: 0, credits: { enabled: true, balance: 0 } },
+  { workspace: "Self-hosted", workspaces: workspaces.slice(0, 1), userEmail: null, mailboxNeedsReconnect: false, inboxCount: 0, credits: { enabled: false, balance: null } },
 ];
 
 function Section({ title, from, children }: { title: string; from: string; children: ReactNode }) {
@@ -407,6 +418,17 @@ export function KitSheet() {
                 Ask your agent to find leads and they&apos;ll land here.
               </EmptyState>
             </Card>
+          </div>
+        </Section>
+
+        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher">
+          <div className="flex flex-wrap gap-4">
+            {sidebars.map((s) => (
+              <div key={s.workspace} className="relative isolate flex h-[560px] w-60 flex-col overflow-hidden rounded-kit-lg border border-kit-line">
+                <Glow />
+                <SidebarContent {...s} />
+              </div>
+            ))}
           </div>
         </Section>
       </main>
