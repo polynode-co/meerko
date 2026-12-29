@@ -1,5 +1,64 @@
 @import "tailwindcss";
 
+/*
+ * The light kit: the app's and the site's look. Its components are in components/ui, every state of them on /dev/kit
+ * (development only). New code uses these names; the older ones below stay until the last page has moved.
+ */
+@theme {
+  --color-kit-ink: #0a0a0a;
+  --color-kit-text: #16161a;
+  /* Secondary text, and the quietest text there is: both pass 4.5:1 on white and on the soft fills. */
+  --color-kit-muted: #55524c;
+  --color-kit-dim: #716c65;
+  /* Hairlines: card edges and rows; controls; and a see-through one for lines over the glow. */
+  --color-kit-line: #ece9e2;
+  --color-kit-line-strong: #d9d5cc;
+  --color-kit-line-soft: #0a0a0a14;
+  /* Corner marks. */
+  --color-kit-mark: #0a0a0aa6;
+  --color-kit-surface: #faf8f3;
+  --color-kit-soft: #f5f4f3;
+  --color-kit-head: #fbfaf6;
+  /* A selected table row. */
+  --color-kit-selected: #fff9e6;
+  --color-kit-black: #141414;
+
+  /* Yellow. As a background inside a screen only for approvals, and for a picked option or row. */
+  --color-kit-accent: #f4b400;
+  --color-kit-accent-ink: #8a6100;
+  --color-kit-accent-soft: #fff6d6;
+  --color-kit-accent-line: #d39c00;
+  --color-kit-nav-active: #f4b40029;
+  --color-kit-nav-hover: #f4b40014;
+
+  /* Teal is only for a verified status. */
+  --color-kit-verified: #0b7a63;
+  --color-kit-verified-soft: #e2f6f0;
+  --color-kit-verified-dot: #3dd6b5;
+  --color-kit-success: #15803d;
+  --color-kit-success-soft: #e7f6ec;
+  --color-kit-info: #1d4ed8;
+  --color-kit-info-soft: #eaf0fe;
+  --color-kit-danger: #b91c1c;
+  --color-kit-danger-soft: #fdecec;
+
+  --radius-kit-sm: 6px;
+  --radius-kit: 10px;
+  --radius-kit-lg: 12px;
+  --radius-kit-xl: 16px;
+
+  --shadow-kit-menu: 0 8px 24px #0a0a0a14;
+  --shadow-kit-dialog: 0 24px 64px #0000002e;
+  --shadow-kit-panel: -12px 0 48px #00000024;
+  --shadow-kit-drawer: 8px 0 32px #0a0a0a26;
+}
+
+@theme inline {
+  /* Fustat for headings, DM Mono for small labels; body text is font-sans (Inter). */
+  --font-head: var(--font-fustat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-dm-mono), ui-monospace, monospace;
+}
+
 /* Design tokens from the Meerko landing page (.pen "Option A — Dark Amber"). */
 @theme {
   --color-ink: #0e0c0a;
@@ -32,7 +91,7 @@
   /* Workspace v3 (.pen "WS3 · …", 2026-11-12): light app, Antwork v3 patterns, saffron for outcomes. */
   --color-ws-side: #faf8f3;
   --color-ws-head: #fbfaf6;
-  --color-ws-soft: #f1eee7;
+  --color-ws-soft: #f5f4f3;
   --color-ws-acc: #f4b400;
   --color-ws-acc-ink: #8a6100;
   --color-ws-acc-soft: #fff6d6;
@@ -52,30 +111,70 @@
   --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
 }
 
+/* A checkbox's white tick. */
+@utility bg-kit-tick {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
 /*
- * The workspace (/app) is light. It reuses the lk-* names so every app component flips in one place: lk-fg is ink,
- * lk-muted secondary text, lk-dim muted labels, lk-line hairlines, lk-lime the saffron accent. Mono labels use
- * JetBrains Mono and the pixel titles fall back to Inter. The marketing site keeps the dark Lookout tokens.
+ * A light page: put `light` on its outermost element (the shells do). The older names flip to the kit's colours and
+ * fonts there, so a page that hasn't moved to the kit's names yet still gets the new look. Pages without it keep the
+ * dark ones.
  */
-.ws3 {
+.light {
   --color-lk-bg: #ffffff;
   --color-lk-ink: #ffffff;
-  --color-lk-frame: #fbfaf6;
+  --color-lk-frame: var(--color-kit-head);
   --color-lk-box: #ffffff;
-  --color-lk-line: #e6e1d6;
-  --color-lk-gray: #cfc9be;
-  --color-lk-dim: #8c857d;
-  --color-lk-muted: #5f5b53;
-  --color-lk-fg: #16161a;
-  --color-lk-paper: #fbfaf6;
+  --color-lk-line: var(--color-kit-line);
+  --color-lk-gray: var(--color-kit-line-strong);
+  --color-lk-dim: var(--color-kit-dim);
+  --color-lk-muted: var(--color-kit-muted);
+  --color-lk-fg: var(--color-kit-text);
+  --color-lk-paper: var(--color-kit-head);
   --color-lk-paper-hi: #ffffff;
-  --color-lk-lime: #f4b400;
-  --font-plex-mono: var(--font-jetbrains);
+  --color-lk-lime: var(--color-kit-accent);
+
+  --color-ink: #ffffff;
+  --color-raised: var(--color-kit-head);
+  --color-line: var(--color-kit-line);
+  --color-fg: var(--color-kit-text);
+  --color-muted: var(--color-kit-muted);
+  /* Mostly links and highlighted words, so the shade that reads on white. */
+  --color-accent: var(--color-kit-accent-ink);
+  --color-accent-soft: var(--color-kit-soft);
+
+  --font-bricolage: var(--font-fustat);
+  --font-jetbrains: var(--font-dm-mono);
+  --font-plex-mono: var(--font-dm-mono);
   --font-silkscreen: var(--font-inter);
   color-scheme: light;
 }
 
 @layer base {
+  /* Behind a light page too: overscroll, and the page's own scrollbar. */
+  html:has(.light) {
+    background: #fff;
+    scrollbar-color: var(--color-kit-line-strong) transparent;
+  }
+  body:has(.light) {
+    background: #fff;
+    color: var(--color-kit-text);
+  }
+  /* Every control on a light page shows where the keyboard is; the kit's own set the same ring. */
+  .light :focus-visible {
+    outline: 2px solid var(--color-kit-ink);
+    outline-offset: 2px;
+  }
+  .light ::placeholder {
+    color: var(--color-kit-dim);
+    opacity: 1;
+  }
+  /* The page behind a dialog or side panel stays put. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   html {
     scroll-behavior: smooth;
     /* Anchor jumps land below the pinned marketing nav (components/lookout/nav-frame.tsx). */

@@ -1,5 +1,4 @@
 import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
-import { DM_Mono, Fustat } from "next/font/google";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
@@ -23,9 +22,6 @@ import { StepMenu } from "./step-menu";
 
 // The home page, built to the layout of the .pen node s2aYdg (1710 wide): its sections, order and measurements, with
 // Meerko's own copy, colours, drawings and logos. The accent is one variable, in home.module.css.
-
-const fustat = Fustat({ subsets: ["latin"], variable: "--font-fustat" });
-const dmMono = DM_Mono({ subsets: ["latin"], variable: "--font-dm-mono", weight: ["400"] });
 
 const logo = {
   claude: "/logos/agents/claude.svg",
@@ -564,7 +560,7 @@ function Closing() {
 
 export function HomeLanding() {
   return (
-    <div className={`${css.page} ${fustat.variable} ${dmMono.variable}`}>
+    <div className={css.page}>
       <Nav />
       <main>
         <Hero />

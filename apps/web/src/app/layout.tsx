@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, IBM_Plex_Mono, Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
+import { Bricolage_Grotesque, DM_Mono, Fustat, IBM_Plex_Mono, Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
 import { CookieBanner } from "@/components/analytics/cookie-banner";
 import { SignupAttribution } from "@/components/analytics/signup-attribution";
 import { site } from "@/lib/site";
 import { SITE_ICONS } from "@/lib/site-icons";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", weight: ["700"] });
+// The kit's fonts: Fustat for headings, Inter for text, DM Mono for small labels.
+const fustat = Fustat({ subsets: ["latin"], variable: "--font-fustat" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const dmMono = DM_Mono({ subsets: ["latin"], variable: "--font-dm-mono", weight: ["400", "500"] });
+// The rest are only on public pages that still have the dark look.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", weight: ["700"] });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 // The landing page's type: IBM Plex Mono for labels and terminals, Silkscreen for the pixel "OS" chrome.
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], variable: "--font-plex-mono", weight: ["400", "600"] });
@@ -38,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${plexMono.variable} ${silkscreen.variable}`}>
+    <html lang="en" className={`${fustat.variable} ${dmMono.variable} ${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${plexMono.variable} ${silkscreen.variable}`}>
       <body id="top">
         {children}
         <CookieBanner />
