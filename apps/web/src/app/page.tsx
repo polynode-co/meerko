@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { LookoutLanding } from "@/components/lookout/landing";
+import { HomeLanding } from "@/components/home/landing";
+import { proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -10,7 +11,7 @@ const app = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Meerko",
-  description: "The open-source AI sales agent: find leads, enrich them, send cold email from your own Gmail or Outlook and catch every reply, from your terminal or coding agent.",
+  description: "The open-source AI sales agent: find leads, enrich them, send cold email from your own Gmail or Outlook and catch every reply, from Claude, ChatGPT or your coding agent.",
   url: site.url,
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
@@ -18,14 +19,14 @@ const app = {
   sameAs: [site.githubUrl],
   offers: [
     { "@type": "Offer", name: "Self-hosted", price: "0", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Pro", price: "49", priceCurrency: "USD" },
+    { "@type": "Offer", name: "Pro", price: String(proPrices.month), priceCurrency: "USD" },
   ],
 };
 
 export default function Home() {
   return (
     <>
-      <LookoutLanding />
+      <HomeLanding />
       {/* No FAQPage here: the questions moved to /pricing, and FAQ markup must match questions shown on the page. */}
       <JsonLd data={app} />
     </>

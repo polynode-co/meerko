@@ -1,0 +1,83 @@
+/*
+ * The home page's colours. Everything warm on the page (glows, badges, lines, ticks in the plan cards) comes from
+ * --accent, so trying another accent is this one line, e.g. `--accent: #fa5c5c`.
+ */
+.page {
+  --accent: var(--color-ws-acc);
+
+  /* Derived: text on white, badge background, and two neighbours for the glow. */
+  --accent-ink: color-mix(in oklab, var(--accent) 56%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, white);
+  --accent-line: color-mix(in oklab, var(--accent) 88%, black);
+  --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
+  --glow-deep: oklch(from var(--accent) calc(l - 0.02) c calc(h - 7));
+
+  background: #fff;
+  color: #0a0a0a;
+  color-scheme: light;
+  font-family: var(--font-fustat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.mono {
+  font-family: var(--font-dm-mono), ui-monospace, monospace;
+}
+.inter {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The glows. Each fades to the page before its box ends. */
+/* The hero's is strongest behind the nav and runs on under the demo. One eased mask takes colour and cubes down together. */
+.heroGlow {
+  background:
+    radial-gradient(52% 130% at 52% 0%, color-mix(in srgb, var(--glow-deep) 80%, transparent), transparent),
+    radial-gradient(44% 130% at 16% 0%, color-mix(in srgb, var(--glow-pale) 70%, transparent), transparent),
+    radial-gradient(40% 130% at 100% 0%, color-mix(in srgb, var(--accent) 50%, transparent), transparent), color-mix(in srgb, var(--glow-pale) 45%, white);
+  mask-image: linear-gradient(
+    to bottom,
+    #000,
+    rgb(0 0 0 / 0.93) 6%,
+    rgb(0 0 0 / 0.81) 13%,
+    rgb(0 0 0 / 0.67) 19%,
+    rgb(0 0 0 / 0.54) 25%,
+    rgb(0 0 0 / 0.42) 32%,
+    rgb(0 0 0 / 0.31) 40%,
+    rgb(0 0 0 / 0.22) 50%,
+    rgb(0 0 0 / 0.145) 60%,
+    rgb(0 0 0 / 0.08) 72%,
+    rgb(0 0 0 / 0.03) 86%,
+    transparent
+  );
+}
+.stageGlow {
+  background:
+    radial-gradient(34% 52% at 97% 50%, color-mix(in srgb, var(--glow-deep) 95%, transparent), transparent),
+    radial-gradient(32% 46% at 68% 42%, color-mix(in srgb, var(--accent) 62%, transparent), transparent),
+    radial-gradient(30% 56% at 2% 46%, color-mix(in srgb, var(--glow-pale) 72%, transparent), transparent), #fff;
+}
+.stage {
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 58%, transparent);
+}
+.closingGlow {
+  background:
+    linear-gradient(to top, transparent 25%, #fdfdfd 66%),
+    radial-gradient(32% 62% at 92% 104%, color-mix(in srgb, var(--glow-deep) 95%, transparent), transparent),
+    radial-gradient(34% 58% at 36% 106%, color-mix(in srgb, var(--accent) 66%, transparent), transparent), #fdfdfd;
+}
+
+/* The footer's scene: a dawn sky, and the colour its ink drawing is filled with (footer.tsx). */
+.sceneGlow {
+  background:
+    linear-gradient(to bottom, #fff, transparent 34%),
+    radial-gradient(46% 70% at 68% 56%, color-mix(in srgb, var(--accent) 58%, transparent), transparent),
+    radial-gradient(60% 60% at 18% 70%, color-mix(in srgb, var(--glow-pale) 46%, transparent), transparent), color-mix(in srgb, var(--accent) 9%, white);
+}
+.sceneInk {
+  flood-color: color-mix(in oklab, var(--accent) 58%, black);
+}
+
+.strip {
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}

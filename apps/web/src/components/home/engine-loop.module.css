@@ -1,0 +1,553 @@
+/*
+ * The four circles' loop. One 18s clock for everything: a part's own keyframes are the same for all of them, started
+ * `--at` of the way in. `data-play` (engine-loop.tsx) turns it on when first seen and pauses it off screen; pointing at
+ * a part (`data-focus`) pauses it too and lights that part through its own layer, so the clock never restarts.
+ */
+.stage {
+  --loop: 18s;
+  /* Scale of the diagram, scale of the cursors and chips, and whether the cursors rest in view. */
+  --s: 1.1;
+  --c: 0.8;
+  --rest: 0;
+  container-type: inline-size;
+}
+@media (min-width: 22.5rem) {
+  .stage {
+    --s: 1.35;
+  }
+}
+@media (min-width: 40rem) {
+  .stage {
+    --s: 1.4;
+    --c: 1;
+  }
+}
+@media (min-width: 48rem) {
+  .stage {
+    --s: 1.6;
+  }
+}
+@media (min-width: 64rem) {
+  .stage {
+    --s: 1.7;
+    --c: 1.15;
+    --rest: 1;
+  }
+}
+@media (min-width: 80rem) {
+  .stage {
+    --s: 2.3;
+    --c: 1.3;
+  }
+}
+
+/* When each part's turn comes. */
+.find {
+  --at: 0.1;
+}
+.write {
+  --at: 0.31;
+}
+.approve {
+  --at: 0.52;
+}
+.send {
+  --at: 0.63;
+}
+.reply {
+  --at: 0.78;
+}
+
+/* ---- the diagram ---- */
+.diagram {
+  scale: var(--s);
+}
+/* Hairlines at any scale. */
+.diagram > svg {
+  stroke-width: calc(1px / var(--s));
+}
+.lit,
+.held {
+  fill: color-mix(in srgb, var(--accent) 20%, transparent);
+  stroke: var(--accent-line);
+  stroke-width: calc(1.75px / var(--s));
+  opacity: 0;
+}
+.wash {
+  position: absolute;
+  inset: -3px 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 34%, white);
+}
+.meerkat {
+  display: block;
+}
+.label,
+.tool {
+  border-radius: 7px;
+  text-align: left;
+}
+.label:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+/* Some logos come on a white square: multiplied, it takes the yellow behind it. */
+.tool,
+.tool img {
+  mix-blend-mode: multiply;
+}
+.pop::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3px -5px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 38%, white);
+  opacity: 0;
+}
+.pop {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Pointed at: this part lights up, the others step back. */
+.glow[data-on="true"] .held,
+.tool[data-held] .pop::before {
+  opacity: 1;
+}
+.part[data-on="true"] .label {
+  background: color-mix(in srgb, var(--accent) 34%, white);
+}
+.part[data-on="false"],
+.stage[data-focus] .actors {
+  opacity: 0.3;
+}
+.stage[data-focus] .glow:not([data-on="true"]) {
+  opacity: 0;
+}
+
+/* ---- cursors and chips: placed from the middle of the stage ---- */
+.actors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cursor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: var(--rest);
+  transform: translate(var(--hx), var(--hy));
+}
+.size {
+  display: block;
+  position: relative;
+  scale: var(--c);
+  transform-origin: 0 0;
+}
+/* `h` is where it rests, `t` where it works; both place the tag, whose arrow tip is up to 100px to the side. */
+.claude {
+  /* The far left, so its way in and out goes round the "Lead finding" label. */
+  --wx: -49cqw;
+  --hx: -46cqw;
+  --hy: 14px;
+  --tx: calc(-52px * var(--s) - 93px * var(--c));
+  --ty: calc(-40px * var(--s) + 14px * var(--c));
+}
+.chatgpt {
+  --hx: -46cqw;
+  --hy: 90px;
+  --tx: calc(-52px * var(--s) - 93px * var(--c));
+  --ty: calc(-20px * var(--s) + 14px * var(--c));
+}
+.you {
+  --hx: calc(46cqw - 56px * var(--c));
+  --hy: 10px;
+  --tx: calc(24px * var(--s) + 16px * var(--c));
+  --ty: calc(-28px * var(--s) + 14px * var(--c));
+}
+@media (min-width: 40rem) {
+  .claude {
+    --tx: calc(-88px * var(--s) - 93px * var(--c));
+    --ty: calc(-26px * var(--s) + 14px * var(--c));
+  }
+  .chatgpt {
+    --hy: 150px;
+    --tx: calc(-72px * var(--s) - 100px * var(--c));
+    --ty: calc(96px * var(--s) + 14px * var(--c));
+  }
+}
+.ping {
+  --at: 0.1;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.ping::before {
+  content: "";
+  position: absolute;
+  inset: -13px;
+  border: 1.5px solid var(--accent-line);
+  border-radius: 50%;
+}
+.chatgpt .ping {
+  --at: 0.31;
+}
+.you .ping {
+  --at: 0.52;
+}
+.chip {
+  position: absolute;
+  /* Small screens: one place for all of them, above the circles. */
+  top: calc(50% - 114px * var(--s) - 66px);
+  left: 50%;
+  translate: -50% 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.35em 0.85em;
+  font-size: max(12px, 12px * var(--c));
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0;
+}
+@media (min-width: 40rem) {
+  .chip {
+    top: calc(50% - 114px * var(--s) - 48px);
+  }
+}
+.chipFind {
+  --at: 0.13;
+}
+.chipWrite {
+  --at: 0.34;
+}
+.chipApprove {
+  --at: 0.53;
+}
+.chipSend {
+  --at: 0.66;
+}
+.chipReply {
+  --at: 0.81;
+}
+@media (min-width: 64rem) {
+  .claude {
+    --hx: calc(7.4cqw - 50cqw);
+    --hy: -198.5px;
+  }
+  .chatgpt {
+    --hx: calc(11cqw - 50cqw);
+    --hy: 241.5px;
+  }
+  .you {
+    --hx: calc(48.6cqw - 56px * var(--c));
+    --hy: -10.5px;
+  }
+  /* Beside the cursor or the label they belong to. */
+  .chip {
+    translate: none;
+  }
+  .chipFind {
+    top: calc(50% - 26px * var(--s) + 18px * var(--c));
+    right: calc(50% + 88px * var(--s) + 103px * var(--c));
+    left: auto;
+  }
+  .chipWrite {
+    top: calc(50% + 96px * var(--s) + 18px * var(--c));
+    right: calc(50% + 72px * var(--s) + 110px * var(--c));
+    left: auto;
+  }
+  .chipApprove {
+    top: calc(50% - 28px * var(--s) + 18px * var(--c));
+    left: calc(50% + 24px * var(--s) + 82px * var(--c));
+  }
+  .chipSend {
+    top: calc(50% - 96px * var(--s));
+    left: calc(50% + 114px * var(--s));
+  }
+  .chipReply {
+    top: calc(50% + 82px * var(--s));
+    left: calc(50% + 114px * var(--s));
+  }
+}
+
+@media (min-width: 80rem) {
+  .claude {
+    --hy: -240px;
+  }
+}
+
+/* ---- the note under the diagram ---- */
+.note {
+  position: absolute;
+  top: calc(50% + 114px * var(--s) + 34px);
+  left: 50%;
+  width: min(100%, 470px);
+  translate: -50% 0;
+  color: rgb(0 0 0 / 0.75);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.note[data-shown] {
+  opacity: 1;
+}
+@media (min-width: 64rem) {
+  .note {
+    width: 720px;
+  }
+}
+@media (min-width: 80rem) {
+  .note {
+    font-size: 17px;
+  }
+}
+
+/* ---- the loop ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .held,
+  .part,
+  .actors,
+  .glow,
+  .label,
+  .pop::before,
+  .note {
+    transition:
+      opacity 0.25s ease-out,
+      background-color 0.25s ease-out;
+  }
+  .stage[data-play] :is(.lit, .pop, .ping, .chip) {
+    animation: var(--loop) linear calc(var(--at) * var(--loop)) infinite both;
+  }
+  .stage[data-play] .lit {
+    animation-name: lit;
+  }
+  .stage[data-play] .pop {
+    animation-name: pop;
+    animation-delay: calc((var(--at) + 0.012 + var(--late) * 0.014) * var(--loop));
+  }
+  .stage[data-play] .ping {
+    animation-name: ping;
+    /* Unseen until its first turn. */
+    animation-fill-mode: none;
+  }
+  .stage[data-play] .chip {
+    animation-name: chip;
+  }
+  .stage[data-play] :is(.cursor, .meerkat) {
+    animation: var(--loop) cubic-bezier(0.45, 0.05, 0.25, 1) infinite both;
+  }
+  .stage[data-play] .claude {
+    animation-name: claude;
+  }
+  .stage[data-play] .chatgpt {
+    animation-name: chatgpt;
+  }
+  .stage[data-play] .you {
+    animation-name: you;
+  }
+  .stage[data-play] .meerkat {
+    animation-name: meerkat;
+  }
+  .stage:is([data-play="paused"], [data-play][data-focus]) :is(.lit, .pop, .ping, .chip, .cursor, .meerkat) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes lit {
+  0% {
+    opacity: 0;
+  }
+  2.5%,
+  14.5% {
+    opacity: 1;
+  }
+  18.5%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0%,
+  5%,
+  100% {
+    transform: none;
+  }
+  2% {
+    transform: scale(1.18);
+  }
+}
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  4%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes chip {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  2%,
+  11% {
+    opacity: 1;
+    transform: none;
+  }
+  13.5%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes claude {
+  0%,
+  1.5% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  5% {
+    opacity: var(--rest);
+    transform: translate(var(--wx), calc(var(--ty) - 10px));
+    animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) - 5px), calc(var(--ty) + 4px));
+  }
+  25% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7);
+  }
+  30.5% {
+    opacity: var(--rest);
+    transform: translate(var(--wx), calc(var(--ty) - 10px));
+    animation-timing-function: cubic-bezier(0.2, 0.3, 0.3, 1);
+  }
+  35% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  65% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) + 9px), calc(var(--hy) + 7px));
+  }
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+@keyframes chatgpt {
+  0% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  12% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) + 8px), calc(var(--hy) - 7px));
+  }
+  22% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  31% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  39% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) - 5px), calc(var(--ty) + 4px));
+  }
+  46% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  56%,
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+@keyframes you {
+  0% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  20% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) - 9px), calc(var(--hy) + 7px));
+  }
+  42% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  51%,
+  65.5% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  52% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty)) scale(0.94);
+  }
+  53% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  74%,
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+/* It leans to whichever part is at work, and hops when you approve. */
+@keyframes meerkat {
+  0%,
+  9% {
+    transform: none;
+  }
+  12%,
+  25% {
+    transform: translate(-3px, -2px) rotate(-7deg);
+  }
+  33%,
+  46% {
+    transform: translate(-3px, 2px) rotate(-4deg);
+  }
+  51% {
+    transform: none;
+  }
+  53% {
+    transform: translateY(-5px) scale(1.14);
+  }
+  56%,
+  61% {
+    transform: none;
+  }
+  65%,
+  75% {
+    transform: translate(3px, -2px) rotate(7deg);
+  }
+  80%,
+  92% {
+    transform: translate(3px, 2px) rotate(4deg);
+  }
+  97%,
+  100% {
+    transform: none;
+  }
+}
