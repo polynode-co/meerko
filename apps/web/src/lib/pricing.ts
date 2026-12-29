@@ -12,6 +12,14 @@ export const foundingOffer = { percentOff: 50, places: 50, until: "Dec 31, 2026"
 /** The credits a new Cloud workspace starts with (core credits.ts). */
 export const FREE_CREDITS = 200;
 
+/** What a credit buys on Cloud, per successful result (core credits.ts). Sending, reply detection and drafts cost nothing. */
+export const creditCosts = { foundEmail: 5, lead: 1, verification: 1, sending: 0 } as const;
+/** The add-on pack, on any plan. */
+export const creditPack = { credits: 1000, price: 10 } as const;
+
+/** The first year of yearly Pro with the founding offer, in dollars. */
+export const foundingFirstYear = Math.round((proPrices.year * (100 - foundingOffer.percentOff)) / 100);
+
 export const freePlan = {
   name: "Free",
   price: "$0",

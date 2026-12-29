@@ -26,7 +26,7 @@ export default function Home() {
   return (
     <>
       <HomeLanding />
-      {/* No FAQPage here: the questions moved to /pricing, and FAQ markup must match questions shown on the page. */}
+      {/* No FAQPage here: the full FAQ and its markup are on /pricing. */}
       <JsonLd data={app} />
     </>
   );

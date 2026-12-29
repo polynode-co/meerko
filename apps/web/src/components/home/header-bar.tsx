@@ -12,7 +12,7 @@ export function HeaderBar({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", update);
   }, []);
   return (
-    <header className="fixed inset-x-0 top-0 z-40 h-[68px] lg:h-[90px]">
+    <header className="fixed inset-x-0 top-0 z-40 h-[68px] lg:h-[76px]">
       <div aria-hidden className={`absolute inset-0 bg-white/86 backdrop-blur-lg transition-opacity duration-300 motion-reduce:transition-none ${scrolled ? "opacity-100" : "opacity-0"}`} />
       {children}
     </header>
