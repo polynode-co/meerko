@@ -8,7 +8,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { instrument } from "@posthog/mcp";
 import { createServer as createMcpServer, DRAFTER_PROMPTS, DRAFTER_TOOLS } from "@meerko/mcp/server";
 import { MCP_ANALYTICS_OPTIONS } from "@meerko/mcp/analytics";
-import { answerModern, createModernServer, isModernRequest, mcpSkillsEnabled } from "@meerko/mcp/modern";
+import { answerModern, createModernServer, isModernRequest, mcpConfirmFormEnabled, mcpSkillsEnabled } from "@meerko/mcp/modern";
 import { MeerkoClient } from "@meerko/sdk";
 import {
   addColumn,
@@ -369,6 +369,8 @@ export interface AppDeps {
   mcpEvents?: boolean;
   /** Meerko's workflows as skills over MCP. MEERKO_MCP_SKILLS=1 or 0; unset, on only where APP_ENV is dev. */
   mcpSkills?: boolean;
+  /** The confirmation form over MCP before anything is sent or deleted. MEERKO_MCP_CONFIRM_FORM=1 or 0; unset, on only where APP_ENV is dev. */
+  mcpConfirmForm?: boolean;
   /** Overrides fetch for Autopilot's calls (tests). */
   hookFetch?: typeof fetch;
   /**
@@ -956,8 +958,12 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     return c.json({ error: err.error, error_description: err.message }, err.error === "invalid_client" ? 401 : 400, { "cache-control": "no-store" });
   };
   const skills = deps.mcpSkills ?? mcpSkillsEnabled();
-  // MCP revision 2026-07-28, served only with the skills on, names the method in headers too.
-  const modernHeaders = skills ? ["mcp-method", "mcp-name"] : [];
+  const confirmForms = deps.mcpConfirmForm ?? mcpConfirmFormEnabled();
+  // Signs what a form agreed to while it's with the client. Derived from the encryption key, so the answer can reach
+  // any instance; without one, a key of this process.
+  const confirmKey = box?.sign("mcp-confirm-form-v1") ?? randomBytes(32);
+  // MCP revision 2026-07-28, served only for the skills and the confirmation form, names the method in headers too.
+  const modernHeaders = skills || confirmForms ? ["mcp-method", "mcp-name"] : [];
   // Browser-based MCP clients (e.g. the MCP Inspector) call these cross-origin. No cookies are involved.
   const publicCors = cors({ origin: "*", allowHeaders: ["authorization", "content-type", "mcp-protocol-version", ...modernHeaders], exposeHeaders: ["www-authenticate"] });
   app.use("/.well-known/*", publicCors);
@@ -1157,12 +1163,14 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       return server;
     };
     const events = !drafter && (deps.mcpEvents ?? mcpEventsEnabled());
-    const rpc = events || (skills && !drafter) ? ((await c.req.raw.clone().json().catch(() => null)) as { id?: unknown; method?: unknown; params?: unknown } | null) : null;
+    const onModern = (skills || confirmForms) && !drafter;
+    const rpc = events || onModern ? ((await c.req.raw.clone().json().catch(() => null)) as { id?: unknown; method?: unknown; params?: unknown } | null) : null;
     const method = rpc && !Array.isArray(rpc) ? rpc.method : undefined;
-    // Workflows served as skills (packages/mcp/src/modern.ts): only to clients on MCP revision 2026-07-28, which a
-    // second server answers. Everyone else, and everyone with the flag off, stays on the server below. The drafter has
-    // none: its agent runs with nobody there to approve, on the routine's own brief.
-    const modern = skills && !drafter && rpc !== null && (await isModernRequest(c.req.raw, rpc));
+    // Workflows served as skills, and the form before anything is sent or deleted (packages/mcp/src/modern.ts and
+    // confirm.ts): only to clients on MCP revision 2026-07-28, which a second server answers. Everyone else, and
+    // everyone with both flags off, stays on the server below. The drafter has neither: its agent runs with nobody
+    // there to approve, on the routine's own brief.
+    const modern = onModern && rpc !== null && (await isModernRequest(c.req.raw, rpc));
     // MCP Events (ChatGPT, core/routines/mcp-events.ts): the SDK has no events support, so `events/*` are answered
     // here, and `initialize` (`server/discover` on 2026-07-28) advertises `events`. Only single requests on the full
     // connector; anything else goes on.
@@ -1174,7 +1182,10 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     }
     const server = modern ? null : instrumented(createMcpServer(() => client, drafter ? { only: { tools: DRAFTER_TOOLS, prompts: DRAFTER_PROMPTS } } : {}));
     const answer = async () => {
-      if (!server) return answerModern(c.req.raw, rpc, async () => instrumented(await createModernServer(() => client)));
+      if (!server) {
+        const confirm = confirmForms ? { key: confirmKey, principal: `${auth.about?.id ?? "api-key"}:${auth.workspaceId}` } : undefined;
+        return answerModern(c.req.raw, rpc, async () => instrumented(await createModernServer(() => client, { skills, confirm })));
+      }
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       await server.connect(transport);
       return transport.handleRequest(c.req.raw);

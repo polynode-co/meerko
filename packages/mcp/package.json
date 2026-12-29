@@ -24,6 +24,7 @@
     "./server": "./src/server.ts",
     "./annotations": "./src/annotations.ts",
     "./analytics": "./src/analytics.ts",
+    "./confirm": "./src/confirm.ts",
     "./legacy": "./src/legacy.ts",
     "./modern": "./src/modern.ts",
     "./onboarding": "./src/onboarding.ts",
