@@ -81,27 +81,3 @@
 .strip::-webkit-scrollbar {
   display: none;
 }
-
-/* A bead runs along each integration line: towards Meerko from the AIs, away from it to the mailboxes. */
-.bead {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .bead {
-    opacity: 1;
-    stroke-dasharray: 0.035 1.2;
-    animation: bead 5s linear calc(var(--i) * 0.55s) infinite both;
-  }
-  .beadIn {
-    animation-direction: reverse;
-  }
-}
-@keyframes bead {
-  from {
-    stroke-dashoffset: 0.035;
-  }
-  60%,
-  to {
-    stroke-dashoffset: -1.05;
-  }
-}

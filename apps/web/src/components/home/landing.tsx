@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, CornerDownLeft, Inbox, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
 import { DM_Mono, Fustat } from "next/font/google";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -507,58 +507,6 @@ function Numbers() {
   );
 }
 
-// ------------------------------------------------------------------ integrations
-
-const spokes: { name: string; src?: string; into?: true }[] = [
-  { name: "Claude", src: logo.claude, into: true },
-  { name: "ChatGPT", src: logo.chatgpt, into: true },
-  { name: "Perplexity", src: logo.perplexity, into: true },
-  { name: "Gmail", src: logo.gmail },
-  { name: "Outlook", src: logo.outlook },
-  { name: "Slack", src: logo.slack },
-  { name: "Meerko inbox" },
-];
-const HUB = 628;
-const spokeX = (i: number) => 89.5 + i * 179.5;
-
-function Integrations() {
-  return (
-    <section aria-labelledby="integrations-title" className={`${section} overflow-hidden`}>
-      <Rule />
-      <Head id="integrations-title" title="Fits the tools you have open.">
-        Ask from Claude, ChatGPT or Perplexity. Send from Gmail or Outlook. Hear back in Slack and your Meerko inbox.
-      </Head>
-      <div className="w-full max-w-[1256px] pt-5 lg:pt-14 lg:pb-9">
-        <div className="mx-auto grid h-[96px] w-[90px] place-items-center bg-[#f7f7f7] lg:h-[134px] lg:w-[123px]">
-          <LogoMark size={72} />
-        </div>
-        <svg aria-hidden viewBox="0 0 1256 244" preserveAspectRatio="none" fill="none" className="mt-1 h-[150px] w-full stroke-(--accent-line) lg:h-[244px]">
-          {spokes.map(({ name, into }, i) => {
-            const x = spokeX(i);
-            const line = `M${HUB} 0C${HUB} 0 ${x} ${i === 3 ? 80 : 44} ${x} 240`;
-            return (
-              <g key={name}>
-                <path d={line} vectorEffect="non-scaling-stroke" strokeWidth={1.1} />
-                <path d={line} pathLength={1} strokeWidth={4} strokeLinecap="round" className={`${css.bead} ${into ? css.beadIn : ""} hidden lg:block`} style={{ "--i": i } as React.CSSProperties} />
-              </g>
-            );
-          })}
-        </svg>
-        <ul className="grid grid-cols-7">
-          {spokes.map(({ name, src }) => (
-            <li key={name} className="flex flex-col items-center gap-3 pt-2 text-center text-[11px] leading-[1.2] tracking-[-0.1px] sm:text-[15px]">
-              <span className="grid size-9 place-items-center lg:size-[57px]">
-                {src ? <Image src={src} alt="" width={48} height={48} className="size-full object-contain p-0.5 lg:p-1.5" /> : <Inbox aria-hidden className="size-7 lg:size-11" strokeWidth={1.25} />}
-              </span>
-              <span className="max-sm:sr-only">{name}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 // ------------------------------------------------------------------ pricing
 
 function Pricing() {
@@ -633,7 +581,6 @@ export function HomeLanding() {
         <Jobs />
         <OnePlace />
         <Numbers />
-        <Integrations />
         <Pricing />
         <Closing />
       </main>
