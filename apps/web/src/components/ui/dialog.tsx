@@ -2,8 +2,8 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
-import { IconButton } from "./button";
-import { DialogFoot } from "./dialog-look";
+import { Button, IconButton } from "./button";
+import { DialogBody, DialogFoot } from "./dialog-look";
 
 export { DialogBody, DialogFoot } from "./dialog-look";
 
@@ -65,6 +65,32 @@ export function Dialog({ title, onClose, children, width = 480 }: { title: React
         </div>
       </div>
     </dialog>
+  );
+}
+
+/**
+ * Asks before something that can't be taken back. `confirm` is the button's word, red unless `variant` says otherwise.
+ * It closes on an answer, and only a yes calls `onConfirm`.
+ */
+export function ConfirmDialog({ title, confirm, variant = "danger", onConfirm, onClose, children }: { title: ReactNode; confirm: string; variant?: "danger" | "primary"; onConfirm: () => void; onClose: () => void; children?: ReactNode }) {
+  return (
+    <Dialog title={title} onClose={onClose} width={440}>
+      {children && <DialogBody>{children}</DialogBody>}
+      <DialogFoot>
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant={variant}
+          onClick={() => {
+            onClose();
+            onConfirm();
+          }}
+        >
+          {confirm}
+        </Button>
+      </DialogFoot>
+    </Dialog>
   );
 }
 

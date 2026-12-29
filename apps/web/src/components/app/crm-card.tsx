@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, headLink } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Toggle } from "@/components/ui/choice";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
 
@@ -22,6 +23,7 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [replacing, setReplacing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const tokenName = provider === "hubspot" ? "HubSpot service key" : "Attio API key";
 
   const act = (fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) =>
@@ -92,10 +94,7 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
                     variant="ghost"
                     size="sm"
                     disabled={pending}
-                    onClick={() => {
-                      if (!window.confirm("Stop pushing leads to the CRM? Contacts already there stay.")) return;
-                      act(removeCrm);
-                    }}
+                    onClick={() => setLeaving(true)}
                   >
                     Disconnect
                   </Button>
@@ -120,6 +119,11 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
           </Outcome>
         )}
       </Card>
+      {leaving && (
+        <ConfirmDialog title="Stop pushing leads to the CRM?" confirm="Disconnect" onClose={() => setLeaving(false)} onConfirm={() => act(removeCrm)}>
+          Contacts already there stay.
+        </ConfirmDialog>
+      )}
     </section>
   );
 }

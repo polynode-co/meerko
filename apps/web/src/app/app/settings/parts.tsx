@@ -1,6 +1,8 @@
-import { CircleCheck, TriangleAlert, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { focusRing } from "@/components/ui/button";
+
+export { Outcome } from "@/components/ui/notice";
 
 // Pieces shared by the Connections and Settings pages and their cards.
 
@@ -50,14 +52,3 @@ export const rowTitle = "text-[14px] leading-[1.45] font-medium text-kit-text";
 export const rowSub = "text-[13px] leading-[1.45] text-kit-muted";
 /** A band across the bottom of a card. Its line lies over the one under the last row, so there's never two. */
 export const band = "-mt-px border-t border-kit-line px-[18px] py-3";
-
-/** What came of a save, with its icon: on its own beside a button, or with `className={band}` along the bottom of a card. */
-export function Outcome({ ok, children, className = "" }: { ok: boolean; children: ReactNode; className?: string }) {
-  const Icon = ok ? CircleCheck : TriangleAlert;
-  return (
-    <p role={ok ? "status" : "alert"} className={`flex items-start gap-2.5 text-[14px] leading-5 ${ok ? "text-kit-success" : "text-kit-danger"} ${className}`}>
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0 break-words">{children}</span>
-    </p>
-  );
-}

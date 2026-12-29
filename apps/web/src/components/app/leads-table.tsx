@@ -11,7 +11,7 @@ import { Chip, StageChip, StatusChip, type Status } from "@/components/ui/chip";
 import { BulkBar, ListRow, Table, TableEmpty, TableHead, Td, Th, Tr } from "@/components/ui/table";
 import { Toast } from "@/components/ui/toast";
 import { LeadPanel, type LeadField } from "./lead-panel";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 import { ScoreRing } from "./score-ring";
 
 export interface LeadColumn {
@@ -239,7 +239,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
                 {s}
               </Button>
             ))}
-            {result && !result.ok && !pending && <FormNote className="basis-full">{result.error}</FormNote>}
+            {result && !result.ok && !pending && <Outcome className="basis-full">{result.error}</Outcome>}
           </BulkBar>
         </div>
       ) : (
@@ -257,7 +257,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
         )
       )}
 
-      <Table label="Leads" minWidth={columns.length > 1 ? 960 : undefined} className="hidden md:block">
+      <Table label="Leads" minWidth={columns.length > 1 && rows.length > 0 ? 960 : undefined} className="hidden md:block">
         <TableHead>
           <Th className="w-10">
             <Checkbox className="block" aria-label="Select all" checked={all} onChange={toggleAll} />

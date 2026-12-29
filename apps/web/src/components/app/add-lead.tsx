@@ -7,7 +7,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { capsLabel } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
-import { FormNote } from "./leads-notes";
+import { Outcome } from "@/components/ui/notice";
 
 interface Target {
   /** Without it, the lead goes into a new "My leads" table. */
@@ -72,8 +72,8 @@ export function AddLeadDialog({ tableId, extraColumns = [], onClose }: Target & 
             </div>
           )}
           {!tableId && <p className="text-[13px]">They go into a new table called “My leads”.</p>}
-          {state?.ok && !pending && <FormNote ok>{state.message}</FormNote>}
-          {error && !emailError && <FormNote>{error}</FormNote>}
+          {state?.ok && !pending && <Outcome ok>{state.message}</Outcome>}
+          {error && !emailError && <Outcome>{error}</Outcome>}
         </DialogBody>
         <DialogFoot>
           <Button variant="ghost" onClick={onClose}>
