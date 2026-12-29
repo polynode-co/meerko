@@ -50,7 +50,7 @@ export function OnboardingShell({
           <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${on ? "bg-kit-ink" : "bg-white ring-1 ring-kit-line-strong ring-inset"}`} />
         ))}
       </div>
-      <header className="flex min-h-[62px] shrink-0 items-center justify-between gap-4 px-5 py-4 sm:px-12 sm:py-[18px]">
+      <header className="flex min-h-[65px] sm:min-h-[69px]shrink-0 items-center justify-between gap-4 px-5 pt-5 pb-4 sm:px-12 sm:pt-[22px] sm:pb-[18px]">
         <span className="flex items-center gap-2">
           <LogoMark size={39} />
           <span className="font-head text-[26px] leading-none tracking-[-1px] text-kit-ink">meerko</span>
@@ -62,14 +62,14 @@ export function OnboardingShell({
         )}
       </header>
 
-      <main data-ph-mask className="flex flex-1 flex-col px-5 pt-5 pb-10 sm:px-8 sm:pt-7">
+      <main data-ph-mask className="flex flex-1 flex-col px-5 pt-6 pb-10 sm:px-8 sm:pt-8">
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 sm:gap-7">{children}</div>
       </main>
 
-      <footer className="sticky bottom-0 z-20 flex shrink-0 items-center gap-2 border-t border-kit-line bg-white px-5 pt-3 pb-5 sm:gap-3.5 sm:px-12 sm:pt-[18px] sm:pb-[22px]">
+      <footer className="sticky bottom-0 z-20 flex shrink-0 items-center gap-2 border-t border-kit-line bg-white px-5 pt-3 pb-5 max-[359px]:gap-0.5 max-[359px]:px-3 sm:gap-3.5 sm:px-12 sm:pt-[18px] sm:pb-[22px]">
         {onBack && (
           <Button onClick={onBack} icon={<ArrowLeft aria-hidden />}>
-            Back
+            <span className="max-[359px]:sr-only">Back</span>
           </Button>
         )}
         <span className="flex-1" />
