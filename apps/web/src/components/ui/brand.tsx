@@ -5,23 +5,36 @@ export function LogoMark({ size = 32 }: { size?: number }) {
   return <Image src="/meerko-mark.svg" alt="" width={size} height={Math.round((size * 85) / 129)} priority />;
 }
 
-export function Wordmark({ className = "text-2xl" }: { className?: string }) {
-  return <span className={`font-display font-bold tracking-tight ${className}`}>meerko</span>;
-}
-
-export function Logo({ size = 32, className }: { size?: number; className?: string }) {
+/** The mark and the name, linking home. */
+export function Logo() {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <LogoMark size={size} />
-      <Wordmark className={className} />
-    </span>
+    <a href="/" aria-label="Meerko home" className="flex w-fit items-center gap-2 rounded-sm">
+      <LogoMark size={39} />
+      <span className="font-head text-[26px] leading-none tracking-[-1px] text-kit-ink">meerko</span>
+    </a>
   );
 }
 
-export function Mascot({ className = "" }: { className?: string }) {
-  return (
-    <Image src="/meerko-mascot.svg" alt="Meerko the meerkat on lookout" width={150} height={320} className={className} priority />
-  );
+const brands = {
+  claude: "/logos/agents/claude.svg",
+  claude_code: "/logos/onboarding/claude-code.png",
+  chatgpt: "/logos/agents/openai.svg",
+  codex: "/logos/onboarding/codex.png",
+  cursor: "/logos/agents/cursor.svg",
+  gemini: "/logos/agents/gemini.svg",
+  perplexity: "/logos/agents/perplexity.svg",
+  google: "/logos/onboarding/google.png",
+  gmail: "/logos/integrations/gmail.png",
+  outlook: "/logos/integrations/outlook.png",
+  slack: "/logos/integrations/slack.png",
+  hubspot: "/logos/hubspot.svg",
+} as const;
+export type Brand = keyof typeof brands;
+
+/** Another product's mark, for a button or a row that names it. */
+export function BrandLogo({ brand, size = 16 }: { brand: Brand; size?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a small mark; next/image adds nothing here
+  return <img src={brands[brand]} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 object-contain" />;
 }
 
 /** GitHub mark (lucide dropped brand icons in v1). Path from GitHub's octicons, MIT. */
