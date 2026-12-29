@@ -98,7 +98,7 @@ function Hero() {
   return (
     <section className="relative px-5 pt-[116px] pb-10 lg:min-h-[648px] lg:pt-[174px] lg:pb-[22px]">
       <div aria-hidden className={`${css.heroGlow} absolute inset-0 overflow-hidden`}>
-        <Cubes id="cubes-hero" className="[mask-image:linear-gradient(to_bottom,#000_40%,transparent)]" />
+        <Cubes id="cubes-hero" />
       </div>
       <div className="relative flex flex-col items-center gap-1">
         <a href={site.githubUrl} className={`${css.mono} relative inline-flex h-10 items-center gap-3 px-2.5 text-[12px] leading-[1.7] text-(--accent-ink) transition hover:text-[#0a0a0a]`}>
@@ -108,7 +108,7 @@ function Hero() {
           </span>
           Open source · AGPL-3.0
         </a>
-        <div className="mt-5 flex w-full max-w-[787px] flex-col items-center gap-2.5 bg-white/40 p-2.5 text-center">
+        <div className="mt-5 flex w-full max-w-[787px] flex-col items-center gap-2.5 p-2.5 text-center">
           <h1 className="text-[36px] leading-[1.12] tracking-[-1.8px] text-balance [word-spacing:2px] sm:text-[48px] sm:leading-[1.17] sm:tracking-[-2.8px]">
             Your AI finds your next customers and emails them from your inbox.
           </h1>
@@ -119,7 +119,7 @@ function Hero() {
           <SiteForm />
         </div>
         <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:gap-[33px]">
-          <ListingLink client="claude" location="home" className="flex min-h-[55px] w-full items-center gap-3.5 rounded-[12px] border border-white bg-white/45 py-2 pr-4 pl-2 backdrop-blur-[5px] transition hover:bg-white sm:w-[303px]">
+          <ListingLink client="claude" location="home" className="flex min-h-[55px] w-full items-center gap-3.5 rounded-[12px] border border-(--accent-line)/25 bg-white/70 py-2 pr-4 pl-2 backdrop-blur-[5px] transition hover:bg-white sm:w-[303px]">
             <span className="grid size-[37px] shrink-0 place-items-center rounded-[10px] bg-white">
               <Logo src={logo.claude} size={22} />
             </span>
