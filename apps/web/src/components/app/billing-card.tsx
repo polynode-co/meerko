@@ -50,7 +50,7 @@ export function BillingCard({
   const cost = (what: string, credits: number, note?: string) => (
     <span className="whitespace-nowrap">
       {what} <b className="ml-0.5 font-semibold text-kit-text">{credits}</b>
-      {note && <span className="ml-1">{note}</span>}
+      {note && ` ${note}`}
     </span>
   );
 
