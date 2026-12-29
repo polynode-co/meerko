@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
-import { LookoutLanding } from "@/components/lookout/landing";
+import { HomeLanding } from "@/components/home/landing";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -25,7 +25,7 @@ const app = {
 export default function Home() {
   return (
     <>
-      <LookoutLanding />
+      <HomeLanding />
       {/* No FAQPage here: the questions moved to /pricing, and FAQ markup must match questions shown on the page. */}
       <JsonLd data={app} />
     </>

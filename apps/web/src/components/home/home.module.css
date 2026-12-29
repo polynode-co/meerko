@@ -1,0 +1,90 @@
+/*
+ * The home page's colours. Everything warm on the page (glows, badges, lines, ticks in the plan cards) comes from
+ * --accent, so trying another accent is this one line, e.g. `--accent: #fa5c5c`.
+ */
+.page {
+  --accent: var(--color-ws-acc);
+
+  /* Derived: text on white, badge background, and two neighbours for the glow. */
+  --accent-ink: color-mix(in oklab, var(--accent) 56%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, white);
+  --accent-line: color-mix(in oklab, var(--accent) 88%, black);
+  --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
+  --glow-deep: oklch(from var(--accent) calc(l - 0.02) c calc(h - 7));
+
+  background: #fff;
+  color: #0a0a0a;
+  color-scheme: light;
+  font-family: var(--font-fustat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.mono {
+  font-family: var(--font-dm-mono), ui-monospace, monospace;
+}
+.inter {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The glows. Each fades to the page before its box ends. */
+.heroGlow {
+  background:
+    linear-gradient(to bottom, transparent 30%, #f7f7f7 86%),
+    radial-gradient(46% 88% at 52% -6%, color-mix(in srgb, var(--glow-deep) 92%, transparent), transparent),
+    radial-gradient(38% 70% at 20% -4%, color-mix(in srgb, var(--glow-pale) 85%, transparent), transparent),
+    radial-gradient(34% 80% at 98% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent), #f7f7f7;
+}
+.stageGlow {
+  background:
+    radial-gradient(34% 52% at 97% 50%, color-mix(in srgb, var(--glow-deep) 95%, transparent), transparent),
+    radial-gradient(32% 46% at 68% 42%, color-mix(in srgb, var(--accent) 62%, transparent), transparent),
+    radial-gradient(30% 56% at 2% 46%, color-mix(in srgb, var(--glow-pale) 72%, transparent), transparent), #fff;
+}
+.stage {
+  mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 58%, transparent);
+}
+.closingGlow {
+  background:
+    linear-gradient(to top, transparent 25%, #fdfdfd 66%),
+    radial-gradient(32% 62% at 92% 104%, color-mix(in srgb, var(--glow-deep) 95%, transparent), transparent),
+    radial-gradient(34% 58% at 36% 106%, color-mix(in srgb, var(--accent) 66%, transparent), transparent), #fdfdfd;
+}
+
+/* The product window's floor: a few pale squares. */
+.floor {
+  background-color: #fff;
+  background-image: linear-gradient(#f6f6f6, #f6f6f6), linear-gradient(#f8f8f8, #f8f8f8), linear-gradient(#f7f7f7, #f7f7f7), linear-gradient(#f8f8f8, #f8f8f8), linear-gradient(#f6f6f6, #f6f6f6), linear-gradient(#f8f8f8, #f8f8f8);
+  background-repeat: no-repeat;
+  background-size: 82px 82px;
+  background-position: 326px 0, 0 156px, 82px 486px, 734px 72px, 898px 156px, 816px 322px;
+}
+
+.strip {
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* A bead runs along each integration line: towards Meerko from the AIs, away from it to the mailboxes. */
+.bead {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bead {
+    opacity: 1;
+    stroke-dasharray: 0.035 1.2;
+    animation: bead 5s linear calc(var(--i) * 0.55s) infinite both;
+  }
+  .beadIn {
+    animation-direction: reverse;
+  }
+}
+@keyframes bead {
+  from {
+    stroke-dashoffset: 0.035;
+  }
+  60%,
+  to {
+    stroke-dashoffset: -1.05;
+  }
+}
