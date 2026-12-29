@@ -74,7 +74,7 @@ export default function Page() {
       faq={[
         [
           "What is a Claude MCP server?",
-          "An MCP server is a program that gives an AI assistant tools. In Claude you add a remote one as a connector, either from the Connectors directory or as a custom connector by URL. Claude Code adds them with `claude mcp add`.",
+          "An MCP server is a program that gives an AI assistant tools. In Claude you add a remote one as a connector, either from the Connectors directory or as a custom connector by URL. Claude Code adds them with claude mcp add.",
         ],
         [
           "Which MCP server can send cold email?",

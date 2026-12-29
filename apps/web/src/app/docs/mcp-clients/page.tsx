@@ -1,7 +1,7 @@
 import { CodeBlock } from "@/components/site/code-block";
 import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { C, Fields, H2, L, ListingL } from "@/components/site/prose";
-import { bullets, numbers, strong } from "@/components/site/type";
+import { numbers, strong } from "@/components/site/type";
 import { mcpUrl } from "@/lib/meerko";
 import { PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
 import { docsSources } from "@/lib/sources";
@@ -73,17 +73,9 @@ export default function Page() {
       <H2 id="muse">Muse (Meta)</H2>
       <p>
         Muse is available in the US and Canada (<L href={docsSources.museAvailability.url}>Meta&apos;s announcement</L>). Add Meerko as a
-        custom connector either way (<L href={docsSources.museConnectors.url}>Meta&apos;s help page</L>):
+        custom connector by asking for it, and Muse guides you through it (
+        <L href={docsSources.museConnectors.url}>Meta&apos;s help page</L>). Send Muse: <C>Add my Meerko connector: {url}</C>
       </p>
-      <ul className={bullets}>
-        <li>
-          Send Muse: <C>Add my Meerko connector: {url}</C>
-        </li>
-        <li>
-          Or open <strong className={strong}>Settings</strong>, then <strong className={strong}>Connectors</strong>, then{" "}
-          <strong className={strong}>Add custom connector</strong>, and paste the URL.
-        </li>
-      </ul>
       <p>
         Then open the sign-in link Muse gives you, continue with Google and click <strong className={strong}>Allow</strong>. Meta doesn&apos;t
         review custom connectors, and asks you to grant access to them with caution.

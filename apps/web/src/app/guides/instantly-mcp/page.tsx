@@ -23,8 +23,11 @@ const S = {
     label: "Instantly Help Center: Instantly MCP",
     url: "https://help.instantly.ai/en/articles/12980002-instantly-mcp-model-context-protocol",
   },
-  claude: { label: "Instantly Help Center: Instantly connector in Claude", url: "https://help.instantly.ai/en/articles/17636629-instantly-connector-in-claude" },
-  chatgpt: { label: "Instantly Help Center: Instantly plugin in ChatGPT", url: "https://help.instantly.ai/en/articles/17595989-instantly-plugin-in-chatgpt" },
+  /** Checked 29 Dec 2026: covers Claude and ChatGPT. It replaced their two separate articles, which now answer 404. */
+  connectors: {
+    label: "Instantly Help Center: Getting Started with AI Connectors",
+    url: "https://help.instantly.ai/en/articles/18956649-getting-started-with-ai-connectors",
+  },
   pricing: instantlySources.pricing,
 } satisfies Record<string, Source>;
 const sources: Source[] = Object.values(S);
@@ -116,12 +119,12 @@ export default function Page() {
       <p>
         In Claude, Instantly&apos;s help center has you add a custom connector under Customize → Connectors with this URL, then sign in to
         your Instantly account; no API key is needed. On Claude Team or Enterprise, an admin adds the connector first.
-        <Cite s={S.claude} />
+        <Cite s={S.connectors} />
       </p>
       <Sample title="Instantly MCP connector URL">https://mcp.instantly.ai</Sample>
       <p>
-        In ChatGPT, Instantly has a plugin: search for Instantly under Plugins, install it and authorize your Instantly account.
-        <Cite s={S.chatgpt} /> For Cursor, n8n and other MCP clients, create an API v2 key under Settings → Integrations → API Keys,
+        In ChatGPT, Instantly has a plugin: in Instantly, open Integrations → AI connectors, click Add to ChatGPT, install the plugin and
+        authorize your Instantly account.<Cite s={S.connectors} /> For Cursor, n8n and other MCP clients, create an API v2 key under Settings → Integrations → API Keys,
         choosing the scopes your workflows need, and point the client at{" "}
         <code className={code}>https://mcp.instantly.ai/mcp</code>.<Cite s={S.quickstart} />
       </p>
