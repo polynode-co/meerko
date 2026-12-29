@@ -3,12 +3,11 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE } from "@/lib/meerko";
 import { FREE_CREDITS, creditCosts, creditPack, foundingFirstYear, foundingOffer, freePlan, proPlan, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
-import { CookieSettingsButton } from "../analytics/cookie-banner";
 import { ListingLink } from "../analytics/listing-link";
-import { ANTWORK_URL } from "../lookout/kit";
+import { LkLandscapeFooter } from "../lookout/kit";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
-import { PictureFigure, StackFigure } from "./figures";
+import { MailboxFigure, StackFigure, SwitchFigure } from "./figures";
 
 // The home page, from the .pen design "Round 4 · E Night shift" with the hero "E1 One prompt".
 // One main action, "Connect Claude to Meerko", and the first prompt to paste after it.
@@ -250,12 +249,12 @@ function Blueprint() {
         <div className="lg:col-span-2">
           <StackFigure />
         </div>
-        <PictureFigure n={2} className="aspect-[733/400] lg:col-span-2 lg:aspect-auto lg:min-h-[340px]" />
+        <MailboxFigure className="aspect-[733/400] lg:col-span-2 lg:aspect-auto lg:min-h-[340px]" />
         <TextCell title="Sends from your mailbox">Gmail or Outlook, connected once. Replies come back to the inbox you already read.</TextCell>
         <TextCell title="Approve every send" className="lg:min-h-[300px]">
           Emails and replies wait for your OK. Reply drafts can come to you in Slack.
         </TextCell>
-        <PictureFigure n={3} className="aspect-[367/300] lg:aspect-auto" />
+        <SwitchFigure className="aspect-[367/300] lg:aspect-auto" />
         <TextCell title="Stops on reply">When a lead answers, their sequence ends on its own.</TextCell>
       </div>
       <ListingLink client="claude" location="home" className="inline-flex min-h-8 items-center gap-1.5 text-[16px] font-medium text-ns-fg underline-offset-4 hover:underline">
@@ -344,7 +343,7 @@ function Pricing() {
   );
 }
 
-// ------------------------------------------------------------------ faq, closing, footer
+// ------------------------------------------------------------------ faq, closing
 
 /** Also the page's FAQPage markup (app/page.tsx), so it must stay the text people see. */
 export const homeFaq: [question: string, answer: string][] = [
@@ -415,47 +414,8 @@ function Closing() {
   );
 }
 
-const footerLinks: [string, string][] = [
-  ["Docs", site.docsUrl],
-  ["Guides", "/guides"],
-  ["Pricing", site.pricingUrl],
-  ["Claude", "/claude"],
-  ["ChatGPT", "/chatgpt"],
-  ["Perplexity", "/perplexity"],
-  ["Mistral", "/mistral"],
-  ["Integrations", "/integrations"],
-  ["Alternatives", "/alternatives"],
-  ["GitHub", site.githubUrl],
-  ["Privacy", "/privacy"],
-  ["Terms", "/terms"],
-];
-
-function Footer() {
-  return (
-    <footer className="border-t border-ns-line">
-      <div className={`${wrap} flex flex-col gap-5 py-7 text-[15px] text-ns-dim lg:flex-row lg:justify-between lg:gap-12`}>
-        <p className="shrink-0 leading-[1.7]">
-          Meerko · AGPL-3.0
-          <br />
-          Made by the{" "}
-          <a href={ANTWORK_URL} className="underline decoration-ns-line underline-offset-4 hover:text-ns-fg">
-            Antwork
-          </a>{" "}
-          team
-          <br />© {new Date().getFullYear()} Polynode Technologies S.L.
-        </p>
-        <nav aria-label="Footer" className="flex max-w-[640px] flex-wrap items-center gap-x-6 gap-y-2.5 lg:justify-end">
-          {footerLinks.map(([name, href]) => (
-            <a key={name} href={href} className="hover:text-ns-fg">
-              {name}
-            </a>
-          ))}
-          <CookieSettingsButton className="hover:text-ns-fg" />
-        </nav>
-      </div>
-    </footer>
-  );
-}
+// The site's own footer, with this page's background and yellow in place of the Lookout night and lime.
+const footerColors = { "--color-lk-bg": "var(--color-ns-bg)", "--color-lk-lime": "var(--color-ws-acc)" } as React.CSSProperties;
 
 export function NightLanding() {
   return (
@@ -470,7 +430,9 @@ export function NightLanding() {
         <Faq />
         <Closing />
       </main>
-      <Footer />
+      <div style={footerColors}>
+        <LkLandscapeFooter />
+      </div>
     </div>
   );
 }

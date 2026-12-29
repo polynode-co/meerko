@@ -135,7 +135,7 @@ export async function LkNav({ links, transparent = false, wide = false }: { link
 }
 
 /** "Made by the Antwork team" (Polynode's other product), tagged so Antwork's analytics see where the visit came from. */
-export const ANTWORK_URL = "https://antwork.io/?utm_source=meerko&utm_medium=referral&utm_campaign=footer";
+const ANTWORK_URL = "https://antwork.io/?utm_source=meerko&utm_medium=referral&utm_campaign=footer";
 
 export function LkFooter() {
   const links: [string, string][] = [

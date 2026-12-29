@@ -3,7 +3,8 @@ import css from "./figures.module.css";
 import { InView } from "./in-view";
 
 // The three isometric figures of the blueprint grid. FIG.1 is one drawing cut into layers (public/landing/fig-1-*.webp,
-// all 728×688), so its slabs can float on their own; the coordinates below are pixels of that drawing.
+// all 728×688), so its slabs can float on their own; the coordinates below are pixels of that drawing. FIG.2 and FIG.3
+// are cut the same way (fig-2-*.webp and fig-3-*.webp, 1408×768), with what each part hides painted in underneath.
 
 function FigLabel({ n }: { n: number }) {
   return <span className="absolute top-3 left-3 z-10 rounded-[3px] border border-ns-line bg-ns-card px-[7px] py-[3px] font-mono text-[12px] leading-[1.4] text-ns-dim">FIG.{n}</span>;
@@ -55,14 +56,57 @@ export function StackFigure() {
   );
 }
 
-/** FIG.2 and FIG.3: one picture each, floating as a whole. It bleeds past the cell so the float never shows an edge. */
-export function PictureFigure({ n, className = "" }: { n: 2 | 3; className?: string }) {
+/** One layer of a picture figure, the size of the whole drawing, so the layers line up by themselves. */
+function Layer({ file, className }: { file: string; className?: string }) {
+  return <Image src={`/landing/fig-${file}.webp`} alt="" fill sizes="(min-width: 1024px) 750px, 100vw" className={className} />;
+}
+
+/** The cell of a layered drawing (1408×768). The drawing covers the cell from its centre, as `object-cover` would. */
+function LayeredFigure({ n, className = "", children }: { n: 2 | 3; className?: string; children: React.ReactNode }) {
   return (
-    <InView className={`relative overflow-hidden ${className}`}>
+    <InView className={`${css.figure} relative overflow-hidden ${className}`}>
       <FigLabel n={n} />
-      <div className={`${css.float} absolute -inset-2`}>
-        <Image src={`/landing/fig-${n}.webp`} alt="" fill sizes="(min-width: 1024px) 750px, 100vw" className="object-cover" />
+      <div className="absolute inset-0 [container-type:size]">
+        <div className="absolute top-1/2 left-1/2 aspect-[1408/768] w-[max(100cqw,calc(100cqh*1408/768))] -translate-x-1/2 -translate-y-1/2">{children}</div>
       </div>
     </InView>
+  );
+}
+
+/** FIG.2: the envelope settles into your tray, then its tick glows once. */
+export function MailboxFigure({ className }: { className?: string }) {
+  return (
+    <LayeredFigure n={2} className={className}>
+      <Layer file="2-base" />
+      <div className={`${css.settle} absolute inset-0`}>
+        <div className={`${css.lift} absolute inset-0`}>
+          <div className={`${css.float} absolute inset-0`}>
+            <Layer file="2-envelope" />
+            <Layer file="2-tick" className={css.flash} />
+          </div>
+        </div>
+      </div>
+    </LayeredFigure>
+  );
+}
+
+/** FIG.3: the switch eases over to stop and glows once; the cards float beside it. */
+export function SwitchFigure({ className }: { className?: string }) {
+  return (
+    <LayeredFigure n={3} className={className}>
+      <Layer file="3-base" />
+      <div className={`${css.lift} absolute inset-0`}>
+        <div className={`${css.float} absolute inset-0`}>
+          <Layer file="3-cards" />
+        </div>
+      </div>
+      <div className={`${css.flash} absolute inset-0`}>
+        <div className={`${css.throw} absolute inset-0`}>
+          <Layer file="3-lever" className={css.tip} />
+        </div>
+      </div>
+      {/* The front of the collar, over the lever's foot. */}
+      <Layer file="3-collar" />
+    </LayeredFigure>
   );
 }
