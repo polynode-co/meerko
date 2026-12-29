@@ -3,6 +3,8 @@
 import { ArrowRight } from "lucide-react";
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { FirstPrompts } from "@/components/app/first-prompts";
+import { Button } from "@/components/ui/button";
+import { StepHeading } from "@/components/ui/heading";
 import type { AgentChoice } from "@/lib/onboarding-flow";
 import { decide } from "./actions";
 
@@ -12,9 +14,6 @@ import { decide } from "./actions";
  * authorization code's 10 minutes (CODE_TTL_MS in packages/core/src/oauth.ts).
  */
 const RETURN_AFTER_S = 20;
-
-const primary =
-  "flex h-12 flex-1 items-center justify-center gap-2 bg-lk-ink font-plex text-[13px] font-semibold tracking-[0.8px] text-lk-lime uppercase transition hover:brightness-125";
 
 /**
  * Allow or Cancel, and what follows Allow: what to ask the AI first, then back to it. `children` is the request being
@@ -26,24 +25,19 @@ export function Decision({ request, name, client, prompts, children }: { request
   return (
     <>
       {children}
-      <form action={act} className="flex gap-2.5">
+      <form action={act} className="grid grid-cols-2 items-center gap-2">
         <input type="hidden" name="request" value={request} />
         {prompts && <input type="hidden" name="prompts" value="1" />}
-        <button name="decision" value="allow" disabled={pending} className={primary}>
-          Allow access <ArrowRight className="size-4" />
-        </button>
-        <button
-          name="decision"
-          value="deny"
-          disabled={pending}
-          className="h-12 flex-1 font-plex text-[13px] tracking-[0.8px] text-lk-ink uppercase outline outline-[1.5px] -outline-offset-[1.5px] outline-lk-ink transition hover:bg-lk-ink/5"
-        >
+        <Button type="submit" name="decision" value="allow" disabled={pending} variant="primary" marked full trailing={<ArrowRight aria-hidden />}>
+          Allow access
+        </Button>
+        <Button type="submit" name="decision" value="deny" disabled={pending} full>
           Cancel
-        </button>
+        </Button>
       </form>
-      <p className="text-[15px] leading-[1.55] text-lk-ink/70">
+      <p className="text-[14px] leading-[1.55] text-kit-muted">
         Only allow apps you started connecting yourself. Disconnect any time in{" "}
-        <a href="/app/settings" className="font-semibold text-lk-ink underline underline-offset-4">
+        <a href="/app/settings" className="font-medium text-kit-text underline underline-offset-4">
           Connections → Connected apps
         </a>
         .
@@ -74,22 +68,21 @@ function Allowed({ to, name, client, prompts }: { to: string; name: string; clie
 
   return (
     <>
-      <div className="flex flex-col gap-2" role="status">
-        <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.4px] text-lk-ink sm:text-[24px]">Access allowed. One step left</h1>
-        <p className="text-[15px] leading-[1.55] text-lk-ink/80">Copy a prompt, then go back to {name} to finish connecting and paste it there.</p>
+      <div role="status">
+        <StepHeading small title="Access allowed. One step left" sub={`Copy a prompt, then go back to ${name} to finish connecting and paste it there.`} />
       </div>
       <FirstPrompts name={name} client={client} prompts={prompts} location="oauth_consent" />
-      <button type="button" onClick={back} className={`${primary} min-h-12 flex-none px-4`}>
-        Back to {name} <ArrowRight className="size-4" />
-      </button>
+      <Button variant="primary" marked full onClick={back} trailing={<ArrowRight aria-hidden />}>
+        <span className="truncate">Back to {name}</span>
+      </Button>
       <noscript>
         <a href={to}>Back to {name}</a>
       </noscript>
-      <p className="text-[14px] leading-[1.55] text-lk-ink/70">
+      <p className="text-[14px] leading-[1.55] text-kit-muted">
         {counting ? (
           <>
             Going back by itself in {left} s.{" "}
-            <button type="button" onClick={() => setPaused(true)} className="font-semibold text-lk-ink underline underline-offset-4">
+            <button type="button" onClick={() => setPaused(true)} className="font-medium text-kit-text underline underline-offset-4">
               Stay here
             </button>
           </>

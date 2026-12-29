@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { Sidebar } from "@/components/app/sidebar";
 import { TopBar } from "@/components/app/top-bar";
+import { Glow } from "@/components/ui/glow";
 import { needYouCount } from "@/lib/inbox";
 import { load } from "@/lib/meerko";
 
@@ -14,7 +15,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const mailbox = mailboxes[0] ?? null;
 
   return (
-    <div className="light flex min-h-dvh flex-col bg-white font-sans text-lk-fg lg:flex-row">
+    // `light`: the kit's colours (globals.css). One glow runs behind the sidebar and the page, a cube edge on their line.
+    <div className="light relative isolate flex min-h-dvh flex-col bg-white font-sans text-kit-text lg:flex-row">
+      <Glow edgeAt={240} />
       <Sidebar
         workspace={me.workspace.name}
         workspaces={workspaces}

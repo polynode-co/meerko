@@ -36,7 +36,7 @@ export function StatTile({ label, value, note, href }: { label: ReactNode; value
   const body = (
     <>
       <span className={capsLabel}>{label}</span>
-      <span className="font-head text-[32px] leading-[1.2] font-semibold tracking-[-1px] text-kit-text tabular-nums">{value}</span>
+      <span className="font-head text-[32px] leading-[1.2] font-semibold tracking-[-1px] text-kit-text">{value}</span>
       {note && <span className="text-[13px] text-kit-muted">{note}</span>}
     </>
   );

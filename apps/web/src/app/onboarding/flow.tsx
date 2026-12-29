@@ -2,8 +2,6 @@
 
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   BriefcaseBusiness,
   Calculator,
@@ -37,7 +35,8 @@ import { CopyButton } from "@/app/app/settings/dialog";
 import { captureListingClick } from "@/components/analytics/listing-link";
 import { FirstPrompts } from "@/components/app/first-prompts";
 import { ConnectForm } from "@/components/app/mailbox-connect";
-import { GitHubIcon, LogoMark } from "@/components/ui/brand";
+import { OnboardingShell } from "@/components/app/onboarding-shell";
+import { GitHubIcon } from "@/components/ui/brand";
 import {
   AGENT_CHOICES,
   agentLabel,
@@ -452,66 +451,19 @@ export function OnboardingFlow({
   }
 
   return (
-    // `light`: the kit's colours (globals.css). `data-ph-mask`: leads and emails are prospects' data, masked in replays.
-    <div className="light flex min-h-dvh flex-col bg-ws-head font-sans text-lk-fg">
-      <div className="flex shrink-0 gap-1.5 px-4 pt-6 sm:px-12" aria-hidden>
-        {FLOW.map((s) => (
-          <div key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${doneOf[s] || s === step ? "bg-ws-acc" : "bg-ws-soft"}`} />
-        ))}
-      </div>
-
-      <header className="flex shrink-0 items-center justify-between px-4 py-[18px] sm:px-12">
-        <span className="flex items-center gap-2">
-          <LogoMark size={22} />
-          <span className="text-[17px] font-bold tracking-tight text-lk-fg">meerko</span>
-        </span>
-        {step !== "done" && (
-          <button type="button" onClick={leave} className="text-[13px] text-lk-muted hover:text-lk-fg">
-            Skip for now
-          </button>
-        )}
-      </header>
-
-      <main data-ph-mask className="flex min-h-0 flex-1 flex-col overflow-auto px-4 sm:px-8">
-        <div className="mx-auto my-auto flex w-full max-w-[760px] flex-col gap-7 py-8">
-          {hydrated && page}
-          {error && (
-            <p role="alert" className="text-[13px] text-ws-red">
-              {error}
-            </p>
-          )}
-        </div>
-      </main>
-
-      <footer className="sticky bottom-0 flex shrink-0 items-center gap-3.5 border-t border-lk-line bg-ws-head px-4 pt-4 pb-5 sm:border-0 sm:px-12 sm:pb-7">
-        {index > 0 && step !== "done" && (
-          <button type="button" onClick={back} className="inline-flex items-center gap-1.5 rounded-[4px] border-[1.5px] border-lk-line bg-white px-3.5 py-2.5 text-[14px] font-medium text-lk-fg hover:border-lk-fg">
-            <ArrowLeft className="size-3.5" aria-hidden />
-            Back
-          </button>
-        )}
-        <span className="flex-1" />
-        {secondary && (
-          <button type="button" onClick={secondary.run} className="text-[14px] text-lk-muted hover:text-lk-fg">
-            <span className="sm:hidden">{secondary.short}</span>
-            <span className="hidden sm:inline">{secondary.label}</span>
-          </button>
-        )}
-        <span className="hidden font-mono text-[12px] text-lk-dim sm:inline" aria-hidden>
-          press Enter ↵
-        </span>
-        <button
-          type="button"
-          onClick={primary.run}
-          disabled={primary.disabled}
-          className="inline-flex items-center gap-2 rounded-[4px] border-[1.5px] border-lk-fg bg-ws-acc px-[22px] py-3 whitespace-nowrap text-[15px] font-semibold text-lk-fg shadow-[0_3px_0_0_var(--color-lk-fg)] transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:shadow-[0_4px_0_0_var(--color-lk-fg)] active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-[0_3px_0_0_var(--color-lk-fg)]"
-        >
-          <span className="sm:hidden">{primary.short ?? primary.label}</span>
-          <span className="hidden sm:inline">{primary.label}</span>
-          {primary.icon === "check" ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />}
-        </button>
-      </footer>
-
+    <OnboardingShell
+      progress={FLOW.map((s) => doneOf[s] || s === step)}
+      onLeave={step === "done" ? undefined : leave}
+      onBack={index > 0 && step !== "done" ? back : undefined}
+      secondary={secondary}
+      primary={primary}
+    >
+      {hydrated && page}
+      {error && (
+        <p role="alert" className="text-[14px] text-kit-danger">
+          {error}
+        </p>
+      )}
       {mailboxDialog && (
         <ConnectForm
           oauth={false}
@@ -524,7 +476,7 @@ export function OnboardingFlow({
           }}
         />
       )}
-    </div>
+    </OnboardingShell>
   );
 }
 

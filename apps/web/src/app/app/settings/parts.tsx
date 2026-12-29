@@ -13,7 +13,7 @@ import { SectionHeading } from "@/components/ui/heading";
 /** The page's sections as in-page links: a column beside them on desktop, a scrolling row above them on a phone. */
 export function SectionNav({ label, items }: { label: string; items: [id: string, name: string, icon: LucideIcon, count?: number][] }) {
   return (
-    <nav aria-label={label} className="-mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
       <ul className="flex gap-1 lg:sticky lg:top-6 lg:flex-col lg:gap-0.5">
         {items.map(([id, name, Icon, count]) => (
           <li key={id}>
