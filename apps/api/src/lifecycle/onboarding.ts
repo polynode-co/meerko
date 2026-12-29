@@ -1,4 +1,4 @@
-import { liquidByStep, type Milestone, type NextStep } from "./sequence.ts";
+import { FIRST_PROMPTS_DUE, liquidByStep, type Milestone, type NextStep } from "./sequence.ts";
 import { button, layout, p, type EmailLayout } from "./shell.ts";
 import { MAILBOX_HELP_URL, STEP_COPY } from "./steps.ts";
 import type { LifecycleEmail, WorkflowStep } from "./types.ts";
@@ -11,7 +11,8 @@ import type { LifecycleEmail, WorkflowStep } from "./types.ts";
  * The step ids are the graph's: day 3 has two branches (mailbox connected or not), so `email_2a` knows the mailbox is
  * connected.
  *
- * The graph, as rebuilt in dev on 2026-12-11 (#139): sign_up → wait 1 day → `email_1` → wait 2 days → branch on the
+ * The graph, as rebuilt in dev on 2026-12-11 (#139): sign_up → wait 1 day → `email_1`, skipped for whoever the
+ * first-prompts email goes to (`FIRST_PROMPTS_DUE`, `branch_first_prompts_d1`, #248) → wait 2 days → branch on the
  * person's `mailbox_connected_at` → `email_2a` (set) and exit, or `email_2b` → wait up to 4 days for
  * `mailbox_connected` (exit if it comes) → `email_3`. A started sequence (the conversion) exits at any point. prd still
  * has the older graph, where day 1 also skipped anyone who connected a mailbox on day 1 and the day-3 branch waited on
@@ -84,7 +85,12 @@ export const onboardingDay1: LifecycleEmail = {
   key: "onboarding-day-1-next-step",
   name: "Day 1: your next step",
   targets: at("email_1"),
-  trigger: { event: "sign_up", after: "1 day", skipIf: "a sequence started (the workflow's exit)" },
+  trigger: {
+    event: "sign_up",
+    after: "1 day",
+    skipIf: "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they connected an AI and have called no MCP tool. They still get day 3",
+    unlessAll: FIRST_PROMPTS_DUE,
+  },
   sender: "iker",
   category: "marketing",
   known: [],

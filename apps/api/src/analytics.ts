@@ -1,5 +1,5 @@
 import { PostHog } from "posthog-node";
-import { milestonePropertyFor } from "./lifecycle/sequence.ts";
+import { setOnceProperties } from "./lifecycle/sequence.ts";
 
 /**
  * Product events the API sends to PostHog. snake_case, past tense, one emitter each, never built by
@@ -109,7 +109,8 @@ export function createAnalytics(env: NodeJS.ProcessEnv = process.env): Analytics
       try {
         // A milestone event also marks the person, once, so the onboarding emails know which steps are done
         // (apps/api/src/lifecycle/sequence.ts).
-        const milestone = milestonePropertyFor(event);
+        const setOnce = setOnceProperties(event, properties);
+        const now = new Date().toISOString();
         posthog.capture({
           distinctId,
           event,
@@ -118,7 +119,7 @@ export function createAnalytics(env: NodeJS.ProcessEnv = process.env): Analytics
             ...common,
             surface: "api",
             ...(set ? { $set: set } : {}),
-            ...(milestone ? { $set_once: { [milestone]: new Date().toISOString() } } : {}),
+            ...(setOnce.length ? { $set_once: Object.fromEntries(setOnce.map((p) => [p, now])) } : {}),
           },
           ...(workspaceId ? { groups: { workspace: workspaceId } } : {}),
         });

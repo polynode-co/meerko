@@ -37,9 +37,26 @@ export const MILESTONES: Record<Milestone, { event: EventName; property: string 
  */
 export const MCP_TOOL_CALLED_PROPERTY = "mcp_tool_called_at";
 
-/** The person property a milestone event sets once, or null for any other event. */
-export function milestonePropertyFor(event: string): string | null {
-  return Object.values(MILESTONES).find((m) => m.event === event)?.property ?? null;
+/**
+ * Set once when a person first connects an AI. `ai_client_connected_at` can't stand in for it: the Meerko CLI signing in
+ * sets that one too, and the first-prompts email doesn't go to someone who only has the CLI.
+ */
+export const AI_APP_CONNECTED_PROPERTY = "ai_app_connected_at";
+
+/** The CLI registers as "Meerko CLI (<host>)". The first-prompts workflow's trigger excludes the same name. */
+const isMeerkoCli = (clientName: unknown) => typeof clientName === "string" && /meerko cli/i.test(clientName);
+
+/**
+ * Who the first-prompts email goes to or is due to: they connected an AI and have called no tool. Onboarding's day-1
+ * email skips them (#248), so they don't get both on the same day.
+ */
+export const FIRST_PROMPTS_DUE = { set: [AI_APP_CONNECTED_PROPERTY], notSet: [MCP_TOOL_CALLED_PROPERTY] } as const;
+
+/** The person properties an event sets once: its milestone's, and {@link AI_APP_CONNECTED_PROPERTY}. Empty for most. */
+export function setOnceProperties(event: string, properties: Record<string, unknown> = {}): string[] {
+  const milestone = Object.values(MILESTONES).find((m) => m.event === event)?.property;
+  const aiApp = event === MILESTONES.ai_client_connected.event && !isMeerkoCli(properties.client_name);
+  return [...(milestone ? [milestone] : []), ...(aiApp ? [AI_APP_CONNECTED_PROPERTY] : [])];
 }
 
 /** What a user has done, as PostHog knows it. */
