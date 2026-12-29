@@ -8,7 +8,6 @@ export const card = "rounded-[12px] border border-(--line) bg-white";
 export const cardLink = `${card} transition hover:border-(--line-strong) hover:bg-(--surface-head)`;
 /** Small mono label. */
 export const label = "font-label text-[12px] leading-5";
-export const mono = "font-label";
 export const display = "font-head";
 /** A card's heading, 20px. */
 export const h3 = `${display} text-[20px] leading-[1.3] tracking-[-0.6px] text-(--ink)`;
@@ -17,5 +16,7 @@ export const code = "rounded-[4px] bg-(--surface-2) px-1 py-0.5 font-mono text-[
 export const strong = "font-semibold text-(--ink)";
 export const bullets = "flex list-[square] flex-col gap-2.5 pl-[18px] marker:text-(--accent-line)";
 export const numbers = "flex list-decimal flex-col gap-2.5 pl-6 marker:font-medium marker:text-(--accent-ink)";
+/** Around buttons: on the narrowest screens a long label takes two lines, instead of pushing the page wider. */
+export const narrowButtons = "max-[359px]:[&_a]:h-auto max-[359px]:[&_a]:min-h-10 max-[359px]:[&_a]:shrink max-[359px]:[&_a]:py-2 max-[359px]:[&_a]:whitespace-normal";
 /** A link inside a sentence. */
 export const link = "text-(--ink) underline decoration-(--accent-line) underline-offset-4 hover:decoration-(--ink)";

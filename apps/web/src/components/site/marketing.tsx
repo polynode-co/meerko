@@ -3,7 +3,7 @@ import Image from "next/image";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
 import { Dot, Rule } from "../ui/marks";
 import { LogoMark } from "../ui/brand";
-import { card, cardLink, display, h3, label as labelClass, wrap } from "./type";
+import { card, cardLink, display, h3, label as labelClass, narrowButtons, wrap } from "./type";
 
 // What the marketing pages are built from: pricing, AI clients, alternatives, compare, integrations and the hubs.
 
@@ -237,7 +237,7 @@ export function ClosingPanel({
         </div>
         <div className="text-[15px] leading-6 text-(--text-muted)">{body}</div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-3 max-sm:flex-col max-sm:items-stretch">{children}</div>
+      <div className={`flex shrink-0 flex-wrap items-center gap-3 max-sm:flex-col max-sm:items-stretch ${narrowButtons}`}>{children}</div>
     </div>
   );
 }

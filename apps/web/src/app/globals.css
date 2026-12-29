@@ -84,7 +84,7 @@
   html {
     background: #fff;
     color-scheme: light;
-    scroll-behavior: smooth;
+    @apply motion-safe:scroll-smooth;
     /* Anchor jumps land below the pinned header of the public pages (components/home/header-bar.tsx). */
     scroll-padding-top: 81px;
   }
