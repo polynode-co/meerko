@@ -16,7 +16,17 @@ export function SiteIcon({ host, name, size = 28 }: { host: string; name: string
   return (
     // A plain img: the icon comes from our own route, at its native size, and may 404.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/favicon-for?domain=${encodeURIComponent(host)}`} alt="" style={box} className="shrink-0 rounded-[5px] bg-white p-0.5" onError={() => setFailed(true)} />
+    <img
+      // The 404 can arrive before React does, and then onError never runs.
+      ref={(img) => {
+        if (img?.complete && !img.naturalWidth) setFailed(true);
+      }}
+      src={`/favicon-for?domain=${encodeURIComponent(host)}`}
+      alt=""
+      style={box}
+      className="shrink-0 rounded-[5px] bg-white p-0.5"
+      onError={() => setFailed(true)}
+    />
   );
 }
 

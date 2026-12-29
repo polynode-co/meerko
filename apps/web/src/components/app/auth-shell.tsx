@@ -22,10 +22,10 @@ export function AuthSplit({ children, footer }: { children: ReactNode; footer?: 
         </div>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col">
-        <div className="px-5 pt-5 sm:px-12 sm:pt-7 lg:hidden">
+        <div className="px-5 pt-[26px] sm:px-12 sm:pt-[33px] lg:hidden">
           <Logo />
         </div>
-        <div className="flex flex-1 justify-center px-5 pt-7 pb-6 sm:items-center sm:px-12">
+        <div className="flex flex-1 justify-center px-5 pt-[54px] pb-6 sm:items-center sm:px-12">
           <div className="flex w-full max-w-[420px] flex-col gap-5">{children}</div>
         </div>
         {footer && <div className={`px-5 pb-8 text-center lg:pb-10 [&_a]:font-medium [&_a]:text-kit-text ${quietLinks}`}>{footer}</div>}
@@ -39,7 +39,7 @@ export function AuthCentred({ children, below, footer, width = 420 }: { children
   return (
     <div className="light relative isolate flex min-h-dvh flex-col bg-white font-sans text-kit-text">
       <Glow size="hero" />
-      <header className="px-5 py-5 sm:px-12 sm:py-7">
+      <header className="px-5 pt-[26px] pb-10 sm:px-12 sm:pt-[33px] sm:pb-7">
         <Logo />
       </header>
       <main className="flex flex-1 flex-col items-center gap-7 px-5 pt-4 pb-10 sm:justify-center">
