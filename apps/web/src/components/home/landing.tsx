@@ -12,6 +12,7 @@ import { LkLandscapeFooter } from "../lookout/kit";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
 import { MailboxFigure, SequenceFigure, StackFigure, SwitchFigure } from "./figures";
+import { HeaderBar } from "./header-bar";
 import css from "./home.module.css";
 import { Badge, Cubes, Head, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
 import { Plans } from "./plans";
@@ -55,15 +56,15 @@ async function Nav() {
   // A saved session means signed in; /app re-checks it.
   const signedIn = !!(await cookies()).get(SESSION_COOKIE)?.value;
   return (
-    <header className="fixed inset-x-0 top-0 z-40 h-[68px] border-b border-black/12 bg-white/86 backdrop-blur-lg lg:h-[90px]">
-      <div className="flex h-full items-center justify-between px-5 sm:px-8">
+    <HeaderBar>
+      <div className="relative flex h-full items-center justify-between px-5 sm:px-8">
         <a href="/" aria-label="Meerko home" className="flex items-center gap-2 lg:pl-6 xl:w-[351px]">
           <LogoMark size={32} />
           <span className="text-[26px] leading-none tracking-[-1px]">meerko</span>
         </a>
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
           {navLinks.map(([name, href]) => (
-            <a key={name} href={href} className="text-[15px] tracking-[-0.1px] text-[#0a0a0a]/65 transition hover:text-[#0a0a0a]">
+            <a key={name} href={href} className="text-[15px] tracking-[-0.1px] text-[#0a0a0a]/80 transition hover:text-[#0a0a0a]">
               {name}
             </a>
           ))}
@@ -74,7 +75,7 @@ async function Nav() {
               Log in
             </a>
           )}
-          <ListingLink client="claude" location="home" className="relative hidden h-[50px] items-center bg-[#f5f4f2]/35 px-3.5 whitespace-nowrap transition hover:bg-[#f5f4f2] sm:flex lg:hidden xl:flex">
+          <ListingLink client="claude" location="home" className="relative hidden h-[50px] items-center bg-white/70 px-3.5 whitespace-nowrap transition hover:bg-white sm:flex lg:hidden xl:flex">
             <Ticks className="border-(--accent-line)" />
             Connect Claude
           </ListingLink>
@@ -88,7 +89,7 @@ async function Nav() {
           </a>
         </div>
       </div>
-    </header>
+    </HeaderBar>
   );
 }
 
