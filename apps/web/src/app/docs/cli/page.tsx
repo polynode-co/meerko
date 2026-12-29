@@ -1,6 +1,8 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, H2, L } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, H2, L } from "@/components/site/prose";
+import { EntryList } from "@/components/site/reference";
+import { strong } from "@/components/site/type";
 import { cli, cliAnchor } from "@/lib/docs";
 import { apiUrl } from "@/lib/meerko";
 
@@ -25,7 +27,7 @@ export default function Page() {
       <H2 id="setup">Set up</H2>
       <p>
         The CLI runs from a clone of the repo (Node 20+ and pnpm). Log in once: your browser opens, you continue with Google and click{" "}
-        <strong className="text-fg">Allow</strong>. The sign-in is saved to <C>~/.meerko/config.json</C>, readable only by you, and renews
+        <strong className={strong}>Allow</strong>. The sign-in is saved to <C>~/.meerko/config.json</C>, readable only by you, and renews
         on its own.
       </p>
       <CodeBlock
@@ -50,22 +52,22 @@ export default function Page() {
         return (
           <section key={group} className="flex flex-col gap-3">
             <H2 id={`cmd-${group}`}>
-              <span className="font-mono text-[24px]">{group}</span>
+              <span className="font-mono text-[22px]">{group}</span>
             </H2>
             {commands.length > 1 && <p className="-mt-1">{sentence(description)}</p>}
-            <div className="overflow-hidden rounded-xl border border-line">
+            <EntryList>
               {commands.map((c) => (
-                <div key={c.usage} id={cliAnchor(c.usage)} className="flex scroll-mt-24 flex-col gap-2 border-t border-line px-[18px] py-3.5 first:border-t-0">
-                  <code className="font-mono text-[13.5px] text-accent">{c.usage.replace(/^meerko/, "pnpm meerko")}</code>
-                  <p className="text-[15px] leading-normal">{sentence(c.description)}</p>
+                <div key={c.usage} id={cliAnchor(c.usage)} className="flex scroll-mt-8 flex-col gap-2 px-[17px] py-4">
+                  <code className="font-mono text-[13px] leading-6 break-words text-(--accent-ink)">{c.usage.replace(/^meerko/, "pnpm meerko")}</code>
+                  <p className="text-[15px] leading-6">{sentence(c.description)}</p>
                   {c.options.length > 0 && (
-                    <dl className="flex flex-col gap-1 text-[13.5px]">
+                    <dl className="flex flex-col gap-1.5 text-[14px] leading-[22px] text-(--text-muted)">
                       {c.options.map((o) => (
                         <div key={o.flags} className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
-                          <dt className="font-mono whitespace-nowrap text-fg sm:w-56 sm:shrink-0">{o.flags}</dt>
+                          <dt className="font-mono text-[13px] break-words text-(--ink) sm:w-56 sm:shrink-0">{o.flags}</dt>
                           <dd>
                             {sentence(o.description)}
-                            {o.required && <span className="text-accent"> Required.</span>}
+                            {o.required && <span className="text-(--accent-ink)"> Required.</span>}
                             {"default" in o && o.default !== undefined && <span> Default {String(o.default)}.</span>}
                           </dd>
                         </div>
@@ -74,7 +76,7 @@ export default function Page() {
                   )}
                 </div>
               ))}
-            </div>
+            </EntryList>
           </section>
         );
       })}

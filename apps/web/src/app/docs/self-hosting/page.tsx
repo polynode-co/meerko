@@ -1,6 +1,7 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, Fields, H2, L, Step } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Callout, Fields, H2, L, Step } from "@/components/site/prose";
+import { bullets, strong } from "@/components/site/type";
 import { docsSources } from "@/lib/sources";
 import { site } from "@/lib/site";
 
@@ -96,7 +97,7 @@ export default function Page() {
           </p>
         </Callout>
         <p>
-          <strong className="text-fg">Optional: Outlook and Microsoft 365.</strong> Outlook connects with Sign in with Microsoft, through
+          <strong className={strong}>Optional: Outlook and Microsoft 365.</strong> Outlook connects with Sign in with Microsoft, through
           your own app. In Microsoft Entra (App registrations), register an app for &quot;any organizational directory and personal
           Microsoft accounts&quot;, with the redirect URI <C>http://localhost:8787/oauth/microsoft/callback</C> and the delegated Microsoft
           Graph permissions <C>Mail.Send</C>, <C>Mail.Read</C>, <C>User.Read</C> and <C>offline_access</C>. Create a client secret and put
@@ -108,8 +109,8 @@ export default function Page() {
           need a Microsoft 365 license with Exchange Online (Outlook); Meerko refuses an account without a mailbox and says so.
         </p>
         <p>
-          <strong className="text-fg">Optional: Sign in with Google.</strong> For the dashboard&apos;s &quot;Sign in with Google&quot;,
-          create an OAuth client of type <strong className="text-fg">Web application</strong> in a Google Cloud project, with the
+          <strong className={strong}>Optional: Sign in with Google.</strong> For the dashboard&apos;s &quot;Sign in with Google&quot;,
+          create an OAuth client of type <strong className={strong}>Web application</strong> in a Google Cloud project, with the
           authorized redirect URI <C>http://localhost:8787/auth/google/callback</C>, and put it in <C>.env</C>:
         </p>
         {sh(["GOOGLE_CLIENT_ID=…apps.googleusercontent.com", "GOOGLE_CLIENT_SECRET=…"], ".env")}
@@ -118,17 +119,17 @@ export default function Page() {
           create a workspace.
         </p>
         <p>
-          <strong className="text-fg">Optional: sign-in links by email.</strong> To let people sign in without Google, give Meerko any
+          <strong className={strong}>Optional: sign-in links by email.</strong> To let people sign in without Google, give Meerko any
           SMTP server to send from (your own mail provider, or a service such as Postmark or Resend). The login page then offers
           &quot;Email me a sign-in link&quot;; each link works once and expires in 15 minutes:
         </p>
         {sh(["MEERKO_SMTP_URL=smtp://user:password@smtp.example.com:587", "MEERKO_MAIL_FROM=Meerko <noreply@example.com>"], ".env")}
         <p>
-          <strong className="text-fg">Optional: connect mailboxes through Google instead.</strong> The same client can connect Gmail
+          <strong className={strong}>Optional: connect mailboxes through Google instead.</strong> The same client can connect Gmail
           through Google&apos;s consent page (the Gmail API) instead of app passwords. Enable the{" "}
           <L href={docsSources.enableApis.url}>Gmail API</L>, add <C>http://localhost:8787/oauth/google/callback</C> to the redirect URIs,
           and set <C>MEERKO_GMAIL_OAUTH=1</C>. If everyone who&apos;ll send works in one Google Workspace organisation, make the consent
-          screen <strong className="text-fg">Internal</strong>: Google then needs no verification. An External app in &quot;Testing&quot;
+          screen <strong className={strong}>Internal</strong>: Google then needs no verification. An External app in &quot;Testing&quot;
           expires its tokens after 7 days (<L href={docsSources.refreshExpiry.url}>Google&apos;s docs</L>), and Meerko then pauses that
           mailbox until you reconnect it.
         </p>
@@ -206,7 +207,7 @@ export default function Page() {
       </p>
 
       <H2 id="production">Running it in production</H2>
-      <ul className="flex list-disc flex-col gap-2 pl-6">
+      <ul className={bullets}>
         <li>
           Serve the API on a public URL and set <C>MEERKO_PUBLIC_URL</C> to it: recipients click unsubscribe links on it, and Google,
           Microsoft and Slack redirect to it. Update the redirect URIs in each app you set up to match (<C>/auth/google/callback</C>,{" "}

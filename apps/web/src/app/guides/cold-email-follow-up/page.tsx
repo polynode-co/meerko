@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample, Timeline } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, code, GuideShell, H2, link, Sample, strong, Timeline } from "@/components/site/guide";
 import { ftcCanSpam, googleSources } from "@/lib/sources";
 
 // Targets "cold email follow up" (3.6k–18k/mo, KD 8) (DataForSEO, US, Oct 2026).
@@ -60,22 +60,22 @@ export default function Page() {
         Two or three follow-ups after the first email is plenty for cold outreach. Past that, you&apos;re more likely to earn a
         spam report than a reply. If a lead goes quiet after the last one, move them to a later sequence instead of adding more
         emails to this one. Follow-ups count toward your mailbox&apos;s daily cap like any other email: see{" "}
-        <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail email limits</a>. A one-off{" "}
-        <a href="/guides/gmail-mail-merge" className="text-accent hover:underline">Gmail mail merge</a> can&apos;t send follow-ups at all.
+        <a href="/guides/gmail-sending-limits" className={link}>Gmail email limits</a>. A one-off{" "}
+        <a href="/guides/gmail-mail-merge" className={link}>Gmail mail merge</a> can&apos;t send follow-ups at all.
       </p>
 
       <H2 id="write">What to write in a follow-up</H2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
-        <li><strong className="text-fg">Reply in the same thread</strong> so the first email is right below.</li>
-        <li><strong className="text-fg">Add one new thing</strong> each time: a result, a question, a resource. Never just &quot;bumping this&quot;.</li>
-        <li><strong className="text-fg">Make the ask smaller</strong> as you go: from a call, to a yes/no question, to &quot;who should I talk to?&quot;</li>
-        <li><strong className="text-fg">Keep it short:</strong> two to four sentences.</li>
-        <li><strong className="text-fg">Close politely</strong> on the last one, so the door stays open.</li>
+      <ul className={bullets}>
+        <li><strong className={strong}>Reply in the same thread</strong> so the first email is right below.</li>
+        <li><strong className={strong}>Add one new thing</strong> each time: a result, a question, a resource. Never just &quot;bumping this&quot;.</li>
+        <li><strong className={strong}>Make the ask smaller</strong> as you go: from a call, to a yes/no question, to &quot;who should I talk to?&quot;</li>
+        <li><strong className={strong}>Keep it short:</strong> two to four sentences.</li>
+        <li><strong className={strong}>Close politely</strong> on the last one, so the door stays open.</li>
       </ul>
 
       <H2 id="templates">Follow-up templates</H2>
       <p>
-        These use <code className="font-mono text-fg">{"{{first_name}}"}</code>-style variables, the same format Meerko sequences
+        These use <code className={code}>{"{{first_name}}"}</code>-style variables, the same format Meerko sequences
         use, so they work as-is in a sequence step.
       </p>
       <Sample title="Follow-up 1 · day 4 · a short bump with something new">
@@ -88,9 +88,9 @@ export default function Page() {
         {"Hi {{first_name}},\n\nI'll stop here so I don't crowd your inbox. If outbound becomes a priority later, just reply to this thread and I'll pick it up.\n\nThanks either way."}
       </Sample>
       <p>
-        For first emails and more follow-ups, see the <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>.
+        For first emails and more follow-ups, see the <a href="/guides/cold-email-templates" className={link}>cold email templates</a>.
         Coming from a sequence tool like Woodpecker? See the{" "}
-        <a href="/alternatives/woodpecker" className="text-accent hover:underline">Woodpecker alternative</a> page.
+        <a href="/alternatives/woodpecker" className={link}>Woodpecker alternative</a> page.
       </p>
 
       <H2 id="rules">Rules you must follow</H2>
@@ -100,15 +100,15 @@ export default function Page() {
           business days. Each violating email can cost up to $53,088.<Cite s={ftcCanSpam} />
         </p>
       </Callout>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           Gmail asks every sender to keep the spam rate reported in Postmaster Tools below 0.3%.<Cite s={googleSources.senderGuidelines} /> Fewer,
-          better follow-ups help: see <a href="/guides/email-deliverability" className="text-accent hover:underline">email deliverability</a>.
+          better follow-ups help: see <a href="/guides/email-deliverability" className={link}>email deliverability</a>.
         </li>
         <li>
           Stop the sequence for anyone who replies or unsubscribes. Meerko does this automatically: a reply stops the sequence
           for that lead, and an unsubscribe stops every sequence in your workspace. Coming from a follow-up tool like Mailshake?
-          See the <a href="/alternatives/mailshake" className="text-accent hover:underline">Mailshake alternative</a> comparison.
+          See the <a href="/alternatives/mailshake" className={link}>Mailshake alternative</a> comparison.
         </li>
       </ul>
     </GuideShell>

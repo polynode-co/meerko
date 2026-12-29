@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, ListingA, Sample } from "@/components/lookout/docs/guide";
+import { Callout, citer, code, GuideShell, H2, link, ListingA, numbers, Sample, strong } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 
 // Targets "chatgpt connectors" (720/mo, KD 6) and "chatgpt mcp" (720, KD 6) (DataForSEO, US, Nov 2026). "chatgpt for sales"
@@ -36,7 +36,7 @@ export default function Page() {
           ChatGPT connects to outside tools through MCP servers, which it now packages as plugins. Add a custom MCP server with sales
           tools and ChatGPT can search for leads, write a sequence and draft reply answers, asking before it runs anything that sends
           email. For the short version with the Meerko plugin, see{" "}
-          <a href="/chatgpt" className="text-accent hover:underline">ChatGPT for sales</a>.
+          <a href="/chatgpt" className={link}>ChatGPT for sales</a>.
         </p>
       }
       toc={[
@@ -79,35 +79,35 @@ export default function Page() {
 
       <H2 id="add">Adding a custom MCP server</H2>
       <p>OpenAI&apos;s steps:<Cite s={connect} /></p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
-          Go to <strong className="text-fg">ChatGPT Plugins</strong> (chatgpt.com/plugins).
+          Go to <strong className={strong}>ChatGPT Plugins</strong> (chatgpt.com/plugins).
         </li>
         <li>
-          Select the plus button, then <strong className="text-fg">Add custom MCP server</strong>.
+          Select the plus button, then <strong className={strong}>Add custom MCP server</strong>.
         </li>
         <li>Enter a name and description.</li>
         <li>
-          Under <strong className="text-fg">Connection</strong>, enter the MCP server URL, including the{" "}
-          <code className="font-mono text-fg">/mcp</code> path.
+          Under <strong className={strong}>Connection</strong>, enter the MCP server URL, including the{" "}
+          <code className={code}>/mcp</code> path.
         </li>
         <li>
           Configure authentication, review the risk warning and select{" "}
-          <strong className="text-fg">I understand and want to continue</strong>.
+          <strong className={strong}>I understand and want to continue</strong>.
         </li>
         <li>
-          Select <strong className="text-fg">Create as a plugin</strong>, then review the tools ChatGPT found.
+          Select <strong className={strong}>Create as a plugin</strong>, then review the tools ChatGPT found.
         </li>
       </ol>
       <p>
-        When a server adds tools, open it in ChatGPT Plugins, select <strong className="text-fg">Refresh</strong> and start a new
+        When a server adds tools, open it in ChatGPT Plugins, select <strong className={strong}>Refresh</strong> and start a new
         conversation.<Cite s={connect} />
       </p>
       <p>
         Meerko doesn&apos;t need these steps: it&apos;s listed in ChatGPT&apos;s plugin directory.{" "}
         <ListingA client="chatgpt">Connect ChatGPT to Meerko</ListingA> opens the listing, and you connect it there. You sign in with Google
         or an email link, with no API key to paste. The full walkthrough is in the{" "}
-        <a href="/docs/chatgpt" className="text-accent hover:underline">ChatGPT setup guide</a>.
+        <a href="/docs/chatgpt" className={link}>ChatGPT setup guide</a>.
       </p>
 
       <H2 id="plans">Which plans can use it</H2>
@@ -115,14 +115,14 @@ export default function Page() {
         OpenAI&apos;s developer guide says only that account and workspace policies apply to adding and using custom MCP servers.
         <Cite s={connect} /> It doesn&apos;t list plans, and we couldn&apos;t check OpenAI&apos;s help center for this guide, so we
         won&apos;t repeat the plan tables you&apos;ll find elsewhere: they disagree with each other. If you don&apos;t see{" "}
-        <strong className="text-fg">Add custom MCP server</strong>, your plan or your workspace admin is the reason.
+        <strong className={strong}>Add custom MCP server</strong>, your plan or your workspace admin is the reason.
       </p>
 
       <H2 id="use-cases">ChatGPT for sales: use cases</H2>
       <p>
         Meerko gives ChatGPT {mcp.tools.length} tools for outbound: people and company search, work emails found and verified through Icypeas, sequences
         sent from your own Gmail, Outlook or IMAP mailbox, reply detection, reply drafts and a pipeline. In a new conversation, type{" "}
-        <code className="font-mono text-fg">@</code>, pick Meerko and ask:
+        <code className={code}>@</code>, pick Meerko and ask:
       </p>
       {useCases.map(([title, prompt]) => (
         <Sample key={title} title={title}>
@@ -132,22 +132,22 @@ export default function Page() {
       <p>
         Meerko watches your inbox when ChatGPT is closed, so replies are waiting, labelled, the next time you ask. Replies and unsubscribes
         stop the sequence for that person. What ChatGPT can send with and without an MCP server is in{" "}
-        <a href="/guides/can-chatgpt-send-emails" className="text-accent hover:underline">Can ChatGPT send emails?</a>{" "}
+        <a href="/guides/can-chatgpt-send-emails" className={link}>Can ChatGPT send emails?</a>{" "}
         Keeping track of leads and syncing them to HubSpot or Attio is in{" "}
-        <a href="/guides/chatgpt-crm" className="text-accent hover:underline">ChatGPT as a CRM</a>.
+        <a href="/guides/chatgpt-crm" className={link}>ChatGPT as a CRM</a>.
       </p>
 
       <H2 id="safety">Confirmations and write actions</H2>
       <p>
-        MCP tools carry hints that tell ChatGPT what they do. OpenAI defines <code className="font-mono text-fg">readOnlyHint</code> as
-        true only when a tool can&apos;t change anything, and <code className="font-mono text-fg">destructiveHint</code> as true when a
+        MCP tools carry hints that tell ChatGPT what they do. OpenAI defines <code className={code}>readOnlyHint</code> as
+        true only when a tool can&apos;t change anything, and <code className={code}>destructiveHint</code> as true when a
         tool can cause outcomes that are hard to reverse. ChatGPT uses these to decide when to ask for confirmation, and OpenAI tells
         server builders to require confirmation for consequential write actions.<Cite s={fullDocs} />
       </p>
       <Callout>
         <p>
-          Meerko marks <code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code> as
+          Meerko marks <code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code> as
           destructive, because each one sends real email. Sending also stays within the daily limit you set for each mailbox.
         </p>
       </Callout>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { citer, code, GuideShell, H2, link, Sample } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 
 // Targets "claude code use cases" (320/mo, KD 13), "claude code marketing" (90, KD 13) and "claude code for sales" (DataForSEO, US, Oct–Nov 2026).
@@ -62,15 +62,15 @@ export default function Page() {
         </Sample>
       ))}
       <p>
-        For the emails themselves, start from the <a href="/guides/cold-email-templates" className="text-accent hover:underline">cold email templates</a>:
-        they use the same <code className="font-mono text-fg">{"{{variables}}"}</code> as Meerko sequences.
+        For the emails themselves, start from the <a href="/guides/cold-email-templates" className={link}>cold email templates</a>:
+        they use the same <code className={code}>{"{{variables}}"}</code> as Meerko sequences.
       </p>
 
       <H2 id="setup">Setting it up</H2>
       <p>
-        Adding a server is one <code className="font-mono text-fg">claude mcp add</code> command.<Cite s={claudeMcp} /> For Meerko,
-        that&apos;s the hosted server&apos;s URL from the <a href="/docs/claude-code" className="text-accent hover:underline">setup guide</a>.
-        Then run <code className="font-mono text-fg">/mcp</code> in Claude Code and sign in with your browser; there&apos;s no API key to paste.
+        Adding a server is one <code className={code}>claude mcp add</code> command.<Cite s={claudeMcp} /> For Meerko,
+        that&apos;s the hosted server&apos;s URL from the <a href="/docs/claude-code" className={link}>setup guide</a>.
+        Then run <code className={code}>/mcp</code> in Claude Code and sign in with your browser; there&apos;s no API key to paste.
       </p>
       <Sample title="Claude Code">{`claude mcp add --transport http --scope user meerko ${mcpUrl()}`}</Sample>
 

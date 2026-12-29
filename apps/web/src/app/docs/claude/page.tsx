@@ -1,7 +1,8 @@
 import { MessageSquare } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, L, ListingL, Step } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Callout, H2, L, ListingL, Step } from "@/components/site/prose";
+import { bullets, strong } from "@/components/site/type";
 import { CLAUDE_PLUGIN_SERVER, CLAUDE_PLUGIN_SLASH_COMMANDS } from "@/lib/claude-plugin";
 import { mcp } from "@/lib/docs";
 import { site } from "@/lib/site";
@@ -42,14 +43,14 @@ export default function Page() {
       <Step n={2} id="sign-in" title="Sign in">
         <p>
           Claude sends you to Meerko&apos;s sign-in: continue with Google, check what Claude will be able to do, and click{" "}
-          <strong className="text-fg">Allow</strong>. Claude keeps the sign-in and renews it on its own. The connection then shows up under{" "}
+          <strong className={strong}>Allow</strong>. Claude keeps the sign-in and renews it on its own. The connection then shows up under{" "}
           <L href="/app/settings">Connections → Connected apps</L> in Meerko.
         </p>
       </Step>
 
       <Step n={3} id="use" title="Use it in a chat">
         <p>
-          In a chat, click <strong className="text-fg">+</strong> at the bottom left, open <strong className="text-fg">Connectors</strong>{" "}
+          In a chat, click <strong className={strong}>+</strong> at the bottom left, open <strong className={strong}>Connectors</strong>{" "}
           and make sure Meerko is on. Then ask in plain language:
         </p>
         <CodeBlock
@@ -74,8 +75,8 @@ export default function Page() {
 
       <H2 id="manage">Disconnect</H2>
       <p>
-        Turn Meerko off for one chat from the <strong className="text-fg">+ → Connectors</strong> menu, remove it under{" "}
-        <strong className="text-fg">Customize → Connectors</strong>, or revoke Claude&apos;s access in Meerko under{" "}
+        Turn Meerko off for one chat from the <strong className={strong}>+ → Connectors</strong> menu, remove it under{" "}
+        <strong className={strong}>Customize → Connectors</strong>, or revoke Claude&apos;s access in Meerko under{" "}
         <L href="/app/settings">Connections → Connected apps</L>. Using Claude Code instead? See <L href="/docs/claude-code">Claude Code</L>.
       </p>
 
@@ -99,27 +100,27 @@ export default function Page() {
       <p>
         Meerko returns named people&apos;s work emails, so here is where they come from and how a person opts out. The same facts are in the <L href="/privacy#recipients">privacy policy</L>.
       </p>
-      <ul className="flex list-disc flex-col gap-2 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Sources.</strong> Lead search and email finding run on{" "}
+          <strong className={strong}>Sources.</strong> Lead search and email finding run on{" "}
           <L href={docsSources.icypeas.url}>Icypeas</L>, a B2B data provider. A data provider a workspace connects with its own API key
           (on Pro, or self-hosted) also finds emails or phone numbers for that workspace. Users can also import their own leads (a CSV,
           say). Meerko keeps no database of people of its own: it stores only the leads a user&apos;s searches and imports
           put into their workspace, until they delete them or close their account.
         </li>
         <li>
-          <strong className="text-fg">Legal basis.</strong> The Meerko user who holds the leads, and sends the emails, is the controller
+          <strong className={strong}>Legal basis.</strong> The Meerko user who holds the leads, and sends the emails, is the controller
           of that data; on Meerko Cloud, Polynode Technologies, S.L. processes it on their instructions. B2B prospecting relies on the
           sender&apos;s legitimate interest (GDPR Art. 6(1)(f)), and a person can object to it at any time (Art. 21).
         </li>
         <li>
-          <strong className="text-fg">If you&apos;re listed.</strong> To be removed at the source, use{" "}
+          <strong className={strong}>If you&apos;re listed.</strong> To be removed at the source, use{" "}
           <L href={docsSources.icypeasOptOut.url}>Icypeas&apos;s opt-out form</L>. To ask a Meerko user
           about the data they hold on you, contact them, or write to <L href={`mailto:${site.contactEmail}`}>{site.contactEmail}</L> and
           we&apos;ll pass your request on.
         </li>
         <li>
-          <strong className="text-fg">If you got an email sent through Meerko.</strong> Every sequence email ends with an unsubscribe
+          <strong className={strong}>If you got an email sent through Meerko.</strong> Every sequence email ends with an unsubscribe
           link and carries a one-click <C>List-Unsubscribe</C> header. Either one puts your address on the sending workspace&apos;s
           do-not-email list: its sequences to you stop at once, and from any of its mailboxes it can&apos;t put you in another sequence or
           send you a reply. Replying stops that workspace&apos;s sequences to you, and a short opt-out reply (&quot;unsubscribe&quot;,

@@ -1,6 +1,6 @@
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, H2, L, Tool } from "@/components/site/prose";
 
 const CLI = ['meerko workspaces ls', 'meerko workspaces use "Acme"', 'meerko workspaces create "Globex" --use'];
 

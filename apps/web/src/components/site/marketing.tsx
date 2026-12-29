@@ -214,10 +214,13 @@ export function ClosingPanel({
   body,
   mark = false,
   stacked = false,
+  titleAs: Title = "h2",
   children,
 }: {
   label?: string;
   title: string;
+  /** "p" keeps the title out of the page's headings. */
+  titleAs?: "h2" | "p";
   body: React.ReactNode;
   mark?: boolean;
   /** Buttons under the text at every width, instead of beside it on wide screens. */
@@ -230,7 +233,7 @@ export function ClosingPanel({
         {label && <p className={`${labelClass} text-(--accent-ink)`}>{label}</p>}
         <div className="flex items-center gap-3.5">
           {mark && <LogoMark size={40} />}
-          <h2 className={`${display} text-[26px] leading-[31px] tracking-[-1px] text-(--ink)`}>{title}</h2>
+          <Title className={`${display} text-[26px] leading-[31px] tracking-[-1px] text-(--ink)`}>{title}</Title>
         </div>
         <div className="text-[15px] leading-6 text-(--text-muted)">{body}</div>
       </div>

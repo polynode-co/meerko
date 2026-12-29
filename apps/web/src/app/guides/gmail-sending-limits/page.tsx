@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { citer, GuideShell, H2 } from "@/components/lookout/docs/guide";
+import { bullets, citer, code, DataTable, GuideShell, H2, H3, link } from "@/components/site/guide";
 import { googleSources as G } from "@/lib/sources";
 
 // Targets "gmail sending limits" (720/mo, KD 14), "google workspace sending limits" (DataForSEO, US, Oct 2026)
@@ -32,11 +32,8 @@ const workspace: [string, string][] = [
   ["Unique recipients per day", "3,000, of which 2,000 external (500 external for trial accounts)"],
 ];
 
-const th = "px-4 py-3 font-normal";
-const td = "px-4 py-3";
-
 function Code({ children }: { children: string }) {
-  return <code className="font-plex text-[15px] text-lk-fg">{children}</code>;
+  return <code className={code}>{children}</code>;
 }
 
 export default function Page() {
@@ -55,27 +52,7 @@ export default function Page() {
             <Cite s={G.gmailLimits} />
             <Cite s={G.workspaceLimits} />
           </p>
-          <div className="overflow-x-auto rounded-xl border border-line">
-            <table className="w-full min-w-[560px] text-left text-[15px] leading-snug">
-              <caption className="sr-only">Gmail daily sending limits by account type</caption>
-              <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-                <tr>
-                  <th className={th}>Account</th>
-                  <th className={th}>Daily limit</th>
-                  <th className={th}>Also</th>
-                </tr>
-              </thead>
-              <tbody>
-                {answer.map(([account, limit, note]) => (
-                  <tr key={account} className="border-t border-line">
-                    <th scope="row" className={`${td} font-semibold text-fg`}>{account}</th>
-                    <td className={td}>{limit}</td>
-                    <td className={`${td} text-muted`}>{note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable caption="Gmail daily sending limits by account type" head={["Account", "Daily limit", "Also"]} rows={answer} widths={["30%", "28%", "42%"]} />
         </div>
       }
       toc={[
@@ -129,24 +106,7 @@ export default function Page() {
         delegate or by the vacation responder counts toward them. Google notes that limits can change without notice.
         <Cite s={G.workspaceLimits} />
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[520px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-5 py-3 font-normal">Limit</th>
-              <th className="px-5 py-3 font-normal">Google Workspace</th>
-            </tr>
-          </thead>
-          <tbody>
-            {workspace.map(([k, v]) => (
-              <tr key={k} className="border-t border-line">
-                <th scope="row" className="px-5 py-3.5 font-semibold text-fg">{k}</th>
-                <td className="px-5 py-3.5">{v}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["Limit", "Google Workspace"]} rows={workspace} widths={["50%", "50%"]} />
 
       <H2 id="trial">Google Workspace trial accounts</H2>
       <p>
@@ -174,66 +134,66 @@ export default function Page() {
       <H2 id="errors">Gmail limit error messages, and what to do</H2>
       <p>The wording Google uses for each, from its help pages, and what it means for you.</p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">&quot;You have reached a limit for sending mail&quot;</h3>
+      <H3>&quot;You have reached a limit for sending mail&quot;</H3>
       <p>
         A personal Gmail account went over 500 emails in a day or 500 recipients in one email. Wait: sending comes back within 1 to
         24 hours. For a large list, Google suggests mailing a Google Group instead of everyone directly.<Cite s={G.gmailLimits} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         &quot;You reached a Gmail sending limit&quot; or &quot;You exceeded the maximum recipients&quot;
-      </h3>
+      </H3>
       <p>
         The Workspace version. The user can&apos;t send new messages for up to 24 hours but can still receive mail and use other
         Google services; the limits reset after that. An admin can check how much the user sent in the Apps usage report.
         <Cite s={G.workspaceLimits} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         <Code>550 5.4.5 Daily user sending limit exceeded</Code>
-      </h3>
+      </H3>
       <p>
         The bounce an app or mail client gets over SMTP when the account is past its daily Gmail limit.
         <Cite s={G.smtpErrors} /> Nothing is wrong with the message: stop sending from that account until the rolling 24 hours
         free up, then lower its daily volume or move some of it to another mailbox.
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         <Code>550 5.4.5 Daily SMTP relay limit exceeded for user</Code> and{" "}
         <Code>550 5.7.1 Daily SMTP relay sending limit exceeded for this customer</Code>
-      </h3>
+      </H3>
       <p>
         The SMTP relay limits, not Gmail&apos;s: the first is one user&apos;s relay limit, the second the whole organization&apos;s.
         <Cite s={G.smtpErrors} /> Google puts the organization-wide relay limit at 4.6 million recipients in 24 hours, and may lower
         it depending on how the account sends.<Cite s={G.smtpRelayLimits} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">&quot;Messages you sent couldn&apos;t be delivered&quot;</h3>
+      <H3>&quot;Messages you sent couldn&apos;t be delivered&quot;</H3>
       <p>
         Many of your emails bounced, because the addresses were invalid or the receiving servers refused them. You may be able to
         send again after 24 hours; check addresses before the next send.<Cite s={G.gmailLimits} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         <Code>421 4.7.28 Gmail has detected an unusual rate of email</Code>
-      </h3>
+      </H3>
       <p>
         Not your account&apos;s daily limit: Gmail is temporarily rate limiting mail arriving from your domain or IP address.
         <Cite s={G.smtpErrors} /> Slow down and check your setup against Google&apos;s sender guidelines.
         <Cite s={G.senderGuidelines} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         <Code>450 4.2.1 The user you are trying to contact is receiving email too quickly</Code>
-      </h3>
+      </H3>
       <p>
         A limit on the recipient&apos;s side, not yours. Google says to resend later; the message is delivered once the recipient
         can take mail again.<Cite s={G.smtpErrors} />
       </p>
 
-      <h3 className="text-[19px] font-semibold tracking-[-0.3px] text-lk-fg">
+      <H3>
         <Code>403: User rate limit exceeded</Code> (Gmail API)
-      </h3>
+      </H3>
       <p>
         The per-minute API quota, not the daily sending limit. Google recommends retrying with exponential backoff.
         <Cite s={G.gmailApiQuota} />
@@ -245,13 +205,13 @@ export default function Page() {
         the spam rate reported in Postmaster Tools below 0.3%,<Cite s={G.senderGuidelines} /> and sending hundreds of cold emails
         a day from one mailbox is the quickest way to cross it.
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Keep cold volume per mailbox low and steady, and add mailboxes rather than pushing one harder.</li>
         <li>Send on weekdays, inside working hours, with gaps between emails rather than in one burst.</li>
-        <li>Set up SPF, DKIM and DMARC first: see <a href="/guides/email-deliverability" className="text-accent hover:underline">email deliverability</a>.</li>
+        <li>Set up SPF, DKIM and DMARC first: see <a href="/guides/email-deliverability" className={link}>email deliverability</a>.</li>
         <li>
           Keep sequences short: two or three{" "}
-          <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">follow-ups</a> per lead, so follow-ups
+          <a href="/guides/cold-email-follow-up" className={link}>follow-ups</a> per lead, so follow-ups
           don&apos;t eat the day&apos;s volume.
         </li>
       </ul>
@@ -260,7 +220,7 @@ export default function Page() {
       <p>
         Meerko sends from your own Gmail or Outlook mailboxes, and keeps each one far below Google&apos;s caps:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
           Each connected mailbox has its own daily limit, 50 by default, which you can change. Like Google, Meerko counts the last
           24 hours rather than a calendar day, and stops sending from a mailbox that has reached it.
@@ -278,8 +238,8 @@ export default function Page() {
       </ul>
       <p>
         Setting the limit and connecting mailboxes is covered in the{" "}
-        <a href="/docs/mailboxes" className="text-accent hover:underline">mailboxes docs</a>. Coming from a Gmail mail merge tool? See
-        the <a href="/alternatives/gmass" className="text-accent hover:underline">GMass alternative</a> comparison.
+        <a href="/docs/mailboxes" className={link}>mailboxes docs</a>. Coming from a Gmail mail merge tool? See
+        the <a href="/alternatives/gmass" className={link}>GMass alternative</a> comparison.
       </p>
     </GuideShell>
   );

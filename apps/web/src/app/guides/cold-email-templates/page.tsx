@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { code, GuideShell, H2, link, numbers, Sample, strong } from "@/components/site/guide";
 
 // Targets "cold email templates" (1.6k/mo, KD 9, +60% YoY) (DataForSEO, US, Oct 2026).
 export const metadata: Metadata = {
@@ -70,12 +70,12 @@ export default function Page() {
       ]}
     >
       <H2 id="anatomy">Anatomy of a cold email</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
-        <li><strong className="text-fg">Subject:</strong> three to six words, specific to them (see <a href="/guides/cold-email-subject-lines" className="text-accent hover:underline">subject lines</a>).</li>
-        <li><strong className="text-fg">First line:</strong> about them, not you. A reason you&apos;re writing to this person.</li>
-        <li><strong className="text-fg">The point:</strong> one sentence on the problem you solve.</li>
-        <li><strong className="text-fg">The ask:</strong> one small, easy-to-answer question.</li>
-        <li><strong className="text-fg">Sign-off:</strong> your name. No long signature, no banner.</li>
+      <ol className={numbers}>
+        <li><strong className={strong}>Subject:</strong> three to six words, specific to them (see <a href="/guides/cold-email-subject-lines" className={link}>subject lines</a>).</li>
+        <li><strong className={strong}>First line:</strong> about them, not you. A reason you&apos;re writing to this person.</li>
+        <li><strong className={strong}>The point:</strong> one sentence on the problem you solve.</li>
+        <li><strong className={strong}>The ask:</strong> one small, easy-to-answer question.</li>
+        <li><strong className={strong}>Sign-off:</strong> your name. No long signature, no banner.</li>
       </ol>
 
       <H2 id="templates">6 cold email templates</H2>
@@ -88,17 +88,17 @@ export default function Page() {
       <H2 id="personalize">Personalizing at scale</H2>
       <p>
         Variables only work if the data behind them is right. Before you send, check that every row has the columns your template
-        uses: a missing <code className="font-mono text-fg">{"{{company}}"}</code> turns a personal email into an obviously broken
+        uses: a missing <code className={code}>{"{{company}}"}</code> turns a personal email into an obviously broken
         one. Meerko previews each email per lead and skips rows with missing variables when you enroll them.
       </p>
 
       <H2 id="sequence">Turning templates into a sequence</H2>
       <p>
         A first email rarely gets the reply on its own. Pair one of these with two or three short follow-ups in the same thread:
-        see <a href="/guides/cold-email-follow-up" className="text-accent hover:underline">how to follow up on a cold email</a>. Then
-        keep the volume where your mailbox can handle it: <a href="/guides/gmail-sending-limits" className="text-accent hover:underline">Gmail sending limits</a>.
+        see <a href="/guides/cold-email-follow-up" className={link}>how to follow up on a cold email</a>. Then
+        keep the volume where your mailbox can handle it: <a href="/guides/gmail-sending-limits" className={link}>Gmail sending limits</a>.
         If you send these from a cold email tool like Mailshake today, the{" "}
-        <a href="/alternatives/mailshake" className="text-accent hover:underline">Mailshake alternative</a> page shows how running them from
+        <a href="/alternatives/mailshake" className={link}>Mailshake alternative</a> page shows how running them from
         your AI assistant compares.
       </p>
     </GuideShell>

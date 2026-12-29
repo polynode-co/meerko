@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
+import { bullets, Callout, citer, code, GuideShell, H2, link, numbers, Sample, strong } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 
 // Targets "grok connectors" (170/mo, KD 9) (DataForSEO, US, Nov 2026).
@@ -47,26 +47,26 @@ export default function Page() {
     >
       <H2 id="types">Types of Grok connectors</H2>
       <p>xAI describes three kinds, all available to every Grok user:<Cite s={grok} /></p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Built-in:</strong> Gmail and Google Calendar, Google Drive, OneDrive, Outlook Mail and Calendar,
+          <strong className={strong}>Built-in:</strong> Gmail and Google Calendar, Google Drive, OneDrive, Outlook Mail and Calendar,
           Microsoft Teams, SharePoint and Salesforce. Each signs in with OAuth.
         </li>
         <li>
-          <strong className="text-fg">Catalog:</strong> pre-configured connectors for third-party services, browsable at grok.com/connectors,
+          <strong className={strong}>Catalog:</strong> pre-configured connectors for third-party services, browsable at grok.com/connectors,
           that need only a sign-in.
         </li>
         <li>
-          <strong className="text-fg">Custom MCP:</strong> your own Model Context Protocol server, for services that aren&apos;t in the catalog.
+          <strong className={strong}>Custom MCP:</strong> your own Model Context Protocol server, for services that aren&apos;t in the catalog.
         </li>
       </ul>
 
       <H2 id="custom">Adding a custom MCP connector</H2>
       <p>The steps from xAI&apos;s docs:<Cite s={grok} /></p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>Go to grok.com/connectors.</li>
         <li>
-          Click <strong className="text-fg">New Connector</strong>, then select <strong className="text-fg">Custom</strong>.
+          Click <strong className={strong}>New Connector</strong>, then select <strong className={strong}>Custom</strong>.
         </li>
         <li>Enter the MCP server URL and complete any sign-in the server asks for.</li>
       </ol>
@@ -91,13 +91,13 @@ export default function Page() {
       <Callout>
         <p>
           We haven&apos;t published a tested Grok setup yet. For the general setup in any MCP client, see{" "}
-          <a href="/docs/mcp-clients" className="text-accent hover:underline">other MCP clients</a> for the general setup. xAI&apos;s page
+          <a href="/docs/mcp-clients" className={link}>other MCP clients</a> for the general setup. xAI&apos;s page
           doesn&apos;t describe tool approval prompts, so check before you let Grok run a tool that sends email.
         </p>
       </Callout>
       <p>
-        Meerko marks the tools that send real email as destructive (<code className="font-mono text-fg">send_test_email</code>,{" "}
-        <code className="font-mono text-fg">start_sequence</code>, <code className="font-mono text-fg">approve_emails</code>), which tells
+        Meerko marks the tools that send real email as destructive (<code className={code}>send_test_email</code>,{" "}
+        <code className={code}>start_sequence</code>, <code className={code}>approve_emails</code>), which tells
         clients that support it to ask first.
       </p>
     </GuideShell>

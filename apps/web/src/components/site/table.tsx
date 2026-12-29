@@ -1,4 +1,15 @@
+import { Fragment } from "react";
 import { card } from "./type";
+
+/** A long name like MEERKO_ENCRYPTION_KEY breaks after an underscore, not in the middle of a word. */
+function breakable(name: string) {
+  return name.split(/(?<=_)/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
 
 /**
  * A table of facts: docs fields, legal lists, comparisons. On a phone each row becomes a card: its first cell is the
@@ -11,9 +22,13 @@ export function DataTable({
   highlight,
   mono = false,
   widths,
+  caption,
 }: {
-  head: string[];
+  /** Column names. A name with a source is [name, its citations]: a phone then keeps the names in a bar over the rows. */
+  head: (string | [name: string, note: React.ReactNode])[];
   rows: React.ReactNode[][];
+  /** Read out by screen readers only. */
+  caption?: string;
   /** The column to stand out (0 is the first), e.g. Meerko's. */
   highlight?: number;
   /** First column in mono, for field and command names. */
@@ -22,14 +37,19 @@ export function DataTable({
   widths?: string[];
 }) {
   const tiles = head.length > 2;
+  const names = head.map((h) => (typeof h === "string" ? h : h[0]));
+  const noted = head.some((h) => typeof h !== "string");
+  // Four columns or more get tighter cells, to leave room for the words.
+  const [headPad, cellPad] = head.length > 3 ? ["md:px-3", "md:px-3 md:py-3"] : ["md:px-[19px]", "md:px-[19px] md:py-3.5"];
   return (
     <div className={`${card} overflow-hidden`}>
       <table role="table" className="w-full text-left text-[15px] leading-[23px] max-md:block">
-        <thead role="rowgroup" className="bg-(--surface-head) text-[13px] leading-5 text-(--text-muted) max-md:sr-only">
-          <tr role="row">
+        {caption && <caption className="sr-only">{caption}</caption>}
+        <thead role="rowgroup" className={`bg-(--surface-head) text-[13px] leading-5 text-(--text-muted) ${noted ? "max-md:block" : "max-md:sr-only"}`}>
+          <tr role="row" className={noted ? "max-md:flex max-md:flex-wrap max-md:gap-x-5 max-md:border-b max-md:border-(--line) max-md:px-[15px]" : ""}>
             {head.map((h, i) => (
-              <th key={h} role="columnheader" scope="col" style={{ width: widths?.[i] }} className={`px-[19px] py-3 font-semibold ${i === highlight ? "text-(--accent-ink)" : ""}`}>
-                {h}
+              <th key={i} role="columnheader" scope="col" style={{ width: widths?.[i] }} className={`py-3 font-semibold empty:max-md:hidden ${headPad} ${i === highlight ? "text-(--accent-ink)" : ""}`}>
+                {typeof h === "string" ? h : <>{h[0]}{h[1]}</>}
               </th>
             ))}
           </tr>
@@ -47,16 +67,17 @@ export function DataTable({
                     key={i}
                     role="rowheader"
                     scope="row"
-                    className={`max-md:col-span-full max-md:p-0 md:px-[19px] md:py-3.5 ${mono ? "font-mono text-[13px] font-normal text-(--accent-ink) md:whitespace-nowrap" : "font-medium text-(--text-muted) max-md:font-semibold max-md:text-(--ink)"}`}
+                    className={`max-md:col-span-full max-md:p-0 ${cellPad} ${mono ? "font-mono text-[13px] font-normal wrap-anywhere text-(--accent-ink)" : "font-medium text-(--text-muted) max-md:font-semibold max-md:text-(--ink)"}`}
                   >
-                    {cell}
+                    {mono && typeof cell === "string" ? breakable(cell) : cell}
                   </th>
                 ) : (
                   <td
                     key={i}
                     role="cell"
-                    data-label={head[i]}
-                    className={`min-w-0 break-words md:px-[19px] md:py-3.5 ${
+                    data-label={names[i]}
+                    // On a phone an odd number of tiles leaves a hole: the first one takes the full width instead.
+                    className={`min-w-0 break-words ${cellPad} ${i === 1 && row.length % 2 === 0 ? "max-md:col-span-full" : ""} ${
                       tiles
                         ? "max-md:rounded-[6px] max-md:bg-(--surface) max-md:p-2.5 max-md:text-[14px] max-md:leading-[21px] max-md:before:block max-md:before:text-[13px] max-md:before:leading-5 max-md:before:content-[attr(data-label)]"
                         : "max-md:p-0 max-md:text-(--text-muted)"

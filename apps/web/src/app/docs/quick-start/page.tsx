@@ -1,7 +1,8 @@
 import { Server } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Callout, L, ListingL, Step } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, C, Callout, L, ListingL, Step } from "@/components/site/prose";
+import { strong } from "@/components/site/type";
 import { mcpUrl } from "@/lib/meerko";
 
 export const metadata = docsMetadata("quick-start", "Meerko Cloud quick start | Meerko docs");
@@ -35,7 +36,7 @@ export default function Page() {
 
       <Step n={2} id="gmail" title="Connect your mailbox">
         <p>
-          In the dashboard, open <L href="/app/settings">Connections</L> and click <strong className="text-fg">Connect mailbox</strong>.
+          In the dashboard, open <L href="/app/settings">Connections</L> and click <strong className={strong}>Connect mailbox</strong>.
           Pick your provider (Gmail, Zoho, Fastmail or any IMAP/SMTP server), create an app password for the inbox you send from and
           paste it in: the form links to each step, and <L href="/docs/mailboxes#connect">Mailboxes</L> explains them. New mailboxes start at 10 emails a day and ramp up to their
           limit (50 by default) over 21 days; <L href="/docs/mailboxes#ramp">Mailboxes</L> explains how to change that.
@@ -47,7 +48,7 @@ export default function Page() {
         <CodeBlock title="bash" code={add} lines={[{ text: `$ ${add}` }]} />
         <p>
           Then run <C>/mcp</C> in Claude Code, pick <C>meerko</C> and sign in: your browser opens, you continue with Google and click{" "}
-          <strong className="text-fg">Allow</strong>. Working in Claude on the web or desktop instead?{" "}
+          <strong className={strong}>Allow</strong>. Working in Claude on the web or desktop instead?{" "}
           <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens, and you connect
           it there (<L href="/docs/claude">the steps</L>). ChatGPT? See <L href="/docs/chatgpt">ChatGPT</L>. Another agent? See{" "}
           <L href="/docs/codex-cursor">Codex & Cursor</L> and{" "}

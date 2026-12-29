@@ -1,7 +1,8 @@
 import { Sparkles } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { C, Callout, H2, H3, L, Step } from "@/components/lookout/docs/ui";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { C, Callout, H2, H3, L, Step } from "@/components/site/prose";
+import { bullets, strong } from "@/components/site/type";
 import { mcp } from "@/lib/docs";
 import { CLAUDE_PLUGIN_GITHUB, CLAUDE_PLUGIN_ID, CLAUDE_PLUGIN_SERVER, CLAUDE_PLUGIN_SHELL_COMMAND, CLAUDE_PLUGIN_SLASH_COMMANDS } from "@/lib/claude-plugin";
 import { mcpUrl } from "@/lib/meerko";
@@ -38,8 +39,8 @@ export default function Page() {
     >
       <Callout icon={Sparkles}>
         <p>
-          Fastest way: click <strong>Copy setup prompt</strong> on the <L href="/#product">homepage</L> and paste it into Claude Code. It
-          runs these steps for you.
+          Fastest way: run the command below and sign in. Then copy the first prompt from the <L href="/#step-ask">homepage</L>, add your
+          website and paste it into Claude Code.
         </p>
       </Callout>
 
@@ -72,7 +73,7 @@ export default function Page() {
       <Step n={2} id="sign-in" title="Sign in">
         <p>
           In Claude Code, run <C>/mcp</C>, pick <C>meerko</C> and choose to authenticate. Your browser opens Meerko&apos;s sign-in: continue
-          with Google, check what Claude Code will be able to do, and click <strong className="text-fg">Allow</strong>. Claude Code stores
+          with Google, check what Claude Code will be able to do, and click <strong className={strong}>Allow</strong>. Claude Code stores
           the sign-in and renews it on its own.
         </p>
         <p>
@@ -94,9 +95,9 @@ export default function Page() {
         />
         <dl className="flex flex-col">
           {mcp.prompts.map((p) => (
-            <div key={p.name} className="flex flex-col gap-1 border-b border-line py-3 sm:flex-row sm:gap-6">
-              <dt className="font-mono text-sm text-accent sm:w-56 sm:shrink-0">/mcp__meerko__{p.name}</dt>
-              <dd className="text-[15px]">{p.description}</dd>
+            <div key={p.name} className="flex flex-col gap-1 border-b border-(--line) py-3">
+              <dt className="font-mono text-[13px] leading-6 break-words text-(--accent-ink)">/mcp__meerko__{p.name}</dt>
+              <dd className="text-[15px] leading-6 text-(--text-muted)">{p.description}</dd>
             </div>
           ))}
         </dl>
@@ -107,13 +108,13 @@ export default function Page() {
       </Step>
 
       <H2 id="manage">Check, sign out, remove</H2>
-      <ul className="flex list-disc flex-col gap-2 pl-6">
+      <ul className={bullets}>
         <li>
           <C>/mcp</C> shows whether <C>meerko</C> is connected, with its {mcp.tools.length} tools. Every tool is described in the{" "}
           <L href="/docs/mcp-tools">MCP tools reference</L>.
         </li>
         <li>
-          To sign out, choose <strong className="text-fg">Clear authentication</strong> for <C>meerko</C> in <C>/mcp</C>, or disconnect
+          To sign out, choose <strong className={strong}>Clear authentication</strong> for <C>meerko</C> in <C>/mcp</C>, or disconnect
           Claude Code in Connections.
         </li>
         <li>
