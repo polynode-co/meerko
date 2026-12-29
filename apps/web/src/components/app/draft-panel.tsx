@@ -145,7 +145,7 @@ export function DraftPanel({
   }
 
   return (
-    <section aria-label="Draft waiting for approval" className="flex flex-col gap-3">
+    <section aria-label="Draft waiting for approval" className="flex min-h-0 flex-col gap-3 *:shrink-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="[&>span]:bg-white">
           <StatusChip status="waiting for approval" />
@@ -155,7 +155,14 @@ export function DraftPanel({
         </span>
         <span className="text-[14px] text-kit-muted sm:ml-auto">Nothing sends until you approve</span>
       </div>
-      <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={Math.min(10, Math.max(4, body.split("\n").length + 1))} aria-label="Draft reply" className="resize-y" />
+      <Textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
+        aria-label="Draft reply"
+        wrapClassName="min-h-[76px] !shrink"
+        className="max-h-[420px] min-h-[76px] resize-y [field-sizing:content]"
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-sm:w-full">
           {intents}

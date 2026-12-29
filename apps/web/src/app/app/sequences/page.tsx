@@ -40,7 +40,7 @@ export default async function SequencesPage() {
         }
       />
       {stats.length === 0 ? (
-        <Card className="grid place-items-center sm:min-h-[600px]">
+        <Card className="grid grid-cols-[minmax(0,1fr)] place-items-center *:max-w-full sm:min-h-[600px]">
           <EmptyState
             figure="/kit/switch.webp"
             title="No sequences yet"

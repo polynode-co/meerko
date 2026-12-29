@@ -29,7 +29,7 @@ export default async function NewSequencePage({ searchParams }: { searchParams: 
         />
       )}
       {mailboxes.length === 0 ? (
-        <Card className="grid place-items-center sm:min-h-[600px]">
+        <Card className="grid grid-cols-[minmax(0,1fr)] place-items-center *:max-w-full sm:min-h-[600px]">
           <EmptyState
             title="Connect a mailbox first"
             actions={
@@ -42,7 +42,7 @@ export default async function NewSequencePage({ searchParams }: { searchParams: 
           </EmptyState>
         </Card>
       ) : tables.length === 0 ? (
-        <Card className="grid place-items-center sm:min-h-[600px]">
+        <Card className="grid grid-cols-[minmax(0,1fr)] place-items-center *:max-w-full sm:min-h-[600px]">
           <EmptyState
             figure="/kit/layers.webp"
             title="Add the people to email first"

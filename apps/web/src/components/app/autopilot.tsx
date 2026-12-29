@@ -20,7 +20,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useActionState, useEffect, useId, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import type { Routine, RoutineRun, RoutineTrigger } from "@meerko/sdk";
 import { createRoutine, deleteRoutine, runRoutine, setRoutineStatus, setRoutineTrigger, updateRoutine, type ActionResult } from "@/app/app/actions";
 import { formatWhen } from "@/components/app/ui";
@@ -77,7 +77,14 @@ function when(iso: string, timeZone = "UTC") {
   return timeZone === "UTC" ? `${text} UTC` : text;
 }
 
-const radioList = "overflow-hidden rounded-kit border border-kit-line-strong";
+/** A form's `action` empties its fields after every answer, a refusal too. Sent this way, what was typed stays. */
+const keepFields = (send: (data: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const data = new FormData(e.currentTarget);
+  startTransition(() => send(data));
+};
+
+const radioList ="overflow-hidden rounded-kit border border-kit-line-strong";
 
 /** Name, brief and when. Creates a routine in a side panel, or edits one inside its card. */
 function RoutineForm({ routine, hasReplies, onDone }: { routine?: Routine; hasReplies: boolean; onDone: () => void }) {
@@ -96,7 +103,7 @@ function RoutineForm({ routine, hasReplies, onDone }: { routine?: Routine; hasRe
   const repliesTaken = hasReplies && routine?.when !== "replies";
 
   const form = (
-    <form id={id} action={submit} className="flex flex-col gap-5">
+    <form id={id} onSubmit={keepFields(submit)}className="flex flex-col gap-5">
       {routine && <input type="hidden" name="id" value={routine.id} />}
       <input type="hidden" name="when" value={when} />
       <TextInput label="Name" name="name" required maxLength={80} defaultValue={routine?.name} placeholder="Answer new replies" />
@@ -255,7 +262,7 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
         <p className={note}>{setup.howItRuns}</p>
 
         {canSetTrigger ? (
-          <form action={save} className="flex flex-col gap-5">
+          <form onSubmit={keepFields(save)}className="flex flex-col gap-5">
             <input type="hidden" name="id" value={routine.id} />
             <input type="hidden" name="kind" value={kind} />
             <fieldset className="min-w-0">
@@ -292,6 +299,8 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
                   placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"
                 />
                 <TextInput
+                  // Empty again once a new token is saved.
+                  key={`token-${routine.secretLast4}`}
                   label="Token"
                   name="token"
                   type="password"
@@ -458,8 +467,11 @@ function RoutineCard({ routine: r, hasReplies }: { routine: Routine; hasReplies:
   return (
     <Card className="self-start">
       <CardHead title={<span className="min-w-0 break-words">{r.name}</span>}>
-        <span className="flex flex-wrap items-center gap-1.5">
+        {/* On a phone the chip stays beside the name and the buttons take their own line. */}
+        <span className="shrink-0 sm:-mr-1.5 sm:ml-auto">
           <RoutineChip r={r} />
+        </span>
+        <span className="flex flex-wrap items-center gap-1.5 empty:hidden max-sm:w-full">
           {!editing && (
             <>
               {meerkoStarts && r.status === "active" && (
@@ -622,7 +634,8 @@ export function Routines({ routines, canSetTrigger, hasReplies }: { routines: Ro
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                   <RoutineChip r={x} />
                   <RunMarks r={x} />
-                  <span className="ml-auto text-[13px]">{TRIGGER[x.trigger].text}</span>
+                  {/* Lines up with the switch, which sits outside this column. */}
+                  <span className="-mr-12 ml-auto text-[13px]">{TRIGGER[x.trigger].text}</span>
                 </span>
                 {x.nextDueAt && x.status === "active" && <span className="font-label text-[12px]">next run {nextRun(x)}</span>}
               </span>

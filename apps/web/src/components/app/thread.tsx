@@ -46,6 +46,14 @@ export function Thread({ messages, prospect, highlightId }: { messages: ThreadMe
         const subject = m.subject && i === messages.findIndex((x) => x.subject) ? m.subject.replace(/^re:\s*/i, "") : null;
         return (
           <li key={m.id} className="flex flex-col gap-4">
+            {/* Meerko stops a sequence for anyone who answers. */}
+            {i === firstIn && sequenced && (
+              <div className="flex items-center gap-3 text-center font-label text-[12px] tracking-[0.5px] text-kit-muted uppercase">
+                <span className="h-px min-w-4 flex-1 bg-kit-line" />
+                Sequence stopped · {first} replied
+                <span className="h-px min-w-4 flex-1 bg-kit-line" />
+              </div>
+            )}
             {mine ? (
               <div className="ml-6 flex w-auto max-w-[500px] flex-col gap-1.5 rounded-kit-lg border border-kit-line bg-white px-4 py-3 sm:ml-auto sm:w-full">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -72,14 +80,6 @@ export function Thread({ messages, prospect, highlightId }: { messages: ThreadMe
                 {subject && <p className="text-[14px] font-semibold break-words">{subject}</p>}
                 {text ? <p className="text-[15px] leading-[1.55] break-words whitespace-pre-line">{text}</p> : <p className="text-[14px] text-kit-muted italic">No message text</p>}
                 <Folded quoted={quoted} />
-              </div>
-            )}
-            {/* Meerko stops a sequence for anyone who answers. */}
-            {i === firstIn && sequenced && (
-              <div className="flex items-center gap-3 text-center font-label text-[12px] tracking-[0.5px] text-kit-muted uppercase">
-                <span className="h-px min-w-4 flex-1 bg-kit-line" />
-                Sequence stopped · {first} replied
-                <span className="h-px min-w-4 flex-1 bg-kit-line" />
               </div>
             )}
           </li>

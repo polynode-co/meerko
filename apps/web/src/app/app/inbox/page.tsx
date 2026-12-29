@@ -109,7 +109,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         }`}
       >
         {convs.length === 0 ? (
-          <div className="grid min-w-0 flex-1 place-items-center">
+          <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] place-items-center *:max-w-full">
             {view === "needs" ? (
               <EmptyState
                 figure="/kit/layers.webp"
@@ -222,12 +222,20 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                     </div>
                   </header>
 
-                  <div tabIndex={0} role="group" aria-label="Messages" className={`min-h-0 flex-1 overflow-y-auto px-4 py-5 focus-visible:!outline-offset-[-2px] sm:px-5 ${focusRing}`}>
-                    <Thread messages={selected.thread} prospect={name(selected)} highlightId={answerTo.handledAt ? undefined : answerTo.id} />
+                  {/* Reversed so a long thread opens at its newest message; `mb-auto` keeps a short one at the top. */}
+                  <div
+                    tabIndex={0}
+                    role="group"
+                    aria-label="Messages"
+                    className={`flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4 py-5 focus-visible:!outline-offset-[-2px] sm:px-5 ${focusRing}`}
+                  >
+                    <div className="mb-auto">
+                      <Thread messages={selected.thread} prospect={name(selected)} highlightId={answerTo.handledAt ? undefined : answerTo.id} />
+                    </div>
                   </div>
 
-                  {/* Yellow only while a draft waits for approval. */}
-                  <footer className={`shrink-0 overflow-y-auto px-4 py-4 sm:px-5 lg:max-h-[55%] ${draft ? "border-t-2 border-kit-accent bg-kit-accent-soft" : "border-t border-kit-line bg-white"}`}>
+                  {/* Yellow only while a draft waits for approval. When it's short of room the text box shrinks, not the buttons. */}
+                  <footer className={`flex shrink-0 flex-col overflow-y-auto px-4 py-4 sm:px-5 lg:max-h-[60%] ${draft ? "border-t-2 border-kit-accent bg-kit-accent-soft" : "border-t border-kit-line bg-white"}`}>
                     <DraftPanel
                       key={answerTo.id}
                       replyId={answerTo.id}

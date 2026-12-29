@@ -69,7 +69,7 @@ function personStatus(r: Recipient, totalSteps: number, sending: boolean, approv
     case "failed":
       return { text: "failed", tone: "danger", icon: TriangleAlert, detail: r.lastError ?? undefined };
     default:
-      return { text: "stopped", tone: "neutral", icon: CircleStop, detail: r.lastError ?? undefined };
+      return { text: "stopped", tone: "neutral", icon: CircleStop, detail: r.lastError ?? "won't get more emails" };
   }
 }
 
