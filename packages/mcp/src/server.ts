@@ -73,6 +73,9 @@ const stepSchema = z.object({
 // short recipe over the tools; anything that emails someone waits for the user's OK.
 const ask = (text: string) => ({ messages: [{ role: "user" as const, content: { type: "text" as const, text } }] });
 
+/** The name and version every Meerko MCP server gives. */
+export const SERVER_INFO = { name: "meerko", version: "0.0.0" };
+
 /** The tools and prompt an agent woken for replies gets (/mcp/drafter): it checks in, reads replies and drafts answers, nothing else. */
 export const DRAFTER_TOOLS = ["list_replies", "classify_reply", "draft_reply", "start_routine_run"];
 export const DRAFTER_PROMPTS = ["triage-replies"];
@@ -81,26 +84,34 @@ export const DRAFTER_PROMPTS = ["triage-replies"];
  * Every Meerko tool and prompt, calling the API through `client` (resolved per call, so a missing key is a tool
  * error, not a crash). `only` limits the server to some of them (the /mcp/drafter endpoint); the API enforces
  * the same limit on the credential, so this only keeps the agent from seeing tools it can't use.
+ * `server` registers them on a server made elsewhere: modern.ts's, for clients on MCP revision 2026-07-28.
  */
-export function createServer(client: () => MeerkoClient, opts: { only?: { tools: string[]; prompts: string[] } } = {}) {
-  const server = new McpServer({ name: "meerko", version: "0.0.0" });
+export function createServer(client: () => MeerkoClient, opts: { only?: { tools: string[]; prompts: string[] }; server?: McpServer } = {}) {
+  const server = opts.server ?? new McpServer(SERVER_INFO);
   const only = opts.only;
   const registered = new Set<string>();
 
-  // A call to a retired tool name (legacy.ts) is answered by the tool that does its job now. The SDK installs its
-  // tools/call handler when the first tool is registered, so it's wrapped on its way in; tools/list is untouched.
-  const low = server.server as unknown as { setRequestHandler: (schema: unknown, handler: (req: { params: { name: string; arguments?: unknown } }, extra: unknown) => unknown) => void };
-  const setRequestHandler = low.setRequestHandler.bind(low);
-  low.setRequestHandler = (schema, handler) =>
-    setRequestHandler(
-      schema,
-      schema !== CallToolRequestSchema
-        ? handler
-        : (req, extra) => {
-            const legacy = registered.has(req.params.name) ? null : translateLegacyCall(req.params.name, req.params.arguments);
-            return handler(legacy && registered.has(legacy.name) ? { ...req, params: { ...req.params, ...legacy } } : req, extra);
-          },
-    );
+  // A call to a retired tool name (legacy.ts) is answered by the tool that does its job now; tools/list is untouched.
+  type Call = { params: { name: string; arguments?: unknown } };
+  type Handler = (req: Call, extra: unknown) => unknown;
+  const current = (req: Call): Call => {
+    const legacy = registered.has(req.params.name) ? null : translateLegacyCall(req.params.name, req.params.arguments);
+    return legacy && registered.has(legacy.name) ? { ...req, params: { ...req.params, ...legacy } } : req;
+  };
+  const low = server.server as unknown as {
+    setRequestHandler: (schema: unknown, handler: Handler) => void;
+    /** SDK 2.x only. */
+    use?: (method: string, middleware: (req: Call, extra: unknown, next: Handler) => unknown) => void;
+  };
+  if (low.use) {
+    low.use("tools/call", (req, extra, next) => next(current(req), extra));
+  } else {
+    // SDK 1.x has no middleware. It installs its tools/call handler when the first tool is registered, so that is
+    // wrapped on its way in.
+    const setRequestHandler = low.setRequestHandler.bind(low);
+    low.setRequestHandler = (schema, handler) =>
+      setRequestHandler(schema, schema !== CallToolRequestSchema ? handler : (req, extra) => handler(current(req), extra));
+  }
 
   const tool = ((name: string, config: Record<string, unknown>, ...rest: unknown[]) => {
     if (only && !only.tools.includes(name)) return undefined;
@@ -678,7 +689,7 @@ The brief is what a later run reads, with no one to ask. Confirm the brief and s
   );
 
   // --- Prompts ---
-  // The recipes live in workflows.ts, which the Perplexity plugin's skills are built from too.
+  // The recipes live in workflows.ts, which the plugins' skills and the ones served over MCP are built from too.
 
   for (const w of WORKFLOWS) {
     const argsSchema = Object.fromEntries(
