@@ -1,13 +1,17 @@
-import { Plus, Send } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { AgentHint, buttonClass, Card, EmptyState, Page, PageHeader, Pill, th, type PillTone } from "@/components/app/ui";
 import { NextStep } from "@/components/app/next-step";
+import { SequenceStatusChip } from "@/components/app/outreach-chips";
+import { Page } from "@/components/app/ui";
+import { ButtonLink, focusRing } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeading } from "@/components/ui/heading";
+import { AgentHint } from "@/components/ui/notice";
+import { rowClass, thText } from "@/components/ui/table";
 import { load } from "@/lib/meerko";
 
-// "WS3 · Sequences" (nXqOI) in the .pen file.
-
-const cols = "grid grid-cols-[minmax(200px,1fr)_120px_100px_90px_90px_minmax(150px,190px)] items-center";
-const statusTone: Record<string, PillTone> = { active: "signal", paused: "amber", draft: "neutral" };
+const cols = "grid grid-cols-[minmax(160px,1fr)_126px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
 
 export default async function SequencesPage() {
   const [sequences, onboarding] = await load((c) => Promise.all([c.listSequences(), c.getOnboarding()]));
@@ -21,71 +25,98 @@ export default async function SequencesPage() {
   ]
     .filter(Boolean)
     .join(" · ");
+  const n = (x: number) => x.toLocaleString("en");
   return (
     <Page>
-      <PageHeader
+      <PageHeading
         title="Sequences"
         meta={meta}
         actions={
-          <Link href="/app/sequences/new" className={buttonClass("primary")}>
-            <Plus /> New sequence
-          </Link>
+          <span className="w-full sm:w-auto">
+            <ButtonLink href="/app/sequences/new" variant="primary" icon={<Plus aria-hidden />} marked full>
+              New sequence
+            </ButtonLink>
+          </span>
         }
       />
-      <Card>
-        {stats.length === 0 ? (
-          <EmptyState icon={Send} title="No sequences yet">
-            <span className="flex flex-col items-center gap-4">
-              Write one with “New sequence”, or let your agent draft it.
-              <NextStep
-                onboarding={onboarding}
-                skip="start_sequence"
-                why={{
-                  connect_ai: "Connect your AI and it can write the sequence for you",
-                  find_leads: "A sequence goes to the leads in a table, so find some first",
-                  find_emails: "Your leads need emails before a sequence can reach them",
-                  connect_mailbox: "A sequence sends from your own mailbox, so connect one first",
-                }}
-              />
-              <AgentHint command="write a 3-step sequence for my agencies table and show me a preview">Your agent can write it too.</AgentHint>
-            </span>
-          </EmptyState>
-        ) : (
-          <div className="overflow-x-auto">
-            <div className="min-w-[720px]">
-              <div className={`${cols} border-b border-lk-line bg-ws-head`}>
-                <span className={th}>Name</span>
-                <span className={th}>Status</span>
-                <span className={th}>Enrolled</span>
-                <span className={th}>Sent</span>
-                <span className={th}>Replied</span>
-                <span className={th}>Reply rate</span>
+      {stats.length === 0 ? (
+        <Card className="grid grid-cols-[minmax(0,1fr)] place-items-center *:max-w-full sm:min-h-[600px]">
+          <EmptyState
+            figure="/kit/switch.webp"
+            title="No sequences yet"
+            actions={
+              <div className="flex w-[640px] max-w-full flex-col gap-3.5">
+                <NextStep
+                  onboarding={onboarding}
+                  skip="start_sequence"
+                  why={{
+                    connect_ai: "Connect your AI and it can write the sequence for you",
+                    find_leads: "A sequence goes to the leads in a table, so find some first",
+                    find_emails: "Your leads need emails before a sequence can reach them",
+                    connect_mailbox: "A sequence sends from your own mailbox, so connect one first",
+                  }}
+                />
+                <AgentHint command="write a 3-step sequence for my agencies table and show me a preview">Your agent can write it too.</AgentHint>
               </div>
-              {stats.map((s) => (
-                <Link
-                  key={s.id}
-                  href={`/app/sequences/${s.id}`}
-                  className={`${cols} min-h-14 border-b border-lk-line py-2.5 text-[13px] transition last:border-0 hover:bg-lk-frame`}
-                >
-                  <span className="truncate px-4 font-medium text-lk-fg">{s.name}</span>
-                  <span className="px-4">
-                    <Pill tone={statusTone[s.status] ?? "neutral"}>{s.status === "active" ? "sending" : s.status}</Pill>
-                  </span>
-                  <span className="px-4 font-mono text-[12px] text-lk-fg">{s.enrolled.toLocaleString("en")}</span>
-                  <span className="px-4 font-mono text-[12px] text-lk-fg">{s.emailsSent.toLocaleString("en")}</span>
-                  <span className="px-4 font-mono text-[12px] text-lk-fg">{(s.states.replied ?? 0).toLocaleString("en")}</span>
-                  <span className="flex items-center gap-3 px-4">
-                    <span className={`w-11 font-mono text-[12px] ${s.replyRate ? "font-semibold text-lk-fg" : "text-lk-dim"}`}>{s.replyRate}%</span>
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-ws-soft">
-                      <span className="block h-full rounded-full bg-lk-fg" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
-                    </span>
-                  </span>
-                </Link>
+            }
+          >
+            Write one with “New sequence”, or let your agent draft it.
+          </EmptyState>
+        </Card>
+      ) : (
+        <>
+          <Card className="hidden md:block">
+            <div className={`${cols} h-10 border-b border-kit-line bg-kit-head`}>
+              {["Name", "Status", "Enrolled", "Sent", "Replied", "Reply rate"].map((h) => (
+                <span key={h} className={`px-2 ${thText}`}>
+                  {h}
+                </span>
               ))}
             </div>
-          </div>
-        )}
-      </Card>
+            {stats.map((s) => (
+              <Link key={s.id} href={`/app/sequences/${s.id}`} className={`${cols} min-h-14 py-2 text-[14px] text-kit-text ${rowClass({ clickable: true })}`}>
+                <span title={s.name} className="truncate px-2 font-medium">
+                  {s.name}
+                </span>
+                <span className="px-2">
+                  <SequenceStatusChip status={s.status} />
+                </span>
+                <span className="px-2 tabular-nums">{n(s.enrolled)}</span>
+                <span className="px-2 tabular-nums">{n(s.emailsSent)}</span>
+                <span className="px-2 tabular-nums">{n(s.states.replied ?? 0)}</span>
+                <span className="flex items-center gap-3 px-2">
+                  <span className={`w-11 tabular-nums ${s.replyRate ? "font-semibold" : "text-kit-muted"}`}>{s.replyRate}%</span>
+                  <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-kit-soft">
+                    <span className="block h-full rounded-full bg-kit-black" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </Card>
+          <ul className="-mx-4 border-t border-kit-line sm:mx-0 md:hidden">
+            {stats.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/app/sequences/${s.id}`}
+                  className={`flex items-center gap-3 border-b border-kit-line px-4 py-3.5 text-[14px] text-kit-muted transition-colors hover:bg-kit-surface focus-visible:!outline-offset-[-2px] ${focusRing}`}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="text-[15px] font-semibold break-words text-kit-text">{s.name}</span>
+                    <span className="flex flex-wrap items-center gap-2.5">
+                      <SequenceStatusChip status={s.status} />
+                      {s.replyRate}% reply rate
+                    </span>
+                    <span className="text-[13px]">
+                      {n(s.enrolled)} enrolled · {n(s.emailsSent)} sent · {n(s.states.replied ?? 0)} replied
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </Page>
   );
 }
