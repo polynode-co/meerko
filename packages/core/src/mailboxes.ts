@@ -264,12 +264,13 @@ export async function updateMailbox(
   const { ramp, resume, ...fields } = patch;
   // Lifting a hold Meerko put on it; counting toward a new hold restarts from now (sending/mailbox-hold.ts).
   if (resume) await resumeMailbox(db, workspaceId, id);
-  const [row] = await db
-    .update(mailboxes)
-    // Turning the ramp on starts it over from today; off sends at the full limit straight away.
-    .set({ ...fields, ...(ramp === undefined ? {} : { rampStartedAt: ramp ? new Date() : null }) })
-    .where(and(eq(mailboxes.workspaceId, workspaceId), eq(mailboxes.id, id)))
-    .returning(publicColumns);
+  // Turning the ramp on starts it over from today; off sends at the full limit straight away.
+  const set = { ...fields, ...(ramp === undefined ? {} : { rampStartedAt: ramp ? new Date() : null }) };
+  const own = and(eq(mailboxes.workspaceId, workspaceId), eq(mailboxes.id, id));
+  // Drizzle refuses an update with no values, which is what `resume` on its own leaves.
+  const [row] = Object.values(set).some((v) => v !== undefined)
+    ? await db.update(mailboxes).set(set).where(own).returning(publicColumns)
+    : await db.select(publicColumns).from(mailboxes).where(own);
   if (!row) throw new NotFoundError(`Mailbox ${id} not found`);
   return withRamp(row);
 }
