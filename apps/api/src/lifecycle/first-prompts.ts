@@ -31,8 +31,8 @@ export const firstPrompts: LifecycleEmail = {
   key: "first-prompts",
   name: "Connected, nothing asked yet: first prompts",
   // The dev graph, a draft built on 2026-12-29: ai_client_connected (not the CLI) → wait 1 day → branch on
-  // `mcp_tool_called_at` → exit (set), or this email → exit; `trigger_masking` once per person. prd has no copy yet: the
-  // onboarding's day-1 email goes out around the same time, so its graph there should skip whoever this one goes to.
+  // `mcp_tool_called_at` → exit (set), or this email → exit; `trigger_masking` once per person. prd has no copy yet.
+  // The onboarding's day-1 email skips whoever this one goes to (`FIRST_PROMPTS_DUE`): build both changes in prd together.
   targets: {
     dev: { workflowId: "01a2c0e1-2dbc-0000-bb71-a52a617f62b4", actionId: "email_first_prompts" },
   },

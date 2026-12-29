@@ -5,9 +5,10 @@ import { firstPrompts } from "@meerko/sdk/first-prompts";
 import { Liquid } from "liquidjs";
 import { describe, expect, it, vi } from "vitest";
 import { LIFECYCLE_EMAILS } from "./index.ts";
-import { MCP_TOOL_CALLED_PROPERTY, MILESTONES, nextStep, reachableSteps, samplePerson, STATE_AT, STEPS, type Milestone, type NextStep, type UserState } from "./sequence.ts";
+import { MCP_TOOL_CALLED_PROPERTY, MILESTONES, nextStep, reachableSteps, samplePerson, setOnceProperties, STATE_AT, STEPS, type Milestone, type NextStep, type UserState } from "./sequence.ts";
 import { heroUrl } from "./shell.ts";
 import { STEP_COPY } from "./steps.ts";
+import type { LifecycleEmail } from "./types.ts";
 
 const ALL = Object.keys(MILESTONES) as Milestone[];
 /** Every combination of milestones: 2^6 user states. */
@@ -102,11 +103,42 @@ describe("welcome", () => {
   });
 });
 
+/** What a workflow does with a person `hours` after its event: the wait, then the person properties it checks. */
+function sendsEmail({ trigger }: LifecycleEmail, event: string, hours: number, properties: Record<string, string>): boolean {
+  const { unlessSet = [], unlessAll } = trigger;
+  if (event !== trigger.event || hours < Number.parseInt(trigger.after!) * 24) return false;
+  if (unlessSet.some((k) => properties[k])) return false;
+  return !(unlessAll && unlessAll.set.every((k) => properties[k]) && unlessAll.notSet.every((k) => !properties[k]));
+}
+
+describe("onboarding day 1 and first prompts, for someone who signs up (#248)", () => {
+  /** The day-one emails someone gets who did all this within a day of signing up, `clients` being what they connected. */
+  const dayOne = ({ clients = [], calledTool = false }: { clients?: string[]; calledTool?: boolean }) => {
+    const names = clients.flatMap((client_name) => setOnceProperties("ai_client_connected", { client_name }));
+    const properties = Object.fromEntries([...names, ...(calledTool ? [MCP_TOOL_CALLED_PROPERTY] : [])].map((k) => [k, "2026-12-01T10:00:00.000Z"]));
+    // The first-prompts trigger's own filter: the CLI connecting doesn't start it.
+    const events = ["sign_up", ...(clients.some((c) => !c.startsWith("Meerko CLI")) ? ["ai_client_connected"] : [])];
+    return ["first-prompts", "onboarding-day-1-next-step"].filter((key) => {
+      const email = LIFECYCLE_EMAILS.find((e) => e.key === key)!;
+      return events.some((event) => sendsEmail(email, event, 24, properties));
+    });
+  };
+
+  it.each([
+    ["connected an AI, called no tool", { clients: ["Claude"] }, "first-prompts"],
+    ["connected an AI and the CLI, called no tool", { clients: ["Meerko CLI (laptop)", "ChatGPT"] }, "first-prompts"],
+    ["connected an AI and called a tool", { clients: ["Claude"], calledTool: true }, "onboarding-day-1-next-step"],
+    ["called a tool with an API key", { calledTool: true }, "onboarding-day-1-next-step"],
+    ["connected nothing", {}, "onboarding-day-1-next-step"],
+    ["only signed in to the Meerko CLI", { clients: ["Meerko CLI (laptop)"] }, "onboarding-day-1-next-step"],
+  ])("sends one email, the right one: %s", (_l, person, key) => {
+    expect(dayOne(person)).toEqual([key]);
+  });
+});
+
 describe("first prompts (connected, nothing asked yet)", () => {
   const email = LIFECYCLE_EMAILS.find((e) => e.key === "first-prompts")!;
-  /** What the workflow does with a person `hours` after the event: the wait, then the properties it checks. */
-  const sends = (event: string, hours: number, properties: Record<string, string>) =>
-    event === email.trigger.event && hours >= Number.parseInt(email.trigger.after!) * 24 && !email.trigger.unlessSet!.some((k) => properties[k]);
+  const sends = (event: string, hours: number, properties: Record<string, string>) => sendsEmail(email, event, hours, properties);
 
   it("goes a day after an AI connects, to someone who called no tool", () => {
     expect(email.trigger.after).toBe("1 day");
@@ -157,6 +189,19 @@ describe("analytics", () => {
     const [found, signIn] = captured as { properties: Record<string, unknown> }[];
     expect(found!.properties.$set_once).toEqual({ leads_found_at: expect.stringMatching(/^\d{4}-/) });
     expect(signIn!.properties).not.toHaveProperty("$set_once");
+  });
+
+  it("tells an AI connecting from the Meerko CLI signing in", async () => {
+    const { createAnalytics } = await import("../analytics.ts");
+    const analytics = createAnalytics({ POSTHOG_API_KEY: "k" });
+    captured.length = 0;
+    await analytics.capture({ distinctId: "u1", event: "ai_client_connected", properties: { client_name: "Claude" } });
+    await analytics.capture({ distinctId: "u1", event: "ai_client_connected", properties: { client_name: "Meerko CLI (laptop)" } });
+    const at = expect.stringMatching(/^\d{4}-/);
+    expect((captured as { properties: Record<string, unknown> }[]).map((e) => e.properties.$set_once)).toEqual([
+      { ai_client_connected_at: at, ai_app_connected_at: at },
+      { ai_client_connected_at: at },
+    ]);
   });
 
   it("has one milestone property per event", () => {

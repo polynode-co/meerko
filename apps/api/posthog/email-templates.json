@@ -68,7 +68,15 @@
       "trigger": {
         "event": "sign_up",
         "after": "1 day",
-        "skipIf": "a sequence started (the workflow's exit)"
+        "skipIf": "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they connected an AI and have called no MCP tool. They still get day 3",
+        "unlessAll": {
+          "set": [
+            "ai_app_connected_at"
+          ],
+          "notSet": [
+            "mcp_tool_called_at"
+          ]
+        }
       },
       "category": "marketing",
       "known": [],
