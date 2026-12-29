@@ -1,17 +1,16 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
-import { buttonClass } from "@/components/app/ui";
+import { ButtonLink } from "@/components/ui/button";
 
-/** "WS3/Top Bar" (e7uRA1): the workspace-wide action. Each page's own primary button stays the only black one. */
+/** The workspace-wide actions. Each page's own primary button stays the only black one. On a phone they're in the sidebar's bar. */
 export function TopBar() {
   return (
-    <div className="hidden h-[52px] items-center justify-end gap-2 border-b border-lk-line px-6 lg:flex">
-      <Link href="/docs" className={buttonClass("ghost", "sm")}>
+    <div className="hidden h-[52px] items-center justify-end gap-2 px-6 lg:flex">
+      <ButtonLink href="/docs" variant="ghost" size="sm">
         Docs
-      </Link>
-      <Link href="/app/leads/find" className={buttonClass("secondary", "sm")}>
-        <Plus /> Find leads
-      </Link>
+      </ButtonLink>
+      <ButtonLink href="/app/leads/find" variant="secondary" size="sm" icon={<Plus aria-hidden />}>
+        Find leads
+      </ButtonLink>
     </div>
   );
 }
