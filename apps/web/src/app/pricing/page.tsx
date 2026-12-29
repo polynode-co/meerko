@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { LkPage } from "@/components/lookout/kit";
-import { PricingPage as Pricing } from "@/components/lookout/marketing/pricing";
+import { PricingPage as Pricing } from "@/components/site/pricing";
 
 export const metadata: Metadata = {
   title: "Meerko pricing: start free, Pro $49/mo or $490/yr",
@@ -9,9 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function PricingPage() {
-  return (
-    <LkPage>
-      <Pricing />
-    </LkPage>
-  );
+  return <Pricing />;
 }

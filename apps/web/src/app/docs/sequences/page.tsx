@@ -1,7 +1,8 @@
-import { ChevronRight, CircleSlash, MailX, Reply, ShieldCheck } from "lucide-react";
-import { CodeBlock } from "@/components/lookout/docs/code-block";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Callout, Cards, Facts, Fields, H2, IconList, L, Tool } from "@/components/lookout/docs/ui";
+import { ShieldCheck } from "lucide-react";
+import { CodeBlock } from "@/components/site/code-block";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, Bullets, C, Callout, Cards, Facts, Fields, H2, L, Tool } from "@/components/site/prose";
+import { cardLink, label } from "@/components/site/type";
 
 export const metadata = docsMetadata("sequences", "Cold email sequences from Gmail or Outlook, run by your agent | Meerko docs");
 
@@ -57,21 +58,17 @@ export default function Page() {
         Every sequence moves through the same five steps. Each one is a single MCP call, so you can drive it by asking your agent or call
         the tools yourself.
       </p>
-      <ol className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+      <ol className="grid gap-2.5 sm:grid-cols-5 sm:gap-2">
         {lifecycle.map(([stage, tool, detail], i) => (
-          <li key={stage} className="flex items-stretch gap-2 sm:flex-1">
-            <a
-              href={`/docs/mcp-tools#${tool}`}
-              className={`flex flex-1 flex-col gap-1.5 rounded-[10px] border p-3.5 ${i === 3 ? "border-accent/35 bg-accent-soft" : "border-line bg-raised hover:border-muted"}`}
-            >
-              <span className={`font-mono text-[12px] ${i === 3 ? "text-accent" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
-              <span className="font-semibold text-fg">{stage}</span>
-              <span className={`font-mono text-[12px] ${i === 3 ? "text-accent" : ""}`}>
+          <li key={stage} className="min-w-0">
+            <a href={`/docs/mcp-tools#${tool}`} className={`${cardLink} flex h-full flex-col gap-1 px-[11px] py-3`}>
+              <span className={`${label} text-(--accent-ink)`}>{String(i + 1).padStart(2, "0")}</span>
+              <span className="text-[15px] leading-6 font-semibold text-(--ink)">{stage}</span>
+              <span className={`${label} leading-[19px] text-(--text-muted)`}>
                 {tool}
-                {detail && <span className="block opacity-75">{detail}</span>}
+                {detail && <span className="sm:block"> · {detail}</span>}
               </span>
             </a>
-            {i < lifecycle.length - 1 && <ChevronRight className="hidden size-3.5 shrink-0 self-center sm:block" />}
           </li>
         ))}
       </ol>
@@ -110,7 +107,7 @@ export default function Page() {
       />
       <p>
         Mailboxes that need reconnecting get no new leads, and their leads wait while the rest keep sending. Change the pool any time, from
-        the sequence&apos;s <strong className="text-fg">Edit pool</strong> button or with <Tool name="manage_sequence" /> (<C>action: &quot;update&quot;</C>): leads that
+        the sequence&apos;s <strong className="font-semibold text-(--ink)">Edit pool</strong> button or with <Tool name="manage_sequence" /> (<C>action: &quot;update&quot;</C>): leads that
         haven&apos;t been emailed yet move to the new pool. Leads already mid-thread stay on their mailbox, or stop if you removed
         that mailbox from the pool.
       </p>
@@ -131,11 +128,10 @@ export default function Page() {
       <H2 id="skipped">Who gets skipped</H2>
       <p>
         Enrolling never sends anything. <Tool name="enroll_rows" /> adds up to 1,000 rows per call by default (5,000 at most; call again
-        for more), and the dashboard&apos;s <strong className="text-fg">Add everyone</strong> button up to 5,000. Both skip, and count,
+        for more), and the dashboard&apos;s <strong className="font-semibold text-(--ink)">Add everyone</strong> button up to 5,000. Both skip, and count,
         any row that has:
       </p>
-      <IconList
-        icon={CircleSlash}
+      <Bullets
         items={[
           "No email",
           <>An email marked <C>undeliverable</C> (<L href="/docs/emails#sending">what about probable ones?</L>)</>,
@@ -148,8 +144,8 @@ export default function Page() {
       <H2 id="stops">When it stops for a lead</H2>
       <Cards
         items={[
-          [Reply, "They reply", <>Every sequence stops for that address, the reply lands in <L href="/docs/replies">Replies</L> and the lead moves to the replied stage.</>],
-          [MailX, "They unsubscribe or bounce", "Every sequence in your workspace stops for that address, and it's skipped from then on."],
+          [null, "They reply", <>Every sequence stops for that address, the reply lands in <L href="/docs/replies">Replies</L> and the lead moves to the replied stage.</>],
+          [null, "They unsubscribe or bounce", "Every sequence in your workspace stops for that address, and it's skipped from then on."],
         ]}
       />
       <p>Out-of-office replies are recorded but don&apos;t stop the sequence.</p>

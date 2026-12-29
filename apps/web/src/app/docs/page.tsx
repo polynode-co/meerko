@@ -1,14 +1,13 @@
 import { FileText, KeyRound, Mail } from "lucide-react";
 import type { Metadata } from "next";
-import { LkFooter, LkNav, kicker, lead, pageTitle, sectionTitle } from "@/components/lookout/kit";
-import { LkBreadcrumbs } from "@/components/lookout/docs/breadcrumbs";
-import { DocsSearch } from "@/components/lookout/docs/search";
-import { GitHubIcon } from "@/components/ui/brand";
+import { DocsSearch } from "@/components/site/docs-search";
+import { Card, CardGrid, NumberTile, Section, SectionHead } from "@/components/site/marketing";
+import { SitePage } from "@/components/site/page";
+import { MarketingTop } from "@/components/site/page-top";
+import { cardLink, display, h3, label } from "@/components/site/type";
 import { apiOperations } from "@/lib/api-reference";
 import { cli, docBySlug, mcp, searchEntries, toolGroups } from "@/lib/docs";
 import { site } from "@/lib/site";
-
-// The docs home from the .pen design "LK · Docs home" (ScLSm).
 
 export const metadata: Metadata = {
   title: "Meerko docs: MCP server, CLI and self-hosting",
@@ -33,139 +32,114 @@ const concepts = [
 
 const terminal = [`pnpm meerko tables create "Fintech CTOs Spain"`, "pnpm meerko tables import <tableId> leads.csv", "pnpm meerko sequences preview <sequenceId>", "pnpm meerko replies ls", "pnpm meerko --json credits"];
 
-const section = "mx-auto max-w-[1440px] px-6 lg:px-36";
-const sectionLead = "max-w-[640px] text-[17px] leading-[28px] text-lk-muted";
-const box = "bg-lk-box outline outline-1 -outline-offset-1 outline-lk-line";
-const chip = "font-plex text-[12.5px] tracking-[0.6px] uppercase";
-const codeBox = "flex flex-col gap-1.5 bg-lk-ink px-3.5 py-3 font-plex text-[13px] leading-[1.5] [overflow-wrap:anywhere] outline outline-1 -outline-offset-1 outline-lk-gray";
+const more = [
+  { icon: KeyRound, title: "API keys", body: "For scripts and self-hosted servers without Google or email sign-in. Agents sign in with the browser.", href: "/docs/api-keys" },
+  { icon: FileText, title: "Edit these docs", body: "Every page is in the repo. Spot something wrong? Open a pull request.", href: `${site.githubUrl}/tree/main/apps/web/src/app/docs` },
+  { icon: Mail, title: "Ask on GitHub", body: "Questions and bugs go to GitHub issues, where the answers stay findable.", href: `${site.githubUrl}/issues` },
+];
+
+/** A reference card: the whole card links to that reference. */
+function Reference({ href, title, count, body, children }: { href: string; title: string; count: string; body: string; children: React.ReactNode }) {
+  return (
+    <li className="min-w-0">
+      <a href={href} className={`${cardLink} flex h-full flex-col p-[23px]`}>
+        <h3 className={h3}>{title}</h3>
+        <span className={`${label} text-(--accent-ink)`}>{count}</span>
+        <span className="pt-3.5 pb-3.5 text-[15px] leading-6 text-(--text-muted)">{body}</span>
+        {children}
+      </a>
+    </li>
+  );
+}
+
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <span className="flex flex-col gap-1.5 rounded-[10px] border border-(--line) bg-(--surface) p-[13px] font-mono text-[13px] leading-5 [overflow-wrap:anywhere] text-(--ink)">
+      {lines.map((l) => (
+        <span key={l}>{l}</span>
+      ))}
+    </span>
+  );
+}
 
 export default function DocsHub() {
   const api = docBySlug("api");
   return (
-    <div className="min-h-dvh bg-lk-bg text-lk-fg">
-      <LkNav />
-      <main>
-        <section className={`${section} flex flex-col gap-5 pt-14 pb-16 lg:pt-24`}>
-          <LkBreadcrumbs items={[["Home", "/"], ["Docs", "/docs"]]} />
-          <span className={`${kicker} pt-4`}>Docs</span>
-          <h1 className={`${pageTitle} max-w-[900px]`}>Run Meerko from your agent</h1>
-          <p className={`${lead} max-w-[640px]`}>Set it up, learn how tables, sequences and replies fit together, and look up every MCP tool and CLI command.</p>
-          <div className="max-w-[720px] pt-2">
-            <DocsSearch entries={searchEntries()} size="lg" />
-          </div>
-        </section>
+    <SitePage>
+      <MarketingTop
+        crumbs={[["Home", "/"], ["Docs", "/docs"]]}
+        label="Docs"
+        title="Run Meerko from your agent"
+        lead="Set it up, learn how tables, sequences and replies fit together, and look up every MCP tool and CLI command."
+      >
+        <div className="max-w-[720px]">
+          <DocsSearch entries={searchEntries()} size="lg" />
+        </div>
+      </MarketingTop>
 
-        <section className={`${section} flex flex-col gap-5`}>
-          <h2 className="font-plex text-[13px] tracking-[0.8px] text-lk-dim uppercase">Start here</h2>
-          <div className="grid gap-6 md:grid-cols-3">
-            {paths.map(({ title, body, cta, href, main }) => (
-              <a
-                key={title}
-                href={href}
-                className={`group flex flex-col gap-3.5 p-7 transition ${main ? "bg-lk-paper text-lk-ink shadow-[8px_8px_0_#000] outline outline-1 -outline-offset-1 outline-lk-fg hover:bg-lk-paper-hi" : `${box} hover:outline-lk-gray`}`}
-              >
-                <span className={`font-pixel text-[15px] ${main ? "text-lk-ink" : "text-lk-lime"}`}>{title}</span>
-                <span className={`flex-1 text-[16px] leading-[26px] ${main ? "text-[#3a3a40]" : "text-lk-muted"}`}>{body}</span>
-                <span className={`${chip} pt-1 font-semibold ${main ? "text-lk-ink" : "text-lk-fg"}`}>
-                  {cta} <span className="inline-block transition group-hover:translate-x-0.5">→</span>
+      <Section rule={false} className="gap-4">
+        <h2 className={`${display} text-[26px] leading-8 tracking-[-1px] text-(--ink)`}>Start here</h2>
+        <CardGrid>
+          {paths.map(({ title, body, cta, href, main }) => (
+            <Card key={title} title={title} href={href} cta={cta} strong={main}>
+              {body}
+            </Card>
+          ))}
+        </CardGrid>
+      </Section>
+
+      <Section>
+        <SectionHead label="Concepts" title="How Meerko works">
+          One loop, from an empty table to a booked meeting. Each step has its own page.
+        </SectionHead>
+        <CardGrid>
+          {concepts.map(({ title, body, href }, i) => (
+            <Card key={title} lead={<NumberTile n={i + 1} />} title={title} href={href} cta="Read">
+              {body}
+            </Card>
+          ))}
+        </CardGrid>
+      </Section>
+
+      <Section>
+        <SectionHead label="Reference" title="Every tool and command">
+          Generated from the code, so it matches what Meerko actually does.
+        </SectionHead>
+        <CardGrid>
+          <Reference
+            href="/docs/mcp-tools"
+            title="MCP tools"
+            count={`${mcp.tools.length} tools · ${mcp.prompts.length} commands`}
+            body="What your agent can call: tables and rows, lead search and enrichment, mailboxes, sequences, replies and drafts, pipeline and credits."
+          >
+            {toolGroups.slice(0, 5).map((g) => (
+              <span key={g.id} className="flex flex-col border-t border-(--line) py-2.5">
+                <span className="text-[14px] leading-5 font-semibold text-(--ink)">{g.label}</span>
+                <span className="font-mono text-[12px] leading-[19px] break-words text-(--text-muted)">{g.tools.slice(0, 4).join(" · ")}</span>
+              </span>
+            ))}
+          </Reference>
+          <Reference href="/docs/cli" title="CLI" count={`${cli.commands.length} commands · --json`} body="The same features from your terminal or scripts. Add --json to any command for machine-readable output.">
+            <Lines lines={terminal.map((l) => `$ ${l}`)} />
+          </Reference>
+          <Reference href="/docs/api" title={api.title} count={`${apiOperations.length} endpoints`} body={api.description}>
+            <Lines lines={apiOperations.slice(0, 5).map((o) => `${o.method} ${o.path}`)} />
+          </Reference>
+        </CardGrid>
+        <ul className="grid gap-x-5 pt-6 md:grid-cols-3 lg:pt-14">
+          {more.map(({ icon: Icon, title, body, href }) => (
+            <li key={title} className="border-t border-(--line)">
+              <a href={href} className="group flex gap-3.5 py-[18px]">
+                <Icon aria-hidden className="mt-[3px] size-[18px] shrink-0 text-(--accent-ink)" strokeWidth={1.75} />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[15px] leading-6 font-semibold text-(--ink) underline-offset-4 group-hover:underline">{title}</span>
+                  <span className="text-[15px] leading-6 text-(--text-muted)">{body}</span>
                 </span>
               </a>
-            ))}
-          </div>
-        </section>
-
-        <section className={`${section} flex flex-col gap-7 pt-20 pb-10 lg:pt-24`}>
-          <span className={kicker}>Concepts</span>
-          <h2 className={sectionTitle}>How Meerko works</h2>
-          <p className={sectionLead}>One loop, from an empty table to a booked meeting. Each step has its own page.</p>
-          <ol className="grid pt-3 sm:grid-cols-2 lg:grid-cols-6">
-            {concepts.map(({ title, body, href }, i) => (
-              <li key={title} className="-mt-px -ml-px flex">
-                <a href={href} className="group flex flex-1 flex-col gap-3 p-5 outline outline-1 -outline-offset-1 outline-lk-line transition hover:bg-lk-box">
-                  <span aria-hidden className="grid size-8 place-items-center bg-lk-lime font-pixel text-[15px] text-lk-ink">
-                    {i + 1}
-                  </span>
-                  <span className="text-[18px] leading-[29px] font-semibold tracking-[-0.6px] text-lk-fg">{title}</span>
-                  <span className="flex-1 text-[15px] leading-[1.55] text-lk-muted">{body}</span>
-                  <span className={`${chip} text-lk-dim group-hover:text-lk-lime`}>Read →</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className={`${section} flex flex-col gap-7 pt-16 pb-14 lg:pt-[72px]`}>
-          <span className={kicker}>Reference</span>
-          <h2 className={sectionTitle}>Every tool and command</h2>
-          <p className={sectionLead}>Generated from the code, so it matches what Meerko actually does.</p>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <a href="/docs/mcp-tools" className={`${box} flex min-w-0 flex-col gap-3.5 p-7 transition hover:outline-lk-gray`}>
-              <span className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[22px] leading-[28px] font-semibold tracking-[-0.6px]">MCP tools</span>
-                <span className={`${chip} text-lk-lime`}>
-                  {mcp.tools.length} tools · {mcp.prompts.length} commands
-                </span>
-              </span>
-              <span className="text-[16px] leading-[26px] text-lk-muted">
-                What your agent can call: tables and rows, lead search and enrichment, mailboxes, sequences, replies and drafts, pipeline and credits.
-              </span>
-              <span className="flex flex-col">
-                {toolGroups.slice(0, 5).map((g) => (
-                  <span key={g.id} className="flex flex-col gap-1 border-t border-lk-line py-2.5">
-                    <span className="w-28 shrink-0 text-[15px] font-semibold">{g.label}</span>
-                    <span className="min-w-0 font-plex text-[12.5px] leading-normal break-words text-lk-lime">{g.tools.slice(0, 4).join(" · ")}</span>
-                  </span>
-                ))}
-              </span>
-            </a>
-            <a href="/docs/cli" className={`${box} flex min-w-0 flex-col gap-3.5 p-7 transition hover:outline-lk-gray`}>
-              <span className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[22px] leading-[28px] font-semibold tracking-[-0.6px]">CLI</span>
-                <span className={`${chip} text-lk-lime`}>{cli.commands.length} commands · --json</span>
-              </span>
-              <span className="text-[16px] leading-[26px] text-lk-muted">The same features from your terminal or scripts. Add --json to any command for machine-readable output.</span>
-              <span className={codeBox}>
-                {terminal.map((l) => (
-                  <span key={l} className="text-lk-lime">
-                    $ {l}
-                  </span>
-                ))}
-              </span>
-            </a>
-            <a href="/docs/api" className={`${box} flex min-w-0 flex-col gap-3.5 p-7 transition hover:outline-lk-gray`}>
-              <span className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[22px] leading-[28px] font-semibold tracking-[-0.6px]">{api.title}</span>
-                <span className={`${chip} text-lk-lime`}>{apiOperations.length} endpoints</span>
-              </span>
-              <span className="text-[16px] leading-[26px] text-lk-muted">{api.description}</span>
-              <span className={codeBox}>
-                {apiOperations.slice(0, 5).map((o) => (
-                  <span key={o.id} className="text-lk-lime">
-                    {o.method} {o.path}
-                  </span>
-                ))}
-              </span>
-            </a>
-          </div>
-        </section>
-
-        <section className={`${section} grid gap-x-6 pb-24 md:grid-cols-3`}>
-          {[
-            { icon: KeyRound, title: "API keys", body: "For scripts and self-hosted servers without Google or email sign-in. Agents sign in with the browser.", href: "/docs/api-keys" },
-            { icon: FileText, title: "Edit these docs", body: "Every page is in the repo. Spot something wrong? Open a pull request.", href: `${site.githubUrl}/tree/main/apps/web/src/app/docs` },
-            { icon: Mail, title: "Ask on GitHub", body: "Questions and bugs go to GitHub issues, where the answers stay findable.", href: `${site.githubUrl}/issues`, github: true },
-          ].map(({ icon: Icon, title, body, href, github }) => (
-            <a key={title} href={href} className="group flex gap-3.5 border-t border-lk-line py-[18px]">
-              {github ? <GitHubIcon className="mt-1 size-[18px] shrink-0 text-lk-lime" /> : <Icon className="mt-1 size-[18px] shrink-0 text-lk-lime" />}
-              <span className="flex flex-col gap-1">
-                <span className="font-semibold text-lk-fg group-hover:text-lk-lime">{title}</span>
-                <span className="text-[15px] leading-[1.55] text-lk-muted">{body}</span>
-              </span>
-            </a>
+            </li>
           ))}
-        </section>
-      </main>
-      <LkFooter />
-    </div>
+        </ul>
+      </Section>
+    </SitePage>
   );
 }
