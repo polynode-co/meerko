@@ -68,6 +68,31 @@ export function Dialog({ title, onClose, children, width = 480 }: { title: React
   );
 }
 
+/**
+ * A menu from the left, for a phone. `children` fill it, starting with a Glow if it has one. It closes when the screen
+ * gets as wide as `lg`, where the menu it stands in for is on the page.
+ */
+export function Drawer({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useModal(onClose, false);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const change = () => wide.matches && close.current();
+    wide.addEventListener("change", change);
+    return () => wide.removeEventListener("change", change);
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={label} tabIndex={-1} className={base}>
+      <div className="h-full" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="relative isolate flex h-full w-[280px] max-w-[85vw] flex-col overflow-y-auto bg-white shadow-kit-drawer">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
 /** A panel from the right, full width on a phone. `avatar` is up to two letters; `extra` sits under the subtitle (chips). */
 export function SidePanel({ title, subtitle, avatar, extra, onClose, children, foot, width = 440 }: { title: ReactNode; subtitle?: ReactNode; avatar?: string; extra?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; width?: number }) {
   const id = useId();
