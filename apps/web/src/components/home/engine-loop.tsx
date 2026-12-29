@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "../ui/brand";
 import css from "./engine-loop.module.css";
 import home from "./home.module.css";
+import { usePlay } from "./use-play";
 
 // The four circles as a short looping story: Claude finds leads, ChatGPT writes, you approve, Meerko sends and catches
 // the reply. The motion is all CSS (engine-loop.module.css, 18s); this file only starts and pauses it, and shows a note
@@ -100,27 +101,9 @@ const chips: [className: string, text: string][] = [
 
 export function EngineLoop() {
   const stage = useRef<HTMLDivElement>(null);
-  const [play, setPlay] = useState<"on" | "paused">();
-  const [focus, setFocus] = useState<{ part: string; tool?: string } | null>(null);
-
   // Runs only on screen in a visible tab. It starts the first time it is seen, from the still picture.
-  useEffect(() => {
-    let seen = false;
-    const update = () => setPlay((was) => (seen && !document.hidden ? "on" : was && "paused"));
-    const io = new IntersectionObserver(
-      ([e]) => {
-        seen = e!.isIntersecting;
-        update();
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(stage.current!);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      io.disconnect();
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, []);
+  const play = usePlay(stage, 0.4);
+  const [focus, setFocus] = useState<{ part: string; tool?: string } | null>(null);
 
   // A tapped note stays until the next tap elsewhere.
   useEffect(() => {

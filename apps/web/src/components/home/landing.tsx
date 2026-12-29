@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CornerDownLeft, EllipsisVertical, House, Inbox, Layers, Lock, MessageCircle, RotateCw, Send, SlidersHorizontal, Star, UserSearch } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, CornerDownLeft, Inbox, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
 import { DM_Mono, Fustat } from "next/font/google";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -14,6 +14,7 @@ import { MailboxFigure, SequenceFigure, StackFigure, SwitchFigure } from "./figu
 import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeaderBar } from "./header-bar";
+import { HeroDemo } from "./hero-demo";
 import css from "./home.module.css";
 import { Badge, Cubes, Head, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
 import { Plans } from "./plans";
@@ -97,7 +98,7 @@ async function Nav() {
 function Hero() {
   return (
     <section className="relative px-5 pt-[116px] pb-10 lg:min-h-[648px] lg:pt-[174px] lg:pb-[22px]">
-      <div aria-hidden className={`${css.heroGlow} absolute inset-0 overflow-hidden`}>
+      <div aria-hidden className={`${css.heroGlow} absolute inset-x-0 top-0 -bottom-[400px] overflow-hidden`}>
         <Cubes id="cubes-hero" />
       </div>
       <div className="relative flex flex-col items-center gap-1">
@@ -139,16 +140,9 @@ function Hero() {
   );
 }
 
-// ------------------------------------------------------------------ product window + logo wall
+// ------------------------------------------------------------------ demo + logo wall
 
-const people: [name: string, title: string, company: string, verified: boolean][] = [
-  ["Lucía M.", "Head of Growth", "Ledgr", true],
-  ["Pau R.", "Growth Lead", "Tallyo", true],
-  ["Ana L.", "VP Growth", "Fondeo", true],
-  ["Irene P.", "Growth Manager", "Bancal", false],
-];
-
-/** The email waiting for a yes: in the product window and beside the last step. A picture, not a control. */
+/** The email waiting for a yes: beside the last step. A picture, not a control. */
 function ApprovalCard({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-4 bg-white p-6 text-left shadow-[0_8px_60px_rgb(0_0_0/0.16)] ${className}`}>
@@ -175,75 +169,6 @@ function ApprovalCard({ className = "" }: { className?: string }) {
   );
 }
 
-function ProductWindow() {
-  const icon = "size-4 text-[#444]";
-  return (
-    <figure className="relative w-full max-w-[980px]">
-      <Ticks />
-      <div aria-hidden className="flex flex-col gap-4 bg-[#fafafa] p-3 lg:h-[95px] lg:gap-6">
-        <span className="flex gap-2.5">
-          {["#ff5c5f", "#fac800", "#34c759"].map((c) => (
-            <span key={c} className="size-3 rounded-full" style={{ background: c }} />
-          ))}
-        </span>
-        <span className="flex items-center gap-4 lg:gap-[27px]">
-          <span className="hidden gap-2.5 sm:flex">
-            <ArrowLeft className={icon} strokeWidth={1.75} />
-            <ArrowRight className={`${icon} opacity-40`} strokeWidth={1.75} />
-            <RotateCw className={icon} strokeWidth={1.75} />
-            <House className={icon} strokeWidth={1.75} />
-          </span>
-          <span className={`${css.inter} flex h-[33px] flex-1 items-center gap-6 rounded-[15px] border border-black/12 bg-white px-3 text-[14px] tracking-[0.25px]`}>
-            <Lock className="size-3 fill-[#444] text-[#444]" />
-            meerko.ai/app
-            <Star className="ml-auto size-3.5 text-[#444]" strokeWidth={1.75} />
-          </span>
-          <span className="flex items-center gap-2">
-            <LogoMark size={18} />
-            <EllipsisVertical className="size-4 text-[#444]" />
-          </span>
-        </span>
-      </div>
-      <div className={`${css.floor} relative flex flex-col gap-5 p-4 pt-6 pb-14 sm:p-8 sm:pb-14 lg:h-[561px] lg:p-0`}>
-        <div className="border border-black/10 bg-white lg:absolute lg:top-[64px] lg:left-[60px] lg:w-[560px]">
-          <p className="flex items-start gap-3 border-b border-black/10 px-5 py-4 text-[15px] leading-[1.4] tracking-[-0.1px]">
-            <Logo src={logo.claude} size={18} className="mt-0.5" />
-            Find 20 heads of growth at Series A fintechs in Spain and verify their emails.
-          </p>
-          <table className="w-full text-left text-[14px]">
-            <thead className="text-[13px] text-black/60">
-              <tr>
-                <th className="px-5 py-2.5 font-normal">Name</th>
-                <th className="hidden py-2.5 font-normal sm:table-cell">Title</th>
-                <th className="py-2.5 font-normal">Company</th>
-                <th className="py-2.5 pr-5 font-normal">Email</th>
-              </tr>
-            </thead>
-            <tbody>
-              {people.map(([name, title, company, verified]) => (
-                <tr key={name} className="border-t border-black/[0.07]">
-                  <td className="px-5 py-3">{name}</td>
-                  <td className="hidden py-3 text-black/65 sm:table-cell">{title}</td>
-                  <td className="py-3 text-black/65">{company}</td>
-                  <td className={`py-3 pr-5 ${verified ? "text-[#0b7a63]" : "text-black/60"}`}>
-                    <span className="inline-flex items-center gap-1.5">
-                      {verified && <Check aria-hidden className="size-3.5" />}
-                      {verified ? "verified" : "no email, no charge"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="border-t border-black/[0.07] px-5 py-3 text-[13px] text-black/60">Fintech growth, Spain · 20 people · 17 verified</p>
-        </div>
-        <ApprovalCard className="lg:absolute lg:top-[152px] lg:right-[60px] lg:w-[366px]" />
-        <figcaption className={`${css.mono} absolute bottom-4 left-4 text-[12px] text-black/60 lg:left-[60px]`}>Example run. The people and companies are made up.</figcaption>
-      </div>
-    </figure>
-  );
-}
-
 const worksWith: [name: string, src: string, href: string][] = [
   ["Claude", logo.claude, "/claude"],
   ["ChatGPT", logo.chatgpt, "/chatgpt"],
@@ -257,11 +182,11 @@ const worksWith: [name: string, src: string, href: string][] = [
 
 function Showcase() {
   return (
-    <section aria-label="Product example" className="relative flex flex-col items-center gap-6 px-5 pt-5 pb-16 sm:px-10 lg:pb-[100px]">
+    <section aria-label="Product example" className="relative flex flex-col items-center gap-6 overflow-x-clip px-5 pt-5 pb-16 sm:px-10 lg:pb-[100px]">
       <div aria-hidden className={`${css.stage} ${css.stageGlow} absolute inset-x-0 bottom-0 h-[610px] overflow-hidden`}>
         <Cubes id="cubes-stage" />
       </div>
-      <ProductWindow />
+      <HeroDemo />
       <div className="relative flex w-full flex-col items-center gap-6 py-[31px]">
         <h2 className={`${body} flex h-10 items-center`}>Works with</h2>
         <ul className="grid w-full max-w-[950px] grid-cols-2 gap-1 md:grid-cols-4">

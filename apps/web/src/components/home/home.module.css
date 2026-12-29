@@ -26,7 +26,7 @@
 }
 
 /* The glows. Each fades to the page before its box ends. */
-/* The hero's is strongest behind the nav. One eased mask takes colour and cubes down together, to nothing at the end. */
+/* The hero's is strongest behind the nav and runs on under the demo. One eased mask takes colour and cubes down together. */
 .heroGlow {
   background:
     radial-gradient(52% 130% at 52% 0%, color-mix(in srgb, var(--glow-deep) 80%, transparent), transparent),
@@ -35,15 +35,16 @@
   mask-image: linear-gradient(
     to bottom,
     #000,
-    rgb(0 0 0 / 0.93) 10%,
-    rgb(0 0 0 / 0.81) 20%,
-    rgb(0 0 0 / 0.67) 30%,
-    rgb(0 0 0 / 0.53) 40%,
-    rgb(0 0 0 / 0.4) 50%,
-    rgb(0 0 0 / 0.28) 60%,
-    rgb(0 0 0 / 0.18) 70%,
-    rgb(0 0 0 / 0.095) 80%,
-    rgb(0 0 0 / 0.035) 90%,
+    rgb(0 0 0 / 0.93) 6%,
+    rgb(0 0 0 / 0.81) 13%,
+    rgb(0 0 0 / 0.67) 19%,
+    rgb(0 0 0 / 0.54) 25%,
+    rgb(0 0 0 / 0.42) 32%,
+    rgb(0 0 0 / 0.31) 40%,
+    rgb(0 0 0 / 0.22) 50%,
+    rgb(0 0 0 / 0.145) 60%,
+    rgb(0 0 0 / 0.08) 72%,
+    rgb(0 0 0 / 0.03) 86%,
     transparent
   );
 }
@@ -72,15 +73,6 @@
 }
 .sceneInk {
   flood-color: color-mix(in oklab, var(--accent) 58%, black);
-}
-
-/* The product window's floor: a few pale squares. */
-.floor {
-  background-color: #fff;
-  background-image: linear-gradient(#f6f6f6, #f6f6f6), linear-gradient(#f8f8f8, #f8f8f8), linear-gradient(#f7f7f7, #f7f7f7), linear-gradient(#f8f8f8, #f8f8f8), linear-gradient(#f6f6f6, #f6f6f6), linear-gradient(#f8f8f8, #f8f8f8);
-  background-repeat: no-repeat;
-  background-size: 82px 82px;
-  background-position: 326px 0, 0 156px, 82px 486px, 734px 72px, 898px 156px, 816px 322px;
 }
 
 .strip {

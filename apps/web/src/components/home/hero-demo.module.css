@@ -1,0 +1,229 @@
+/*
+ * The hero's demo: one 15s clock for every part, so 1% is 0.15s. Without the animations (reduced motion, no script) each
+ * part sits in its finished state. Until `data-play` is "on" (use-play.ts) the clock waits, at the empty prompt at first.
+ *
+ *   1-12%  the prompt is typed and sent      39-45%  the cursor goes to Approve and presses
+ *  13-25%  leads come in and are checked     46%     sent
+ *  25-28%  the email slides in, waiting      59-64%  a reply, the follow-ups stop; held until 95%
+ */
+.stage {
+  --loop: 15s;
+}
+.prompt {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-line) 32%, transparent),
+    0 12px 40px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.card,
+.reply {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-line) 12%, transparent),
+    0 24px 70px color-mix(in srgb, var(--accent-ink) 20%, transparent);
+}
+/* Hairlines that thin out at both ends, so the list has no box. */
+.line {
+  background: linear-gradient(to right, transparent, rgb(0 0 0 / 0.13) 12%, rgb(0 0 0 / 0.13) 80%, transparent) top / 100% 1px no-repeat;
+}
+.caret {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.caret::before {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 0;
+  width: 2px;
+  background: var(--accent-line);
+}
+.searching,
+.checking,
+.waiting {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .stage :is(.typed, .caret, .send, .search, .searching, .found, .row, .checking, .checked, .card, .waiting, .approve, .cursor, .sent, .reply, .stopped) {
+    animation: var(--loop) cubic-bezier(0.2, 0.7, 0.3, 1) infinite both paused;
+  }
+  .stage[data-play="on"] :is(.typed, .caret, .send, .search, .searching, .found, .row, .checking, .checked, .card, .waiting, .approve, .cursor, .sent, .reply, .stopped) {
+    animation-play-state: running;
+  }
+  .stage .typed,
+  .stage .caret {
+    animation-timing-function: steps(26);
+  }
+  .stage .chunk:nth-child(1) .typed {
+    animation-name: type-1;
+  }
+  .stage .chunk:nth-child(2) .typed {
+    animation-name: type-2;
+  }
+  .stage .chunk:nth-child(3) .typed {
+    animation-name: type-3;
+  }
+  .stage .chunk:nth-child(1) .caret {
+    animation-name: caret-1;
+  }
+  .stage .chunk:nth-child(2) .caret {
+    animation-name: caret-2;
+  }
+  .stage .chunk:nth-child(3) .caret {
+    animation-name: caret-3;
+  }
+  .stage .send {
+    animation-name: send;
+  }
+  .stage .search {
+    animation-name: search;
+  }
+  .stage .searching {
+    animation-name: searching;
+  }
+  .stage .found {
+    animation-name: found;
+  }
+  /* Rows follow each other by a delay; their keyframes end early enough for the last one to be gone by the restart. */
+  .stage :is(.row, .checking, .checked) {
+    animation-delay: calc(var(--i) * 0.2s);
+  }
+  .stage .row {
+    animation-name: row;
+  }
+  .stage .checking {
+    animation-name: checking;
+  }
+  .stage .checked {
+    animation-name: checked;
+  }
+  .stage .card {
+    animation-name: card;
+  }
+  .stage .waiting {
+    animation-name: waiting;
+  }
+  .stage .approve {
+    animation-name: approve;
+  }
+  .stage .cursor {
+    animation-name: cursor;
+  }
+  .stage .sent {
+    animation-name: sent;
+  }
+  .stage .reply {
+    animation-name: reply;
+  }
+  .stage .stopped {
+    animation-name: stopped;
+  }
+}
+
+/* ---- 1. the prompt ---- */
+@keyframes type-1 {
+  0%, 1% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  5%, 95% { clip-path: inset(0); opacity: 1; animation-timing-function: linear; }
+  97%, 100% { clip-path: inset(0); opacity: 0; }
+}
+@keyframes type-2 {
+  0%, 5% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  8.5%, 95% { clip-path: inset(0); opacity: 1; animation-timing-function: linear; }
+  97%, 100% { clip-path: inset(0); opacity: 0; }
+}
+@keyframes type-3 {
+  0%, 8.5% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  12%, 95% { clip-path: inset(0); opacity: 1; animation-timing-function: linear; }
+  97%, 100% { clip-path: inset(0); opacity: 0; }
+}
+@keyframes caret-1 {
+  0%, 1% { transform: none; opacity: 1; }
+  4.99% { transform: translateX(100%); opacity: 1; }
+  5%, 98.99% { transform: none; opacity: 0; }
+  99%, 100% { transform: none; opacity: 1; }
+}
+@keyframes caret-2 {
+  0%, 4.99% { transform: none; opacity: 0; }
+  5% { transform: none; opacity: 1; }
+  8.49% { transform: translateX(100%); opacity: 1; }
+  8.5%, 100% { transform: none; opacity: 0; }
+}
+@keyframes caret-3 {
+  0%, 8.49% { transform: none; opacity: 0; }
+  8.5% { transform: none; opacity: 1; }
+  12%, 13% { transform: translateX(100%); opacity: 1; }
+  13.01%, 100% { transform: none; opacity: 0; }
+}
+@keyframes send {
+  0%, 12% { transform: none; }
+  13% { transform: scale(0.84); }
+  15%, 100% { transform: none; }
+}
+
+/* ---- 2. the leads ---- */
+@keyframes search {
+  0%, 13% { opacity: 0; }
+  15%, 95% { opacity: 1; }
+  97%, 100% { opacity: 0; }
+}
+@keyframes searching {
+  0%, 24% { opacity: 1; }
+  25.5%, 100% { opacity: 0; }
+}
+@keyframes found {
+  0%, 24.5% { opacity: 0; }
+  26%, 100% { opacity: 1; }
+}
+@keyframes row {
+  0%, 14% { opacity: 0; transform: translateY(10px); }
+  16.5%, 93% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes checking {
+  0%, 18.5% { opacity: 1; }
+  19.5%, 100% { opacity: 0; }
+}
+@keyframes checked {
+  0%, 19% { opacity: 0; transform: scale(0.9); }
+  20.5% { opacity: 1; transform: scale(1.06); }
+  22%, 100% { opacity: 1; transform: none; }
+}
+
+/* ---- 3. the email, and your yes ---- */
+@keyframes card {
+  0%, 25% { opacity: 0; transform: translate(28px, 18px); }
+  29%, 95% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes waiting {
+  0%, 45.5% { opacity: 1; }
+  47%, 100% { opacity: 0; }
+}
+@keyframes cursor {
+  0%, 35% { opacity: 0; transform: translate(70px, 90px); }
+  37% { opacity: 1; transform: translate(70px, 90px); animation-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1); }
+  42.5% { opacity: 1; transform: none; }
+  43.5% { opacity: 1; transform: scale(0.86); }
+  45%, 100% { opacity: 1; transform: none; }
+}
+@keyframes approve {
+  0%, 42.5% { transform: none; }
+  43.5% { transform: scale(0.92); }
+  45%, 100% { transform: none; }
+}
+@keyframes sent {
+  0%, 46% { opacity: 0; transform: translateY(6px); }
+  48.5%, 100% { opacity: 1; transform: none; }
+}
+
+/* ---- 4. the reply ---- */
+@keyframes reply {
+  0%, 59% { opacity: 0; transform: translateY(16px); }
+  62%, 95% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes stopped {
+  0%, 65% { opacity: 0; }
+  67.5%, 100% { opacity: 1; }
+}
