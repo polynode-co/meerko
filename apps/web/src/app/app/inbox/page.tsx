@@ -1,15 +1,22 @@
-import { ArrowLeft, CheckCheck, Inbox, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Inbox, Reply as ReplyIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { Reply } from "@meerko/sdk";
 import { DraftPanel } from "@/components/app/draft-panel";
-import { Thread } from "@/components/app/thread";
-import { AgentHint, EmptyState, formatWhen, headLink, intentTone, label, Page, PageHeader, Pill } from "@/components/app/ui";
-import { conversations, needYouCount, preview } from "@/lib/inbox";
+import { MailboxAlert } from "@/components/app/mailbox-alert";
 import { NextStep } from "@/components/app/next-step";
+import { IntentChip } from "@/components/app/outreach-chips";
+import { Thread } from "@/components/app/thread";
+import { formatWhen, Page } from "@/components/app/ui";
+import { focusRing, linkClass } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeading } from "@/components/ui/heading";
+import { AgentHint } from "@/components/ui/notice";
+import { Tabs } from "@/components/ui/tabs";
+import { conversations, needYouCount, preview } from "@/lib/inbox";
 import { load } from "@/lib/meerko";
 
-// "WS3 · Inbox" (xhEIF) and "WS3 · Inbox empty" (LyBVE) in docs/design/meerko.pen: one entry per conversation on the
-// left, the thread as a chat on the right, and the draft docked under it.
+// One entry per conversation on the left, the thread as a chat on the right, and the draft docked under it.
 
 const views = {
   needs: { label: "Needs you", opts: { needsYou: true } },
@@ -25,13 +32,14 @@ type View = keyof typeof views;
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string }> }) {
   const sp = await searchParams;
   const view: View = sp.view && sp.view in views ? (sp.view as View) : "needs";
-  const [replies, drafts, waiting, onboarding] = await load((c) =>
+  const [replies, drafts, waiting, onboarding, mailboxes] = await load((c) =>
     Promise.all([
       c.listReplies({ ...views[view].opts, limit: 100 }),
       c.listDrafts(),
       // The "need you" number is the same in every tab, and the same as the sidebar's and the Overview's.
       view === "needs" ? null : c.listReplies({ ...views.needs.opts, limit: 100 }),
       c.getOnboarding(),
+      c.listMailboxes(),
     ]),
   );
   const convs = conversations(replies, drafts);
@@ -59,55 +67,76 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const needYou = needYouCount(waiting ?? replies);
   const ready = convs.filter((c) => c.draft).length;
 
-  return (
-    <Page className="lg:h-[calc(100dvh-52px)] lg:min-h-[640px]">
-      <PageHeader
-        title="Inbox"
-        meta={`${needYou} need you · ${ready} ${ready === 1 ? "draft" : "drafts"} ready`}
-        actions={
-          <nav aria-label="Filter replies" className="flex flex-wrap gap-0.5 rounded-md border border-lk-line bg-white p-[3px]">
-            {(Object.keys(views) as View[]).map((v) => (
-              <Link
-                key={v}
-                href={href({ view: v })}
-                aria-current={v === view ? "page" : undefined}
-                className={`flex items-center gap-1.5 rounded px-2.5 py-[5px] text-[12.5px] transition ${
-                  v === view ? "bg-ws-soft font-semibold text-lk-fg" : "text-lk-muted hover:text-lk-fg"
-                }`}
-              >
-                {views[v].label}
-                {v === "needs" && needYou > 0 && <span className="font-mono text-[10.5px] font-normal text-lk-dim">{needYou}</span>}
-              </Link>
-            ))}
-          </nav>
-        }
-      />
+  // A reply goes from the mailbox that got it. With one mailbox, or all of them down, that's settled; when only some
+  // are, the sequence says which mailbox this lead has.
+  const lost = mailboxes.filter((m) => m.status === "error").map((m) => m.email);
+  const allLost = lost.length > 0 && lost.length === mailboxes.length;
+  const sequenceId = answerTo?.sequenceId;
+  const leadMailbox =
+    lost.length > 0 && !allLost && sequenceId
+      ? await load((c) => c.sequenceRecipients(sequenceId).then((rs) => rs.find((r) => r.email.toLowerCase() === answerTo.from.toLowerCase())?.mailboxEmail, () => null))
+      : null;
+  const blocked = allLost || (!!leadMailbox && lost.includes(leadMailbox));
 
-      <div className="flex min-h-[420px] flex-1 overflow-hidden rounded-lg border border-lk-line bg-white lg:min-h-0">
+  return (
+    <Page className={`lg:h-[calc(100dvh-52px)] ${lost.length ? "lg:min-h-[760px]" : "lg:min-h-[640px]"}`}>
+      <div className={picked ? "max-lg:hidden" : ""}>
+        <PageHeading
+          title="Inbox"
+          meta={`${needYou} need you · ${ready} ${ready === 1 ? "draft" : "drafts"} ready`}
+          actions={
+            <Tabs
+              label="Filter replies"
+              value={view}
+              items={(Object.keys(views) as View[]).map((v) => ({ value: v, label: views[v].label, href: href({ view: v }), count: v === "needs" && needYou > 0 ? needYou : undefined }))}
+            />
+          }
+        />
+      </div>
+
+      {lost.length > 0 && (
+        <MailboxAlert action="Reconnect in Connections">
+          Meerko lost access to {lost.join(", ")}.{" "}
+          {allLost
+            ? `New replies don't arrive and nothing can be sent until you reconnect ${lost.length === 1 ? "it" : "them"}.`
+            : `${lost.length === 1 ? "Its replies don't arrive and it can't send until you reconnect it" : "Their replies don't arrive and they can't send until you reconnect them"}. Your other mailboxes keep working.`}
+        </MailboxAlert>
+      )}
+
+      <div
+        className={`flex min-h-[420px] flex-1 overflow-hidden border-kit-line bg-white lg:min-h-0 ${
+          convs.length ? "border-y max-sm:-mx-4 sm:rounded-kit-lg sm:border" : "rounded-kit-lg border"
+        }`}
+      >
         {convs.length === 0 ? (
-          <div className="grid flex-1 place-items-center">
+          <div className="grid min-w-0 flex-1 place-items-center">
             {view === "needs" ? (
-              <div className="flex flex-col items-center gap-2.5 px-6 py-12 text-center">
-                <span className="grid size-9 place-items-center rounded-lg bg-ws-acc-soft">
-                  <CheckCheck className="size-[18px] text-ws-acc-ink" />
-                </span>
-                <p className="text-[14px] font-semibold text-lk-fg">All caught up</p>
-                <p className="font-mono text-[11px] text-lk-muted">Meerko checks your inbox about every minute</p>
-                <span className="mt-3 flex gap-6">
-                  <Link href={href({ view: "all" })} className={`${headLink} font-medium`}>
-                    All replies →
-                  </Link>
-                  <Link href={href({ view: "automatic" })} className={`${headLink} font-medium`}>
-                    Automatic →
-                  </Link>
-                </span>
-              </div>
+              <EmptyState
+                figure="/kit/layers.webp"
+                title="All caught up"
+                actions={
+                  <span className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+                    <Link href={href({ view: "all" })} className={linkClass}>
+                      All replies <ArrowRight aria-hidden />
+                    </Link>
+                    <Link href={href({ view: "automatic" })} className={linkClass}>
+                      Automatic <ArrowRight aria-hidden />
+                    </Link>
+                  </span>
+                }
+              >
+                Meerko checks your inbox about every minute.
+              </EmptyState>
             ) : (
-              <EmptyState icon={Inbox} title="Nothing here yet">
-                <span className="flex flex-col items-center gap-4">
-                  Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
-                  <NextStep onboarding={onboarding} />
-                </span>
+              <EmptyState
+                title="Nothing here yet"
+                actions={
+                  <div className="w-[560px] max-w-full">
+                    <NextStep onboarding={onboarding} />
+                  </div>
+                }
+              >
+                Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
               </EmptyState>
             )}
           </div>
@@ -115,7 +144,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           <>
             <section
               aria-label="Conversations"
-              className={`lk-scroll min-h-0 w-full shrink-0 flex-col overflow-y-auto border-lk-line lg:flex lg:w-[372px] lg:border-r ${picked ? "hidden" : "flex"}`}
+              className={`min-h-0 w-full shrink-0 flex-col overflow-y-auto border-kit-line lg:flex lg:w-[300px] lg:border-r xl:w-[372px] ${picked ? "hidden" : "flex"}`}
             >
               {convs.map((c) => {
                 const r = c.latest;
@@ -127,31 +156,35 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
                     key={c.key}
                     href={href({ reply: r.id })}
                     aria-current={on ? "true" : undefined}
-                    className={`relative flex flex-col gap-1.5 border-b border-lk-line py-3 pr-4 pl-[18px] transition ${on ? "bg-lk-frame" : "hover:bg-lk-frame"}`}
+                    className={`relative flex flex-col gap-2 border-b border-kit-line px-4 py-3.5 transition-colors hover:bg-kit-surface focus-visible:!outline-offset-[-2px] ${focusRing} ${on ? "lg:bg-kit-surface" : ""}`}
                   >
-                    {on && <span className="absolute inset-y-0 left-0 w-[3px] bg-lk-fg" />}
+                    {on && <span className="absolute inset-y-0 left-0 hidden w-[3px] bg-kit-ink lg:block" />}
                     <span className="flex min-w-0 items-baseline gap-2">
-                      <span className={`size-[5px] shrink-0 self-center rounded-full ${c.open > 0 ? "bg-lk-fg" : "bg-transparent"}`} />
-                      <span className={`truncate text-[13.5px] text-lk-fg ${c.open ? "font-semibold" : "font-medium"}`}>{name(r)}</span>
-                      {!!r.row?.company && <span className="truncate text-[12px] text-lk-dim">{String(r.row.company)}</span>}
-                      <span className="ml-auto shrink-0 font-mono text-[10.5px] text-lk-dim">{formatWhen(r.receivedAt)}</span>
+                      {c.open > 0 && <span className="size-[7px] shrink-0 self-center rounded-full bg-kit-ink" />}
+                      <span className={`truncate text-[15px] text-kit-text ${c.open ? "font-semibold" : "font-medium"}`}>{name(r)}</span>
+                      {!!r.row?.company && <span className="truncate text-[14px] text-kit-muted">{String(r.row.company)}</span>}
+                      <span className="ml-auto shrink-0 font-label text-[12px] text-kit-muted">{formatWhen(r.receivedAt)}</span>
                     </span>
-                    <span className={`line-clamp-2 pl-[13px] text-[12.5px] leading-[1.45] ${said && c.open ? "text-lk-fg" : "text-lk-muted"}`}>
+                    <span className={`line-clamp-2 text-[14px] leading-[1.45] break-words ${said && c.open ? "text-kit-text" : "text-kit-muted"}`}>
                       {said ? `“${said}”` : <span className="italic">No message text{r.subject ? ` · ${r.subject}` : ""}</span>}
                     </span>
-                    <span className="flex min-w-0 flex-wrap items-center gap-1.5 pl-[13px]">
-                      <Pill tone={r.intent ? intentTone[r.intent] : "neutral"}>{r.intent ? label(r.intent) : "unclassified"}</Pill>
+                    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <IntentChip intent={r.intent} />
                       {c.draft ? (
-                        <Pill tone="amber">
-                          <Sparkles className="size-[10px]" /> draft ready
-                        </Pill>
+                        <Chip tone="waiting" icon={Sparkles}>
+                          draft ready
+                        </Chip>
                       ) : (
-                        c.open > 0 && <Pill>reply needed</Pill>
+                        c.open > 0 && (
+                          <Chip tone="outline" icon={ReplyIcon}>
+                            reply needed
+                          </Chip>
+                        )
                       )}
-                      <span className="min-w-0 truncate font-mono text-[10.5px] text-lk-dim">
-                        {messages} {messages === 1 ? "msg" : "msgs"}
-                        {r.sequenceName && ` · ${r.sequenceName}`}
-                      </span>
+                    </span>
+                    <span className="min-w-0 truncate font-label text-[12px] text-kit-muted">
+                      {messages} {messages === 1 ? "msg" : "msgs"}
+                      {r.sequenceName && ` · ${r.sequenceName}`}
                     </span>
                   </Link>
                 );
@@ -160,49 +193,51 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
             <section aria-label="Conversation" className={`min-h-0 min-w-0 flex-1 flex-col lg:flex ${picked ? "flex" : "hidden"}`}>
               {!selected || !answerTo ? (
-                <EmptyState icon={Inbox} title="No conversation selected">
-                  Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
-                </EmptyState>
+                <div className="grid flex-1 place-items-center">
+                  <EmptyState icon={Inbox} title="No conversation selected">
+                    Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
+                  </EmptyState>
+                </div>
               ) : (
                 <>
-                  <header className="flex flex-col gap-3 border-b border-lk-line px-5 py-3.5 sm:px-6">
-                    <Link href={href({})} className="flex items-center gap-1.5 text-[12.5px] text-lk-muted hover:text-lk-fg lg:hidden">
-                      <ArrowLeft className="size-3.5" /> All conversations
+                  <header className="flex flex-col gap-3 border-b border-kit-line px-4 py-3.5 sm:px-5">
+                    <Link href={href({})} className={`${linkClass} w-fit !text-kit-muted hover:!text-kit-text lg:hidden`}>
+                      <ArrowLeft aria-hidden /> All conversations
                     </Link>
                     <div className="flex items-center gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ws-soft font-mono text-[11px] font-semibold text-lk-muted">
+                      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-kit-soft text-[13px] font-semibold text-kit-muted">
                         {initials(name(selected))}
                       </span>
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <h2 className="text-[15px] leading-snug font-semibold break-words text-lk-fg">
-                          {name(selected)}
-                          {who(selected) && <span className="ml-1.5 text-[13px] font-normal text-lk-muted">{who(selected)}</span>}
+                        <h2 className="flex flex-wrap items-baseline gap-x-2.5 text-kit-text">
+                          <span className="min-w-0 font-head text-[18px] leading-snug font-semibold break-words">{name(selected)}</span>
+                          {who(selected) && <span className="min-w-0 text-[14px] font-normal break-words text-kit-muted">{who(selected)}</span>}
                         </h2>
-                        <p className="truncate font-mono text-[10.5px] text-lk-dim">{[selected.from, selected.sequenceName].filter(Boolean).join(" · ")}</p>
+                        <p className="truncate text-[13px] text-kit-muted">{[selected.from, selected.sequenceName].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                        <Pill tone={selected.intent ? intentTone[selected.intent] : "neutral"}>
-                          {selected.intent ? label(selected.intent) : "unclassified"}
-                        </Pill>
-                        {current.replies.length > 1 && <Pill>{current.replies.length} replies</Pill>}
+                      <div className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:flex-col max-sm:items-end">
+                        <IntentChip intent={selected.intent} />
+                        {current.replies.length > 1 && <Chip>{current.replies.length} replies</Chip>}
                       </div>
                     </div>
                   </header>
 
-                  <div className="lk-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                  <div tabIndex={0} role="group" aria-label="Messages" className={`min-h-0 flex-1 overflow-y-auto px-4 py-5 focus-visible:!outline-offset-[-2px] sm:px-5 ${focusRing}`}>
                     <Thread messages={selected.thread} prospect={name(selected)} highlightId={answerTo.handledAt ? undefined : answerTo.id} />
                   </div>
 
-                  <footer className="lk-scroll max-h-[50%] shrink-0 overflow-y-auto border-t border-lk-line bg-white px-5 py-4 sm:px-6">
+                  {/* Yellow only while a draft waits for approval. */}
+                  <footer className={`shrink-0 overflow-y-auto px-4 py-4 sm:px-5 lg:max-h-[55%] ${draft ? "border-t-2 border-kit-accent bg-kit-accent-soft" : "border-t border-kit-line bg-white"}`}>
                     <DraftPanel
                       key={answerTo.id}
                       replyId={answerTo.id}
                       intent={answerTo.intent}
                       draft={draft ? { id: draft.id, body: draft.body } : null}
                       answered={answered}
+                      blocked={blocked}
                     />
                     {!draft && !answered && (
-                      <div className="pt-3">
+                      <div className="pt-4">
                         <AgentHint command="draft replies to my new replies">Or let your agent draft it.</AgentHint>
                       </div>
                     )}

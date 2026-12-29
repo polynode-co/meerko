@@ -1,9 +1,10 @@
-import { Bot } from "lucide-react";
-import { AgentHint, Card, EmptyState, Page, PageHeader } from "@/components/app/ui";
 import { NewRoutine, Routines } from "@/components/app/autopilot";
+import { Page } from "@/components/app/ui";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeading } from "@/components/ui/heading";
+import { AgentHint } from "@/components/ui/notice";
 import { load } from "@/lib/meerko";
-
-// "WS3 · Autopilot" (XDlOc) in docs/design/meerko.pen.
 
 export default async function AutopilotPage() {
   const [routines, me] = await load((c) => Promise.all([c.listRoutines(), c.me()]));
@@ -23,7 +24,7 @@ export default async function AutopilotPage() {
 
   return (
     <Page>
-      <PageHeader
+      <PageHeading
         title="Autopilot"
         meta={
           routines.length === 0
@@ -35,12 +36,17 @@ export default async function AutopilotPage() {
         actions={<NewRoutine hasReplies={hasReplies} />}
       />
       {routines.length === 0 ? (
-        <Card>
-          <EmptyState icon={Bot} title="No routines yet">
-            <span className="flex flex-col items-center gap-4">
-              A brief your AI follows: answer new replies, or find ten leads every weekday morning.
-              <AgentHint command="create a Meerko routine that drafts answers to my new replies">Your agent can set it up too.</AgentHint>
-            </span>
+        <Card className="grid place-items-center sm:min-h-[600px]">
+          <EmptyState
+            figure="/kit/switch.webp"
+            title="No routines yet"
+            actions={
+              <div className="w-[640px] max-w-full">
+                <AgentHint command="create a Meerko routine that drafts answers to my new replies">Your agent can set it up too.</AgentHint>
+              </div>
+            }
+          >
+            A brief your AI follows: answer new replies, or find ten leads every weekday morning.
           </EmptyState>
         </Card>
       ) : (

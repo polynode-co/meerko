@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import type { Onboarding, OnboardingStep } from "@meerko/sdk";
-import { buttonClass } from "@/components/app/ui";
+import { ButtonLink } from "@/components/ui/button";
+import { capsLabel } from "@/components/ui/card";
 import { STEP_HREF, STEP_TITLE } from "@/lib/onboarding";
 
 /**
@@ -13,16 +13,16 @@ export function NextStep({ onboarding, skip, why }: { onboarding: Onboarding; sk
   const step = onboarding.next_step;
   if (!step || step === skip) return null;
   return (
-    <span className="flex flex-col items-center gap-2.5 rounded-lg border border-lk-line bg-lk-frame px-4 py-3 sm:flex-row sm:gap-4">
-      <span className="flex flex-col gap-0.5 text-center sm:text-left">
-        <span className="font-mono text-[10px] tracking-[1px] text-lk-dim uppercase">
+    <div className="flex w-full flex-col gap-3 rounded-kit border border-kit-line bg-white px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className={capsLabel}>
           Next step · {onboarding.done_count} of {onboarding.steps.length} done
         </span>
-        <span className="text-[13px] text-lk-fg">{why?.[step] ?? STEP_TITLE[step]}</span>
+        <span className="text-[14px] leading-[1.35] text-kit-text">{why?.[step] ?? STEP_TITLE[step]}</span>
       </span>
-      <Link href={STEP_HREF[step]} className={buttonClass("primary", "sm")}>
-        {STEP_TITLE[step]} <ArrowRight />
-      </Link>
-    </span>
+      <ButtonLink href={STEP_HREF[step]} variant="accent" icon={<ArrowRight aria-hidden />} className="max-sm:w-full">
+        {STEP_TITLE[step]}
+      </ButtonLink>
+    </div>
   );
 }

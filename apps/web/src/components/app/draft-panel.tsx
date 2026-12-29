@@ -1,82 +1,83 @@
 "use client";
 
-import { CheckCheck, ChevronDown, Send, Sparkles } from "lucide-react";
-import { useState, useTransition } from "react";
+import { CheckCheck, Send, Sparkles } from "lucide-react";
+import { useId, useState, useTransition } from "react";
 import { REPLY_INTENTS } from "@meerko/sdk/constants";
 import { approveDraft, classifyReply, discardDraft, sendReply, type ActionResult } from "@/app/app/actions";
-import { buttonClass, field, intentTone, label, monoLabel, type PillTone } from "./ui";
-
-// "WS3 · Inbox" (xhEIF) in docs/design/meerko.pen: the draft docked under the conversation.
-
-const toneText: Record<PillTone, string> = {
-  neutral: "bg-ws-soft text-lk-muted",
-  amber: "bg-ws-acc-soft text-ws-acc-ink",
-  signal: "bg-ws-green-soft text-ws-green",
-  solid: "bg-ws-acc text-lk-fg",
-  blue: "bg-ws-blue-soft text-ws-blue",
-  red: "bg-ws-red-soft text-ws-red",
-};
+import { Button } from "@/components/ui/button";
+import { StatusChip } from "@/components/ui/chip";
+import { labelClass, Select, Textarea } from "@/components/ui/field";
+import { label } from "./ui";
 
 /**
- * The agent's draft answer (edit, set intent, approve or discard), or, with no draft, a box to write the
- * reply yourself. Either way it's sent from the user's mailbox in the same thread.
+ * Docked under the conversation: the agent's draft answer (edit, set intent, approve or discard), or, with no draft,
+ * a box to write the reply yourself. Either way it's sent from the user's mailbox in the same thread.
  * `answered`: the user's email is already the latest in the thread.
+ * `blocked`: the mailbox it would go from needs reconnecting, so sending is off. The server refuses it too.
  */
 export function DraftPanel({
   replyId,
   intent,
   draft,
   answered,
+  blocked = false,
 }: {
   replyId: string;
   intent: string | null;
   draft: { id: string; body: string } | null;
   answered: boolean;
+  blocked?: boolean;
 }) {
   const [body, setBody] = useState(draft?.body ?? "");
   const [composing, setComposing] = useState(false);
   const [current, setCurrent] = useState(intent);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
+  const intentId = useId();
+  const fromId = useId();
   const act = (fn: () => Promise<ActionResult>) => start(async () => setResult(await fn()));
 
   const options = REPLY_INTENTS.filter((i) => i !== "other");
   const known = !!current && (options as readonly string[]).includes(current);
   const intents = (
-    <label className="flex shrink-0 items-center gap-2">
-      <span className={monoLabel}>Intent</span>
-      <span className="relative inline-flex">
-        <select
-          value={current ?? ""}
-          disabled={pending}
-          aria-label="Intent"
-          onChange={(e) => {
-            const i = e.target.value;
-            setCurrent(i);
-            act(() => classifyReply(replyId, i));
-          }}
-          className={`cursor-pointer appearance-none rounded border border-lk-line py-[3px] pr-6 pl-2 font-mono text-[11px] focus:border-lk-fg focus:outline-none disabled:opacity-60 ${
-            toneText[current ? (intentTone[current] ?? "neutral") : "neutral"]
-          }`}
-        >
-          {!known && (
-            <option value={current ?? ""} disabled>
-              {current ? label(current) : "unclassified"}
-            </option>
-          )}
-          {options.map((i) => (
-            <option key={i} value={i}>
-              {label(i)}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute top-1/2 right-1.5 size-3 -translate-y-1/2 text-lk-dim" />
-      </span>
-    </label>
+    <span className="flex gap-x-3 gap-y-1.5 max-sm:w-full max-sm:flex-col sm:items-center">
+      <label htmlFor={intentId} className={labelClass}>
+        Intent
+      </label>
+      <Select
+        id={intentId}
+        value={current ?? ""}
+        disabled={pending}
+        wrapClassName="sm:w-[170px]"
+        onChange={(e) => {
+          const i = e.target.value;
+          setCurrent(i);
+          act(() => classifyReply(replyId, i));
+        }}
+      >
+        {!known && (
+          <option value={current ?? ""} disabled>
+            {current ? label(current) : "unclassified"}
+          </option>
+        )}
+        {options.map((i) => (
+          <option key={i} value={i}>
+            {label(i)}
+          </option>
+        ))}
+      </Select>
+    </span>
   );
+  const from = (
+    <span id={fromId} className={`text-[13px] max-sm:hidden ${blocked ? "text-kit-danger" : "text-kit-muted"}`}>
+      {blocked ? "Sending is off until the mailbox is back" : "From your mailbox, same thread"}
+    </span>
+  );
+  // On a phone it closes the panel, under the buttons.
+  const fromPhone = <p className={`text-center text-[13px] sm:hidden ${blocked ? "text-kit-danger" : "text-kit-muted"}`}>{blocked ? "Sending is off until the mailbox is back" : "From your mailbox, same thread"}</p>;
 
   const feedback = result && (
-    <p role="status" className={`text-[12.5px] ${result.ok ? "text-ws-green" : "text-ws-red"}`}>
+    <p role="status" className={`text-[14px] ${result.ok ? "text-kit-success" : "text-kit-danger"}`}>
       {result.ok ? (result.message ?? "Saved") : result.error}
     </p>
   );
@@ -86,48 +87,56 @@ export function DraftPanel({
       <div className="flex flex-col gap-3">
         {answered && !composing ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-lk-line bg-lk-frame px-3.5 py-2.5 text-[13px]">
-              <span className="flex items-center gap-2 text-lk-muted">
-                <CheckCheck className="size-4 text-ws-green" /> You replied. The sequence is stopped for this lead.
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-kit border border-kit-line bg-kit-surface px-4 py-2.5 text-[14px] text-kit-text">
+              <span className="flex items-center gap-2">
+                <CheckCheck aria-hidden className="size-4 shrink-0 text-kit-success" /> You replied. The sequence is stopped for this lead.
               </span>
-              <button onClick={() => setComposing(true)} className={buttonClass("secondary", "sm")}>
+              <Button size="sm" onClick={() => setComposing(true)}>
                 Write a follow-up
-              </button>
+              </Button>
             </div>
             {intents}
           </>
         ) : (
           <section className="flex flex-col gap-3">
-            <textarea
+            <Textarea
+              label="Your reply"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={Math.min(8, Math.max(3, body.split("\n").length + 1))}
               placeholder="Write your reply…"
-              aria-label="Your reply"
-              className={`${field} resize-y rounded-lg px-3.5 py-3 text-[13.5px] leading-[1.6]`}
+              className="resize-y"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-sm:w-full">
                 {intents}
-                <span className="font-mono text-[10.5px] text-lk-dim">your mailbox · same thread</span>
+                {from}
               </span>
-              <button
-                disabled={pending || !body.trim()}
-                onClick={() =>
-                  act(async () => {
-                    const res = await sendReply(replyId, body);
-                    if (res.ok) {
-                      setBody("");
-                      setComposing(false);
-                    }
-                    return res;
-                  })
-                }
-                className={buttonClass("primary")}
-              >
-                <Send /> {pending ? "Sending…" : "Send reply"}
-              </button>
+              <span className="w-full sm:w-auto">
+                <Button
+                  variant="primary"
+                  icon={<Send aria-hidden />}
+                  marked={!blocked}
+                  full
+                  loading={pending}
+                  disabled={blocked || !body.trim()}
+                  aria-describedby={fromId}
+                  onClick={() =>
+                    act(async () => {
+                      const res = await sendReply(replyId, body);
+                      if (res.ok) {
+                        setBody("");
+                        setComposing(false);
+                      }
+                      return res;
+                    })
+                  }
+                >
+                  {pending ? "Sending…" : "Send reply"}
+                </Button>
+              </span>
             </div>
+            {fromPhone}
           </section>
         )}
         {feedback}
@@ -135,36 +144,44 @@ export function DraftPanel({
     );
   }
 
-  // Docked under the conversation: the agent's draft, editable in place, then approve or discard.
   return (
-    <section className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[1px] text-ws-acc-ink uppercase">
-          <Sparkles className="size-3" /> Draft by your agent
+    <section aria-label="Draft waiting for approval" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="[&>span]:bg-white">
+          <StatusChip status="waiting for approval" />
         </span>
-        <span className="text-[12px] text-lk-dim">Nothing sends until you approve</span>
+        <span className="flex items-center gap-1.5 text-[14px] font-semibold text-kit-accent-ink">
+          <Sparkles aria-hidden className="size-3.5" /> Draft by your agent
+        </span>
+        <span className="text-[14px] text-kit-muted sm:ml-auto">Nothing sends until you approve</span>
       </div>
-      <textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
-        aria-label="Draft reply"
-        className={`${field} resize-y rounded-lg px-3.5 py-3 text-[13.5px] leading-[1.6]`}
-      />
+      <Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={Math.min(10, Math.max(4, body.split("\n").length + 1))} aria-label="Draft reply" className="resize-y" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-sm:w-full">
           {intents}
-          <span className="font-mono text-[10.5px] text-lk-dim">your mailbox · same thread</span>
+          {from}
         </span>
-        <div className="flex gap-2">
-          <button disabled={pending} onClick={() => act(() => discardDraft(draft.id))} className={buttonClass("secondary")}>
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col-reverse sm:ml-auto">
+          <Button disabled={pending} onClick={() => act(() => discardDraft(draft.id))} className="max-sm:w-full">
             Discard
-          </button>
-          <button disabled={pending || !body.trim()} onClick={() => act(() => approveDraft(draft.id, body))} className={buttonClass("primary")}>
-            <Send /> {pending ? "Sending…" : "Approve & send"}
-          </button>
+          </Button>
+          <span className="w-full sm:w-auto">
+            <Button
+              variant="primary"
+              icon={<Send aria-hidden />}
+              marked={!blocked}
+              full
+              loading={pending}
+              disabled={blocked || !body.trim()}
+              aria-describedby={fromId}
+              onClick={() => act(() => approveDraft(draft.id, body))}
+            >
+              {pending ? "Sending…" : "Approve & send"}
+            </Button>
+          </span>
         </div>
       </div>
+      {fromPhone}
       {feedback}
     </section>
   );
