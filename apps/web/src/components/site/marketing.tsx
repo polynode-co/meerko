@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, Check, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
-import { Dot, Rule } from "../home/parts";
+import { Dot, Rule } from "../ui/marks";
 import { LogoMark } from "../ui/brand";
 import { card, cardLink, display, h3, label as labelClass, wrap } from "./type";
 

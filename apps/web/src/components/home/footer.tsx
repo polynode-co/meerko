@@ -3,7 +3,6 @@ import { FREE_CREDITS } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { CookieSettingsButton } from "../analytics/cookie-banner";
 import { ANTWORK_URL, directory } from "../site/links";
-import siteCss from "../site/site.module.css";
 import css from "./home.module.css";
 import { Dot, Rule, Ticks, h3 } from "./parts";
 
@@ -13,7 +12,7 @@ import { Dot, Rule, Ticks, h3 } from "./parts";
  */
 export function LightFooter() {
   return (
-    <footer className={`${siteCss.display} overflow-hidden bg-white text-[#0a0a0a]`}>
+    <footer className="overflow-hidden bg-white font-head text-[#0a0a0a]">
       <div className="flex flex-col items-center gap-6 px-5 pt-10 sm:px-10">
         <Rule />
         <p className={`${css.mono} relative mt-6 inline-flex min-h-10 items-center gap-3 px-3.5 py-2 text-[12px] leading-[1.7] text-(--accent-ink)`}>

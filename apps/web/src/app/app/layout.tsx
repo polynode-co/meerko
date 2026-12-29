@@ -14,7 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const mailbox = mailboxes[0] ?? null;
 
   return (
-    <div className="ws3 flex min-h-dvh flex-col bg-white font-sans text-lk-fg lg:flex-row">
+    <div className="light flex min-h-dvh flex-col bg-white font-sans text-lk-fg lg:flex-row">
       <Sidebar
         workspace={me.workspace.name}
         workspaces={workspaces}

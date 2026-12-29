@@ -3,6 +3,7 @@
 import { BadgePercent } from "lucide-react";
 import { useState } from "react";
 import { foundingFirstYear, foundingOffer, proPrices } from "@/lib/pricing";
+import { Segmented } from "../ui/tabs";
 import { display } from "./type";
 
 /** A plan's price: the amount, then what it's per. */
@@ -24,22 +25,16 @@ export function ProPrice() {
   const offerOpen = Date.now() < Date.parse(foundingOffer.endsAt);
   return (
     <div className="flex flex-col gap-6">
-      <div role="group" aria-label="Billing period" className="flex w-fit rounded-[10px] border border-(--line) bg-white p-0.5">
-        {(["Monthly", "Yearly"] as const).map((label) => {
-          const on = (label === "Yearly") === yearly;
-          return (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setYearly(label === "Yearly")}
-              className={`h-8 rounded-[7px] px-3 text-[14px] transition ${on ? "bg-(--surface-2) font-semibold text-(--ink)" : "text-(--text-muted) hover:text-(--ink)"}`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented
+        name="billing"
+        label="Billing period"
+        options={[
+          { value: "month", label: "Monthly" },
+          { value: "year", label: "Yearly" },
+        ]}
+        value={yearly ? "year" : "month"}
+        onChange={(v) => setYearly(v === "year")}
+      />
       <Price amount={`$${yearly ? Math.round(proPrices.year / 12) : proPrices.month}`} per={yearly ? `/ month, $${proPrices.year} a year` : "/ month"} />
       {yearly && offerOpen && (
         <p className="flex gap-2.5 rounded-[10px] border border-(--line) px-3.5 py-3 text-[14px] leading-[22px] font-medium text-(--ink)">

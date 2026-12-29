@@ -2,6 +2,7 @@ import { type LucideIcon, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { ListingLink } from "@/components/analytics/listing-link";
 import type { ListedClient, ListingLocation } from "@/lib/official-listings";
+import { Callout as Note } from "../ui/notice";
 import { Sample } from "./code-block";
 import { NumberTile } from "./marketing";
 import { DataTable } from "./table";
@@ -59,12 +60,11 @@ export function Tool({ name }: { name: string }) {
 }
 
 /** A note with an icon. */
-export function Callout({ icon: Icon = ShieldCheck, children }: { icon?: LucideIcon; children: React.ReactNode }) {
+export function Callout({ icon = ShieldCheck, children }: { icon?: LucideIcon; children: React.ReactNode }) {
   return (
-    <div className={`${card} flex gap-3 rounded-[10px]! px-4 py-3.5 text-[15px] leading-6 text-(--ink)`}>
-      <Icon aria-hidden className="mt-1 size-4 shrink-0 text-(--accent-ink)" />
-      <div className="min-w-0 [&>*+p]:mt-2">{children}</div>
-    </div>
+    <Note icon={icon}>
+      <div className="[&>*+p]:mt-2">{children}</div>
+    </Note>
   );
 }
 

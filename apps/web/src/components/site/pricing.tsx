@@ -4,7 +4,7 @@ import { freePlan, pricingFaq, proPlan, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { CHECKED_ON, stackPrices } from "@/lib/sources";
 import { LogoMark } from "../ui/brand";
-import { ButtonLink } from "./button";
+import { ButtonLink } from "../ui/button";
 import { ArrowLink, CheckList, Faq, LogoTile, Section, SectionHead } from "./marketing";
 import { SitePage } from "./page";
 import { MarketingTop } from "./page-top";
@@ -22,11 +22,11 @@ function Plans() {
         <li className={`${card} flex flex-col gap-6 p-6 sm:p-[31px]`}>
           <h2 className={planName}>{freePlan.name}</h2>
           {/* As tall as Pro's billing switch, so the two prices line up. */}
-          <span aria-hidden className="hidden h-[38px] md:block" />
+          <span aria-hidden className="hidden h-10 md:block" />
           <Price amount={freePlan.price} per={freePlan.per} />
           <p className="text-[17px] leading-6 font-medium text-(--ink)">{freePlan.sub}</p>
           <CheckList items={freePlan.features} className="flex-1 border-t border-(--line) pt-[22px]" />
-          <ButtonLink href={freePlan.href} look="secondary">
+          <ButtonLink href={freePlan.href} trailing={<ArrowRight aria-hidden />}>
             {freePlan.cta}
           </ButtonLink>
         </li>
@@ -38,7 +38,9 @@ function Plans() {
           <ProPrice />
           <p className="text-[17px] leading-6 font-medium text-(--ink)">{proPlan.sub}</p>
           <CheckList items={proPlan.features} className="flex-1 border-t border-(--line) pt-[22px]" />
-          <ButtonLink href={proPlan.href}>{proPlan.cta}</ButtonLink>
+          <ButtonLink href={proPlan.href} variant="primary" trailing={<ArrowRight aria-hidden />}>
+            {proPlan.cta}
+          </ButtonLink>
         </li>
       </ul>
       <div className={`${card} flex flex-col gap-3 p-[23px] sm:flex-row sm:items-center sm:justify-between`}>

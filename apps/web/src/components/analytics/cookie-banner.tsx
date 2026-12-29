@@ -4,8 +4,8 @@ import Image from "next/image";
 import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 import { visitorRegion } from "@/lib/visitor-region";
-import { siteFonts } from "../site/fonts";
 import css from "../site/site.module.css";
+import { buttonClass, focusRing } from "../ui/button";
 
 /** Fired by "Cookie settings" in the footer to ask again. */
 const REOPEN = "meerko:cookie-settings";
@@ -54,11 +54,11 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      // It shows over dark pages too, so it brings the light site's colours and fonts with it.
-      className={`${css.site} ${siteFonts} fixed right-4 bottom-4 left-4 z-50 overflow-hidden rounded-[16px] border border-(--line) shadow-[0_16px_48px_rgb(0_0_0/0.18)] sm:left-auto sm:w-[420px]`}
+      // It shows over dark pages too, so it brings the light site's colours with it. Not `light`: that turns the page white.
+      className={`${css.site} fixed right-4 bottom-4 left-4 z-50 overflow-hidden rounded-[16px] border border-(--line) shadow-[0_16px_48px_rgb(0_0_0/0.18)] sm:left-auto sm:w-[420px]`}
     >
       <div className="relative flex flex-col items-start gap-3 py-[18px] pr-[104px] pl-[21px]">
-        <p id="cookie-banner-title" className={`${css.display} text-[20px] leading-6 tracking-[-0.6px] text-(--ink)`}>
+        <p id="cookie-banner-title" className="font-head text-[20px] leading-6 tracking-[-0.6px] text-(--ink)">
           One cookie, ours
         </p>
         <p className="text-[14px] leading-[22px]">
@@ -69,19 +69,19 @@ export function CookieBanner() {
           <button
             type="button"
             onClick={() => choose(true)}
-            className="h-10 rounded-[10px] border border-(--line-strong) bg-white px-4 text-[14px] font-medium text-(--ink) transition hover:bg-(--surface)"
+            className={buttonClass("outline")}
           >
             Accept
           </button>
           <button
             type="button"
             onClick={() => choose(false)}
-            className="h-10 px-4 text-[14px] font-medium text-(--text-muted) underline-offset-4 hover:text-(--ink) hover:underline"
+            className={buttonClass("ghost")}
           >
             No thanks
           </button>
         </div>
-        <a href="/privacy#cookies" className="text-[13px] leading-5 text-(--text-muted) underline decoration-(--line-strong) underline-offset-4 hover:text-(--ink)">
+        <a href="/privacy#cookies" className={`text-[13px] leading-5 text-(--text-muted) underline decoration-(--line-strong) underline-offset-4 hover:text-(--ink) ${focusRing}`}>
           What we collect
         </a>
         {/* The lookout, keeping watch from the corner. */}

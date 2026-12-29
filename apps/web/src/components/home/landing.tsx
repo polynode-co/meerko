@@ -5,7 +5,6 @@ import { toolCount } from "@/lib/assistant-kit";
 import { FREE_CREDITS, foundingOffer } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
-import { siteFonts } from "../site/fonts";
 import { SiteHeader } from "../site/header";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
@@ -509,7 +508,7 @@ function Closing() {
 
 export function HomeLanding() {
   return (
-    <div className={`${css.page} ${siteFonts}`}>
+    <div className={css.page}>
       <SiteHeader listing="home" />
       <main>
         <Hero />

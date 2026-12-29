@@ -452,8 +452,8 @@ export function OnboardingFlow({
   }
 
   return (
-    // `ws3`: the dashboard's light tokens. `data-ph-mask`: leads and emails are prospects' data, masked in replays.
-    <div className="ws3 flex min-h-dvh flex-col bg-ws-head font-sans text-lk-fg">
+    // `light`: the kit's colours (globals.css). `data-ph-mask`: leads and emails are prospects' data, masked in replays.
+    <div className="light flex min-h-dvh flex-col bg-ws-head font-sans text-lk-fg">
       <div className="flex shrink-0 gap-1.5 px-4 pt-6 sm:px-12" aria-hidden>
         {FLOW.map((s) => (
           <div key={s} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${doneOf[s] || s === step ? "bg-ws-acc" : "bg-ws-soft"}`} />

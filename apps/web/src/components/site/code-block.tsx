@@ -1,4 +1,4 @@
-import { CopyButton } from "./copy";
+import { CopyButton } from "../ui/copy";
 
 const box = "min-w-0 overflow-hidden rounded-[10px] border border-(--line) bg-(--surface)";
 
@@ -48,7 +48,7 @@ export function CommandLine({ command, prefix = "$ " }: { command: string; prefi
         {prefix}
         {command}
       </code>
-      <CopyButton text={command} quiet />
+      <CopyButton text={command} />
     </div>
   );
 }

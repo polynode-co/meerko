@@ -1,7 +1,6 @@
 import { JsonLd } from "@/components/json-ld";
 import { site } from "@/lib/site";
-import { Ticks } from "../home/parts";
-import css from "./site.module.css";
+import { Ticks } from "../ui/marks";
 import { wrap } from "./type";
 
 type Crumb = [label: string, path: string];
@@ -63,8 +62,8 @@ export function PageTop({ crumbs, trail, label, title, lead, above, children, ce
       {above}
       <div className={`relative flex flex-col p-5 ${center ? "items-center" : ""}`}>
         <Ticks />
-        {label && <p className={`${css.mono} mb-2.5 text-[12px] leading-5 text-(--accent-ink)`}>{label}</p>}
-        <h1 className={`${css.display} text-[32px] leading-[1.13] tracking-[-1.3px] text-balance text-(--ink) sm:text-[48px] sm:leading-[1.15] sm:tracking-[-2.3px]`}>{title}</h1>
+        {label && <p className="mb-2.5 font-label text-[12px] leading-5 text-(--accent-ink)">{label}</p>}
+        <h1 className="font-head text-[32px] leading-[1.13] tracking-[-1.3px] text-balance text-(--ink) sm:text-[48px] sm:leading-[1.15] sm:tracking-[-2.3px]">{title}</h1>
         {lead && <div className="mt-3.5 max-w-[780px] text-[17px] leading-[27px] text-(--text-muted)">{lead}</div>}
         {children && <div className="mt-[30px] w-full">{children}</div>}
       </div>

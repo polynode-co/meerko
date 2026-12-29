@@ -5,10 +5,9 @@ import type { ListingLocation } from "@/lib/official-listings";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
 import { HeaderBar } from "../home/header-bar";
-import { Ticks } from "../home/parts";
 import { LogoMark } from "../ui/brand";
+import { Ticks } from "../ui/marks";
 import { navLinks } from "./links";
-import css from "./site.module.css";
 
 /** The header of every public page, fixed over the glow. `listing` names the page in the "Connect Claude" click event. */
 export async function SiteHeader({ listing = "header" }: { listing?: ListingLocation }) {
@@ -16,7 +15,7 @@ export async function SiteHeader({ listing = "header" }: { listing?: ListingLoca
   const signedIn = !!(await cookies()).get(SESSION_COOKIE)?.value;
   return (
     <HeaderBar>
-      <div className={`${css.display} relative flex h-full items-center justify-between px-5 text-[#0a0a0a] sm:px-8`}>
+      <div className="relative flex h-full items-center justify-between px-5 font-head text-[#0a0a0a] sm:px-8">
         <a href="/" aria-label="Meerko home" className="flex items-center gap-2 lg:pl-6 xl:w-[351px]">
           <LogoMark size={32} />
           <span className="text-[26px] leading-none tracking-[-1px]">meerko</span>
