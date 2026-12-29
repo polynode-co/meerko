@@ -1,19 +1,16 @@
 import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
-import { DM_Mono, Fustat } from "next/font/google";
-import { cookies } from "next/headers";
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import { toolCount } from "@/lib/assistant-kit";
-import { SESSION_COOKIE } from "@/lib/meerko";
 import { FREE_CREDITS, foundingOffer } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
+import { SiteHeader } from "../site/header";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
 import { EmailsFigure, ListFigure, RepliesFigure, SequenceFigure } from "./figures";
 import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
-import { HeaderBar } from "./header-bar";
 import { HeroDemo } from "./hero-demo";
 import css from "./home.module.css";
 import { Badge, Cubes, Head, LuciaPhoto, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
@@ -23,9 +20,6 @@ import { StepMenu } from "./step-menu";
 
 // The home page, built to the layout of the .pen node s2aYdg (1710 wide): its sections, order and measurements, with
 // Meerko's own copy, colours, drawings and logos. The accent is one variable, in home.module.css.
-
-const fustat = Fustat({ subsets: ["latin"], variable: "--font-fustat" });
-const dmMono = DM_Mono({ subsets: ["latin"], variable: "--font-dm-mono", weight: ["400"] });
 
 const logo = {
   claude: "/logos/agents/claude.svg",
@@ -40,56 +34,6 @@ const logo = {
 
 function Logo({ src, size, className = "" }: { src: string; size: number; className?: string }) {
   return <Image src={src} alt="" width={size} height={size} className={`shrink-0 object-contain ${className}`} style={{ width: size, height: size }} />;
-}
-
-// ------------------------------------------------------------------ nav
-
-const navLinks: [string, string][] = [
-  ["Product", "/#product"],
-  ["Docs", site.docsUrl],
-  ["Guides", "/guides"],
-  ["Pricing", site.pricingUrl],
-  ["GitHub", site.githubUrl],
-];
-
-async function Nav() {
-  // A saved session means signed in; /app re-checks it.
-  const signedIn = !!(await cookies()).get(SESSION_COOKIE)?.value;
-  return (
-    <HeaderBar>
-      <div className="relative flex h-full items-center justify-between px-5 sm:px-8">
-        <a href="/" aria-label="Meerko home" className="flex items-center gap-2 lg:pl-6 xl:w-[351px]">
-          <LogoMark size={32} />
-          <span className="text-[26px] leading-none tracking-[-1px]">meerko</span>
-        </a>
-        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex">
-          {navLinks.map(([name, href]) => (
-            <a key={name} href={href} className="text-[15px] tracking-[-0.1px] text-[#0a0a0a]/80 transition hover:text-[#0a0a0a]">
-              {name}
-            </a>
-          ))}
-        </nav>
-        <div className="flex items-center justify-end gap-3 text-[14px] tracking-[-0.1px] xl:w-[351px]">
-          {!signedIn && (
-            <a href={site.signupUrl} className="hidden px-1.5 whitespace-nowrap hover:underline sm:inline">
-              Log in
-            </a>
-          )}
-          <ListingLink client="claude" location="home" className="mr-2 hidden px-1.5 whitespace-nowrap hover:underline sm:inline lg:hidden xl:inline">
-            Connect Claude
-          </ListingLink>
-          <a href={signedIn ? "/app" : site.signupUrl} className="group relative flex h-11 items-center gap-3 bg-[#f5f4f3] pr-4 pl-[5px] text-[16px] whitespace-nowrap transition hover:bg-[#ebeae8] lg:h-[50px] lg:text-[17px]">
-            <Ticks />
-            <span className="relative grid size-[34px] place-items-center bg-(--accent) lg:size-10">
-              <Ticks />
-              <ArrowRight aria-hidden className="size-[18px] transition group-hover:translate-x-0.5" strokeWidth={1.75} />
-            </span>
-            {signedIn ? "Open app" : "Start free"}
-          </a>
-        </div>
-      </div>
-    </HeaderBar>
-  );
 }
 
 // ------------------------------------------------------------------ hero
@@ -564,8 +508,8 @@ function Closing() {
 
 export function HomeLanding() {
   return (
-    <div className={`${css.page} ${fustat.variable} ${dmMono.variable}`}>
-      <Nav />
+    <div className={css.page}>
+      <SiteHeader listing="home" />
       <main>
         <Hero />
         <Showcase />

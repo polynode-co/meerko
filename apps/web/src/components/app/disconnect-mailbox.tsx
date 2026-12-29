@@ -3,11 +3,9 @@
 import { Mail, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { disconnectMailbox } from "@/app/app/actions";
-import { Modal } from "@/app/app/settings/dialog";
-import { dangerSolid, modalBody, modalFoot } from "@/app/app/settings/parts";
-import { buttonClass } from "./ui";
-
-// "WS3 · Modal · Disconnect mailbox" (xI3j9) in docs/design/meerko.pen.
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/notice";
 
 /** Removes a mailbox after a confirmation dialog. Refused while it's a sequence's only sender. */
 export function DisconnectMailbox({ mailboxId, email, limit }: { mailboxId: string; email: string; /** Shown beside the address, e.g. "40/day". */ limit?: string }) {
@@ -18,47 +16,38 @@ export function DisconnectMailbox({ mailboxId, email, limit }: { mailboxId: stri
 
   return (
     <>
-      <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass("ghost", "sm")} px-1.5`} aria-label={`Disconnect ${email}`}>
-        <Trash2 />
-      </button>
+      <IconButton label={`Disconnect ${email}`} icon={<Trash2 />} onClick={() => setConfirming(true)} />
       {confirming && (
-        <Modal title={`Disconnect ${email}?`} onClose={close} width={480}>
-          <div className={modalBody}>
-            <p className="text-[13.5px] text-lk-muted">Meerko stops sending from it and checking it for replies.</p>
-            <div className="flex items-center gap-3 rounded-lg border border-lk-line bg-lk-frame px-3 py-2.5">
-              <span className="grid size-6 shrink-0 place-items-center rounded bg-ws-blue-soft text-ws-blue">
-                <Mail className="size-3.5" />
-              </span>
-              <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-lk-fg">{email}</span>
-              {limit && <span className="font-mono text-[11px] text-lk-dim">{limit}</span>}
+        <Dialog title={`Disconnect ${email}?`} onClose={close} width={480}>
+          <DialogBody>
+            <p>Meerko stops sending from it and checking it for replies.</p>
+            <div className="flex items-center gap-3 rounded-kit border border-kit-line bg-kit-head px-3 py-2.5 text-[14px]">
+              <Mail aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate font-medium text-kit-text">{email}</span>
+              {limit && <span className="text-[13px]">{limit}</span>}
             </div>
-            {error && (
-              <p role="alert" className="text-[13px] text-ws-red">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className={modalFoot}>
-            <button type="button" onClick={close} className={buttonClass("secondary")}>
+            {error && <Notice tone="error">{error}</Notice>}
+          </DialogBody>
+          <DialogFoot>
+            <Button variant="ghost" onClick={close}>
               Cancel
-            </button>
+            </Button>
             {!error && (
-              <button
-                type="button"
-                disabled={pending}
+              <Button
+                variant="danger"
+                loading={pending}
                 onClick={() =>
                   start(async () => {
                     const res = await disconnectMailbox(mailboxId);
                     if (!res.ok) setError(res.error);
                   })
                 }
-                className={dangerSolid}
               >
                 {pending ? "Disconnecting…" : "Disconnect"}
-              </button>
+              </Button>
             )}
-          </div>
-        </Modal>
+          </DialogFoot>
+        </Dialog>
       )}
     </>
   );

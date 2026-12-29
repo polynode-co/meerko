@@ -1,6 +1,6 @@
 import { Inbox, PenLine, ShieldCheck } from "lucide-react";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
-import { AskAgent, C, Callout, Cards, Fields, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
+import { AskAgent, C, Callout, Cards, Fields, H2, L, Tool } from "@/components/site/prose";
 
 export const metadata = docsMetadata("replies", "Triage cold email replies with your agent | Meerko docs");
 

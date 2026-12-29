@@ -1,7 +1,8 @@
 import { AlertTriangle } from "lucide-react";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { googleSources } from "@/lib/sources";
-import { AskAgent, C, Callout, Facts, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { AskAgent, C, Callout, Facts, H2, L, Tool } from "@/components/site/prose";
+import { bullets, numbers, strong } from "@/components/site/type";
 
 export const metadata = docsMetadata("mailboxes", "Send cold email from your own Gmail or Outlook | Meerko docs");
 
@@ -30,10 +31,10 @@ export default function Page() {
     >
       <H2 id="connect">Connecting a mailbox</H2>
       <p>
-        Meerko connects to Gmail and Google Workspace inboxes with an <strong className="text-fg">app password</strong>: it sends
+        Meerko connects to Gmail and Google Workspace inboxes with an <strong className={strong}>app password</strong>: it sends
         through Gmail&apos;s SMTP server and reads replies over IMAP, as a mail app would. To make one:
       </p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           Turn on <L href="https://myaccount.google.com/signinoptions/twosv">2-Step Verification</L> for the Google account. App passwords
           need it.
@@ -57,14 +58,14 @@ export default function Page() {
         the account you sign in with: Gmail only accepts that one. Meerko still sends from the alias.
       </p>
       <p>
-        <strong className="text-fg">Zoho Mail, Fastmail or any other provider</strong> with IMAP and SMTP connects the same way: pick it in
+        <strong className={strong}>Zoho Mail, Fastmail or any other provider</strong> with IMAP and SMTP connects the same way: pick it in
         the form, or run <C>pnpm meerko mailboxes connect --provider zoho</C> (<C>zoho-eu</C>, <C>fastmail</C> or <C>other</C>). Turn on IMAP
         for the account and use an app password if the provider offers them. For a provider that isn&apos;t listed, choose Other and enter
         its IMAP server (port 993) and SMTP server (465 or 587): Meerko only connects over TLS, and only to public servers. When the
         provider doesn&apos;t file sent emails in Sent itself, Meerko saves a copy there.
       </p>
       <p>
-        <strong className="text-fg">Outlook and Microsoft 365</strong> don&apos;t allow passwords, so they connect with Sign in with
+        <strong className={strong}>Outlook and Microsoft 365</strong> don&apos;t allow passwords, so they connect with Sign in with
         Microsoft instead: pick Outlook in the form (or run <C>pnpm meerko mailboxes connect --provider outlook</C>) and approve Meerko. It
         asks Microsoft to send email as you and to read your mail, to spot replies. Some companies only let their IT admin approve
         apps; if Microsoft says you need an admin, ask them to approve Meerko once for everyone. Remove its access any time at{" "}
@@ -86,23 +87,23 @@ export default function Page() {
         If the App passwords page says the setting isn&apos;t available, or Meerko can&apos;t log in with the password, it&apos;s one of
         these (<L href={googleSources.appPasswords.url}>Google&apos;s list</L>):
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">2-Step Verification is off.</strong> Turn it on first; App passwords appears after.
+          <strong className={strong}>2-Step Verification is off.</strong> Turn it on first; App passwords appears after.
         </li>
         <li>
-          <strong className="text-fg">2-Step Verification uses only security keys, or the account has Advanced Protection.</strong> Add
+          <strong className={strong}>2-Step Verification uses only security keys, or the account has Advanced Protection.</strong> Add
           another second step (such as Google prompts or an authenticator app), or connect a different mailbox.
         </li>
         <li>
-          <strong className="text-fg">It&apos;s a Google Workspace account and the admin restricts it.</strong> If you&apos;re the
+          <strong className={strong}>It&apos;s a Google Workspace account and the admin restricts it.</strong> If you&apos;re the
           admin, in the <L href="https://admin.google.com">Admin console</L>: under Security → Authentication → 2-Step Verification,
           let users turn it on; under Apps → Google Workspace → Gmail → End user access, turn IMAP on and allow any IMAP client, not
           only OAuth clients (<L href={googleSources.imapAdmin.url}>Google&apos;s steps</L>). Changes can take a while to apply. If
           you&apos;re not the admin, send them this section.
         </li>
         <li>
-          <strong className="text-fg">You used your normal Google password.</strong> Gmail only accepts the 16-letter app password
+          <strong className={strong}>You used your normal Google password.</strong> Gmail only accepts the 16-letter app password
           here.
         </li>
       </ul>
@@ -164,7 +165,7 @@ export default function Page() {
       <H2 id="test">Sending a test</H2>
       <p>
         <Tool name="send_test_email" /> sends a short &quot;Meerko test email&quot; from the mailbox to an address you choose. Send it to
-        yourself to check the connection. In the dashboard it&apos;s <strong className="text-fg">Send test</strong> next to each
+        yourself to check the connection. In the dashboard it&apos;s <strong className={strong}>Send test</strong> next to each
         mailbox in Connections; from the terminal, <C>pnpm meerko mailboxes test &lt;id&gt; --to you@example.com</C>.
       </p>
 

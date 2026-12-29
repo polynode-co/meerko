@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { LkPage, lead, pageTitle } from "@/components/lookout/kit";
-import { LkBreadcrumbs, wrap } from "@/components/lookout/marketing/ui";
+import { ArrowLink, Card, CardGrid, LinkCard, Section, SectionHead } from "@/components/site/marketing";
+import { SitePage } from "@/components/site/page";
+import { MarketingTop } from "@/components/site/page-top";
+import { h3 } from "@/components/site/type";
+import { LogoMark } from "@/components/ui/brand";
 import { alternatives, versusPages } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -10,57 +13,50 @@ export const metadata: Metadata = {
   alternates: { canonical: "/alternatives" },
 };
 
-// From the .pen design "LK · Alternatives" (PeYwQ).
+// Every vendor Meerko is compared with, then the head-to-heads between two of them.
 export default function AlternativesHub() {
   return (
-    <LkPage>
-      <section className={`${wrap} flex flex-col gap-5 pt-10 pb-12 lg:pt-14`}>
-        <LkBreadcrumbs items={[["Home", "/"], ["Alternatives", "/alternatives"]]} />
-        <h1 className={`${pageTitle} pt-6 lg:pt-10`}>Open-source alternatives</h1>
-        <p className={`${lead} max-w-[760px]`}>Meerko next to the tools it replaces, using only what each vendor states on its own pages, with links.</p>
-      </section>
-      <ul className={`${wrap} grid gap-6 pb-16 md:grid-cols-3`}>
-        {alternatives.map((a) => (
-          <li key={a.slug}>
-            <a
+    <SitePage>
+      <MarketingTop
+        crumbs={[["Home", "/"], ["Alternatives", "/alternatives"]]}
+        title="Open-source alternatives"
+        lead="Meerko next to the tools it replaces, using only what each vendor states on its own pages, with links."
+      />
+      <Section rule={false}>
+        <CardGrid>
+          {alternatives.map((a) => (
+            <Card
+              key={a.slug}
               href={`/alternatives/${a.slug}`}
-              className="group flex h-full flex-col gap-[18px] bg-lk-box p-7 outline outline-1 -outline-offset-1 outline-lk-line transition hover:outline-lk-gray"
+              cta="Compare"
+              lead={
+                <span className="flex items-center gap-2.5">
+                  <LogoMark size={26} />
+                  <span className="sr-only">Meerko</span>
+                  <span className="text-[13px] leading-5 text-(--text-muted)">vs</span>
+                  <Image src={a.logo} alt="" width={22} height={22} className="size-[22px] object-contain" />
+                  <span className={h3}>{a.name}</span>
+                </span>
+              }
             >
-              <span className="flex items-center gap-2.5">
-                <span className="font-pixel text-[14px] text-lk-lime">MEERKO</span>
-                <span className="font-plex text-[12.5px] text-lk-dim">VS</span>
-                <Image src={a.logo} alt="" width={20} height={20} className="size-5" />
-                <span className="font-pixel text-[14px] text-lk-fg uppercase">{a.name}</span>
-              </span>
-              <span className="flex-1 text-[16px] leading-[1.6] text-lk-muted">{a.summary}</span>
-              <span className="font-plex text-[13px] font-semibold tracking-[0.8px] text-lk-fg uppercase group-hover:text-lk-lime">
-                Compare →
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <section className={`${wrap} flex flex-col gap-4 pb-16`}>
-        <h2 className="font-plex text-[12.5px] tracking-[0.8px] text-lk-dim uppercase">Head-to-head</h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {versusPages.map((v) => (
-            <li key={v.slug}>
-              <a
-                href={`/compare/${v.slug}`}
-                className="flex h-full flex-col gap-1 bg-lk-box px-[18px] py-4 outline outline-1 -outline-offset-1 outline-lk-line transition hover:outline-lk-gray"
-              >
-                <span className="text-[16px] font-semibold text-lk-fg">{v.title}</span>
-                <span className="text-[15px] leading-snug text-lk-muted">{v.summary}</span>
-              </a>
-            </li>
+              {a.summary}
+            </Card>
           ))}
-        </ul>
-      </section>
-      <div className={`${wrap} pb-24`}>
-        <a href="/guides" className="font-plex text-[13px] tracking-[0.6px] text-lk-muted uppercase hover:text-lk-fg">
-          Read the outbound guides →
-        </a>
-      </div>
-    </LkPage>
+        </CardGrid>
+      </Section>
+      <Section>
+        <SectionHead title="Head-to-head" />
+        <CardGrid>
+          {versusPages.map((v) => (
+            <LinkCard key={v.slug} href={`/compare/${v.slug}`} title={v.title}>
+              {v.summary}
+            </LinkCard>
+          ))}
+        </CardGrid>
+        <ArrowLink href="/guides" className="mt-6 lg:mt-12">
+          Read the outbound guides
+        </ArrowLink>
+      </Section>
+    </SitePage>
   );
 }

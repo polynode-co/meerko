@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, IBM_Plex_Mono, Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
+import { DM_Mono, Fustat, Inter } from "next/font/google";
 import { CookieBanner } from "@/components/analytics/cookie-banner";
 import { SignupAttribution } from "@/components/analytics/signup-attribution";
 import { site } from "@/lib/site";
 import { SITE_ICONS } from "@/lib/site-icons";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", weight: ["700"] });
+// The kit's fonts: Fustat for headings, Inter for text, DM Mono for small labels.
+const fustat = Fustat({ subsets: ["latin"], variable: "--font-fustat" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
-// The landing page's type: IBM Plex Mono for labels and terminals, Silkscreen for the pixel "OS" chrome.
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], variable: "--font-plex-mono", weight: ["400", "600"] });
-const silkscreen = Silkscreen({ subsets: ["latin"], variable: "--font-silkscreen", weight: ["400"] });
+const dmMono = DM_Mono({ subsets: ["latin"], variable: "--font-dm-mono", weight: ["400", "500"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -38,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${inter.variable} ${jetbrains.variable} ${plexMono.variable} ${silkscreen.variable}`}>
+    <html lang="en" className={`${fustat.variable} ${dmMono.variable} ${inter.variable}`}>
       <body id="top">
         {children}
         <CookieBanner />

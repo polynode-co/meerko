@@ -1,11 +1,15 @@
 "use client";
 
+import { CircleCheck, CircleOff, TriangleAlert } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { SlackConnection } from "@meerko/sdk";
 import { installSlack, removeSlack, saveSlackWebhook, testSlack } from "@/app/app/actions";
-import { buttonClass, field, formatWhen, Pill } from "@/components/app/ui";
-
-const line = "px-4 py-2.5 text-[13px]";
+import { band, Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
+import { formatWhen } from "@/components/app/ui";
+import { Button, focusRing } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { TextInput } from "@/components/ui/field";
 
 /**
  * Connections → Notifications: posts new replies and the agent's drafts to a Slack channel. With the Meerko Slack app,
@@ -21,12 +25,14 @@ export function SlackCard({
   connection: SlackConnection | null;
   appAvailable: boolean;
   canManage: boolean;
-  notice?: string;
+  /** How the Slack install ended, when Slack has just sent the browser back. Without `ok` it's neither good nor bad. */
+  notice?: { ok?: boolean; text: string };
 }) {
   const [saved, save, saving] = useActionState(saveSlackWebhook, null);
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [webhookOpen, setWebhookOpen] = useState(!appAvailable);
+  const [leaving, setLeaving] = useState(false);
 
   const act = (fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) =>
     start(async () => {
@@ -41,97 +47,100 @@ export function SlackCard({
     });
 
   const where = connection?.kind === "app" ? `#${connection.channelName ?? "channel"} in ${connection.teamName ?? "Slack"}` : "an incoming webhook";
+  const [tone, icon, status] = !connection?.enabled ? (["neutral", CircleOff, "off"] as const) : connection.lastError ? (["note", TriangleAlert, "failing"] as const) : (["success", CircleCheck, "connected"] as const);
 
   return (
-    <div id="slack" className="scroll-mt-6 border-b border-lk-line last:border-0">
+    <div id="slack" className="scroll-mt-6 border-b border-kit-line last:border-0">
       {connection ? (
-        <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <span className="flex min-w-[min(100%,180px)] flex-1 flex-col gap-0.5">
-            <span className="flex items-center gap-2 text-[13.5px] font-medium text-lk-fg">
-              Slack
-              <Pill tone={!connection.enabled ? "neutral" : connection.lastError ? "amber" : "signal"}>{!connection.enabled ? "off" : connection.lastError ? "failing" : "connected"}</Pill>
-            </span>
-            <span className="truncate font-mono text-[11px] text-lk-dim">
-              {where} · {connection.kind === "app" ? "Meerko Slack app" : "posts only"} · {connection.lastPostedAt ? `posted ${formatWhen(connection.lastPostedAt)}` : "nothing posted yet"}
-            </span>
-            {connection.lastError && <span className="text-[12px] text-ws-red">{connection.lastError}</span>}
+        <div className="flex flex-col gap-1.5 px-[18px] py-3.5">
+          <span className={`flex items-center gap-2 ${rowTitle}`}>
+            Slack
+            <Chip tone={tone} icon={icon}>
+              {status}
+            </Chip>
           </span>
+          <span className={`break-words ${rowSub}`}>
+            {where} · {connection.kind === "app" ? "Meerko Slack app" : "posts only"} · {connection.lastPostedAt ? `posted ${formatWhen(connection.lastPostedAt)}` : "nothing posted yet"}
+          </span>
+          {connection.lastError && <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{connection.lastError}</span>}
           {canManage && (
-            <span className="flex flex-wrap gap-1.5">
-              <button type="button" disabled={pending} onClick={() => act(testSlack)} className={buttonClass("secondary", "sm")}>
+            <span className="mt-1 flex flex-wrap gap-1.5">
+              <Button size="sm" disabled={pending} onClick={() => act(testSlack)}>
                 Send test
-              </button>
+              </Button>
               {!connection.enabled && connection.kind === "app" && (
-                <button type="button" disabled={pending} onClick={install} className={buttonClass("secondary", "sm")}>
+                <Button size="sm" disabled={pending} onClick={install}>
                   Reconnect
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={pending}
-                onClick={() => {
-                  if (!window.confirm("Stop posting to Slack?")) return;
-                  act(removeSlack);
-                }}
-                className={buttonClass("ghost", "sm")}
+                onClick={() => setLeaving(true)}
               >
                 Disconnect
-              </button>
+              </Button>
             </span>
           )}
+          {leaving && <ConfirmDialog title="Stop posting to Slack?" confirm="Disconnect" onClose={() => setLeaving(false)} onConfirm={() => act(removeSlack)} />}
         </div>
       ) : (
-        <div className="flex flex-col gap-2.5 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="flex min-w-[min(100%,180px)] flex-1 flex-col gap-0.5">
-              <span className="text-[13.5px] font-medium text-lk-fg">Slack</span>
-              <span className="text-[12px] text-lk-dim">
+        <div className="flex flex-col gap-2.5 px-[18px] py-3.5">
+          <div className="flex items-center gap-4">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className={rowTitle}>Slack</span>
+              <span className={rowSub}>
                 New replies and drafts in a channel{appAvailable ? ", approved right there" : ""}.{" "}
-                <a href="/docs/slack" className="text-lk-muted underline underline-offset-2 hover:text-lk-fg">
+                <a href="/docs/slack" className={`rounded-sm underline underline-offset-2 hover:text-kit-text ${focusRing}`}>
                   How it works
                 </a>
               </span>
             </span>
             {canManage && appAvailable && (
-              <button type="button" disabled={pending} onClick={install} className={buttonClass("secondary", "sm")}>
+              <Button size="sm" disabled={pending} onClick={install}>
                 Add to Slack
-              </button>
+              </Button>
             )}
           </div>
           {canManage && appAvailable && !webhookOpen && (
-            <button type="button" onClick={() => setWebhookOpen(true)} className="self-start text-[12px] text-lk-dim hover:text-lk-fg">
+            <button type="button" onClick={() => setWebhookOpen(true)} className={`self-start rounded-sm text-left underline-offset-2 hover:text-kit-text hover:underline ${rowSub} ${focusRing}`}>
               Or paste an incoming webhook (posts only, no buttons)
             </button>
           )}
           {canManage && webhookOpen && (
-            <form action={save} className="flex flex-wrap gap-2">
-              <input name="url" type="url" required placeholder="https://hooks.slack.com/services/…" aria-label="Slack incoming webhook URL" className={`${field} flex-1 font-mono text-[12px]`} />
-              <button disabled={saving} className={buttonClass("secondary")}>
+            <form action={save} className="flex gap-2">
+              <TextInput name="url" type="url" required placeholder="https://hooks.slack.com/services/…" aria-label="Slack incoming webhook URL" wrapClassName="flex-1" />
+              <Button type="submit" loading={saving}>
                 {saving ? "Connecting…" : "Connect"}
-              </button>
+              </Button>
             </form>
           )}
-          {!canManage && <p className="text-[12px] text-lk-dim">Sign in with your account, not an API key, to set this up.</p>}
+          {!canManage && <p className={rowSub}>Sign in with your account, not an API key, to set this up.</p>}
         </div>
       )}
 
-      {notice && <p className={`border-t border-lk-line ${line} text-lk-muted`}>{notice}</p>}
-      {saved && !saved.ok && (
-        <p role="alert" className={`border-t border-lk-line ${line} text-ws-red`}>
-          {saved.error}
-        </p>
-      )}
-      {saved?.ok && (
-        <p role="status" className={`border-t border-lk-line ${line} text-ws-green`}>
-          {saved.message}
-        </p>
+      {notice &&
+        (notice.ok === undefined ? (
+          <p role="status" className={`text-[14px] leading-5 text-kit-muted ${band}`}>
+            {notice.text}
+          </p>
+        ) : (
+          <Outcome ok={notice.ok} className={band}>
+            {notice.text}
+          </Outcome>
+        ))}
+      {saved && (
+        <Outcome ok={saved.ok} className={band}>
+          {saved.ok ? saved.message : saved.error}
+        </Outcome>
       )}
       {result && (
-        <p role="status" className={`border-t border-lk-line ${line} ${result.ok ? "text-ws-green" : "text-ws-red"}`}>
+        <Outcome ok={result.ok} className={band}>
           {result.text}
-        </p>
+        </Outcome>
       )}
-      {connection && !canManage && <p className={`border-t border-lk-line ${line} text-lk-dim`}>Sign in with your account, not an API key, to set this up.</p>}
+      {connection && !canManage && <p className={`${band} ${rowSub}`}>Sign in with your account, not an API key, to set this up.</p>}
     </div>
   );
 }

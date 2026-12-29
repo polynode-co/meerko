@@ -1,6 +1,10 @@
-import { BadgeCheck, Ban, Cookie, Download, Eye, Lock, MailCheck, Pencil, Trash2 } from "lucide-react";
+import { BadgeCheck, Ban, Cookie, Download, Eye, Lock, MailCheck, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { Bullets, ContactCard, LEGAL_ENTITY, LegalShell, Section, Table, Callout } from "@/components/legal/shell";
+import { LEGAL_ENTITY } from "@/components/site/legal";
+import { ContactCard, LegalShell, Section } from "@/components/site/legal-shell";
+import { Bullets, Callout, Cards } from "@/components/site/prose";
+import { DataTable } from "@/components/site/table";
+import { link } from "@/components/site/type";
 import { site } from "@/lib/site";
 import { docsSources } from "@/lib/sources";
 
@@ -26,12 +30,12 @@ const toc: [string, string][] = [
   ["contact", "Contact"],
 ];
 
-const rights = [
+const rights: [icon: LucideIcon, title: string, body: string][] = [
   [Eye, "Access", "Get a copy of your data"],
   [Pencil, "Correct", "Fix what's wrong"],
   [Trash2, "Delete", "Close your account and erase it"],
   [Download, "Export", "Take your data elsewhere"],
-] as const;
+];
 
 export default function PrivacyPage() {
   return (
@@ -57,8 +61,9 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={2} id="what-we-collect" title="What we collect">
-        <Table
-          head={["Data", "What it is"]}
+        <DataTable
+          widths={["24%", "76%"]}
+          head={["Data","What it is"]}
           rows={[
             ["Account", "Your email address. With Sign in with Google, also your name and Google account ID."],
             ["Mailboxes", "The address you connect, the password, app password or Google token that lets Meerko use it (encrypted), the account it signs in as if that differs, its mail servers if it isn't Gmail, your sender name and daily limit."],
@@ -76,7 +81,7 @@ export default function PrivacyPage() {
       <Section n={3} id="gmail" title="Gmail data">
         <Callout icon={BadgeCheck}>
           Meerko&apos;s use and transfer of information received from Google APIs adheres to the{" "}
-          <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-lk-lime underline-offset-4 hover:underline">
+          <a href="https://developers.google.com/terms/api-services-user-data-policy" className={link}>
             Google API Services User Data Policy
           </a>
           , including the Limited Use requirements.
@@ -110,20 +115,21 @@ export default function PrivacyPage() {
           Only with the providers that run Meerko, under contracts that limit them to doing so. Apps you connect act on your behalf with
           the access you approved.
         </p>
-        <Table
-          head={["Sub-processor", "Purpose", "Location"]}
+        <DataTable
+          widths={["20%", "48%", "32%"]}
+          head={["Sub-processor","Purpose", "Location"]}
           rows={[
             ["Google Cloud", "Hosting, scheduling and secret storage", "Belgium (EU)"],
             ["Supabase", "Database", "Germany (EU)"],
             [
-              <a key="n" href="https://posthog.com/privacy" className="text-lk-lime underline-offset-4 hover:underline">
+              <a key="n" href="https://posthog.com/privacy" className={link}>
                 PostHog
               </a>,
               "Product analytics, session recording, error tracking and agent tool-call analytics",
               "Germany (EU)",
             ],
             [
-              <a key="s" href="https://stripe.com/privacy" className="text-lk-lime underline-offset-4 hover:underline">
+              <a key="s" href="https://stripe.com/privacy" className={link}>
                 Stripe
               </a>,
               "Payments: your billing name, email, address and tax ID, and your card, which Meerko never sees",
@@ -147,8 +153,9 @@ export default function PrivacyPage() {
           Your Google tokens and the rest of your data are protected by encryption and limited access. Every item below describes how
           Meerko Cloud runs today.
         </p>
-        <Table
-          head={["Safeguard", "What we do"]}
+        <DataTable
+          widths={["28%", "72%"]}
+          head={["Safeguard","What we do"]}
           rows={[
             [
               "Encryption in transit",
@@ -162,13 +169,13 @@ export default function PrivacyPage() {
               "Encryption at rest",
               <>
                 Everything in the database is also encrypted on disk by{" "}
-                <a href="https://supabase.com/security" className="text-lk-lime underline-offset-4 hover:underline">
+                <a href="https://supabase.com/security" className={link}>
                   Supabase
                 </a>{" "}
                 (AES-256), and Google Cloud{" "}
                 <a
                   href="https://docs.cloud.google.com/docs/security/encryption/default-encryption"
-                  className="text-lk-lime underline-offset-4 hover:underline"
+                  className={link}
                 >
                   encrypts what it stores
                 </a>{" "}
@@ -186,7 +193,7 @@ export default function PrivacyPage() {
             [
               "Keeping less",
               <>
-                From your inbox we store only messages in Meerko threads (see <a href="#gmail" className="text-lk-lime underline-offset-4 hover:underline">Gmail data</a>).
+                From your inbox we store only messages in Meerko threads (see <a href="#gmail" className={link}>Gmail data</a>).
                 Disconnecting a mailbox ends Meerko&apos;s access straight away.
               </>,
             ],
@@ -202,20 +209,10 @@ export default function PrivacyPage() {
       </Section>
 
       <Section n={9} id="rights" title="Your rights">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {rights.map(([Icon, t, d]) => (
-            <div key={t} className="flex items-center gap-3 bg-lk-box px-4 py-3.5 outline outline-1 -outline-offset-1 outline-lk-line">
-              <Icon className="size-4 shrink-0 text-lk-lime" />
-              <span className="flex flex-col">
-                <span className="text-[15.5px] font-semibold text-lk-fg">{t}</span>
-                <span className="text-[15px]">{d}</span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <Cards items={rights} />
         <p>
           Email{" "}
-          <a href={`mailto:${site.contactEmail}`} className="font-medium text-lk-lime underline-offset-4 hover:underline">
+          <a href={`mailto:${site.contactEmail}`} className={link}>
             {site.contactEmail}
           </a>{" "}
           and we&apos;ll answer within 30 days. You can also complain to your data protection authority.
@@ -232,8 +229,8 @@ export default function PrivacyPage() {
         <Bullets
           items={[
             <>
-              <strong className="text-lk-fg">Where the data comes from.</strong> Lead search and email finding run on{" "}
-              <a href={docsSources.icypeas.url} className="text-lk-lime underline-offset-4 hover:underline">
+              <strong className="block font-semibold text-(--ink)">Where the data comes from.</strong> Lead search and email finding run on{" "}
+              <a href={docsSources.icypeas.url} className={link}>
                 Icypeas
               </a>
               , a B2B data provider. A data provider a workspace connects with its own API key (on Pro, or self-hosted) also finds
@@ -242,21 +239,21 @@ export default function PrivacyPage() {
               their account.
             </>,
             <>
-              <strong className="text-lk-fg">Legal basis.</strong> The Meerko user who holds your details, and emails you, is the
-              controller of that data, and we process it on their instructions (see <a href="#who-we-are" className="text-lk-lime underline-offset-4 hover:underline">Who we are</a>).
+              <strong className="block font-semibold text-(--ink)">Legal basis.</strong> The Meerko user who holds your details, and emails you, is the
+              controller of that data, and we process it on their instructions (see <a href="#who-we-are" className={link}>Who we are</a>).
               B2B prospecting relies on the sender&apos;s legitimate interest (GDPR Art. 6(1)(f)), and you can object to it at any time
               (Art. 21).
             </>,
             <>
-              <strong className="text-lk-fg">Being removed.</strong> To be removed at the source, use{" "}
-              <a href={docsSources.icypeasOptOut.url} className="text-lk-lime underline-offset-4 hover:underline">
+              <strong className="block font-semibold text-(--ink)">Being removed.</strong> To be removed at the source, use{" "}
+              <a href={docsSources.icypeasOptOut.url} className={link}>
                 Icypeas&apos;s opt-out form
               </a>
               . To ask what data a sender holds about you, or to have it deleted, contact them, or
               write to us and we&apos;ll pass your request on.
             </>,
             <>
-              <strong className="text-lk-fg">Stopping the emails.</strong> An email sent through Meerko comes from the sender&apos;s own
+              <strong className="block font-semibold text-(--ink)">Stopping the emails.</strong> An email sent through Meerko comes from the sender&apos;s own
               mailbox (Gmail, Outlook or another provider), and they decided to send it. Every sequence email ends with an unsubscribe link
               and carries a one-click List-Unsubscribe header, so your mail app&apos;s own Unsubscribe button works too. Either one puts
               your address on the sending workspace&apos;s do-not-email list: its sequences to you stop at once, and from any of its
@@ -279,8 +276,9 @@ export default function PrivacyPage() {
           so we can see how the product is used. Change your choice any time with
           &ldquo;Cookie settings&rdquo; at the bottom of every page.
         </p>
-        <Table
-          head={["Cookie", "What it's for", "Lasts"]}
+        <DataTable
+          widths={["32%", "50%", "18%"]}
+          head={["Cookie","What it's for", "Lasts"]}
           rows={[
             ["meerko_session", "Keeps you signed in to the dashboard", "30 days"],
             ["meerko_next", "Brings you back to the page you were on after signing in", "15 minutes"],

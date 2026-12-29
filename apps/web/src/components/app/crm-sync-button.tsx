@@ -3,18 +3,21 @@
 import { CloudUpload } from "lucide-react";
 import { useState } from "react";
 import { syncCrmBatch } from "@/app/app/actions";
-import { buttonClass } from "./ui";
+import { Button } from "@/components/ui/button";
+import type { Run } from "./leads-notes";
 
-const NAMES = { hubspot: "HubSpot", attio: "Attio" } as const;
+export type CrmProvider = "hubspot" | "attio";
+export const CRM_NAMES: Record<CrmProvider, string> = { hubspot: "HubSpot", attio: "Attio" };
 
 /** Pushes the table's rows that aren't in the CRM yet (or changed stage since), 100 per pass, counting up. */
-export function CrmSyncButton({ tableId, provider }: { tableId: string; provider: "hubspot" | "attio" }) {
+export function useCrmSync(tableId: string, provider: CrmProvider | undefined) {
   const [running, setRunning] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [run, setRun] = useState<Run | null>(null);
 
-  const run = async () => {
+  const start = async () => {
+    if (!provider) return;
     setRunning(true);
-    setStatus(null);
+    setRun({ state: "running", text: "Syncing…", phoneOnly: true });
     let synced = 0;
     let skipped = 0;
     let failed = 0;
@@ -23,36 +26,37 @@ export function CrmSyncButton({ tableId, provider }: { tableId: string; provider
       for (;;) {
         const r = await syncCrmBatch(tableId);
         if (!r.ok) {
-          setStatus({ ok: false, text: r.error });
+          setRun({ state: "failed", text: r.error });
           return;
         }
         synced += r.synced;
         skipped += r.skipped;
         failed += r.failed;
         firstError ??= r.errors[0];
-        setStatus({ ok: true, text: `${synced} pushed…` });
+        setRun({ state: "running", text: `${synced} pushed…` });
         if (r.remaining === 0 || r.synced + r.skipped === 0) break;
       }
-      const parts = [`${synced} pushed to ${NAMES[provider]}`];
+      const parts = [`${synced} pushed to ${CRM_NAMES[provider]}`];
       if (skipped) parts.push(`${skipped} without an email skipped`);
       if (failed) parts.push(`${failed} failed${firstError ? `: ${firstError}` : ""}`);
-      setStatus({ ok: failed === 0, text: synced + skipped + failed === 0 ? `Everything is already in ${NAMES[provider]}` : parts.join(", ") });
+      setRun({
+        state: failed === 0 ? "done" : "failed",
+        text: synced + skipped + failed === 0 ? `Everything is already in ${CRM_NAMES[provider]}` : parts.join(", "),
+      });
+    } catch (err) {
+      setRun(null);
+      throw err;
     } finally {
       setRunning(false);
     }
   };
+  return { running, run, start };
+}
 
+export function CrmSyncButton({ provider, running, onClick }: { provider: CrmProvider; running: boolean; onClick: () => void }) {
   return (
-    <div className="flex items-center gap-3">
-      {status && (
-        <span role="status" aria-live="polite" className={`max-w-xs text-[12.5px] ${status.ok ? "text-lk-muted" : "text-ws-red"}`}>
-          {status.text}
-        </span>
-      )}
-      <button disabled={running} onClick={run} className={buttonClass("ghost")} title={`Push rows not yet in ${NAMES[provider]}, matched by email`}>
-        <CloudUpload className={running ? "animate-pulse text-ws-acc-ink" : ""} />
-        {running ? "Syncing…" : `Sync to ${NAMES[provider]}`}
-      </button>
-    </div>
+    <Button variant="ghost" disabled={running} onClick={onClick} title={`Push rows not yet in ${CRM_NAMES[provider]}, matched by email`} icon={<CloudUpload aria-hidden />}>
+      {running ? "Syncing…" : `Sync to ${CRM_NAMES[provider]}`}
+    </Button>
   );
 }

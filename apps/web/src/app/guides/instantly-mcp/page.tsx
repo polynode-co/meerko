@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, type Source } from "@/components/site/guide";
 import { mcp } from "@/lib/docs";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
@@ -31,7 +30,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, instantly: string, meerko: string][] = [
   ["Server", "Hosted at mcp.instantly.ai", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -51,7 +49,7 @@ export default function Page() {
       description={metadata.description as string}
       lead={
         <p>
-          Instantly MCP is Instantly&apos;s hosted MCP server, at <code className="font-mono text-fg">mcp.instantly.ai</code>: it lets an
+          Instantly MCP is Instantly&apos;s hosted MCP server, at <code className={code}>mcp.instantly.ai</code>: it lets an
           AI assistant such as Claude, ChatGPT or Cursor manage your Instantly workspace, from creating and pausing campaigns to adding
           leads, reading replies and pulling analytics. You connect it with an Instantly API key, or by signing in to Instantly, and the
           campaigns still send from Instantly. If you&apos;d rather your agent ran the whole thing on open-source code, Meerko finds the
@@ -96,10 +94,10 @@ export default function Page() {
       <H2 id="what">What the Instantly MCP server does</H2>
       <p>
         Instantly&apos;s developer docs describe the server as exposing the full Instantly V2 API as MCP tools, auto-generated from the API
-        spec, so each tool maps to one endpoint and is named like <code className="font-mono text-fg">list_campaigns</code> or{" "}
-        <code className="font-mono text-fg">create_lead</code>.<Cite s={S.tools} /> The categories include:
+        spec, so each tool maps to one endpoint and is named like <code className={code}>list_campaigns</code> or{" "}
+        <code className={code}>create_lead</code>.<Cite s={S.tools} /> The categories include:
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Email accounts: warmup settings, pausing and resuming accounts, and account health checks.</li>
         <li>Campaigns and subsequences: create, activate, pause, duplicate and bulk-manage them.</li>
         <li>Leads: leads, lead lists and labels, bulk imports, and moving leads between campaigns.</li>
@@ -125,12 +123,12 @@ export default function Page() {
         In ChatGPT, Instantly has a plugin: search for Instantly under Plugins, install it and authorize your Instantly account.
         <Cite s={S.chatgpt} /> For Cursor, n8n and other MCP clients, create an API v2 key under Settings → Integrations → API Keys,
         choosing the scopes your workflows need, and point the client at{" "}
-        <code className="font-mono text-fg">https://mcp.instantly.ai/mcp</code>.<Cite s={S.quickstart} />
+        <code className={code}>https://mcp.instantly.ai/mcp</code>.<Cite s={S.quickstart} />
       </p>
       <p>
-        Instantly recommends sending the key in the <code className="font-mono text-fg">Authorization</code> header (or{" "}
-        <code className="font-mono text-fg">x-instantly-api-key</code>), because a key put in the URL path, as in{" "}
-        <code className="font-mono text-fg">/mcp/YOUR_API_KEY</code>, may be recorded in server logs.<Cite s={S.auth} /> The assistant can
+        Instantly recommends sending the key in the <code className={code}>Authorization</code> header (or{" "}
+        <code className={code}>x-instantly-api-key</code>), because a key put in the URL path, as in{" "}
+        <code className={code}>/mcp/YOUR_API_KEY</code>, may be recorded in server logs.<Cite s={S.auth} /> The assistant can
         only do what the key permits, so treat it like a password and give it the narrowest scopes that work.<Cite s={S.help} />
       </p>
 
@@ -151,29 +149,7 @@ export default function Page() {
         Both servers let an assistant run cold email from a chat; they differ in where the sending and the data live. Meerko is our
         product, so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Instantly MCP
-                <Cite s={S.intro} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, instantly, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{instantly}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["Instantly MCP", <Cite key="c" s={S.intro} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         Instantly is built for volume: unlimited email accounts with warmup on its outreach plans,<Cite s={S.pricing} /> and inbox placement
         and warmup analytics in the same platform.<Cite s={S.tools} /> Meerko&apos;s
@@ -182,7 +158,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to do it with Meerko</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -191,7 +167,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from: Gmail with an app password, Outlook with Sign in with Microsoft, or any IMAP and SMTP inbox (
           <a href="/docs/mailboxes" className={link}>Mailboxes</a>).
@@ -212,8 +188,8 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Meerko marks the tools that send real email (<code className="font-mono text-fg">send_test_email</code>,{" "}
-          <code className="font-mono text-fg">start_sequence</code> and <code className="font-mono text-fg">approve_emails</code>) as
+          Meerko marks the tools that send real email (<code className={code}>send_test_email</code>,{" "}
+          <code className={code}>start_sequence</code> and <code className={code}>approve_emails</code>) as
           destructive, so your assistant asks before running them, and by default reply drafts wait for your approval.
         </p>
       </Callout>

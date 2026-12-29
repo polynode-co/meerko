@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, Callout, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, Callout, citer, code, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -29,7 +28,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const servers: [name: string, does: string][] = [
   ["platform/sobject-reads", "Reads and searches records, changes nothing"],
@@ -103,24 +101,7 @@ export default function Page() {
         that supports MCP connects to one and acts in your org on your behalf.<Cite s={S.overview} /> These are the ones that matter most
         for sales work:<Cite s={S.servers} />
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[520px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal">Server</th>
-              <th className="px-4 py-3 font-normal">What it does</th>
-            </tr>
-          </thead>
-          <tbody>
-            {servers.map(([name, does]) => (
-              <tr key={name} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-mono font-semibold text-fg">{name}</th>
-                <td className="px-4 py-3.5">{does}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable mono head={["Server", "What it does"]} rows={servers} widths={["38%", "62%"]} />
       <p>
         The record servers cover standard and custom objects, so you can ask for open opportunities by owner, the contacts at an account,
         or a follow-up task on a record. Every action follows your field-level security, object permissions and sharing rules: the
@@ -133,15 +114,15 @@ export default function Page() {
       </p>
       <p>
         Older guides may point you to the Salesforce DX MCP server, the local{" "}
-        <code className="font-mono text-fg">@salesforce/mcp</code> package for developers. It reached end of life on 2 November 2026.
+        <code className={code}>@salesforce/mcp</code> package for developers. It reached end of life on 2 November 2026.
         <Cite s={S.dx} />
       </p>
 
       <H2 id="connect">How to connect it</H2>
       <p>You need a Salesforce admin for the first two steps.</p>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
-          In Setup, open <strong className="text-fg">MCP Servers</strong> under API Catalog and turn on the servers you want. They&apos;re
+          In Setup, open <strong className={strong}>MCP Servers</strong> under API Catalog and turn on the servers you want. They&apos;re
           off by default.<Cite s={S.activate} />
         </li>
         <li>
@@ -172,17 +153,17 @@ export default function Page() {
         The record servers are built for the data in your org. Three parts of outbound aren&apos;t in their list of tools:
         <Cite s={S.sobject} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Finding new leads.</strong> They query and search your records, not people and companies you
+          <strong className={strong}>Finding new leads.</strong> They query and search your records, not people and companies you
           don&apos;t have yet, and they don&apos;t find work emails.
         </li>
         <li>
-          <strong className="text-fg">Sending and following up.</strong> They can create a lead or a task, but they have no tool that sends
+          <strong className={strong}>Sending and following up.</strong> They can create a lead or a task, but they have no tool that sends
           an email or runs a sequence.
         </li>
         <li>
-          <strong className="text-fg">Watching for replies.</strong> They answer when you ask. They don&apos;t check your inbox or stop
+          <strong className={strong}>Watching for replies.</strong> They answer when you ask. They don&apos;t check your inbox or stop
           the follow-ups when someone writes back.
         </li>
       </ul>
@@ -197,29 +178,7 @@ export default function Page() {
         They do different jobs, and an assistant can have both connected. Meerko is our product, so read its column with that in mind. The
         Salesforce column describes the record servers.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Salesforce MCP
-                <Cite s={S.sobject} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, salesforce, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{salesforce}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["Salesforce MCP", <Cite key="c" s={S.sobject} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         If you&apos;re a founder without a CRM yet, you don&apos;t need Salesforce to start: Meerko keeps a stage for every lead (
         <a href="/docs/pipeline" className={link}>Pipeline</a>). If your CRM is HubSpot or Attio, Meerko syncs to it by itself; see the{" "}
@@ -227,7 +186,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to run outbound next to Salesforce</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -236,7 +195,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>).
         </li>

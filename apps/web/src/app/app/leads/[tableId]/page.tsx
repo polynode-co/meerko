@@ -1,16 +1,17 @@
-import { ArrowDownWideNarrow, Send } from "lucide-react";
+import { ArrowDownWideNarrow } from "lucide-react";
 import Link from "next/link";
 import { STAGES, type Stage } from "@meerko/sdk";
-import { AddLead } from "@/components/app/add-lead";
-import { CrmSyncButton } from "@/components/app/crm-sync-button";
-import { DeleteTable } from "@/components/app/delete-table";
-import { EnrichButton, PhoneButton } from "@/components/app/enrich-button";
 import { LeadsTable, type LeadColumn } from "@/components/app/leads-table";
-import { AgentHint, buttonClass, Card, monoLabel, Page, PageHeader } from "@/components/app/ui";
+import { StageTabs } from "@/components/app/stage-tabs";
+import { TableHeader } from "@/components/app/table-header";
+import { Page } from "@/components/app/ui";
+import { focusRing } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { AgentHint } from "@/components/ui/notice";
+import { Pagination } from "@/components/ui/table";
 import { load } from "@/lib/meerko";
 
 const PAGE = 50;
-// "WS · Lead table" (fyeZC) in docs/design/meerko.pen.
 // Shown inside the Name/Company/Email/Phone cells instead of as their own columns.
 const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification", "phone_type", "phone_verification"]);
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
@@ -42,13 +43,20 @@ export default async function TablePage({
   if (byFit) rows.sort((a, b) => (b.icp?.score ?? -1) - (a.icp?.score ?? -1));
   const scored = rows.some((r) => r.icp?.score !== null && r.icp?.score !== undefined);
   const keys = new Set(table.columns.map((c) => c.key));
+  const own: LeadColumn[] = table.columns
+    .filter((c) => !MERGED.has(c.key) && !INTERNAL.test(c.key))
+    .map((c) => ({ key: c.key, name: c.name, kind: c.prompt ? "ai" : c.key === "phone" ? "phone" : "plain", prompt: c.prompt }));
+  const hasPerson = keys.has("first_name") || keys.has("last_name");
+  // A table with no columns of its own has room for the job title in one; otherwise it goes under the name.
+  const roomForTitle = hasPerson && keys.has("title") && own.length === 0;
   const columns: LeadColumn[] = [
-    ...(keys.has("first_name") || keys.has("last_name") ? [{ key: "name", name: "Name", kind: "person" as const }] : []),
+    ...(hasPerson ? [{ key: "name", name: "Name", kind: "person" as const }] : []),
+    ...(roomForTitle ? [{ key: "title", name: "Title", kind: "title" as const }] : []),
+    // What was found out about the person sits next to them; plain columns go last.
+    ...own.filter((c) => c.kind !== "plain"),
     ...(keys.has("company") ? [{ key: "company", name: "Company", kind: "company" as const }] : []),
     ...(keys.has("email") || keys.has("email_certainty") ? [{ key: "email", name: "Email", kind: "email" as const }] : []),
-    ...table.columns
-      .filter((c) => !MERGED.has(c.key) && !INTERNAL.test(c.key))
-      .map((c) => ({ key: c.key, name: c.name, kind: c.prompt ? ("ai" as const) : c.key === "phone" ? ("phone" as const) : ("plain" as const), prompt: c.prompt })),
+    ...own.filter((c) => c.kind === "plain"),
   ];
   const aiPending = columns
     .filter((c) => c.kind === "ai")
@@ -58,79 +66,59 @@ export default async function TablePage({
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const pageHref = (n: number) => `?${new URLSearchParams({ ...(stage ? { stage } : {}), ...(byFit ? { sort: "fit" } : {}), page: String(n) })}`;
   const sortHref = `?${new URLSearchParams({ ...(stage ? { stage } : {}), ...(byFit ? {} : { sort: "fit" }), page: String(page) })}`;
-  const tab = (s: Stage | undefined, n: number) => (
-    <Link
-      key={s ?? "all"}
-      href={s ? `?stage=${s}` : "?"}
-      aria-current={stage === s ? "page" : undefined}
-      className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-[12.5px] capitalize transition ${
-        stage === s ? "bg-ws-soft font-semibold text-lk-fg" : "text-lk-muted hover:text-lk-fg"
-      }`}
-    >
-      {s ?? "All"} <span className="font-mono text-[10.5px] font-normal text-lk-dim">{n.toLocaleString("en")}</span>
-    </Link>
+  const range = total ? `${(page - 1) * PAGE + 1}–${Math.min(page * PAGE, total)} of ${total.toLocaleString("en")}` : "No rows";
+  // Beside the tabs, or under the list on a phone.
+  const summary = (className: string) => (
+    <div className={`items-center gap-4 ${className}`}>
+      {scored && (
+        <Link
+          href={sortHref}
+          className={`inline-flex items-center gap-1.5 rounded-sm text-[14px] transition-colors hover:text-kit-text ${byFit ? "font-semibold text-kit-text" : "text-kit-muted"} ${focusRing}`}
+        >
+          <ArrowDownWideNarrow aria-hidden className="size-3.5" />
+          {byFit ? "Best fit first" : "Sort by fit"}
+        </Link>
+      )}
+      <span className="font-label text-[12px] text-kit-muted max-md:order-first">{range}</span>
+    </div>
   );
 
   return (
     <Page>
-      <PageHeader
-        eyebrow={
-          <>
-            <Link href="/app/leads" className="hover:text-lk-fg">
-              Leads
-            </Link>{" "}
-            /
-          </>
-        }
-        title={table.name}
+      <TableHeader
+        tableId={tableId}
+        name={table.name}
         meta={`${table.rowCount.toLocaleString("en")} rows · ${table.columns.length} columns`}
-        actions={
-          <>
-            {(keys.has("first_name") || keys.has("email")) && <EnrichButton tableId={tableId} scored={scored} />}
-            {(keys.has("linkedin_url") || keys.has("email")) && <PhoneButton tableId={tableId} />}
-            {crm && keys.has("email") && <CrmSyncButton tableId={tableId} provider={crm.provider} />}
-            <AddLead floating tableId={tableId} extraColumns={table.columns.filter((c) => !MERGED.has(c.key) && !c.prompt).map((c) => ({ key: c.key, name: c.name }))} />
-            <Link href={`/app/sequences/new?table=${tableId}`} className={buttonClass("primary")}>
-              <Send /> New sequence
-            </Link>
-            <DeleteTable tableId={tableId} rowCount={table.rowCount} />
-          </>
-        }
+        rowCount={table.rowCount}
+        scored={scored}
+        canFindEmails={keys.has("first_name") || keys.has("email")}
+        canFindPhones={keys.has("linkedin_url") || keys.has("email")}
+        crm={crm && keys.has("email") ? crm.provider : undefined}
+        extraColumns={table.columns.filter((c) => !MERGED.has(c.key) && !c.prompt).map((c) => ({ key: c.key, name: c.name }))}
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Stage" className="flex max-w-full flex-wrap gap-0.5 rounded-md border border-lk-line bg-white p-0.5">
-          {tab(undefined, pipeline.total)}
-          {STAGES.map((s) => tab(s, pipeline.stages[s]))}
-        </nav>
-        <span className="flex items-center gap-4">
-          {scored && (
-            <Link href={sortHref} className={`inline-flex items-center gap-1.5 text-[12.5px] transition hover:text-lk-fg ${byFit ? "font-semibold text-lk-fg" : "text-lk-muted"}`}>
-              <ArrowDownWideNarrow className="size-[13px]" />
-              {byFit ? "Best fit first" : "Sort by fit"}
-            </Link>
-          )}
-          <span className="font-mono text-[11px] text-lk-dim">
-            {total ? `${(page - 1) * PAGE + 1}–${Math.min(page * PAGE, total)} of ${total.toLocaleString("en")}` : "No rows"}
-          </span>
-        </span>
+      <div className="flex min-w-0 flex-col md:gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-md:block">
+          <StageTabs
+            value={stage ?? "all"}
+            items={[
+              { value: "all", label: "All", count: pipeline.total, href: "?" },
+              ...STAGES.map((s) => ({ value: s, label: s, count: pipeline.stages[s], href: `?stage=${s}` })),
+            ]}
+          />
+          {summary("hidden md:flex")}
+        </div>
+        <Card className="max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-t-0">
+          <LeadsTable tableId={tableId} columns={columns} rows={rows} fields={table.columns.map((c) => ({ key: c.key, name: c.name }))} />
+        </Card>
+        {summary("flex justify-between pt-3 md:hidden")}
       </div>
-
-      <Card>
-        <LeadsTable tableId={tableId} columns={columns} rows={rows} fields={table.columns.map((c) => ({ key: c.key, name: c.name }))} />
-      </Card>
 
       {aiPending.length > 0 && (
         <AgentHint command={`fill the ${aiPending[0]!.name} column`}>
           {aiPending.map((c) => `${c.n} ${c.name}`).join(", ")} {aiPending.length === 1 && aiPending[0]!.n === 1 ? "cell is" : "cells are"} waiting for your agent on this page.
         </AgentHint>
       )}
-      {pages > 1 && (
-        <div className={`flex items-center justify-between gap-3 ${monoLabel}`}>
-          {page > 1 ? <Link className="text-lk-fg hover:underline" href={pageHref(page - 1)}>← Prev</Link> : <span className="text-lk-gray">← Prev</span>}
-          <span>Page {page} of {pages}</span>
-          {page * PAGE < total ? <Link className="text-lk-fg hover:underline" href={pageHref(page + 1)}>Next →</Link> : <span className="text-lk-gray">Next →</span>}
-        </div>
-      )}
+      {pages > 1 && <Pagination page={page} pages={pages} prev={page > 1 ? pageHref(page - 1) : undefined} next={page * PAGE < total ? pageHref(page + 1) : undefined} />}
     </Page>
   );
 }

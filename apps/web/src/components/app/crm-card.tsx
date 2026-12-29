@@ -1,11 +1,18 @@
 "use client";
 
+import { CircleOff, RefreshCw } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { CrmConnection } from "@meerko/sdk";
 import { connectCrm, removeCrm, setCrmAutoSync } from "@/app/app/actions";
-import { Switch } from "@/app/app/settings/dialog";
-import { outcome, SectionHead } from "@/app/app/settings/parts";
-import { buttonClass, Card, field, formatWhen, headLink, Pill } from "@/components/app/ui";
+import { band, Outcome, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
+import { formatWhen } from "@/components/app/ui";
+import { Button } from "@/components/ui/button";
+import { Card, headLink } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { Toggle } from "@/components/ui/choice";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { TextInput } from "@/components/ui/field";
+import { Segmented } from "@/components/ui/tabs";
 
 const NAMES = { hubspot: "HubSpot", attio: "Attio" } as const;
 
@@ -16,6 +23,8 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [replacing, setReplacing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const tokenName = provider === "hubspot" ? "HubSpot service key" : "Attio API key";
 
   const act = (fn: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>) =>
     start(async () => {
@@ -24,36 +33,27 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
     });
 
   const form = (
-    <form action={save} className="flex flex-col gap-2.5 px-4 py-3.5">
-      <div className="inline-flex self-start rounded-md border border-lk-line bg-white p-0.5" role="radiogroup" aria-label="CRM">
-        {(["hubspot", "attio"] as const).map((p) => (
-          <label
-            key={p}
-            className="cursor-pointer rounded px-2.5 py-[5px] text-[12.5px] text-lk-muted transition hover:text-lk-fg has-[:checked]:bg-lk-fg has-[:checked]:font-medium has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lk-gray"
-          >
-            <input type="radio" name="provider" value={p} checked={provider === p} onChange={() => setProvider(p)} className="sr-only" />
-            {NAMES[p]}
-          </label>
-        ))}
-      </div>
-      <p className="text-[12px] leading-relaxed text-lk-dim">
+    <form action={save} className="flex flex-col gap-3 px-[18px] py-3.5">
+      <Segmented
+        name="provider"
+        label="CRM"
+        value={provider}
+        onChange={(v) => setProvider(v as typeof provider)}
+        options={[
+          { value: "hubspot", label: NAMES.hubspot },
+          { value: "attio", label: NAMES.attio },
+        ]}
+      />
+      <p className={rowSub}>
         {provider === "hubspot"
           ? "A HubSpot service key (Development → Keys → Service keys) with contacts read and write, plus crm.schemas.contacts.read. A private app token works too."
           : "An Attio API key with read-write access to records and read access to objects."}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <input
-          name="token"
-          type="password"
-          required
-          autoComplete="off"
-          placeholder={provider === "hubspot" ? "HubSpot service key" : "Attio API key"}
-          aria-label={provider === "hubspot" ? "HubSpot service key" : "Attio API key"}
-          className={`${field} flex-1 font-mono`}
-        />
-        <button disabled={saving} className={buttonClass("secondary")}>
+      <div className="flex gap-2">
+        <TextInput name="token" type="password" required autoComplete="off" placeholder={tokenName} aria-label={tokenName} wrapClassName="flex-1" />
+        <Button type="submit" loading={saving}>
           {saving ? "Checking…" : "Connect"}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -68,69 +68,62 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
       <Card>
         {connection && (
           <>
-            <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-lk-line px-4 py-3">
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2 text-[13.5px] font-medium text-lk-fg">
-                  {NAMES[connection.provider]}
-                  {connection.accountName ? ` · ${connection.accountName}` : ""}
-                  <Pill tone={!connection.autoSync ? "neutral" : connection.lastError ? "amber" : "signal"}>{connection.autoSync ? "auto-sync on" : "manual only"}</Pill>
-                </span>
-                <span className="truncate font-mono text-[11px] text-lk-dim">
-                  token …{connection.last4} · {connection.lastSyncedAt ? `synced ${formatWhen(connection.lastSyncedAt)}` : "nothing synced yet"}
-                </span>
-                {connection.lastError && <span className="text-[12px] text-ws-red">{connection.lastError}</span>}
+            <div className="flex flex-col gap-1.5 border-b border-kit-line px-[18px] py-3.5 last:border-0">
+              <span className={`flex flex-wrap items-center gap-2 ${rowTitle}`}>
+                {NAMES[connection.provider]}
+                {connection.accountName ? ` · ${connection.accountName}` : ""}
+                <Chip tone={!connection.autoSync ? "neutral" : connection.lastError ? "note" : "success"} icon={connection.autoSync ? RefreshCw : CircleOff}>
+                  {connection.autoSync ? "auto-sync on" : "manual only"}
+                </Chip>
               </span>
+              <span className={rowSub}>
+                token …{connection.last4} · {connection.lastSyncedAt ? `synced ${formatWhen(connection.lastSyncedAt)}` : "nothing synced yet"}
+              </span>
+              {connection.lastError && <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{connection.lastError}</span>}
             </div>
             {canManage && (
-              <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-lk-line px-4 py-2.5 last:border-0">
-                <span className="text-[13.5px] text-lk-fg">Auto-sync</span>
-                <Switch
-                  on={connection.autoSync}
-                  disabled={pending}
-                  onClick={() => act(() => setCrmAutoSync(!connection.autoSync))}
-                  label={connection.autoSync ? "Turn auto-sync off" : "Turn auto-sync on"}
-                />
-                <span className="ml-auto flex flex-wrap gap-1">
-                  <button type="button" disabled={pending} onClick={() => setReplacing((r) => !r)} className={buttonClass("ghost", "sm")}>
+              <div className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-kit-line px-[18px] py-3 last:border-0">
+                <Toggle on={connection.autoSync} disabled={pending} onClick={() => act(() => setCrmAutoSync(!connection.autoSync))} label={connection.autoSync ? "Turn auto-sync off" : "Turn auto-sync on"}>
+                  Auto-sync
+                </Toggle>
+                <span className="flex flex-wrap gap-1">
+                  <Button variant={connection.lastError ? "outline" : "ghost"} size="sm" disabled={pending} aria-expanded={replacing} onClick={() => setReplacing((r) => !r)}>
                     Replace token
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     disabled={pending}
-                    onClick={() => {
-                      if (!window.confirm("Stop pushing leads to the CRM? Contacts already there stay.")) return;
-                      act(removeCrm);
-                    }}
-                    className={buttonClass("ghost", "sm")}
+                    onClick={() => setLeaving(true)}
                   >
                     Disconnect
-                  </button>
+                  </Button>
                 </span>
               </div>
             )}
           </>
         )}
 
-        {!connection && <p className="px-4 pt-3.5 text-[13px] text-lk-muted">Leads Meerko emails go to your CRM as contacts, matched by email.</p>}
+        {!connection && <p className="px-[18px] pt-3.5 text-[14px] leading-[1.45] text-kit-muted">Leads Meerko emails go to your CRM as contacts, matched by email.</p>}
         {canManage && (!connection || replacing) && form}
-        {!connection && !canManage && <p className="px-4 py-3 text-[12px] text-lk-dim">Sign in with your account, not an API key, to connect one.</p>}
+        {!connection && !canManage && <p className={`px-[18px] py-3 ${rowSub}`}>Sign in with your account, not an API key, to connect one.</p>}
 
-        {saved && !saved.ok && (
-          <p role="alert" className={outcome(false)}>
-            {saved.error}
-          </p>
-        )}
-        {saved?.ok && (
-          <p role="status" className={outcome(true)}>
-            {saved.message}
-          </p>
+        {saved && (
+          <Outcome ok={saved.ok} className={band}>
+            {saved.ok ? saved.message : saved.error}
+          </Outcome>
         )}
         {result && (
-          <p role="status" className={outcome(result.ok)}>
+          <Outcome ok={result.ok} className={band}>
             {result.text}
-          </p>
+          </Outcome>
         )}
       </Card>
+      {leaving && (
+        <ConfirmDialog title="Stop pushing leads to the CRM?" confirm="Disconnect" onClose={() => setLeaving(false)} onConfirm={() => act(removeCrm)}>
+          Contacts already there stay.
+        </ConfirmDialog>
+      )}
     </section>
   );
 }

@@ -4,6 +4,19 @@ import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { Workspace } from "@meerko/sdk";
 import { createWorkspace, switchWorkspace } from "@/app/app/actions";
+import { Button } from "@/components/ui/button";
+import { capsLabel } from "@/components/ui/card";
+import { TextInput } from "@/components/ui/field";
+import { menuPanel, menuRow, useDismiss } from "@/components/ui/menu";
+
+/** The workspace's initial on yellow. */
+export function WorkspaceAvatar({ name, size = 26 }: { name: string; size?: number }) {
+  return (
+    <span aria-hidden style={{ width: size, height: size }} className="grid shrink-0 place-items-center rounded-[7px] bg-kit-accent font-head text-[14px] font-bold text-kit-ink">
+      {name.trim().charAt(0).toUpperCase() || "M"}
+    </span>
+  );
+}
 
 /**
  * The sidebar's workspace block, which opens into a list of the person's workspaces (one per brand) and a form for a
@@ -19,60 +32,58 @@ export function WorkspaceSwitcher({
   workspaces: (Workspace & { current: boolean })[];
   /** False when signed in with an API key (self-hosting), which belongs to one workspace. */
   canCreate: boolean;
-  /** Shown under the name, e.g. when the mailbox needs reconnecting. */
+  /** One line under the name, e.g. when the mailbox needs reconnecting. It fits the block's height, so nothing moves. */
   warning: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [created, create, creating] = useActionState(createWorkspace, null);
   const root = useRef<HTMLDivElement>(null);
-
+  const trigger = useRef<HTMLButtonElement>(null);
+  useDismiss(open, () => setOpen(false), root, trigger);
+  // Done once the page shows another workspace, picked or new.
+  const current = workspaces.find((w) => w.current)?.id;
   useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+    setOpen(false);
+    setAdding(false);
+  }, [current]);
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative shrink-0">
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="listbox"
-        className="group flex w-full items-center gap-2.5 rounded-md px-1.5 py-[5px] text-left hover:bg-ws-soft"
+        title={workspace}
+        className="group flex h-[52px] w-full items-center gap-2.5 px-3.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-kit-ink"
       >
-        <span className="grid size-6 shrink-0 place-items-center rounded-[5px] bg-lk-fg text-[12px] font-bold text-white">{workspace.trim().charAt(0).toUpperCase() || "M"}</span>
-        <span className="flex min-w-0 flex-1 flex-col gap-px">
-          <span className="truncate text-[13px] font-semibold text-lk-fg">{workspace}</span>
-          {warning && <span className="truncate font-mono text-[10px] text-ws-red">{warning}</span>}
+        <WorkspaceAvatar name={workspace} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[14px] leading-[1.25] font-semibold text-kit-text">{workspace}</span>
+          {warning && <span className="truncate text-[11px] leading-[1.25] font-medium text-kit-danger">{warning}</span>}
         </span>
-        <ChevronsUpDown className="size-3.5 shrink-0 text-lk-dim group-hover:text-lk-fg" />
+        <ChevronsUpDown aria-hidden className="size-[15px] shrink-0 text-kit-muted group-hover:text-kit-text" />
       </button>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1.5 flex flex-col overflow-hidden rounded-lg border border-lk-line bg-white shadow-[0_12px_40px_rgba(22,22,26,0.15)]">
-          <span className="px-3 pt-3 pb-1.5 font-mono text-[10px] tracking-[1px] text-lk-dim uppercase">Workspaces</span>
-          <ul role="listbox" aria-label="Workspaces" className="flex max-h-64 flex-col overflow-y-auto">
+        <div className={`absolute inset-x-2 top-full z-50 mt-0.5 ${menuPanel}`}>
+          <span aria-hidden className={`px-1.5 pt-1.5 pb-1 ${capsLabel}`}>
+            Workspaces
+          </span>
+          <ul aria-label="Workspaces" className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
             {workspaces.map((w) => (
-              <li key={w.id} role="option" aria-selected={w.current}>
+              <li key={w.id}>
                 {w.current ? (
-                  <span className="flex items-center gap-2 px-3 py-2 text-[13px] text-lk-fg">
-                    <Check className="size-3.5 shrink-0 text-ws-green" />
-                    <span className="truncate">{w.name}</span>
+                  <span aria-current="true" className={`${menuRow} hover:bg-transparent`}>
+                    <Check aria-label="Current:" className="text-kit-success" />
+                    <span className="truncate font-semibold">{w.name}</span>
                   </span>
                 ) : (
                   <form action={switchWorkspace}>
                     <input type="hidden" name="workspace_id" value={w.id} />
-                    <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-lk-muted hover:bg-lk-frame hover:text-lk-fg">
-                      <span className="size-3.5 shrink-0" />
+                    <button title={w.name} className={menuRow}>
+                      <span aria-hidden className="size-[15px] shrink-0" />
                       <span className="truncate">{w.name}</span>
                     </button>
                   </form>
@@ -82,34 +93,18 @@ export function WorkspaceSwitcher({
           </ul>
 
           {canCreate && (
-            <div className="border-t border-lk-line p-2">
+            <div className="border-t border-kit-line pt-1">
               {adding ? (
-                <form action={create} className="flex flex-col gap-2 p-1">
-                  <input
-                    name="name"
-                    autoFocus
-                    required
-                    maxLength={80}
-                    placeholder="Brand name"
-                    aria-label="New workspace name"
-                    className="min-w-0 rounded-md border border-lk-line bg-white px-2.5 py-1.5 text-[13px] text-lk-fg focus:border-lk-fg focus:outline-none"
-                  />
-                  {created && !created.ok && <span className="text-[12.5px] text-ws-red">{created.error}</span>}
-                  <span className="text-[12px] leading-snug text-lk-dim">Shares your plan and credits. Leads, mailboxes and sequences are separate.</span>
-                  <button
-                    disabled={creating}
-                    className="rounded-md bg-lk-fg px-2.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
-                  >
+                <form action={create} className="flex flex-col gap-2.5 p-2">
+                  <TextInput name="name" autoFocus required maxLength={80} placeholder="Brand name" aria-label="New workspace name" error={created && !created.ok ? created.error : undefined} />
+                  <span className="text-[13px] leading-[1.45] text-kit-muted">Shares your plan and credits. Leads, mailboxes and sequences are separate.</span>
+                  <Button type="submit" variant="primary" size="sm" full loading={creating}>
                     {creating ? "Creating…" : "Create and switch"}
-                  </button>
+                  </Button>
                 </form>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className="flex w-full items-center gap-2 px-1.5 py-1.5 text-[12.5px] text-lk-muted hover:text-lk-fg"
-                >
-                  <Plus className="size-3.5" /> New workspace
+                <button type="button" onClick={() => setAdding(true)} className={menuRow}>
+                  <Plus aria-hidden className="text-kit-muted" /> New workspace
                 </button>
               )}
             </div>

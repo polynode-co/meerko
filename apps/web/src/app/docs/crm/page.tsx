@@ -1,7 +1,8 @@
 import { RefreshCw, ShieldCheck, Users } from "lucide-react";
-import { DocsShell, docsMetadata } from "@/components/lookout/docs/shell";
+import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { crmSources } from "@/lib/sources";
-import { AskAgent, C, Callout, Cards, Fields, H2, L, Tool } from "@/components/lookout/docs/ui";
+import { AskAgent, C, Callout, Cards, Fields, H2, L, Tool } from "@/components/site/prose";
+import { strong } from "@/components/site/type";
 
 export const metadata = docsMetadata("crm", "Sync cold email leads to HubSpot or Attio | Meerko docs");
 
@@ -42,7 +43,7 @@ export default function Page() {
 
       <H2 id="hubspot">Connect HubSpot</H2>
       <p>
-        Create a <strong className="text-fg">service key</strong> in HubSpot under Development → Keys → Service keys (
+        Create a <strong className={strong}>service key</strong> in HubSpot under Development → Keys → Service keys (
         <L href={crmSources.hubspotServiceKeys.url}>HubSpot&apos;s announcement</L>; HubSpot stopped new legacy private apps in October
         2026). Give it these scopes, then paste it in Connections:
       </p>
@@ -85,7 +86,7 @@ export default function Page() {
 
       <H2 id="manual">Syncing by hand</H2>
       <p>
-        <strong className="text-fg">Sync to HubSpot</strong> (or Attio) on a table pushes every row with an email that isn&apos;t there yet,
+        <strong className={strong}>Sync to HubSpot</strong> (or Attio) on a table pushes every row with an email that isn&apos;t there yet,
         including leads you haven&apos;t emailed. From the terminal it&apos;s <C>pnpm meerko crm sync &lt;tableId&gt;</C>; your agent uses{" "}
         <Tool name="sync_crm" />:
       </p>

@@ -220,7 +220,7 @@ const pages: Spec[] = [
       after: "To call one tool as a regular step, without an agent, n8n has a separate MCP Client node with the same URL and credential.",
     },
     alt: apiKeyAlt("the node's Bearer authentication", BEARER),
-    window: "N8N — AI AGENT",
+    window: "n8n — AI Agent",
     faq: [
       [
         "How do I connect an MCP server to n8n?",
@@ -280,7 +280,7 @@ const pages: Spec[] = [
       command: CLAUDE_PLUGIN_SHELL_COMMAND,
       link: { href: "/docs/claude-code", label: "Claude Code setup" },
     },
-    window: "CLAUDE CODE — ~/sales",
+    window: "Claude Code — ~/sales",
     faq: [
       [
         "How do I add an MCP server to Claude Code?",
@@ -334,7 +334,7 @@ const pages: Spec[] = [
       command: `[mcp_servers.meerko] url = "{url}"`,
       link: { href: "/docs/codex-cursor#codex", label: "Codex setup" },
     },
-    window: "CODEX — ~/sales",
+    window: "Codex — ~/sales",
     faq: [
       [
         "How do I add an MCP server to Codex?",
@@ -384,7 +384,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("Cursor, with a headers object next to url", BEARER),
-    window: "CURSOR — AGENT",
+    window: "Cursor — agent",
     faq: [
       [
         "Is Cursor now Grok Build?",
@@ -448,7 +448,7 @@ const pages: Spec[] = [
       body: "Google's command-line agents connect too: Antigravity CLI for personal Google accounts, Gemini CLI for API key and Code Assist users.",
       link: { href: "/antigravity", label: "Antigravity CLI" },
     },
-    window: "GEMINI — NEW CHAT",
+    window: "Gemini — new chat",
     faq: [
       [
         "How do I add a custom MCP app to Gemini?",
@@ -496,7 +496,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("OpenClaw", BEARER),
-    window: "OPENCLAW — CHAT",
+    window: "OpenClaw — chat",
     faq: [
       [
         "How do I add an MCP server to OpenClaw?",
@@ -549,7 +549,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("VS Code", BEARER),
-    window: "VS CODE — COPILOT CHAT",
+    window: "VS Code — Copilot chat",
     faq: [
       [
         "How do I add an MCP server in VS Code?",
@@ -604,7 +604,7 @@ const pages: Spec[] = [
       body: "With an API key, Vertex AI or Code Assist, Gemini CLI still runs, and Meerko connects to it the same way.",
       link: { href: "/gemini-cli", label: "Gemini CLI" },
     },
-    window: "AGY — ~/sales",
+    window: "agy — ~/sales",
     faq: [
       [
         "Is Antigravity CLI the new Gemini CLI?",
@@ -648,7 +648,7 @@ const pages: Spec[] = [
       body: "Gemini CLI was replaced by Antigravity CLI for you on 18 June 2026. Add Meerko there with agy mcp add.",
       link: { href: "/antigravity", label: "Antigravity CLI" },
     },
-    window: "GEMINI CLI — ~/sales",
+    window: "Gemini CLI — ~/sales",
     faq: [
       [
         "Does Gemini CLI support remote MCP servers with OAuth?",
@@ -693,7 +693,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("Grok", BEARER),
-    window: "GROK — NEW CHAT",
+    window: "Grok — new chat",
     faq: [
       [
         "How do I add a custom connector to Grok?",
@@ -747,7 +747,7 @@ const pages: Spec[] = [
       body: "The key can use everything in its workspace. Revoke it under Settings → API keys if it leaks, and make a new one.",
       link: { href: "/docs/api-keys", label: "API keys" },
     },
-    window: "LM STUDIO — CHAT",
+    window: "LM Studio — chat",
     faq: [
       [
         "How do I add a remote MCP server to LM Studio?",
@@ -796,7 +796,7 @@ const pages: Spec[] = [
       command: `goose session --with-streamable-http-extension "{url}"`,
       link: { href: "/docs/mcp-clients#values", label: "Any MCP client" },
     },
-    window: "GOOSE — NEW SESSION",
+    window: "goose — new session",
     faq: [
       [
         "How do I add a remote extension to goose?",
@@ -840,7 +840,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("Devin Desktop, in a headers object", BEARER),
-    window: "DEVIN DESKTOP — AGENT",
+    window: "Devin Desktop — agent",
     faq: [
       [
         "Is Windsurf now Devin Desktop?",
@@ -884,7 +884,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("Hermes", BEARER),
-    window: "HERMES AGENT",
+    window: "Hermes Agent",
     faq: [
       [
         "How do I add an MCP server to Hermes Agent?",
@@ -930,7 +930,7 @@ const pages: Spec[] = [
       command: "cline mcp add meerko {url} --transport http",
       link: { href: "/docs/api-keys", label: "API keys" },
     },
-    window: "CLINE — TASK",
+    window: "Cline — task",
     faq: [
       [
         "Does Cline support OAuth for remote MCP servers?",
@@ -970,7 +970,7 @@ const pages: Spec[] = [
       ],
     },
     alt: apiKeyAlt("Raycast's HTTP Headers field", BEARER),
-    window: "RAYCAST AI",
+    window: "Raycast AI",
     faq: [
       [
         "How do I install a remote MCP server in Raycast?",
@@ -1015,7 +1015,7 @@ const pages: Spec[] = [
       body: "The key can use everything in its workspace. Revoke it under Settings → API keys if it leaks, and make a new one.",
       link: { href: "/docs/api-keys", label: "API keys" },
     },
-    window: "MAKE — SCENARIO",
+    window: "Make — scenario",
     faq: [
       [
         "How do I connect an MCP server to Make?",
@@ -1064,7 +1064,7 @@ const pages: Spec[] = [
       body: "The same connector works in Claude on the web, the desktop and mobile apps.",
       link: { href: "/claude", label: "Claude for sales" },
     },
-    window: "CLAUDE DUET",
+    window: "Claude Duet",
     faq: [
       [
         "Does Claude Duet send emails on its own?",
@@ -1108,7 +1108,7 @@ const pages: Spec[] = [
       body: "The same plugin works in any ChatGPT conversation: type @ and pick Meerko.",
       link: { href: "/chatgpt", label: "ChatGPT for sales" },
     },
-    window: "CHATGPT — YOUR DOT",
+    window: "ChatGPT — your dot",
     faq: [
       [
         "Which plans have dots?",
@@ -1152,7 +1152,7 @@ const pages: Spec[] = [
       body: "Meerko's server works with any client that supports remote MCP servers with OAuth.",
       link: { href: "/docs/mcp-clients#muse", label: "Muse setup" },
     },
-    window: "MUSE",
+    window: "Muse",
     faq: [
       [
         "How do I add a custom connector to Muse?",

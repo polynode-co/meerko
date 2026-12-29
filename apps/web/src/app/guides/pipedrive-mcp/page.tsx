@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { AddMeerko, citer, GuideShell, H2, Sample } from "@/components/lookout/docs/guide";
-import type { Source } from "@/components/lookout/docs/guide";
+import { AddMeerko, bullets, citer, DataTable, GuideShell, H2, link, numbers, Sample, strong, type Source } from "@/components/site/guide";
 import { mcpUrl } from "@/lib/meerko";
 import { site } from "@/lib/site";
 
@@ -22,7 +21,6 @@ const S = {
 const sources: Source[] = Object.values(S);
 const Cite = citer(sources);
 
-const link = "text-accent hover:underline";
 
 const rows: [label: string, pipedrive: string, meerko: string][] = [
   ["Server", "Hosted at mcp.pipedrive.ai/mcp", "Hosted at api.meerko.ai/mcp, or self-hosted"],
@@ -86,7 +84,7 @@ export default function Page() {
       <p>
         The Pipedrive MCP server gives an assistant tools to work in your account. Pipedrive&apos;s list covers:<Cite s={S.tools} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>Deals, contacts, organizations and products: search, read, create and update.</li>
         <li>Leads: the same, plus converting a lead into a deal.</li>
         <li>Activities and notes: read, create and update, for example to schedule a call or save meeting notes on a deal.</li>
@@ -102,11 +100,11 @@ export default function Page() {
 
       <H2 id="connect">How to connect it</H2>
       <p>
-        <strong className="text-fg">In Claude,</strong> open Customize → Connectors, search for Pipedrive and click Connect. Sign in to
+        <strong className={strong}>In Claude,</strong> open Customize → Connectors, search for Pipedrive and click Connect. Sign in to
         Pipedrive, review the permissions and click Allow and install.<Cite s={S.claude} />
       </p>
       <p>
-        <strong className="text-fg">In ChatGPT,</strong> Pipedrive&apos;s help article has you turn on developer mode and add the server by
+        <strong className={strong}>In ChatGPT,</strong> Pipedrive&apos;s help article has you turn on developer mode and add the server by
         its URL. It says you need a Pro, Business, Enterprise or Edu plan.<Cite s={S.chatgpt} />
       </p>
       <Sample title="Pipedrive MCP server URL">https://mcp.pipedrive.ai/mcp</Sample>
@@ -120,17 +118,17 @@ export default function Page() {
         Pipedrive MCP works on what&apos;s already in your account. Three parts of outbound aren&apos;t in its list of tools:
         <Cite s={S.tools} />
       </p>
-      <ul className="flex list-disc flex-col gap-1.5 pl-6">
+      <ul className={bullets}>
         <li>
-          <strong className="text-fg">Finding new leads.</strong> It searches your Pipedrive records, not people and companies you
+          <strong className={strong}>Finding new leads.</strong> It searches your Pipedrive records, not people and companies you
           don&apos;t have yet, and it doesn&apos;t find work emails.
         </li>
         <li>
-          <strong className="text-fg">Sending and following up.</strong> The assistant can write an email from a deal&apos;s history, but
+          <strong className={strong}>Sending and following up.</strong> The assistant can write an email from a deal&apos;s history, but
           the server has no tool that sends it or runs a sequence.
         </li>
         <li>
-          <strong className="text-fg">Watching for replies.</strong> It reads synced email when you ask. It doesn&apos;t watch your inbox
+          <strong className={strong}>Watching for replies.</strong> It reads synced email when you ask. It doesn&apos;t watch your inbox
           or stop the follow-ups when someone writes back.
         </li>
       </ul>
@@ -143,29 +141,7 @@ export default function Page() {
       <p>
         They do different jobs, and an assistant can have both connected. Meerko is our product, so read its column with that in mind.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] text-left text-[15px]">
-          <thead className="bg-raised font-mono text-xs tracking-[0.08em] text-muted uppercase">
-            <tr>
-              <th className="px-4 py-3 font-normal" />
-              <th className="px-4 py-3 font-normal">
-                Pipedrive MCP
-                <Cite s={S.tools} />
-              </th>
-              <th className="px-4 py-3 font-normal">Meerko</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, pipedrive, meerko]) => (
-              <tr key={label} className="border-t border-line align-top">
-                <th scope="row" className="px-4 py-3.5 font-semibold text-fg">{label}</th>
-                <td className="px-4 py-3.5">{pipedrive}</td>
-                <td className="px-4 py-3.5">{meerko}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable head={["", ["Pipedrive MCP", <Cite key="c" s={S.tools} />], "Meerko"]} rows={rows} highlight={2} widths={["20%", "40%", "40%"]} />
       <p>
         If you want the contacts you email to reach your CRM without asking, Meerko does that with HubSpot and Attio; see the{" "}
         <a href="/guides/hubspot-mcp" className={link}>HubSpot MCP guide</a> and the{" "}
@@ -174,7 +150,7 @@ export default function Page() {
       </p>
 
       <H2 id="meerko">How to run outbound next to Pipedrive</H2>
-      <ol className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol className={numbers}>
         <li>
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
@@ -183,7 +159,7 @@ export default function Page() {
         </li>
       </ol>
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
-      <ol start={3} className="flex list-decimal flex-col gap-1.5 pl-6">
+      <ol start={3} className={numbers}>
         <li>
           Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>).
         </li>

@@ -1,0 +1,35 @@
+/*
+ * The light public site, on a SitePage and on the cookie banner. The colours are the kit's (globals.css), under short
+ * names that the home page's pieces use too.
+ */
+.site {
+  --accent: var(--color-kit-accent);
+  --accent-ink: var(--color-kit-accent-ink);
+  --accent-soft: var(--color-kit-accent-soft);
+  --accent-line: var(--color-kit-accent-line);
+  /* The footer's sky (home.module.css). */
+  --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
+  --ink: var(--color-kit-ink);
+  --text: var(--color-kit-text);
+  --text-muted: var(--color-kit-muted);
+  --surface: var(--color-kit-surface);
+  --surface-2: var(--color-kit-soft);
+  --surface-head: var(--color-kit-head);
+  --line: var(--color-kit-line);
+  --line-strong: var(--color-kit-line-strong);
+
+  background: #fff;
+  color: var(--text);
+  color-scheme: light;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Side menus show their scrollbar only while hovered or focused. */
+.scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scroll:hover,
+.scroll:focus-within {
+  scrollbar-color: var(--line-strong) transparent;
+}

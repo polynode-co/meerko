@@ -1,102 +1,89 @@
 "use client";
 
 import { UserPlus } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { addLead } from "@/app/app/actions";
-import { buttonClass, field, fieldLabel, monoLabel } from "./ui";
+import { Button, type ButtonVariant } from "@/components/ui/button";
+import { capsLabel } from "@/components/ui/card";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { TextInput } from "@/components/ui/field";
+import { Outcome } from "@/components/ui/notice";
 
-/**
- * One person, typed in: for a referral, someone met at an event, or a test send to yourself.
- * Without `tableId` it creates a "My leads" table first. `extraColumns` are the table's own columns
- * (beyond name, email, company and title), so their placeholders get a value.
- */
-export function AddLead({
-  tableId,
-  extraColumns = [],
-  variant = "secondary",
-  floating = false,
-}: {
+interface Target {
+  /** Without it, the lead goes into a new "My leads" table. */
   tableId?: string;
+  /** The table's own columns (beyond name, email, company and title), so their placeholders get a value. */
   extraColumns?: { key: string; name: string }[];
-  variant?: "primary" | "secondary";
-  /** Opens as a panel under the button (for page headers) instead of replacing it in place. */
-  floating?: boolean;
-}) {
+}
+
+/** One person, typed in: for a referral, someone met at an event, or a test send to yourself. */
+export function AddLead({ variant = "outline", className, ...target }: Target & { variant?: ButtonVariant; className?: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(addLead, null);
+  return (
+    <>
+      <Button variant={variant} icon={<UserPlus aria-hidden />} onClick={() => setOpen(true)} className={className}>
+        Add lead
+      </Button>
+      {open && <AddLeadDialog {...target} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function AddLeadDialog({ tableId, extraColumns = [], onClose }: Target & { onClose: () => void }) {
+  const [state, dispatch, pending] = useActionState(addLead, null);
   const form = useRef<HTMLFormElement>(null);
   // After a successful add, clear the form for the next person and keep it open.
   useEffect(() => {
-    if (state?.ok) form.current?.reset();
+    if (!state?.ok) return;
+    form.current?.reset();
+    form.current?.querySelector<HTMLInputElement>("[name=first_name]")?.focus();
   }, [state]);
+  const error = state && !state.ok && !pending ? state.error : undefined;
+  // The email is the only field that's checked; its errors go under it.
+  const emailError = error && /^(Add their|That) email/.test(error) ? error : undefined;
 
-  const button = (
-    <button onClick={() => setOpen((o) => !o)} className={buttonClass(variant)} aria-expanded={open}>
-      <UserPlus />
-      Add lead
-    </button>
-  );
-  if (!open) return button;
-  const input = (name: string, text: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, className = "") => (
-    <label className={`flex flex-col gap-1.5 ${className}`}>
-      <span className={fieldLabel}>{text}</span>
-      <input name={name} className={field} {...props} />
-    </label>
-  );
-  const panel = (
-    <form
-      ref={form}
-      action={action}
-      className={`flex flex-col overflow-hidden rounded-lg border border-lk-line bg-white text-left ${
-        floating ? "absolute top-full right-0 z-20 mt-2 w-[min(34rem,calc(100vw-2rem))] shadow-[0_12px_40px_rgba(22,22,26,0.15)]" : "w-full max-w-xl"
-      }`}
-    >
-      {tableId && <input type="hidden" name="tableId" value={tableId} />}
-      <div className="flex flex-col gap-3 p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {input("first_name", "First name", { autoFocus: true })}
-          {input("last_name", "Last name")}
-          {input("email", "Email (required)", { type: "email", required: true, placeholder: "name@company.com" }, "sm:col-span-2")}
-          {input("company", "Company")}
-          {input("title", "Job title")}
-        </div>
-        {extraColumns.length > 0 && (
-          <div className="flex flex-col gap-3 border-t border-lk-line pt-3">
-            <span className={monoLabel}>Table columns</span>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {extraColumns.map((c) => (
-                <label key={c.key} className="flex flex-col gap-1.5">
-                  <span className={fieldLabel}>{c.name}</span>
-                  <input name={`col:${c.key}`} className={field} />
-                </label>
-              ))}
-            </div>
+  // Submitted by hand rather than with `action={…}`, which would empty the form after an error too.
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => dispatch(data));
+  };
+
+  return (
+    <Dialog title="Add lead" onClose={onClose} width={520}>
+      <form ref={form} onSubmit={submit} noValidate>
+        {tableId && <input type="hidden" name="tableId" value={tableId} />}
+        <DialogBody>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput name="first_name" label="First name" />
+            <TextInput name="last_name" label="Last name" />
+            <TextInput name="email" type="email" required label="Email (required)" placeholder="name@company.com" error={emailError} wrapClassName="sm:col-span-2" />
+            <TextInput name="company" label="Company" />
+            <TextInput name="title" label="Job title" />
           </div>
-        )}
-        {!tableId && <p className="text-[12.5px] text-lk-dim">They go into a new table called “My leads”.</p>}
-        {state && (
-          <p role="status" className={`text-[12.5px] ${state.ok ? "text-ws-green" : "text-ws-red"}`}>
-            {state.ok ? state.message : state.error}
-          </p>
-        )}
-      </div>
-      <div className="flex justify-end gap-2 border-t border-lk-line bg-lk-frame px-4 py-2.5">
-        <button type="button" onClick={() => setOpen(false)} className={buttonClass("secondary")}>
-          Close
-        </button>
-        <button disabled={pending} className={buttonClass("primary")}>
-          <UserPlus />
-          {pending ? "Adding…" : "Add"}
-        </button>
-      </div>
-    </form>
-  );
-  return floating ? (
-    <div className="relative">
-      {button}
-      {panel}
-    </div>
-  ) : (
-    panel
+          {extraColumns.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-kit-line pt-4">
+              <span className={capsLabel}>Table columns</span>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {extraColumns.map((c) => (
+                  <TextInput key={c.key} name={`col:${c.key}`} label={c.name} />
+                ))}
+              </div>
+            </div>
+          )}
+          {!tableId && <p className="text-[13px]">They go into a new table called “My leads”.</p>}
+          {state?.ok && !pending && <Outcome ok>{state.message}</Outcome>}
+          {error && !emailError && <Outcome>{error}</Outcome>}
+        </DialogBody>
+        <DialogFoot>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+          <Button type="submit" variant="primary" loading={pending} icon={<UserPlus aria-hidden />}>
+            {pending ? "Adding…" : "Add"}
+          </Button>
+        </DialogFoot>
+      </form>
+    </Dialog>
   );
 }

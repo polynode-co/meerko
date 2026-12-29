@@ -1,18 +1,19 @@
 "use client";
 
-import { Mail, Plus, X } from "lucide-react";
+import { Mail, Plus } from "lucide-react";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { MAIL_PROVIDERS, type MailProviderId } from "@meerko/sdk/constants";
 import { connectGmail, connectMailbox, connectOutlook } from "@/app/app/actions";
-import { Modal } from "@/app/app/settings/dialog";
-import { modalBody, modalFoot } from "@/app/app/settings/parts";
+import { Button, focusRing } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/card";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { hintClass, Select, TextInput } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { Toast } from "@/components/ui/toast";
 import { site } from "@/lib/site";
-import { buttonClass, field, fieldLabel } from "./ui";
 
-// "WS3 · Modal · Connect mailbox, Gmail" (QAFfd) and "…, Outlook" (lVA15) in docs/design/meerko.pen.
-
-const link = "font-medium text-lk-fg underline-offset-2 hover:underline";
-const mono = "font-mono text-[11px] text-lk-dim";
+const link = `rounded-sm font-medium text-kit-text underline-offset-2 hover:underline ${focusRing}`;
+const quietLink = `rounded-sm text-kit-muted underline-offset-2 hover:text-kit-text hover:underline ${focusRing}`;
 
 /** Shorter tab names than MAIL_PROVIDERS' own. */
 const TAB: Record<MailProviderId, string> = {
@@ -33,20 +34,14 @@ export function MailboxConnect({ oauth, outlook, initialOpen, initialEmail }: { 
   const [done, setDone] = useState<string>();
 
   return (
-    <>
-      <button type="button" onClick={() => (setOpen(true), setDone(undefined))} className={buttonClass("primary")}>
-        <Plus /> Connect mailbox
-      </button>
+    <div className="w-full sm:w-auto">
+      <Button variant="primary" marked full icon={<Plus />} onClick={() => (setOpen(true), setDone(undefined))}>
+        Connect mailbox
+      </Button>
       {done && (
-        <p
-          role="status"
-          className="fixed right-5 bottom-5 z-50 flex max-w-[420px] items-start gap-3 rounded-lg border border-[#cde9d6] bg-ws-green-soft px-4 py-3 text-[13px] text-lk-fg shadow-[0_12px_40px_rgba(22,22,26,0.15)]"
-        >
-          <span className="flex-1">{done}</span>
-          <button type="button" onClick={() => setDone(undefined)} aria-label="Dismiss" className="text-lk-dim hover:text-lk-fg">
-            <X className="size-3.5" />
-          </button>
-        </p>
+        <Toast seconds={10} onClose={() => setDone(undefined)}>
+          {done}
+        </Toast>
       )}
       {open && (
         <ConnectForm
@@ -57,7 +52,7 @@ export function MailboxConnect({ oauth, outlook, initialOpen, initialEmail }: { 
           onDone={(message) => (setOpen(false), setDone(message))}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -88,9 +83,11 @@ function Steps({ children }: { children: React.ReactNode[] }) {
   return (
     <ol className="flex flex-col gap-2">
       {children.map((step, i) => (
-        <li key={i} className="flex items-start gap-3 text-[13px] leading-snug text-lk-muted">
-          <span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-ws-soft font-mono text-[10px] text-lk-muted">{i + 1}</span>
-          <span className="pt-px">{step}</span>
+        <li key={i} className="flex items-start gap-2.5 text-[14px] leading-[22px]">
+          <span aria-hidden className="grid size-[22px] shrink-0 place-items-center rounded-full border border-kit-line-strong font-label text-[12px] leading-none">
+            {i + 1}
+          </span>
+          <span className="min-w-0">{step}</span>
         </li>
       ))}
     </ol>
@@ -129,15 +126,9 @@ export function ConnectForm({
   }, [result, onDone]);
 
   const providers = (Object.keys(MAIL_PROVIDERS) as MailProviderId[]).filter((id) => id !== "outlook" || outlook);
-  const label = (text: string, input: React.ReactNode) => (
-    <label className="flex min-w-0 flex-col gap-1.5">
-      <span className={fieldLabel}>{text}</span>
-      {input}
-    </label>
-  );
 
   return (
-    <Modal title="Connect a mailbox" onClose={onCancel} width={600}>
+    <Dialog title="Connect a mailbox" onClose={onCancel} width={720}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -146,8 +137,8 @@ export function ConnectForm({
         }}
       >
         <input type="hidden" name="provider" value={provider} />
-        <div className={modalBody}>
-          <div role="tablist" aria-label="Email provider" className="-mx-5 -mt-1 flex gap-5 overflow-x-auto border-b border-lk-line px-5">
+        <DialogBody>
+          <div role="tablist" aria-label="Email provider" className="-mx-5 flex gap-0.5 overflow-x-auto px-5 [scrollbar-width:none]">
             {providers.map((id) => (
               <button
                 key={id}
@@ -155,7 +146,7 @@ export function ConnectForm({
                 role="tab"
                 aria-selected={provider === id}
                 onClick={() => setProvider(id)}
-                className={`-mb-px shrink-0 border-b-2 pt-0.5 pb-2.5 text-[13px] whitespace-nowrap transition ${provider === id ? "border-lk-fg font-semibold text-lk-fg" : "border-transparent text-lk-dim hover:text-lk-fg"}`}
+                className={`h-8 shrink-0 rounded-kit-sm px-3 text-[14px] whitespace-nowrap transition-colors focus-visible:!outline-offset-[-2px] ${focusRing} ${provider === id ? "bg-kit-soft font-semibold text-kit-text" : "text-kit-muted hover:text-kit-text"}`}
               >
                 {TAB[id]}
               </button>
@@ -164,21 +155,15 @@ export function ConnectForm({
 
           {provider === "outlook" ? (
             <>
-              <div className="flex items-center gap-3 rounded-lg border border-lk-line px-4 py-3.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-ws-blue-soft text-ws-blue">
-                  <Mail className="size-4" />
-                </span>
+              <div className="flex items-center gap-3.5 rounded-kit-lg border border-kit-line px-4 py-3.5">
+                <IconTile icon={Mail} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[13.5px] font-medium text-lk-fg">Sign in with Microsoft and approve Meerko</span>
-                  <span className={mono}>permissions: send as you · read mail to spot replies</span>
+                  <span className="text-[14px] leading-[1.45] font-medium text-kit-text">Sign in with Microsoft and approve Meerko</span>
+                  <span className={hintClass}>permissions: send as you · read mail to spot replies</span>
                 </span>
               </div>
-              <p className={mono}>no password to copy · your IT admin may need to approve Meerko first</p>
-              {outlookError && (
-                <p role="alert" className="text-[13px] text-ws-red">
-                  {outlookError}
-                </p>
-              )}
+              <p className={hintClass}>no password to copy · your IT admin may need to approve Meerko first</p>
+              {outlookError && <Notice tone="error">{outlookError}</Notice>}
             </>
           ) : (
             <>
@@ -190,7 +175,7 @@ export function ConnectForm({
                         <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer" className={link}>
                           2-Step Verification ↗
                         </a>{" "}
-                        <span className="text-lk-dim">(app passwords only appear once it&apos;s on)</span>
+                        (app passwords only appear once it&apos;s on)
                       </>,
                       <>
                         Open{" "}
@@ -206,50 +191,48 @@ export function ConnectForm({
               </Steps>
 
               <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">
-                {label("Address to send from", <input {...bind("email")} type="email" required placeholder="you@company.com" className={`${field} font-mono`} />)}
-                {label(
-                  gmail ? "App password" : "Password or app password",
-                  <input name="password" type="password" required autoComplete="off" spellCheck={false} placeholder={gmail ? "abcd efgh ijkl mnop" : ""} className={`${field} font-mono`} />,
-                )}
+                <TextInput label="Address to send from" {...bind("email")} type="email" required placeholder="you@company.com" />
+                <TextInput
+                  label={gmail ? "App password" : "Password or app password"}
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={gmail ? "abcd efgh ijkl mnop" : ""}
+                />
                 {provider === "other" && (
                   <>
-                    {label("IMAP server (port 993)", <input {...bind("imap_host")} required placeholder="imap.example.com" className={`${field} font-mono`} />)}
-                    <div className="grid grid-cols-[1fr_auto] gap-2">
-                      {label("SMTP server", <input {...bind("smtp_host")} required placeholder="smtp.example.com" className={`${field} font-mono`} />)}
-                      {label(
-                        "Port",
-                        <select {...bind("smtp_port")} className={field}>
-                          <option value="465">465</option>
-                          <option value="587">587</option>
-                        </select>,
-                      )}
+                    <TextInput label="IMAP server (port 993)" {...bind("imap_host")} required placeholder="imap.example.com" />
+                    <div className="flex gap-2">
+                      <TextInput label="SMTP server" {...bind("smtp_host")} required placeholder="smtp.example.com" wrapClassName="flex-1" />
+                      <Select label="Port" {...bind("smtp_port")} wrapClassName="!w-[92px] shrink-0">
+                        <option value="465">465</option>
+                        <option value="587">587</option>
+                      </Select>
                     </div>
                   </>
                 )}
-                {label("Sender name (optional)", <input {...bind("name")} maxLength={100} placeholder="Your name" className={field} />)}
+                <TextInput label="Sender name (optional)" {...bind("name")} maxLength={100} placeholder="Your name" />
                 {alias ? (
-                  label(gmail ? "Google account you sign in with" : "User name, if it isn't the address", <input {...bind("login")} placeholder={gmail ? "you@main-domain.com" : ""} className={`${field} font-mono`} />)
+                  <TextInput label={gmail ? "Google account you sign in with" : "User name, if it isn't the address"} {...bind("login")} placeholder={gmail ? "you@main-domain.com" : ""} autoFocus />
                 ) : (
-                  <button type="button" onClick={() => setAlias(true)} className="self-end py-2 text-left text-[13px] text-lk-muted underline-offset-2 hover:text-lk-fg hover:underline">
+                  <button type="button" onClick={() => setAlias(true)} className={`self-end justify-self-start text-left text-[14px] sm:mb-2.5 ${quietLink}`}>
                     {gmail ? "Alias of another Google account?" : "Sign in with a different user name?"}
                   </button>
                 )}
               </div>
 
-              {result && !result.ok && (
-                <p role="alert" className="rounded-md border border-[#f3c9c9] bg-ws-red-soft px-3 py-2 text-[13px] text-lk-fg">
-                  {result.error}
-                </p>
-              )}
+              {result && !result.ok && <Notice tone="error">{result.error}</Notice>}
 
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-lk-line pt-3.5">
-                <span className={mono}>{gmail ? "checked with Gmail, then stored encrypted" : "checked with your mail server, then stored encrypted"}</span>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-kit-line pt-3 text-[13px] leading-[1.45]">
+                <span>{gmail ? "checked with Gmail, then stored encrypted" : "checked with your mail server, then stored encrypted"}</span>
                 {gmail && (
-                  <span className="flex flex-wrap items-center gap-x-3 text-[13px]">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <a href="/docs/mailboxes#no-app-password" target="_blank" className={link}>
                       No App passwords page? →
                     </a>
-                    <a href={`mailto:${site.contactEmail}`} className="text-lk-muted underline-offset-2 hover:text-lk-fg hover:underline">
+                    <a href={`mailto:${site.contactEmail}`} className={quietLink}>
                       Email us
                     </a>
                   </span>
@@ -257,16 +240,16 @@ export function ConnectForm({
               </div>
             </>
           )}
-        </div>
+        </DialogBody>
 
-        <div className={modalFoot}>
+        <DialogFoot>
           {provider === "outlook" ? (
             <>
-              <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
+              <Button variant="ghost" onClick={onCancel}>
                 Cancel
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={connecting}
                 onClick={() =>
                   startTransition(async () => {
@@ -274,28 +257,27 @@ export function ConnectForm({
                     if (res && !res.ok) setOutlookError(res.error);
                   })
                 }
-                className={buttonClass("primary")}
               >
                 Sign in with Microsoft
-              </button>
+              </Button>
             </>
           ) : (
             <>
               {oauth && gmail && (
-                <button type="button" onClick={() => startTransition(() => connectGmail())} className={`${buttonClass("ghost")} mr-auto`}>
+                <Button variant="ghost" onClick={() => startTransition(() => connectGmail())} className="mr-auto">
                   Use Google&apos;s consent page instead
-                </button>
+                </Button>
               )}
-              <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
+              <Button variant="ghost" onClick={onCancel}>
                 Cancel
-              </button>
-              <button disabled={connecting} className={buttonClass("primary")}>
+              </Button>
+              <Button type="submit" variant="primary" loading={connecting}>
                 {connecting ? (gmail ? "Checking with Gmail…" : "Checking with your mail server…") : "Connect"}
-              </button>
+              </Button>
             </>
           )}
-        </div>
+        </DialogFoot>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
