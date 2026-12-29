@@ -31,6 +31,12 @@ export const MILESTONES: Record<Milestone, { event: EventName; property: string 
   emails_approved: { event: "emails_approved", property: "emails_approved_at" },
 };
 
+/**
+ * Set once by a person's first MCP tool call. Not a milestone: `$mcp_tool_call` is @posthog/mcp's event, not one of ours,
+ * so /mcp stamps it (`app.ts`). The first-prompts email goes only to people without it.
+ */
+export const MCP_TOOL_CALLED_PROPERTY = "mcp_tool_called_at";
+
 /** The person property a milestone event sets once, or null for any other event. */
 export function milestonePropertyFor(event: string): string | null {
   return Object.values(MILESTONES).find((m) => m.event === event)?.property ?? null;

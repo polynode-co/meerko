@@ -122,6 +122,14 @@ describe.skipIf(!process.env.DATABASE_URL)("whose activity events are (db)", () 
     expect(sent.filter((e) => e.event === "leads_counted").map((e) => e.distinct_id)).toEqual([member]);
   });
 
+  it("marks the person on a tool call, and not when their client only loads the tool list", async () => {
+    await mcp(memberKey, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
+    expect(sent.map((e) => e.event)).toContain("$mcp_tools_list");
+    expect(JSON.stringify(sent)).not.toContain("mcp_tool_called_at");
+    await mcp(memberKey, call("get_workspace"));
+    expect(toolCalls()[0]).toMatchObject({ distinct_id: member, properties: { $set_once: { mcp_tool_called_at: expect.stringMatching(/^\d{4}-/) } } });
+  });
+
   it("records each call of a JSON-RPC batch", async () => {
     await mcp(memberKey, [call("get_workspace", {}, 1), call("list_tables", {}, 2)]);
     expect(toolCalls().map((e) => e.properties.$mcp_tool_name).sort()).toEqual(["get_workspace", "list_tables"]);

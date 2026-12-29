@@ -73,6 +73,8 @@ export interface Trigger {
   after?: string;
   /** What the graph checks before sending: when it doesn't send. */
   skipIf?: string;
+  /** The person properties the graph checks after the wait: with any of them set, it doesn't send. */
+  unlessSet?: readonly string[];
 }
 
 /** The From display name and reply-to for each sender. The sync writes both on every step. */

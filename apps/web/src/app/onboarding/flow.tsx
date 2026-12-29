@@ -35,17 +35,19 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState, typ
 import type { FoundVia, MailProviderId } from "@meerko/sdk";
 import { CopyButton } from "@/app/app/settings/dialog";
 import { captureListingClick } from "@/components/analytics/listing-link";
+import { FirstPrompts } from "@/components/app/first-prompts";
 import { ConnectForm } from "@/components/app/mailbox-connect";
 import { GitHubIcon, LogoMark } from "@/components/ui/brand";
 import {
   AGENT_CHOICES,
   agentLabel,
   DRAFT_SEQUENCE_PROMPT,
-  findLeadsPrompt,
+  agentOf,
   FLOW,
   FOUND_VIA_CHOICES,
   LETTERS,
   listing,
+  onboardingPrompts,
   PERSONA_CHOICES,
   QUESTION_COUNT,
   rewritePrompt,
@@ -418,7 +420,15 @@ export function OnboardingFlow({
       page = <ConnectAi headingRef={headingRef} picked={picked} snap={snap} urls={urls} />;
       break;
     case "find_leads":
-      page = <FindLeads headingRef={headingRef} snap={snap} aiName={state.agents[0] ? agentLabel(state.agents[0]) : snap.app?.name ?? "your AI"} prompt={findLeadsPrompt(state.personas, state.website)} />;
+      page = (
+        <FindLeads
+          headingRef={headingRef}
+          snap={snap}
+          aiName={state.agents[0] ? agentLabel(state.agents[0]) : snap.app?.name ?? "your AI"}
+          client={state.agents[0] ?? agentOf(snap.app?.name) ?? "other"}
+          prompts={onboardingPrompts(state.personas, state.website)}
+        />
+      );
       break;
     case "connect_mailbox":
       page = (
@@ -658,16 +668,6 @@ function ago(iso: string) {
 
 const DOCS: Partial<Record<AgentChoice, string>> = { claude: "/docs/claude", chatgpt: "/docs/chatgpt", claude_code: "/docs/claude-code", codex: "/docs/codex-cursor#codex", cursor: "/docs/codex-cursor#cursor" };
 
-/** The AI an OAuth app's registered name points at ("ChatGPT", "Claude Code"…), if it's one the page knows. */
-function agentOf(appName: string | undefined): AgentChoice | null {
-  const n = appName?.toLowerCase() ?? "";
-  if (!n) return null;
-  if (n.includes("claude code")) return "claude_code";
-  if (n.includes("claude")) return "claude";
-  if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
-  return (["codex", "cursor", "gemini", "grok"] as const).find((a) => n.includes(a)) ?? null;
-}
-
 function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: HeadingRef; picked: AgentChoice[]; snap: Snapshot; urls: { mcp: string } }) {
   const connected = snap.onboarding.milestones.ai_client_connected;
   // Whether it was already connected when this page opened (signed up from an AI), or connected while it was open.
@@ -844,17 +844,17 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } })
 
 // ---- Page 5: Find your first leads --------------------------------------------------------------------------------
 
-function FindLeads({ headingRef, snap, aiName, prompt }: { headingRef: HeadingRef; snap: Snapshot; aiName: string; prompt: string }) {
+function FindLeads({ headingRef, snap, aiName, client, prompts }: { headingRef: HeadingRef; snap: Snapshot; aiName: string; client: AgentChoice; prompts: string[] }) {
   const leads = snap.leads;
   return (
     <>
       <Head
         eyebrow={stepOf(5)}
         title="Find your first leads"
-        sub={`Paste this into ${aiName}, the way you'll work every day. We wrote it from your answers. Leads show up here as they're found.`}
+        sub={`Paste the first one into ${aiName}, the way you'll work every day. We wrote it from your answers. Leads show up here as they're found.`}
         headingRef={headingRef}
       />
-      <CopyField label={`Paste into ${aiName}`} value={prompt} />
+      <FirstPrompts name={aiName} client={client} prompts={prompts} location="onboarding" />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className={`${mono} ${leads ? "text-ws-green" : ""}`}>{leads ? `First leads · ${leads.count} found` : "First leads"}</span>

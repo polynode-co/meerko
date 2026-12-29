@@ -1,13 +1,17 @@
-import { ArrowLeftRight, ArrowRight, CornerDownLeft, Lock, RefreshCw, Reply, Search, Send, Terminal } from "lucide-react";
+import { ArrowLeftRight, CornerDownLeft, Lock, RefreshCw, Reply, Search, Send, Terminal } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MeerkoApiError, MeerkoClient, type OAuthClientLogo } from "@meerko/sdk";
+import { firstPrompts } from "@meerko/sdk/first-prompts";
+import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { Window } from "@/components/lookout/kit";
 import { LogoMark } from "@/components/ui/brand";
 import { apiUrl, SESSION_COOKIE } from "@/lib/meerko";
-import { decide, switchAccount } from "./actions";
+import { agentOf } from "@/lib/onboarding-flow";
+import { switchAccount } from "./actions";
+import { Decision } from "./decision";
 
 export const metadata: Metadata = { title: "Connect an app — Meerko", robots: { index: false } };
 
@@ -110,11 +114,12 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
 
   const client = new MeerkoClient({ apiUrl: apiUrl(), apiKey: token });
   let info: Awaited<ReturnType<MeerkoClient["describeOAuthRequest"]>>;
-  let user: { email: string; role: string } | null;
+  let user: Awaited<ReturnType<MeerkoClient["me"]>>["user"];
+  let workspace: Awaited<ReturnType<MeerkoClient["me"]>>["workspace"];
   try {
     const [described, me] = await Promise.all([client.describeOAuthRequest(request), client.me()]);
     info = described;
-    user = me.user;
+    ({ user, workspace } = me);
   } catch (err) {
     if (!(err instanceof MeerkoApiError)) throw err;
     if (err.status === 401) redirect(`/login?expired=1&next=${encodeURIComponent(here)}`);
@@ -138,8 +143,13 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     return <Problem title="Can't connect this app" body={err.message} />;
   }
 
+  // What to ask the AI first, shown once it's allowed. The CLI connects the same way, but there's no AI to ask.
+  const isCli = info.client_logo?.type === "known" && info.client_logo.app === "meerko_cli";
+  const prompts = isCli ? null : firstPrompts({ icp: await client.getIcp().catch(() => null) });
+
   return (
     <Page email={user?.email} request={request}>
+      <PostHogIdentify user={user} workspace={workspace} />
       <div className="flex items-center gap-3">
         <span className="grid size-14 place-items-center bg-lk-ink">
           <LogoMark size={32} />
@@ -148,6 +158,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
         <AppTile name={info.client_name} logo={info.client_logo ?? null} />
       </div>
 
+      <Decision request={request} name={info.client_name} client={agentOf(info.client_name) ?? "other"} prompts={prompts}>
       <h1 className="text-[22px] leading-[1.25] font-semibold tracking-[-0.4px] text-lk-ink sm:text-[24px]">
         {info.client_name} wants to use your Meerko workspace
       </h1>
@@ -191,31 +202,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
         </span>
       </div>
 
-      <form action={decide} className="flex gap-2.5">
-        <input type="hidden" name="request" value={request} />
-        <button
-          name="decision"
-          value="allow"
-          className="flex h-12 flex-1 items-center justify-center gap-2 bg-lk-ink font-plex text-[13px] font-semibold tracking-[0.8px] text-lk-lime uppercase transition hover:brightness-125"
-        >
-          Allow access <ArrowRight className="size-4" />
-        </button>
-        <button
-          name="decision"
-          value="deny"
-          className="h-12 flex-1 font-plex text-[13px] tracking-[0.8px] text-lk-ink uppercase outline outline-[1.5px] -outline-offset-[1.5px] outline-lk-ink transition hover:bg-lk-ink/5"
-        >
-          Cancel
-        </button>
-      </form>
-
-      <p className="text-[15px] leading-[1.55] text-lk-ink/70">
-        Only allow apps you started connecting yourself. Disconnect any time in{" "}
-        <a href="/app/settings" className="font-semibold text-lk-ink underline underline-offset-4">
-          Connections → Connected apps
-        </a>
-        .
-      </p>
+      </Decision>
     </Page>
   );
 }

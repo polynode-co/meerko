@@ -1,10 +1,11 @@
 // The onboarding sequence's rules: which step each user state gets, that a step already done is never asked for, and
 // that the Liquid PostHog evaluates at send picks the same step as the TypeScript rule.
 import { nextOnboardingStep, ONBOARDING_STEPS, STEP_DONE_WHEN } from "@meerko/core";
+import { firstPrompts } from "@meerko/sdk/first-prompts";
 import { Liquid } from "liquidjs";
 import { describe, expect, it, vi } from "vitest";
 import { LIFECYCLE_EMAILS } from "./index.ts";
-import { MILESTONES, nextStep, reachableSteps, samplePerson, STATE_AT, STEPS, type Milestone, type NextStep, type UserState } from "./sequence.ts";
+import { MCP_TOOL_CALLED_PROPERTY, MILESTONES, nextStep, reachableSteps, samplePerson, STATE_AT, STEPS, type Milestone, type NextStep, type UserState } from "./sequence.ts";
 import { heroUrl } from "./shell.ts";
 import { STEP_COPY } from "./steps.ts";
 
@@ -98,6 +99,34 @@ describe("welcome", () => {
     const html = render(email.html, { ai_client_connected: true });
     expect(html).toContain(STEP_COPY.find_leads.welcome);
     expect(html).not.toContain("Connect a mailbox");
+  });
+});
+
+describe("first prompts (connected, nothing asked yet)", () => {
+  const email = LIFECYCLE_EMAILS.find((e) => e.key === "first-prompts")!;
+  /** What the workflow does with a person `hours` after the event: the wait, then the properties it checks. */
+  const sends = (event: string, hours: number, properties: Record<string, string>) =>
+    event === email.trigger.event && hours >= Number.parseInt(email.trigger.after!) * 24 && !email.trigger.unlessSet!.some((k) => properties[k]);
+
+  it("goes a day after an AI connects, to someone who called no tool", () => {
+    expect(email.trigger.after).toBe("1 day");
+    expect(sends("ai_client_connected", 24, {})).toBe(true);
+    expect(sends("ai_client_connected", 23, {})).toBe(false);
+    expect(sends("sign_up", 24, {})).toBe(false);
+  });
+
+  it("skips anyone who called a tool", () => {
+    expect(sends("ai_client_connected", 24, { [MCP_TOOL_CALLED_PROPERTY]: "2026-12-01T10:00:00.000Z" })).toBe(false);
+  });
+
+  it.each([
+    ["no ICP", {}, null],
+    ["an ICP", { icp_set: true }, {}],
+  ] as const)("asks with the same prompts as the page after connecting (%s)", (_l, state, icp) => {
+    const text = render(email.text, state);
+    for (const prompt of firstPrompts({ icp })) expect(text).toContain(`> ${prompt}`);
+    expect(text.match(/^> /gm)).toHaveLength(3);
+    expect(render(email.html, state).match(/<h1/g)).toHaveLength(1);
   });
 });
 

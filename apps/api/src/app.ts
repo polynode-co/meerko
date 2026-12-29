@@ -210,6 +210,7 @@ import {
 } from "@meerko/core";
 import type { ApiKeyScope, Db } from "@meerko/db";
 import { attemptLimiter, websiteLimitMessage } from "./attempt-limiter.ts";
+import { MCP_TOOL_CALLED_PROPERTY } from "./lifecycle/sequence.ts";
 import { createAnalytics, EVENTS, signupSource, type Analytics } from "./analytics.ts";
 import { filterKinds, filterNames, LEAD_SEARCH_PROVIDER, leadSearchFailure } from "./lead-search-events.ts";
 import {
@@ -1137,6 +1138,10 @@ export function createApp(db: Db, deps: AppDeps = {}) {
         beforeSend: (event) => {
           const params = event.properties?.$mcp_parameters as { extra?: unknown } | undefined;
           if (params && typeof params === "object") delete params.extra;
+          // Marks the person the first time they ask for anything, so the first-prompts email skips them (#246).
+          if (event.event === "$mcp_tool_call") {
+            event.properties = { ...event.properties, $set_once: { [MCP_TOOL_CALLED_PROPERTY]: new Date().toISOString() } };
+          }
           return event;
         },
         serverBuild: analytics.common.$release,
