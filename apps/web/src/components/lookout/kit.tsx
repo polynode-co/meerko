@@ -6,6 +6,7 @@ import { site } from "@/lib/site";
 import { LogoMark } from "../ui/brand";
 import { CookieSettingsButton } from "../analytics/cookie-banner";
 import { ListingLink } from "../analytics/listing-link";
+import { ANTWORK_URL, directory } from "../site/links";
 import { NavFrame } from "./nav-frame";
 
 // The Lookout kit: the shared pieces of every marketing page, from the .pen "Lookout Kit — components"
@@ -134,9 +135,6 @@ export async function LkNav({ links, transparent = false, wide = false }: { link
   );
 }
 
-/** "Made by the Antwork team" (Polynode's other product), tagged so Antwork's analytics see where the visit came from. */
-export const ANTWORK_URL = "https://antwork.io/?utm_source=meerko&utm_medium=referral&utm_campaign=footer";
-
 export function LkFooter() {
   const links: [string, string][] = [
     ["Docs", site.docsUrl],
@@ -173,22 +171,6 @@ export function LkFooter() {
     </footer>
   );
 }
-
-/** The footer's links, also used by the home page's light footer. */
-export const directory: [string, string, string][] = [
-  ["Claude", "Claude for sales", "/claude"],
-  ["ChatGPT", "ChatGPT for sales", "/chatgpt"],
-  ["Perplexity", "The Meerko connector", "/perplexity"],
-  ["Mistral", "Vibe · Le Chat", "/mistral"],
-  ["Docs", "Quick start · MCP tools", site.docsUrl],
-  ["Guides", "Cold email · deliverability", "/guides"],
-  ["Integrations", "Gmail · Outlook · Slack", "/integrations"],
-  ["Pricing", "Free · or $49 a month", site.pricingUrl],
-  ["GitHub", "Open source · AGPL-3.0", site.githubUrl],
-  ["Alternatives", "Clay · Apollo · Instantly", "/alternatives"],
-  ["Privacy", "How we handle your data", "/privacy"],
-  ["Terms", "The small print", "/terms"],
-];
 
 /** The website footer (.pen "LK Footer — Landscape", fKqX3): a link directory, then the colony at dawn. */
 export function LkLandscapeFooter() {

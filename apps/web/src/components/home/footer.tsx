@@ -2,18 +2,18 @@ import Image from "next/image";
 import { FREE_CREDITS } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { CookieSettingsButton } from "../analytics/cookie-banner";
-import { ANTWORK_URL, directory } from "../lookout/kit";
+import { ANTWORK_URL, directory } from "../site/links";
+import siteCss from "../site/site.module.css";
 import css from "./home.module.css";
 import { Dot, Rule, Ticks, h3 } from "./parts";
 
 /**
- * The home page's light footer: the same links, lookout scene and legal line as the site's footer (LkLandscapeFooter),
- * in this page's style. The scene is that footer's drawing without its night sky (public/landing/lookout-ink.webp:
- * black ink on a clear background, 1584×442), coloured from --accent.
+ * The footer of the home page and every light public page. The scene is the lookout drawing without its night sky
+ * (public/landing/lookout-ink.webp: black ink on a clear background, 1584×442), coloured from --accent.
  */
 export function LightFooter() {
   return (
-    <footer className="overflow-hidden bg-white">
+    <footer className={`${siteCss.display} overflow-hidden bg-white text-[#0a0a0a]`}>
       <div className="flex flex-col items-center gap-6 px-5 pt-10 sm:px-10">
         <Rule />
         <p className={`${css.mono} relative mt-6 inline-flex min-h-10 items-center gap-3 px-3.5 py-2 text-[12px] leading-[1.7] text-(--accent-ink)`}>

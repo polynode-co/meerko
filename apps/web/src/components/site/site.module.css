@@ -1,0 +1,96 @@
+/*
+ * The light public site: its colours and fonts, for everything inside a SitePage.
+ */
+.site {
+  --accent: #f4b400;
+  --accent-ink: #8a6100;
+  --accent-soft: #fff6d6;
+  --accent-line: #d39c00;
+  --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
+  --glow-deep: oklch(from var(--accent) calc(l - 0.02) c calc(h - 7));
+  --ink: #0a0a0a;
+  --text: #16161a;
+  --text-muted: #55524c;
+  --surface: #faf8f3;
+  --surface-2: #f5f4f3;
+  --surface-head: #fbfaf6;
+  --line: #ece9e2;
+  --line-strong: #d9d5cc;
+
+  /*
+   * Article bodies were written with the older themes' class names (text-fg, bg-raised, text-lk-lime, font-pixel…).
+   * Here those names resolve to this palette, so a page's own markup follows its shell.
+   */
+  --color-fg: var(--ink);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-ink);
+  --color-accent-soft: #fff;
+  --color-line: var(--line);
+  --color-raised: #fff;
+  --color-ink: var(--surface);
+  --color-lk-bg: #fff;
+  --color-lk-ink: var(--ink);
+  --color-lk-frame: var(--surface-2);
+  --color-lk-box: #fff;
+  --color-lk-line: var(--line);
+  --color-lk-gray: var(--line-strong);
+  --color-lk-dim: var(--text-muted);
+  --color-lk-muted: var(--text-muted);
+  --color-lk-fg: var(--ink);
+  --color-lk-paper: var(--surface);
+  --color-lk-paper-hi: #fff;
+  --color-lk-lime: var(--accent-ink);
+  --font-bricolage: var(--font-fustat);
+  --font-silkscreen: var(--font-fustat);
+  --font-jetbrains: var(--font-dm-mono);
+  --font-plex-mono: var(--font-dm-mono);
+
+  background: #fff;
+  color: var(--text);
+  color-scheme: light;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* A field shows its focus on the frame around it. */
+.site :where(a, button, summary, pre, code):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.display {
+  font-family: var(--font-fustat), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+.mono {
+  font-family: var(--font-dm-mono), ui-monospace, monospace;
+}
+
+/* The glow behind the header and the page top, gone before the text below it starts. */
+.glow {
+  background:
+    radial-gradient(52% 130% at 52% 0%, color-mix(in srgb, var(--glow-deep) 80%, transparent), transparent),
+    radial-gradient(44% 130% at 16% 0%, color-mix(in srgb, var(--glow-pale) 70%, transparent), transparent),
+    radial-gradient(40% 130% at 100% 0%, color-mix(in srgb, var(--accent) 50%, transparent), transparent), color-mix(in srgb, var(--glow-pale) 45%, white);
+  mask-image: linear-gradient(
+    to bottom,
+    #000,
+    rgb(0 0 0 / 0.86) 8%,
+    rgb(0 0 0 / 0.69) 18%,
+    rgb(0 0 0 / 0.54) 28%,
+    rgb(0 0 0 / 0.4) 38%,
+    rgb(0 0 0 / 0.27) 50%,
+    rgb(0 0 0 / 0.16) 62%,
+    rgb(0 0 0 / 0.07) 76%,
+    rgb(0 0 0 / 0.02) 88%,
+    transparent
+  );
+}
+
+/* Side menus show their scrollbar only while hovered or focused. */
+.scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scroll:hover,
+.scroll:focus-within {
+  scrollbar-color: var(--line-strong) transparent;
+}

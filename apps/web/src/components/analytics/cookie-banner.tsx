@@ -4,6 +4,8 @@ import Image from "next/image";
 import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 import { visitorRegion } from "@/lib/visitor-region";
+import { siteFonts } from "../site/fonts";
+import css from "../site/site.module.css";
 
 /** Fired by "Cookie settings" in the footer to ask again. */
 const REOPEN = "meerko:cookie-settings";
@@ -52,37 +54,38 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      className="fixed right-4 bottom-4 left-4 z-50 overflow-hidden bg-lk-paper text-lk-ink shadow-[10px_10px_0_#000] outline outline-1 -outline-offset-1 outline-lk-fg sm:left-auto sm:w-[420px]"
+      // It shows over dark pages too, so it brings the light site's colours and fonts with it.
+      className={`${css.site} ${siteFonts} fixed right-4 bottom-4 left-4 z-50 overflow-hidden rounded-[16px] border border-(--line) shadow-[0_16px_48px_rgb(0_0_0/0.18)] sm:left-auto sm:w-[420px]`}
     >
-      <div className="relative flex flex-col gap-3 p-5 pr-[104px]">
-        <p id="cookie-banner-title" className="font-pixel text-[15px]">
+      <div className="relative flex flex-col items-start gap-3 py-[18px] pr-[104px] pl-[21px]">
+        <p id="cookie-banner-title" className={`${css.display} text-[20px] leading-6 tracking-[-0.6px] text-(--ink)`}>
           One cookie, ours
         </p>
-        <p className="text-[14.5px] leading-[1.5]">
+        <p className="text-[14px] leading-[22px]">
           It tells us how people use Meerko so we can make it better. No ads, no trackers, nothing sold. Say no and we still count your
           visit, just without the cookie.
         </p>
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => choose(true)}
-            className="bg-lk-lime px-5 py-2.5 font-plex text-[13px] font-semibold tracking-[0.6px] text-lk-ink uppercase outline outline-1 -outline-offset-1 outline-lk-ink transition hover:brightness-105"
+            className="h-10 rounded-[10px] border border-(--line-strong) bg-white px-4 text-[14px] font-medium text-(--ink) transition hover:bg-(--surface)"
           >
             Accept
           </button>
           <button
             type="button"
             onClick={() => choose(false)}
-            className="px-3 py-2.5 font-plex text-[13px] tracking-[0.6px] text-lk-ink/75 uppercase underline-offset-4 hover:text-lk-ink hover:underline"
+            className="h-10 px-4 text-[14px] font-medium text-(--text-muted) underline-offset-4 hover:text-(--ink) hover:underline"
           >
             No thanks
           </button>
         </div>
-        <a href="/privacy#cookies" className="text-[12.5px] text-lk-ink/60 underline underline-offset-2 hover:text-lk-ink">
+        <a href="/privacy#cookies" className="text-[13px] leading-5 text-(--text-muted) underline decoration-(--line-strong) underline-offset-4 hover:text-(--ink)">
           What we collect
         </a>
         {/* The lookout, keeping watch from the corner. */}
-        <Image src="/meerko-mascot.svg" alt="" width={84} height={179} className="pointer-events-none absolute right-3 -bottom-10 select-none" />
+        <Image src="/meerko-mascot.svg" alt="" width={72} height={154} className="pointer-events-none absolute right-3.5 bottom-0 select-none" />
       </div>
     </div>
   );
