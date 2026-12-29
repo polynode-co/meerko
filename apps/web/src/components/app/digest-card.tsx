@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { setDigest } from "@/app/app/actions";
-import { Switch } from "@/app/app/settings/dialog";
+import { Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
+import { Toggle } from "@/components/ui/choice";
 
 /**
  * The owner's daily email of replies waiting: on by default, turned off here or from the email's own link. Rendered as
@@ -18,19 +19,17 @@ export function DigestCard({ enabled, lastSentAt }: { enabled: boolean; lastSent
     });
 
   return (
-    <div id="digest" className="flex min-h-14 scroll-mt-6 flex-wrap items-center gap-x-4 gap-y-2 border-b border-lk-line px-4 py-3 last:border-0">
+    <div id="digest" className="flex scroll-mt-6 items-center gap-4 border-b border-kit-line px-[18px] py-3.5 last:border-0">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[13.5px] font-medium text-lk-fg">Daily digest</span>
-        <span className="font-mono text-[11px] text-lk-dim">
+        <span className={rowTitle}>Daily digest</span>
+        <span className={rowSub}>
           replies waiting, each morning{lastSentAt ? ` · last sent ${new Date(lastSentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}
         </span>
-        {error && (
-          <span role="alert" className="text-[12px] text-ws-red">
-            {error}
-          </span>
-        )}
+        {error && <Outcome ok={false}>{error}</Outcome>}
       </span>
-      <Switch on={enabled} onClick={toggle} disabled={pending} label={enabled ? "Turn the daily digest off" : "Turn the daily digest on"} />
+      <Toggle on={enabled} onClick={toggle} disabled={pending} label={enabled ? "Turn the daily digest off" : "Turn the daily digest on"}>
+        {enabled ? "On" : "Off"}
+      </Toggle>
     </div>
   );
 }

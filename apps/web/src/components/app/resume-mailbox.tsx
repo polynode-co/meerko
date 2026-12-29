@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { resumeMailbox } from "@/app/app/actions";
-import { Modal } from "@/app/app/settings/dialog";
-import { modalBody, modalFoot } from "@/app/app/settings/parts";
-import { buttonClass } from "./ui";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/notice";
 
 /** Lifts the hold Meerko put on a mailbox (too many bounces or spam rejections), after a confirmation dialog. */
 export function ResumeMailbox({ mailboxId, email }: { mailboxId: string; email: string }) {
@@ -15,40 +15,35 @@ export function ResumeMailbox({ mailboxId, email }: { mailboxId: string; email: 
 
   return (
     <>
-      <button type="button" onClick={() => setConfirming(true)} className={buttonClass("secondary", "sm")}>
+      <Button size="sm" onClick={() => setConfirming(true)}>
         Resume sending
-      </button>
+      </Button>
       {confirming && (
-        <Modal title={`Resume ${email}?`} onClose={close} width={480}>
-          <div className={modalBody}>
-            <p className="text-[13.5px] text-lk-muted">Fix what caused the hold first, or it will be held again.</p>
-            {error && (
-              <p role="alert" className="text-[13px] text-ws-red">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className={modalFoot}>
-            <button type="button" onClick={close} className={buttonClass("secondary")}>
+        <Dialog title={`Resume ${email}?`} onClose={close} width={480}>
+          <DialogBody>
+            <p>Fix what caused the hold first, or it will be held again.</p>
+            {error && <Notice tone="error">{error}</Notice>}
+          </DialogBody>
+          <DialogFoot>
+            <Button variant="ghost" onClick={close}>
               Cancel
-            </button>
+            </Button>
             {!error && (
-              <button
-                type="button"
-                disabled={pending}
+              <Button
+                variant="primary"
+                loading={pending}
                 onClick={() =>
                   start(async () => {
                     const res = await resumeMailbox(mailboxId);
                     if (!res.ok) setError(res.error);
                   })
                 }
-                className={buttonClass("primary")}
               >
                 {pending ? "Resuming…" : "Resume sending"}
-              </button>
+              </Button>
             )}
-          </div>
-        </Modal>
+          </DialogFoot>
+        </Dialog>
       )}
     </>
   );

@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { Workspace } from "@meerko/sdk";
 import { createWorkspace, switchWorkspace } from "@/app/app/actions";
 import { Button } from "@/components/ui/button";
+import { capsLabel } from "@/components/ui/card";
 import { TextInput } from "@/components/ui/field";
 import { menuPanel, menuRow, useDismiss } from "@/components/ui/menu";
 
@@ -67,13 +68,16 @@ export function WorkspaceSwitcher({
 
       {open && (
         <div className={`absolute inset-x-2 top-full z-50 mt-0.5 ${menuPanel}`}>
+          <span aria-hidden className={`px-1.5 pt-1.5 pb-1 ${capsLabel}`}>
+            Workspaces
+          </span>
           <ul aria-label="Workspaces" className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
             {workspaces.map((w) => (
               <li key={w.id}>
                 {w.current ? (
                   <span aria-current="true" className={`${menuRow} hover:bg-transparent`}>
                     <Check aria-label="Current:" className="text-kit-success" />
-                    <span className="truncate">{w.name}</span>
+                    <span className="truncate font-semibold">{w.name}</span>
                   </span>
                 ) : (
                   <form action={switchWorkspace}>
