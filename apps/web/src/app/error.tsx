@@ -9,7 +9,9 @@ import { Ticks } from "@/components/ui/marks";
 /** Any page that fails to render. It stands alone: the site's header needs the server. */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
-    console.error(error);
+    // React counts an error this page catches as handled. This passes it on as uncaught, so PostHog still records the
+    // crash (instrumentation-client.ts), and the browser logs it.
+    reportError(error);
   }, [error]);
 
   return (

@@ -100,7 +100,7 @@ export function MarketingTop({ aside, ...top }: PageTopProps & { aside?: React.R
   return (
     <section className={`${wrap} pt-24 lg:pt-[138px] ${aside ? "pb-14 lg:pb-[88px]" : ""}`}>
       {aside ? (
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
           <PageTop small {...top} />
           {aside}
         </div>
