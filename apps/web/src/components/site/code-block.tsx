@@ -1,3 +1,4 @@
+import { focusRing } from "../ui/button";
 import { CopyButton } from "../ui/copy";
 
 const box = "min-w-0 overflow-hidden rounded-[10px] border border-(--line) bg-(--surface)";
@@ -40,15 +41,19 @@ export function Sample({ title = "Sample", copy = true, children }: { title?: st
   );
 }
 
-/** One command or address with a copy button. `prefix` is shown but not copied: "" for a URL. */
-export function CommandLine({ command, prefix = "$ " }: { command: string; prefix?: string }) {
+/** One command or address with a copy icon; `label` is what a screen reader says for it. `prefix` is shown but not copied: "" for a URL. `soft` greys the box, for a white card. */
+export function CommandLine({ command, prefix = "$ ", label = "Copy command", soft = false }: { command: string; prefix?: string; label?: string; soft?: boolean }) {
   return (
-    <div className="flex w-full items-center justify-between gap-4 rounded-[10px] border border-(--line) bg-white px-3 py-2.5">
-      <code tabIndex={0} className="min-w-0 overflow-x-auto font-mono text-[13px] leading-6 whitespace-nowrap text-(--ink)">
+    <div className={`flex w-full items-start justify-between gap-3 rounded-[10px] border border-(--line) px-[11px] py-2.5 ${soft ? "bg-(--surface)" : "bg-white"}`}>
+      <code className="min-w-0 font-mono text-[13px] leading-[21px] whitespace-pre-wrap text-(--ink) [overflow-wrap:anywhere]">
         {prefix}
         {command}
       </code>
-      <CopyButton text={command} />
+      <CopyButton
+        text={command}
+        label={label}
+        className={`-m-1 grid size-7 shrink-0 place-items-center rounded-[6px] text-(--text-muted) transition-colors hover:text-(--ink) [&_svg]:size-3.5 [&>span]:sr-only ${focusRing}`}
+      />
     </div>
   );
 }

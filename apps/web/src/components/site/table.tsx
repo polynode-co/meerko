@@ -79,9 +79,9 @@ export function DataTable({
                     // On a phone an odd number of tiles leaves a hole: the first one takes the full width instead.
                     className={`min-w-0 break-words ${cellPad} ${i === 1 && row.length % 2 === 0 ? "max-md:col-span-full" : ""} ${
                       tiles
-                        ? "max-md:rounded-[6px] max-md:bg-(--surface) max-md:p-2.5 max-md:text-[14px] max-md:leading-[21px] max-md:before:block max-md:before:text-[13px] max-md:before:leading-5 max-md:before:text-(--text-muted) max-md:before:content-[attr(data-label)]"
+                        ? "max-md:rounded-[6px] max-md:bg-(--surface) max-md:p-2.5 max-md:text-[14px] max-md:leading-[21px] max-md:before:block max-md:before:text-[13px] max-md:before:leading-5 max-md:before:content-[attr(data-label)]"
                         : "max-md:p-0 max-md:text-(--text-muted)"
-                    } ${i === highlight ? "font-medium max-md:before:font-semibold max-md:before:text-(--accent-ink)" : ""}`}
+                    } ${i === highlight ? "font-medium max-md:before:font-semibold max-md:before:text-(--accent-ink)" : "max-md:before:text-(--text-muted)"}`}
                   >
                     {cell}
                   </td>

@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, ExternalLink } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ExternalLink, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
 import { Dot, Rule } from "../ui/marks";
@@ -26,16 +26,16 @@ export function Section({ id, rule = true, className = "gap-8", children }: { id
   );
 }
 
-/** A section's small label, heading and one line of text. Pass the section's `id` so the heading names it. */
-export function SectionHead({ id, label, title, children }: { id?: string; label?: string; title: React.ReactNode; children?: React.ReactNode }) {
+/** A section's small label, heading and one line of text. Pass the section's `id` so the heading names it. `as="p"` keeps the title out of the page's outline. */
+export function SectionHead({ id, label, title, as: Tag = "h2", children }: { id?: string; label?: string; title: React.ReactNode; as?: "h2" | "p"; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
       {label && <p className={`${labelClass} text-(--accent-ink)`}>{label}</p>}
       <div className="flex items-start gap-3 [&>span]:mt-[10px] sm:[&>span]:mt-[14px]">
         <Dot />
-        <h2 id={id ? `${id}-title` : undefined} className={`${display} text-[26px] leading-[31px] tracking-[-1px] text-(--ink) sm:text-[32px] sm:leading-10 sm:tracking-[-1.4px]`}>
+        <Tag id={id ? `${id}-title` : undefined} className={`${display} text-[26px] leading-[31px] tracking-[-1px] text-(--ink) sm:text-[32px] sm:leading-10 sm:tracking-[-1.4px]`}>
           {title}
-        </h2>
+        </Tag>
       </div>
       {children && <div className="mt-1.5 max-w-[760px] text-[17px] leading-[27px] text-(--text-muted)">{children}</div>}
     </div>
@@ -118,13 +118,13 @@ export function LogoTile({ src, size = 36, alt = "", children }: { src?: string;
   );
 }
 
-/** Check-marked points. */
-export function CheckList({ items, className = "" }: { items: React.ReactNode[]; className?: string }) {
+/** Check-marked points. Another `icon` (a cross) is grey. */
+export function CheckList({ items, icon: Icon = Check, className = "" }: { items: React.ReactNode[]; icon?: LucideIcon; className?: string }) {
   return (
     <ul className={`flex flex-col gap-3 ${className}`}>
       {items.map((item, i) => (
         <li key={i} className="flex gap-3 text-[15px] leading-6">
-          <Check aria-hidden className="mt-1 size-4 shrink-0 text-(--accent-line)" strokeWidth={1.75} />
+          <Icon aria-hidden className={`mt-1 size-4 shrink-0 ${Icon === Check ? "text-(--accent-line)" : "text-(--text-muted)"}`} strokeWidth={1.75} />
           <div className="min-w-0">{item}</div>
         </li>
       ))}
@@ -161,14 +161,14 @@ export function PlanPrices({ plans }: { plans: { name: string; price: string; de
   );
 }
 
-/** A line of text that links somewhere, with an arrow. An outside address opens in a new tab. */
-export function ArrowLink({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
+/** A line of text that links somewhere, with an arrow. An outside address opens in a new tab, and `newTab` makes any link do so. */
+export function ArrowLink({ href, newTab = false, children, className = "" }: { href: string; newTab?: boolean; children: React.ReactNode; className?: string }) {
   const out = href.startsWith("http");
   const Icon = out ? ArrowUpRight : ArrowRight;
   return (
     <a
       href={href}
-      {...(out ? { target: "_blank", rel: "noopener" } : {})}
+      {...(out || newTab ? { target: "_blank", rel: "noopener" } : {})}
       className={`group inline-flex w-fit items-center gap-1.5 text-[14px] leading-6 font-medium text-(--ink) underline-offset-4 hover:underline ${className}`}
     >
       {children}
@@ -237,7 +237,7 @@ export function ClosingPanel({
         </div>
         <div className="text-[15px] leading-6 text-(--text-muted)">{body}</div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-3">{children}</div>
+      <div className="flex shrink-0 flex-wrap items-center gap-3 max-sm:flex-col max-sm:items-stretch">{children}</div>
     </div>
   );
 }
