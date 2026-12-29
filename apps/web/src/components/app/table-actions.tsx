@@ -1,109 +1,139 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import { createTable, deleteTable, renameTable } from "@/app/app/actions";
-import { buttonClass, field } from "./ui";
+import { Button, IconButton, type ButtonVariant } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
+import { errorClass, TextInput } from "@/components/ui/field";
+import { FormNote } from "./leads-notes";
 
 /** "New table": a name, then the browser opens the empty table to add leads to. */
-export function NewTable({ variant = "secondary" }: { variant?: "primary" | "secondary" }) {
+export function NewTable({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(createTable, null);
-
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass(variant)}>
-        <Plus />
-        New table
-      </button>
-    );
-  }
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
-      <input name="name" required autoFocus maxLength={120} placeholder="Table name" aria-label="Table name" className={`${field} w-52`} />
-      <button disabled={pending} className={buttonClass("primary")}>
-        {pending ? "Creating…" : "Create"}
-      </button>
-      <button type="button" onClick={() => setOpen(false)} className={buttonClass("ghost")}>
-        Cancel
-      </button>
-      {state && !state.ok && (
-        <span role="alert" className="w-full text-[12.5px] text-ws-red">
-          {state.error}
-        </span>
-      )}
-    </form>
+    <>
+      <Button variant={variant} icon={<Plus aria-hidden />} onClick={() => setOpen(true)} className={className}>
+        New table
+      </Button>
+      {open && <NewTableDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function NewTableDialog({ onClose }: { onClose: () => void }) {
+  const [state, dispatch, pending] = useActionState(createTable, null);
+  // By hand rather than with `action={…}`, which would empty the name after an error.
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => dispatch(data));
+  };
+  return (
+    <Dialog title="New table" onClose={onClose}>
+      <form onSubmit={submit}>
+        <DialogBody>
+          <TextInput name="name" label="Table name" required maxLength={120} />
+          {state && !state.ok && !pending && <FormNote>{state.error}</FormNote>}
+        </DialogBody>
+        <DialogFoot>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" loading={pending}>
+            {pending ? "Creating…" : "Create"}
+          </Button>
+        </DialogFoot>
+      </form>
+    </Dialog>
   );
 }
 
 /**
  * Rename and delete for one table in the list. Both ask inline (no browser dialog); delete says how many leads go
- * with it, and is refused while a sequence is sending to the table.
+ * with it, and is refused while a sequence is sending to the table. `data-editing` tells the row to make room.
  */
 export function TableRowActions({ tableId, name, rowCount }: { tableId: string; name: string; rowCount: number }) {
   const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
+  // Which question was just closed: its button gets the focus back.
+  const [closed, setClosed] = useState<"rename" | "delete">();
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const reset = () => (setMode("idle"), setError(undefined), setValue(name));
+  const open = (next: "rename" | "delete") => (setValue(name), setError(undefined), setMode(next));
+  const close = () => {
+    if (mode !== "idle") setClosed(mode);
+    setMode("idle");
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => e.key === "Escape" && !pending && close();
 
   if (mode === "rename") {
     return (
       <form
+        data-editing
+        onKeyDown={onKeyDown}
         className="flex flex-wrap items-center justify-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
             const res = await renameTable(tableId, value);
-            if (res.ok) setMode("idle");
+            if (res.ok) close();
             else setError(res.error);
           });
         }}
       >
-        <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus required maxLength={120} aria-label="New name" className={`${field} w-48 !py-1`} />
-        <button disabled={pending} className={buttonClass("primary", "sm")}>
+        <TextInput value={value} onChange={(e) => setValue(e.target.value)} autoFocus required maxLength={120} aria-label="New name" aria-invalid={error ? true : undefined} wrapClassName="!w-[200px] max-xl:grow" />
+        <Button type="submit" variant="primary" size="sm" disabled={pending}>
           {pending ? "Saving…" : "Save"}
-        </button>
-        <button type="button" onClick={reset} className={buttonClass("ghost", "sm")}>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={close}>
           Cancel
-        </button>
-        {error && <span className="w-full text-right text-[12px] text-ws-red">{error}</span>}
+        </Button>
+        {error && (
+          <span role="alert" className={`w-full text-right ${errorClass}`}>
+            {error}
+          </span>
+        )}
       </form>
     );
   }
   if (mode === "delete") {
     return (
-      <span data-confirm className="flex flex-wrap items-center justify-end gap-2 text-[12.5px]">
-        <span className={error ? "text-ws-red" : "text-lk-muted"}>
+      <span data-editing onKeyDown={onKeyDown} className="flex flex-wrap items-center justify-end gap-2">
+        <span role={error ? "alert" : undefined} className={error ? errorClass : "text-[13px] text-kit-muted"}>
           {error ?? `Delete it and its ${rowCount.toLocaleString("en")} ${rowCount === 1 ? "lead" : "leads"}?`}
         </span>
-        <button
-          type="button"
-          disabled={pending}
+        <Button
+          variant="danger"
+          size="sm"
+          loading={pending}
+          icon={<Trash2 aria-hidden />}
           onClick={() =>
             start(async () => {
               const res = await deleteTable(tableId);
               if (!res.ok) setError(res.error);
             })
           }
-          className={buttonClass("danger", "sm")}
         >
           {pending ? "Deleting…" : "Delete"}
-        </button>
-        <button type="button" onClick={reset} className={buttonClass("ghost", "sm")}>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={close} autoFocus>
           Cancel
-        </button>
+        </Button>
       </span>
     );
   }
   return (
-    <span className="flex items-center justify-end gap-0.5">
-      <button type="button" onClick={() => setMode("rename")} className="rounded p-1.5 text-lk-dim transition hover:bg-ws-soft hover:text-lk-fg" aria-label={`Rename ${name}`} title="Rename">
-        <Pencil className="size-[14px]" />
-      </button>
-      <button type="button" onClick={() => setMode("delete")} className="rounded p-1.5 text-lk-dim transition hover:bg-ws-red-soft hover:text-ws-red" aria-label={`Delete ${name}`} title="Delete">
-        <Trash2 className="size-[14px]" />
-      </button>
+    <span className="flex items-center justify-end gap-2">
+      <IconButton label={`Rename ${name}`} title="Rename" icon={<Pencil aria-hidden />} onClick={() => open("rename")} autoFocus={closed === "rename"} />
+      <IconButton
+        label={`Delete ${name}`}
+        title="Delete"
+        icon={<Trash2 aria-hidden />}
+        onClick={() => open("delete")}
+        autoFocus={closed === "delete"}
+        className="hover:!bg-kit-danger-soft hover:!text-kit-danger"
+      />
     </span>
   );
 }
