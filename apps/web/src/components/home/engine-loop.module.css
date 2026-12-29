@@ -1,0 +1,488 @@
+/*
+ * The four circles' loop. One 18s clock for everything: a part's own keyframes are the same for all of them, started
+ * `--at` of the way in. `data-play` (engine-loop.tsx) turns it on when first seen and pauses it off screen; pointing at
+ * a part (`data-focus`) pauses it too and lights that part through its own layer, so the clock never restarts.
+ */
+.stage {
+  --loop: 18s;
+  /* The diagram's scale, and whether the cursors rest in view. */
+  --s: 0.8;
+  --rest: 0;
+  container-type: inline-size;
+}
+@media (min-width: 40rem) {
+  .stage {
+    --s: 1;
+  }
+}
+@media (min-width: 64rem) {
+  .stage {
+    --rest: 1;
+  }
+}
+
+/* When each part's turn comes. */
+.find {
+  --at: 0.1;
+}
+.write {
+  --at: 0.31;
+}
+.approve {
+  --at: 0.52;
+}
+.send {
+  --at: 0.63;
+}
+.reply {
+  --at: 0.78;
+}
+
+/* ---- the diagram ---- */
+.lit,
+.held {
+  fill: color-mix(in srgb, var(--accent) 20%, transparent);
+  stroke: var(--accent-line);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.wash {
+  position: absolute;
+  inset: -3px 0;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 34%, white);
+}
+.meerkat {
+  display: block;
+}
+.label,
+.tool {
+  border-radius: 7px;
+  text-align: left;
+}
+.label:focus-visible,
+.tool:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+.tool::before {
+  content: "";
+  position: absolute;
+  inset: -3px -5px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 38%, white);
+  opacity: 0;
+}
+.pop {
+  position: relative;
+}
+
+/* Pointed at: this part lights up, the others step back. */
+.glow[data-on="true"] .held,
+.tool[data-held]::before {
+  opacity: 1;
+}
+.part[data-on="true"] .label {
+  background: color-mix(in srgb, var(--accent) 34%, white);
+}
+.part[data-on="false"],
+.stage[data-focus] .actors {
+  opacity: 0.3;
+}
+.stage[data-focus] .glow:not([data-on="true"]) {
+  opacity: 0;
+}
+
+/* ---- cursors and chips: placed from the middle of the stage ---- */
+.actors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cursor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: var(--rest);
+  transform: translate(var(--hx), var(--hy));
+}
+/* `h` is where it rests, `t` where it works. */
+.claude {
+  --hx: -46cqw;
+  --hy: 14px;
+  --tx: calc(-88px * var(--s) - 93px);
+  --ty: calc(-26px * var(--s) + 14px);
+}
+.chatgpt {
+  --hx: -46cqw;
+  --hy: 150px;
+  --tx: calc(-72px * var(--s) - 100px);
+  --ty: calc(96px * var(--s) + 14px);
+}
+.you {
+  --hx: calc(46cqw - 56px);
+  --hy: 10px;
+  --tx: calc(24px * var(--s) + 16px);
+  --ty: calc(-28px * var(--s) + 14px);
+}
+.ping {
+  --at: 0.1;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.ping::before {
+  content: "";
+  position: absolute;
+  inset: -13px;
+  border: 1.5px solid var(--accent-line);
+  border-radius: 50%;
+}
+.chatgpt .ping {
+  --at: 0.31;
+}
+.you .ping {
+  --at: 0.52;
+}
+.chip {
+  position: absolute;
+  /* Small screens: one place for all of them, above the circles. */
+  top: calc(50% - 114px * var(--s) - 48px);
+  left: 50%;
+  translate: -50% 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  opacity: 0;
+}
+.chipFind {
+  --at: 0.13;
+}
+.chipWrite {
+  --at: 0.34;
+}
+.chipApprove {
+  --at: 0.53;
+}
+.chipSend {
+  --at: 0.66;
+}
+.chipReply {
+  --at: 0.81;
+}
+@media (min-width: 64rem) {
+  .claude {
+    --hx: calc(7.4cqw - 50cqw);
+    --hy: -198.5px;
+  }
+  .chatgpt {
+    --hx: calc(11cqw - 50cqw);
+    --hy: 241.5px;
+  }
+  .you {
+    --hx: calc(48.6cqw - 56px);
+    --hy: -10.5px;
+  }
+  /* Beside the cursor or the label they belong to. */
+  .chip {
+    translate: none;
+  }
+  .chipFind,
+  .chipWrite {
+    right: calc(50% + 192px);
+    left: auto;
+  }
+  .chipFind {
+    top: calc(50% - 8px);
+  }
+  .chipWrite {
+    top: calc(50% + 114px);
+  }
+  .chipApprove {
+    top: calc(50% - 14px);
+    left: calc(50% + 124px);
+  }
+  .chipSend {
+    top: calc(50% - 100px);
+    left: calc(50% + 116px);
+  }
+  .chipReply {
+    top: calc(50% + 84px);
+    left: calc(50% + 116px);
+  }
+}
+
+/* ---- the lines under the diagram ---- */
+.example,
+.note {
+  position: absolute;
+  top: calc(50% + 114px * var(--s) + 40px);
+  left: 50%;
+  width: min(100%, 470px);
+  translate: -50% 0;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.example {
+  color: rgb(0 0 0 / 0.6);
+  font-size: 12px;
+  line-height: 24px;
+}
+.note {
+  color: rgb(0 0 0 / 0.75);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.note[data-shown] {
+  opacity: 1;
+}
+@media (min-width: 64rem) {
+  .example,
+  .note {
+    top: calc(50% + 114px + 72px);
+    width: 720px;
+  }
+}
+
+/* ---- the loop ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .held,
+  .part,
+  .actors,
+  .glow,
+  .label,
+  .tool::before,
+  .note,
+  .example {
+    transition:
+      opacity 0.25s ease-out,
+      background-color 0.25s ease-out;
+  }
+  .stage[data-play] .example {
+    opacity: 1;
+  }
+  .stage[data-focus] .example {
+    opacity: 0;
+  }
+  .stage[data-play] :is(.lit, .pop, .ping, .chip) {
+    animation: var(--loop) linear calc(var(--at) * var(--loop)) infinite both;
+  }
+  .stage[data-play] .lit {
+    animation-name: lit;
+  }
+  .stage[data-play] .pop {
+    animation-name: pop;
+    animation-delay: calc((var(--at) + 0.012 + var(--late) * 0.014) * var(--loop));
+  }
+  .stage[data-play] .ping {
+    animation-name: ping;
+  }
+  .stage[data-play] .chip {
+    animation-name: chip;
+  }
+  .stage[data-play] :is(.cursor, .meerkat) {
+    animation: var(--loop) cubic-bezier(0.45, 0.05, 0.25, 1) infinite both;
+  }
+  .stage[data-play] .claude {
+    animation-name: claude;
+  }
+  .stage[data-play] .chatgpt {
+    animation-name: chatgpt;
+  }
+  .stage[data-play] .you {
+    animation-name: you;
+  }
+  .stage[data-play] .meerkat {
+    animation-name: meerkat;
+  }
+  .stage:is([data-play="paused"], [data-play][data-focus]) :is(.lit, .pop, .ping, .chip, .cursor, .meerkat) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes lit {
+  0% {
+    opacity: 0;
+  }
+  2.5%,
+  14.5% {
+    opacity: 1;
+  }
+  18.5%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0%,
+  5%,
+  100% {
+    transform: none;
+  }
+  2% {
+    transform: scale(1.18);
+  }
+}
+@keyframes ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  4%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes chip {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  2%,
+  11% {
+    opacity: 1;
+    transform: none;
+  }
+  13.5%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes claude {
+  0%,
+  2% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  10% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) - 5px), calc(var(--ty) + 4px));
+  }
+  25% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  35% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  65% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) + 9px), calc(var(--hy) + 7px));
+  }
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+@keyframes chatgpt {
+  0% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  12% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) + 8px), calc(var(--hy) - 7px));
+  }
+  22% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  31% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  39% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) - 5px), calc(var(--ty) + 4px));
+  }
+  46% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  56%,
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+@keyframes you {
+  0% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  20% {
+    opacity: var(--rest);
+    transform: translate(calc(var(--hx) - 9px), calc(var(--hy) + 7px));
+  }
+  42% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+  51%,
+  60% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  52% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty)) scale(0.94);
+  }
+  53% {
+    opacity: 1;
+    transform: translate(var(--tx), var(--ty));
+  }
+  70%,
+  100% {
+    opacity: var(--rest);
+    transform: translate(var(--hx), var(--hy));
+  }
+}
+/* It leans to whichever part is at work, and hops when you approve. */
+@keyframes meerkat {
+  0%,
+  9% {
+    transform: none;
+  }
+  12%,
+  25% {
+    transform: translate(-3px, -2px) rotate(-7deg);
+  }
+  33%,
+  46% {
+    transform: translate(-3px, 2px) rotate(-4deg);
+  }
+  51% {
+    transform: none;
+  }
+  53% {
+    transform: translateY(-5px) scale(1.14);
+  }
+  56%,
+  61% {
+    transform: none;
+  }
+  65%,
+  75% {
+    transform: translate(3px, -2px) rotate(7deg);
+  }
+  80%,
+  92% {
+    transform: translate(3px, 2px) rotate(4deg);
+  }
+  97%,
+  100% {
+    transform: none;
+  }
+}

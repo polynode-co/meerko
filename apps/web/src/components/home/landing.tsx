@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CornerDownLeft, EllipsisVertical, House, Inbox, Layers, Lock, MessageCircle, MousePointer2, RotateCw, Send, SlidersHorizontal, Star, UserSearch } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CornerDownLeft, EllipsisVertical, House, Inbox, Layers, Lock, MessageCircle, RotateCw, Send, SlidersHorizontal, Star, UserSearch } from "lucide-react";
 import { DM_Mono, Fustat } from "next/font/google";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -11,6 +11,7 @@ import { ListingLink } from "../analytics/listing-link";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
 import { MailboxFigure, SequenceFigure, StackFigure, SwitchFigure } from "./figures";
+import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeaderBar } from "./header-bar";
 import css from "./home.module.css";
@@ -34,8 +35,6 @@ const logo = {
   gmail: "/logos/integrations/gmail.png",
   outlook: "/logos/integrations/outlook.png",
   slack: "/logos/integrations/slack.png",
-  icypeas: "/logos/integrations/icypeas.png",
-  firecrawl: "/logos/integrations/firecrawl.png",
 };
 
 function Logo({ src, size, className = "" }: { src: string; size: number; className?: string }) {
@@ -504,22 +503,6 @@ function Jobs() {
 
 // ------------------------------------------------------------------ four circles
 
-const circles: { name: string; accent: boolean; label: string; line: string; tools: [string, string, string][] }[] = [
-  { name: "Lead finding", accent: true, label: "right-[calc(100%-4px)] top-[42px]", line: "M-18 62L4 81H42", tools: [["Icypeas", logo.icypeas, "left-[34px] top-[22px]"], ["Firecrawl", logo.firecrawl, "left-[10px] top-[52px]"]] },
-  { name: "Sending", accent: false, label: "left-[calc(100%-4px)] top-[50px]", line: "M246 70L220 83H188", tools: [["Gmail", logo.gmail, "left-[146px] top-[22px]"], ["Outlook", logo.outlook, "left-[162px] top-[50px]"]] },
-  { name: "Copywriting", accent: false, label: "right-[calc(100%-4px)] top-[168px]", line: "M-24 153L-14 145H34", tools: [["Claude", logo.claude, "left-[18px] top-[158px]"], ["ChatGPT", logo.chatgpt, "left-[26px] top-[186px]"]] },
-  { name: "Replies", accent: true, label: "left-[calc(100%-4px)] top-[170px]", line: "M252 156L246 144H182", tools: [["Slack", logo.slack, "left-[156px] top-[158px]"], ["Inbox", "", "left-[146px] top-[186px]"]] },
-];
-
-function Pointer({ name, className, right = false }: { name: string; className: string; right?: boolean }) {
-  return (
-    <span className={`absolute hidden lg:block ${className}`}>
-      <MousePointer2 aria-hidden className={`absolute -top-[18px] size-6 fill-white text-[#a8a8a8] ${right ? "left-[-20px] fill-(--accent-soft)" : "right-[-20px] -scale-x-100"}`} strokeWidth={1} />
-      <span className={`${css.mono} flex h-[35px] items-center border border-[#d4d4d4] px-4 text-[12px] text-black/60 ${right ? "rounded-[18px] rounded-tl-none bg-(--accent-soft)" : "rounded-[18px] rounded-tr-none bg-white/80"}`}>{name}</span>
-    </span>
-  );
-}
-
 function OnePlace() {
   return (
     <section aria-labelledby="one-title" className="relative mx-auto w-full max-w-[1400px] overflow-hidden">
@@ -529,47 +512,7 @@ function OnePlace() {
         <Head id="one-title" title="One engine. The whole outbound stack.">
           Your AI writes, your mailbox sends, and Meerko keeps the two in step from the first lead to the reply.
         </Head>
-        <div className="relative grid h-[420px] w-full place-items-center lg:h-[735px]">
-          <Pointer name="Claude" className="top-[169px] left-[7.4%]" />
-          <Pointer name="ChatGPT" className="top-[609px] left-[11%]" />
-          <Pointer name="You" className="top-[357px] right-[1.4%]" right />
-          <div className="relative size-[228px] max-sm:scale-[0.8]">
-            <svg aria-hidden viewBox="0 0 228 228" className="absolute inset-0 overflow-visible fill-white stroke-[#8b8b8b]" strokeWidth={0.75}>
-              <defs>
-                <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                  <path d="M0 0H4" stroke="#8b8b8b" strokeWidth={0.6} />
-                </pattern>
-              </defs>
-              {([[76, 76], [152, 76], [76, 152], [152, 152]] as const).map(([cx, cy]) => (
-                <circle key={`${cx} ${cy}`} cx={cx} cy={cy} r={76} />
-              ))}
-              <g fill="none">
-                {([[76, 76], [152, 76], [76, 152], [152, 152]] as const).map(([cx, cy]) => (
-                  <circle key={`${cx} ${cy}`} cx={cx} cy={cy} r={76} />
-                ))}
-              </g>
-              {/* Where all four meet: the corners are on the axes, 27.8 from the centre. */}
-              <path d="M114 86.2A76 76 0 0 1 141.8 114A76 76 0 0 1 114 141.8A76 76 0 0 1 86.2 114A76 76 0 0 1 114 86.2Z" fill="url(#hatch)" />
-              {circles.map(({ name, line, accent }) => (
-                <path key={name} d={line} fill="none" className={accent ? "stroke-(--accent-line)" : "stroke-[#444]"} />
-              ))}
-            </svg>
-            <span className="absolute inset-0 grid place-items-center">
-              <LogoMark size={28} />
-            </span>
-            {circles.map(({ name, accent, label, tools }) => (
-              <div key={name}>
-                <span className={`absolute ${label} px-2 text-[12px] leading-[1.25] tracking-[-0.35px] whitespace-nowrap max-sm:text-[14px] ${accent ? "text-(--accent-ink)" : "text-[#111]"}`}>{name}</span>
-                {tools.map(([tool, src, at]) => (
-                  <span key={tool} className={`absolute ${at} flex items-center gap-1 text-[11px] leading-[14px] tracking-[-0.2px]`}>
-                    {src ? <Logo src={src} size={13} /> : <Inbox aria-hidden className="size-[13px]" strokeWidth={1.75} />}
-                    {tool}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        <EngineLoop />
       </div>
     </section>
   );
