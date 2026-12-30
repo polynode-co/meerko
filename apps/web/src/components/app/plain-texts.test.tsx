@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ requestEmailLink: vi.fn(async () => ({ error: "Enter a full email address, like name@company.com." })), redeemEmailLink: vi.fn(), login: vi.fn(async () => ({ ok: false, error: "That key isn't valid" })) }));
+const actions = vi.hoisted(() => ({ requestEmailLink: vi.fn(async (): Promise<{ error: string } | { sent: string }> => ({ error: "Enter a full email address, like name@company.com." })), redeemEmailLink: vi.fn(), login: vi.fn(async () => ({ ok: false, error: "That key isn't valid" })) }));
 const api = vi.hoisted(() => ({ client: {} as Record<string, unknown> }));
 vi.mock("@/app/login/actions", () => actions);
 vi.mock("@/app/app/actions", () => new Proxy({ ...actions } as Record<string, unknown>, { has: () => true, get: (t, k) => t[k as string] ?? (k === "then" ? undefined : vi.fn()) }));
@@ -39,6 +39,40 @@ describe("the sign-in page", () => {
     await act(async () => document.querySelector("form")!.requestSubmit());
     expect(document.body.textContent).toContain("Enter a full email address");
     expect(field("input[name=email]").value).toBe("name@example");
+  });
+
+  it("can send the link again after a wait, and go back to correct the address", async () => {
+    const { LoginForm } = await import("./login-form");
+    const text = () => document.body.textContent!;
+    const button = (name: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.startsWith(name));
+    actions.requestEmailLink.mockClear();
+    actions.requestEmailLink.mockResolvedValue({ sent: "ana@acme.exmaple" });
+    await render(<LoginForm googleUrl={null} emailLinks inviteOnly={false} next="/app/inbox" attribution={{ utm_source: "x" }} />);
+    await type(field("input[name=email]"), "ana@acme.exmaple");
+    vi.useFakeTimers();
+    await act(async () => document.querySelector("form")!.requestSubmit());
+    expect(text()).toContain("We sent a sign-in link to ana@acme.exmaple");
+    expect(text()).toContain("expires in 15 minutes");
+    expect(text()).toContain("spam folder");
+    expect(button("Send it again in 30 s")!.disabled).toBe(true);
+    for (let i = 0; i < 30; i++) await act(async () => vi.advanceTimersByTime(1000));
+    await act(async () => button("Send it again")!.click());
+    expect(text()).toContain("Sent again.");
+    expect(button("Send it again in 30 s")!.disabled).toBe(true);
+    const [, form] = actions.requestEmailLink.mock.calls.at(-1) as unknown as [null, FormData];
+    expect(Object.fromEntries(form)).toEqual({ email: "ana@acme.exmaple", next: "/app/inbox", utm_source: "x" });
+
+    // The API's own limit is said, and the page stays.
+    for (let i = 0; i < 30; i++) await act(async () => vi.advanceTimersByTime(1000));
+    actions.requestEmailLink.mockResolvedValue({ error: "We've sent a few links to that address already." });
+    await act(async () => button("Send it again")!.click());
+    vi.useRealTimers();
+    expect(text()).toContain("We've sent a few links");
+    expect(text()).toContain("Check your inbox");
+
+    await act(async () => button("Wrong address?")!.click());
+    expect(field("input[name=email]").value).toBe("ana@acme.exmaple");
+    expect(actions.requestEmailLink).toHaveBeenCalledTimes(3);
   });
 
   it("shows only messages it knows", async () => {

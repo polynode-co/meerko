@@ -91,6 +91,7 @@ export default function Page() {
       <Facts
         items={[
           ["Filter", "Exact match", <>e.g. <C>{'{"country": "ES"}'}</C>, plus a pipeline stage.</>],
+          ["Search", "Name, company, email or job title", <>Part of the text is enough, and capitals and accents don&apos;t matter. It works on the whole table, together with the filter and the stage: in the dashboard&apos;s search box, with <C>search</C> on <C>query_rows</C>, or <C>--search</C> in the CLI.</>],
           ["Page size", "50", "By default, up to 1,000 per call, with an offset to page through."],
           ["Order", "As added", "Rows come back in the order they were inserted."],
         ]}

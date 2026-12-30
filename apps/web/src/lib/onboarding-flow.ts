@@ -1,5 +1,6 @@
-import type { FoundVia, Icp, SignupAgent } from "@meerko/sdk";
+import type { EnrichCost, FoundVia, Icp, SignupAgent } from "@meerko/sdk";
 import { firstPrompts } from "@meerko/sdk/first-prompts";
+import { PER_PRESS, priceText, shortText } from "@/lib/enrich-cost";
 
 // The full-page onboarding after sign-up (app/onboarding): its pages, the options on the three question pages, and
 // what the answers turn into. Design: polynode-co/strategy `meerko/design/meerko.pen`, "Onboarding (full page, after
@@ -143,7 +144,7 @@ export const DRAFT_SEQUENCE_PROMPT = "Use Meerko to write a 3-step email sequenc
 export const rewritePrompt = (name: string) => `Rewrite the emails in my Meerko sequence "${name}": shorter, plainer, one question each. Keep it a draft.`;
 
 /** How many leads the onboarding looks up per press, like the leads page's button. */
-export const FIND_EMAILS_PER_PRESS = 25;
+export const FIND_EMAILS_PER_PRESS = PER_PRESS;
 
 /** Who a sequence could write to: leads with an address that works, and leads nobody has looked one up for yet. */
 export function emailReach(rows: { data: Record<string, unknown> }[]) {
@@ -154,9 +155,9 @@ export function emailReach(rows: { data: Record<string, unknown> }[]) {
   };
 }
 
-/** What looking up `leads` emails costs, before pressing (core/credits.ts CREDIT_PRICES: 5 to find one, 1 to check it). */
-export function findEmailsCost(leads: number, credits: { enabled: boolean; balance: number | null }) {
-  if (!credits.enabled) return "It runs on your own provider keys, with no Meerko credits.";
-  const most = (leads * 6).toLocaleString("en");
-  return `It costs 5 credits for each email found, plus 1 if it needs checking: ${most} credits at most. Misses are free. You have ${(credits.balance ?? 0).toLocaleString("en")}.`;
+/** What looking the emails up costs, before pressing. Null when the API couldn't say. */
+export function findEmailsCost(cost: EnrichCost | null) {
+  if (!cost) return "";
+  if (!cost.enabled || cost.maxCredits === 0) return "It runs on your own provider keys, with no Meerko credits.";
+  return ["It costs", priceText(cost), shortText(cost)].filter(Boolean).join(" ");
 }

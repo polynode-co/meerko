@@ -1003,7 +1003,7 @@ function Approve({ headingRef, snap, aiName }: { headingRef: HeadingRef; snap: S
       {seq.nobody && !started && (
         <Callout label="No email yet" title={seq.nobody.findable ? "These leads have no email address yet, so nobody can get this." : "Meerko has no working email address for these leads."}>
           {seq.nobody.findable
-            ? `Meerko can search for ${seq.nobody.findable > FIND_EMAILS_PER_PRESS ? `the first ${FIND_EMAILS_PER_PRESS}` : seq.nobody.findable === 1 ? "it" : "them"} now. ${findEmailsCost(Math.min(seq.nobody.findable, FIND_EMAILS_PER_PRESS), seq.nobody.credits)} If you skip this, nothing is sent.`
+            ? `Meerko can search for ${seq.nobody.findable > FIND_EMAILS_PER_PRESS ? `the first ${FIND_EMAILS_PER_PRESS}` : seq.nobody.findable === 1 ? "it" : "them"} now. ${findEmailsCost(seq.nobody.cost)} If you skip this, nothing is sent.`
             : `Ask ${aiName} to find other leads. Nothing is sent until someone can get it.`}
         </Callout>
       )}

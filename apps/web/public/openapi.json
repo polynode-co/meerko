@@ -648,7 +648,7 @@
         "tags": [
           "tables"
         ],
-        "summary": "Query rows",
+        "summary": "Query rows, or search them by name, company, email or job title",
         "parameters": [
           {
             "name": "id",
@@ -702,11 +702,21 @@
                 "lost"
               ]
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Part of a lead's name, company, email or job title, ignoring capitals and accents, e.g. garcia finds \"García\""
           }
         ],
         "responses": {
           "200": {
-            "description": "Query rows",
+            "description": "Query rows, or search them by name, company, email or job title",
             "content": {
               "application/json": {
                 "schema": {
@@ -1123,7 +1133,7 @@
         "tags": [
           "tables"
         ],
-        "summary": "Rows per pipeline stage, for one table or all",
+        "summary": "Rows per pipeline stage, for one table or all, or only the rows a search finds",
         "parameters": [
           {
             "name": "table_id",
@@ -1132,11 +1142,21 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Part of a lead's name, company, email or job title, ignoring capitals and accents, e.g. garcia finds \"García\""
           }
         ],
         "responses": {
           "200": {
-            "description": "Rows per pipeline stage, for one table or all",
+            "description": "Rows per pipeline stage, for one table or all, or only the rows a search finds",
             "content": {
               "application/json": {
                 "schema": {
@@ -1859,6 +1879,108 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EnrichResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tables/{id}/enrich/cost": {
+      "post": {
+        "operationId": "enrichCost",
+        "tags": [
+          "leads"
+        ],
+        "summary": "What an enrich call would cost, before making it (free)",
+        "description": "Takes the same body as the enrich call. Nothing is looked up or charged.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fields": {
+                    "default": [
+                      "email",
+                      "email_verification"
+                    ],
+                    "description": "phone is opt-in (40 credits per number found, Pro on Meerko Cloud); the default finds and verifies emails",
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "email",
+                        "email_verification",
+                        "phone"
+                      ]
+                    }
+                  },
+                  "filter": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "row_ids": {
+                    "description": "Only these rows",
+                    "maxItems": 1000,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "min_icp_score": {
+                    "description": "Only rows whose ICP fit is at least this (0-100); needs an ICP",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "limit": {
+                    "default": 25,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "overwrite": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What an enrich call would cost, before making it (free)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrichCost"
                 }
               }
             }
@@ -5582,6 +5704,65 @@
           "intent",
           "row",
           "thread"
+        ]
+      },
+      "EnrichCost": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether credits are charged here; false on a self-hosted install, where nothing below costs credits"
+          },
+          "leads": {
+            "type": "number",
+            "description": "Leads the call would look something up for, `limit` at most"
+          },
+          "missingInput": {
+            "type": "number",
+            "description": "Rows it would pass over, at no charge, because they lack what the lookup needs"
+          },
+          "remaining": {
+            "type": "number",
+            "description": "Rows still waiting for a result, this call's included"
+          },
+          "prices": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "number"
+              },
+              "email_verification": {
+                "type": "number"
+              },
+              "phone": {
+                "type": "number"
+              }
+            },
+            "description": "Credits per result found, for the fields asked for; misses are free. 0 on the workspace's own key"
+          },
+          "maxCredits": {
+            "type": "number",
+            "description": "The most the call can charge, if everything is found and every email needs a check"
+          },
+          "balance": {
+            "type": "number"
+          },
+          "leadsCovered": {
+            "description": "How many of `leads` the balance covers, if everything is found",
+            "type": "number"
+          },
+          "buy_url": {
+            "description": "Where a person buys credits: only on Meerko Cloud, when the balance is under maxCredits",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "leads",
+          "missingInput",
+          "remaining",
+          "prices",
+          "maxCredits"
         ]
       },
       "EnrichResult": {

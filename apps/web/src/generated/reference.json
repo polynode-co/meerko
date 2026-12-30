@@ -157,7 +157,7 @@
       {
         "name": "query_rows",
         "title": "Query rows",
-        "description": "Read rows (leads) from a table, each with its pipeline stage and `icp`: how well the lead fits the workspace's ideal customer profile (score 0-100, the checks behind it, and any manual adjustment with its note). `filter` is an exact-match object on column keys, e.g. {\"country\": \"Spain\"}; `stage` filters by stage (new, contacted, replied, meeting, won, lost).\n- row_id: one lead in full instead: every field, its stage and ICP fit, the sequences it's in and where it is in each, and every email sent to it or received from it, oldest first.\n- pending_column (an AI column's name or key): only rows whose cell in that column is still empty, each with the column's instruction filled in from that row (\"instruction\") plus the full row data, at most 200 per call. Meerko doesn't run the instructions: the calling agent answers them from the row data and the answers are saved as row updates. \"remaining\" counts the rows still empty after this batch. A row whose cell holds any value, \"N/A\" included, isn't returned again.",
+        "description": "Read rows (leads) from a table, each with its pipeline stage and `icp`: how well the lead fits the workspace's ideal customer profile (score 0-100, the checks behind it, and any manual adjustment with its note). `filter` is an exact-match object on column keys, e.g. {\"country\": \"Spain\"}; `stage` filters by stage (new, contacted, replied, meeting, won, lost). `search` finds part of a name, company, email or job title in the whole table, ignoring capitals and accents. They combine, and limit and offset page through what they leave.\n- row_id: one lead in full instead: every field, its stage and ICP fit, the sequences it's in and where it is in each, and every email sent to it or received from it, oldest first.\n- pending_column (an AI column's name or key): only rows whose cell in that column is still empty, each with the column's instruction filled in from that row (\"instruction\") plus the full row data, at most 200 per call. Meerko doesn't run the instructions: the calling agent answers them from the row data and the answers are saved as row updates. \"remaining\" counts the rows still empty after this batch. A row whose cell holds any value, \"N/A\" included, isn't returned again.",
         "annotations": {
           "title": "Query rows",
           "readOnlyHint": true,
@@ -195,6 +195,11 @@
                 "won",
                 "lost"
               ]
+            },
+            "search": {
+              "description": "Part of a lead's name, company, email or job title, e.g. garcia. Not used with row_id or pending_column",
+              "type": "string",
+              "maxLength": 200
             },
             "limit": {
               "description": "Rows per call (default 25 with pending_column, max 200 there)",
@@ -559,7 +564,7 @@
       {
         "name": "enrich_rows",
         "title": "Find and verify emails",
-        "description": "Find work emails (from first_name, last_name and domain or company columns, or linkedin_url) and verify them, writing email, email_certainty and email_verification back to each row. With fields [\"phone\"], find phone numbers instead, from linkedin_url (a person's profile) or email, writing phone (mostly E.164), phone_type and phone_verification.\nOnly rows missing a result are processed, at most `limit` per call (~3s per row); `remaining` says how many are left for another call. A call that timed out in the client keeps running on the server; `inProgress` counts the rows skipped, at no charge, because another call was still working on them. `missingInput` counts lookups not made, at no charge, because the row lacks what they need; after adding it, retry just those rows with overwrite and a filter such as {\"phone_type\": \"missing_input\"}. When credits run out it stops with stoppedReason \"insufficient_credits\", and on Meerko Cloud buy_url is where the user buys more.\nCosts: 5 credits per email found, 1 per verification, 40 per phone number found; misses are free. Emails found as ultra_sure/very_sure count as verified at no cost. On Meerko Cloud, phones need Pro (the user's own Icypeas key, also on Pro, finds them at no credits). They are searched only when `fields` includes \"phone\".\nemail_certainty values: ultra_sure, very_sure, probable (deliverability unconfirmed), not_found, missing_input (row lacks a name or domain). phone_type values: unknown (found, kind not reported), not_found, missing_input (row lacks a LinkedIn profile URL and an email); older rows may say mobile, fixed_line or voip. phone_verification: unverified (Icypeas finds numbers but doesn't check that they work).",
+        "description": "Find work emails (from first_name, last_name and domain or company columns, or linkedin_url) and verify them, writing email, email_certainty and email_verification back to each row. With fields [\"phone\"], find phone numbers instead, from linkedin_url (a person's profile) or email, writing phone (mostly E.164), phone_type and phone_verification.\nOnly rows missing a result are processed, at most `limit` per call (~3s per row); `remaining` says how many are left for another call. A call that timed out in the client keeps running on the server; `inProgress` counts the rows skipped, at no charge, because another call was still working on them. `missingInput` counts lookups not made, at no charge, because the row lacks what they need; after adding it, retry just those rows with overwrite and a filter such as {\"phone_type\": \"missing_input\"}. When credits run out it stops with stoppedReason \"insufficient_credits\", and on Meerko Cloud buy_url is where the user buys more.\nCosts: 5 credits per email found, 1 per verification, 40 per phone number found; misses are free. Emails found as ultra_sure/very_sure count as verified at no cost. On Meerko Cloud, phones need Pro (the user's own Icypeas key, also on Pro, finds them at no credits). They are searched only when `fields` includes \"phone\". cost_only says what this call would cost without making it: how many leads it would look up, the price of each result, the most it can charge and how many of the leads the balance covers.\nemail_certainty values: ultra_sure, very_sure, probable (deliverability unconfirmed), not_found, missing_input (row lacks a name or domain). phone_type values: unknown (found, kind not reported), not_found, missing_input (row lacks a LinkedIn profile URL and an email); older rows may say mobile, fixed_line or voip. phone_verification: unverified (Icypeas finds numbers but doesn't check that they work).",
         "annotations": {
           "title": "Find and verify emails",
           "readOnlyHint": false,
@@ -614,6 +619,10 @@
             },
             "overwrite": {
               "description": "Re-run rows that already have a result, charging again for what is found. Results found in the last 15 minutes are left alone, at no charge (counted in recentlyFound); to look one up again sooner, clear its cell first",
+              "type": "boolean"
+            },
+            "cost_only": {
+              "description": "Only return what this call would cost. Free: nothing is looked up",
               "type": "boolean"
             }
           },
@@ -1429,7 +1438,7 @@
       {
         "usage": "meerko tables rows <tableId>",
         "group": "tables",
-        "description": "list rows, optionally filtered",
+        "description": "list rows, optionally filtered or searched",
         "options": [
           {
             "flags": "-f, --filter <json>",
@@ -1451,6 +1460,11 @@
           {
             "flags": "-s, --stage <stage>",
             "description": "only rows at this pipeline stage (new, contacted, replied, meeting, won, lost)",
+            "required": false
+          },
+          {
+            "flags": "-q, --search <text>",
+            "description": "only rows with this in the name, company, email or job title, ignoring capitals and accents",
             "required": false
           }
         ]
@@ -1518,6 +1532,11 @@
           {
             "flags": "-t, --table <tableId>",
             "description": "only this table",
+            "required": false
+          },
+          {
+            "flags": "-q, --search <text>",
+            "description": "count only the rows `tables rows --search` finds",
             "required": false
           }
         ]
@@ -1596,6 +1615,11 @@
           {
             "flags": "--min-score <n>",
             "description": "only rows whose ICP fit is at least n (0-100)",
+            "required": false
+          },
+          {
+            "flags": "--cost",
+            "description": "only say what it would cost (with --all, for up to 10,000 rows); free, nothing is looked up",
             "required": false
           }
         ]

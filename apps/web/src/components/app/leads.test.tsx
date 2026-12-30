@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // The Leads pages: what's selected (#300), importing a CSV (#306), running out of credits (#307), what a deleted table
-// takes with it (#311) and a search that finds nobody (#315).
+// takes with it (#311), a search that finds nobody (#315), what finding emails costs (#327) and searching a table (#328).
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const nav = vi.hoisted(() => ({ redirect: vi.fn((to: string) => { throw new Error(`redirect ${to}`); }) }));
+const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 const STAGES = { new: 60, contacted: 0, replied: 0, meeting: 0, won: 0, lost: 0 };
 const api = vi.hoisted(() => ({
   getTable: vi.fn(),
@@ -17,11 +18,16 @@ const api = vi.hoisted(() => ({
   createTable: vi.fn(async ({ name }: { name: string }) => ({ id: "new", name })),
   insertRows: vi.fn(async (_: string, _rows: Record<string, string>[]) => ({})),
   searchLeads: vi.fn(),
+  getIcp: vi.fn(async () => null),
+  enrichCost: vi.fn(),
+  enrichRows: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ ...nav, usePathname: () => "/app/leads", useRouter: () => ({}) }));
+vi.mock("next/navigation", () => ({ ...nav, usePathname: () => "/app/leads", useRouter: () => router }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("@/lib/meerko", () => ({ meerko: async () => api, load: (fn: (c: typeof api) => unknown) => fn(api), loadOrGone: (fn: (c: typeof api) => unknown) => fn(api), safeNext: () => null, apiUrl: () => "" }));
+// The browser's side of the actions: straight to them, without the workspace check.
+vi.mock("@/components/app/act", async () => ({ actions: await import("@/app/app/actions") }));
 // Reads the signed-in workspace from the API.
 vi.mock("@/components/app/drawn-for", () => ({ drawnFor: <T,>(page: T) => page }));
 
@@ -29,6 +35,7 @@ const { findLeads, importCsv } = await import("@/app/app/actions");
 const { default: LeadsPage } = await import("@/app/app/leads/page");
 const { default: TablePage } = await import("@/app/app/leads/[tableId]/page");
 const { FindLeads } = await import("./find-leads");
+const { SequenceForm } = await import("./sequence-form");
 const { ImportCsv } = await import("./import-csv");
 
 let root: Root;
@@ -63,7 +70,7 @@ afterEach(async () => {
 });
 
 describe("selected leads", () => {
-  it.each([["page", { page: "2" }], ["stage", { stage: "new" }], ["sorting", { sort: "fit" }]])("are cleared by changing %s", async (_, to) => {
+  it.each([["page", { page: "2" }], ["stage", { stage: "new" }], ["sorting", { sort: "fit" }], ["the search", { q: "ana" }]])("are cleared by changing %s", async (_, to) => {
     await show(await table());
     await click(document.querySelector('[aria-label="Select all"]')!);
     expect(button("Delete")).toBeTruthy();
@@ -77,6 +84,140 @@ describe("selected leads", () => {
     await click(document.querySelector('[aria-label="Select all"]')!);
     await click(button("Delete"));
     expect(text()).toContain("Delete 50 leads for good?");
+  });
+});
+
+describe("searching a table", () => {
+  const box = () => document.querySelector<HTMLInputElement>('[type="search"]')!;
+  const type = (value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box(), value);
+      box().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const links = () => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")!).filter((h) => h.startsWith("?"));
+
+  it("asks the API with the stage and the page, and every link keeps the search", async () => {
+    await show(await table({ q: " ana ", stage: "new", page: "1" }));
+    expect(api.queryRows).toHaveBeenCalledWith("t1", { stage: "new", search: "ana", limit: 50, offset: 0 });
+    expect(api.pipeline).toHaveBeenCalledWith("t1", { search: "ana" });
+    expect(text()).toContain("60 leads found at the new stage");
+    expect(box().value).toBe("ana");
+    expect(links()).toContain("?q=ana&stage=new&page=2");
+    expect(links()).toContain("?q=ana&stage=won");
+    expect(links().filter((h) => !h.includes("q=ana"))).toEqual([]);
+  });
+
+  it("puts what's typed in the address, from the first page, and follows the address when it changes", async () => {
+    await show(await table({ stage: "new", sort: "fit", page: "2" }));
+    vi.useFakeTimers();
+    await type("gar");
+    await type("garcía");
+    await act(async () => vi.advanceTimersByTime(400));
+    vi.useRealTimers();
+    expect(router.replace.mock.calls).toEqual([["?q=garc%C3%ADa&stage=new&sort=fit", { scroll: false }]]);
+    await show(await table({ q: "garcía", stage: "new" }));
+    expect(box().value).toBe("garcía");
+    await show(await table());
+    expect(box().value).toBe("");
+  });
+
+  it("says when nobody matches, with a way out", async () => {
+    api.queryRows.mockResolvedValue([]);
+    api.pipeline.mockResolvedValue({ total: 3, stages: { ...STAGES, new: 0, won: 3 } });
+    await show(await table({ q: "zzz", stage: "new" }));
+    expect(text()).toContain("No lead at the new stage matches “zzz”.");
+    expect(text()).toContain("See 3 at other stages");
+    expect([...document.querySelectorAll("a")].find((a) => a.textContent === "Clear search")!.getAttribute("href")).toBe("?stage=new");
+  });
+
+  it("never deletes a selected lead that's no longer shown", async () => {
+    await show(await table({ q: "ana" }));
+    await click(document.querySelector('[aria-label="Select all"]')!);
+    api.queryRows.mockResolvedValue([{ id: "3", stage: "new", data: {} }, { id: "77", stage: "new", data: {} }]);
+    await show(await table({ q: "ana" }));
+    await click(button("Delete"));
+    expect(text()).toContain("Delete 1 lead for good?");
+  });
+});
+
+describe("finding emails and phones", () => {
+  const cost = (over = {}) => ({ enabled: true, leads: 25, missingInput: 0, remaining: 60, prices: { email: 5, email_verification: 1 }, maxCredits: 150, balance: 200, leadsCovered: 25, ...over });
+  const found = (over = {}) => ({ processed: 5, found: { email: 4, email_verification: 1, phone: 0 }, notFound: 1, errors: 0, inProgress: 0, remaining: 0, creditsSpent: 21, ...over });
+  const buy = () => [...document.querySelectorAll("a")].find((a) => a.textContent === "Buy more credits");
+  const columns = ["first_name", "email", "linkedin_url"].map((key) => ({ key, name: key, type: "text" }));
+  beforeEach(() => {
+    api.getTable.mockResolvedValue({ id: "t1", name: "Founders", rowCount: 60, columns, createdAt: "2026-12-01T00:00:00Z" });
+    api.enrichRows.mockResolvedValue(found());
+  });
+
+  it("says how many leads, the price and the most it can cost, and spends nothing before the yes", async () => {
+    api.enrichCost.mockResolvedValue(cost());
+    await show(await table());
+    await click(button("Find & verify emails"));
+    expect(api.enrichCost).toHaveBeenCalledWith("t1", { limit: 25 });
+    expect(text()).toContain("Look up emails for 25 leads? 5 credits for each email found, plus 1 if it needs checking: 150 credits at most. Misses are free. You have 200.");
+    expect(buy()).toBeUndefined();
+    await click(button("Cancel"));
+    expect(text()).not.toContain("Look up emails");
+    expect(api.enrichRows).not.toHaveBeenCalled();
+    await click(button("Find & verify emails"));
+    await click(button("Find emails"));
+    expect(api.enrichRows).toHaveBeenCalledOnce();
+    expect(text()).toContain("4 emails found, 1 not found");
+  });
+
+  it("says how many leads too few credits cover, and links to more, before and after", async () => {
+    api.enrichCost.mockResolvedValue(cost({ balance: 12, leadsCovered: 2, buy_url: "https://x.example" }));
+    await show(await table());
+    await click(button("Find & verify emails"));
+    expect(text()).toContain("That is enough for 2 of these 25 leads");
+    expect(buy()!.getAttribute("href")).toBe("/app/workspace#billing");
+    api.enrichRows.mockResolvedValue(found({ stoppedReason: "insufficient_credits", buy_url: "https://x.example" }));
+    await click(button("Find emails"));
+    expect(text()).toContain("Out of credits after 5 rows: 4 emails found");
+    expect(buy()).toBeDefined();
+  });
+
+  it("doesn't offer to start with nothing to pay with, and has no link where nothing is sold", async () => {
+    api.enrichCost.mockResolvedValue(cost({ balance: 3, leadsCovered: 0 }));
+    await show(await table());
+    await click(button("Find & verify emails"));
+    expect(text()).toContain("You have 3. That isn't enough to look one up.");
+    expect(button("Find emails")).toBeUndefined();
+    expect(buy()).toBeUndefined();
+  });
+
+  it("starts right away without credits, and shows no price", async () => {
+    api.enrichCost.mockResolvedValue(cost({ enabled: false, prices: { email: 0, email_verification: 0 }, maxCredits: 0, balance: undefined, leadsCovered: undefined }));
+    await show(await table());
+    await click(button("Find & verify emails"));
+    expect(api.enrichRows).toHaveBeenCalled();
+    expect(document.body.innerHTML).not.toMatch(/\d+ credits?\b/);
+  });
+
+  it("asks the same for phone numbers", async () => {
+    api.enrichCost.mockResolvedValue(cost({ leads: 1, missingInput: 2, remaining: 3, prices: { phone: 40 }, maxCredits: 40, leadsCovered: 1 }));
+    api.enrichRows.mockResolvedValue(found({ found: { email: 0, email_verification: 0, phone: 1 }, notFound: 0, stoppedReason: "insufficient_credits", buy_url: "https://x.example" }));
+    await show(await table());
+    await click(button("Find phones"));
+    expect(text()).toContain("Look up phone numbers for 1 lead? 40 credits for each phone number found: 40 credits at most.");
+    expect(text()).toContain("2 more have no LinkedIn profile or email to search with");
+    await click(button("Find phone numbers"));
+    expect(api.enrichRows).toHaveBeenCalledWith("t1", { fields: ["phone"], limit: 3 });
+    expect(text()).toContain("Out of credits: 1 phone number found");
+    expect(buy()).toBeDefined();
+  });
+
+  it("asks in the new sequence form too, and keeps what's written there", async () => {
+    api.enrichCost.mockResolvedValue(cost());
+    const form = (keys: string[]) => <SequenceForm tables={[{ id: "t1", name: "Founders", rowCount: 60, columns: keys.map((key) => ({ key, name: key })) }]} mailboxes={[]} />;
+    await show(form(["first_name"]));
+    await click(button("Find their emails"));
+    expect(text()).toContain("Look up emails for 25 leads?");
+    await click(button("Find emails"));
+    await show(form(["first_name", "email"]));
+    expect(text()).not.toContain("Nobody to email yet");
+    expect(text()).toContain("4 emails found");
   });
 });
 
