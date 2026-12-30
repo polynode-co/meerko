@@ -139,27 +139,14 @@ export function BillingCard({
                     {billing.prices.year && (
                       <form action={upgradeToPro} className="max-sm:w-full">
                         <input type="hidden" name="interval" value="year" />
-                        <Button type="submit" variant="primary" full marked className="max-sm:!px-2">
-                          <span>
-                            Upgrade yearly ·{" "}
-                            {billing.founding_offer ? (
-                              <>
-                                <s className="opacity-70">${billing.prices.year}</s> ${Math.round((billing.prices.year * (100 - billing.founding_offer.percent_off)) / 100)} the first year
-                              </>
-                            ) : (
-                              <>${billing.prices.year}/year</>
-                            )}
-                          </span>
+                        <Button type="submit" variant="primary" full marked>
+                          Upgrade yearly · ${billing.prices.year}/year
                         </Button>
                       </form>
                     )}
                   </span>
                   {billing.prices.year && (
-                    <span className={rowSub}>
-                      {billing.founding_offer
-                        ? `founding offer: ${billing.founding_offer.percent_off}% off the first year · ${billing.founding_offer.left} of 50 left · until ${day(billing.founding_offer.until)}, then $${billing.prices.year}/year`
-                        : `yearly works out at $${Math.round(billing.prices.year / 12)}/month, same monthly credits`}
-                    </span>
+                    <span className={rowSub}>yearly works out at ${Math.round(billing.prices.year / 12)}/month, same monthly credits</span>
                   )}
                 </div>
               )}

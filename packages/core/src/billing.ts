@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { and, asc, creditLedger, eq, inArray, isNotNull, isNull, mailboxes, sql, workspaces, type Db, type Plan } from "@meerko/db";
+import { and, asc, creditLedger, eq, inArray, isNotNull, mailboxes, sql, workspaces, type Db, type Plan } from "@meerko/db";
 import { lapseMonthlyCredits, monthlyCreditsExpiry } from "./credits.ts";
 import { billingWorkspaceOf, sharesBilling } from "./workspaces.ts";
 
@@ -8,11 +8,6 @@ export const PRO_MONTHLY_CREDITS = 4900;
 /** Pro's prices, matching core-infrastructure apps/meerko/app/stripe.tf: $49 a month, or $490 a year ($41/month). */
 export const PRO_PRICES = { month: 49, year: 490 } as const;
 export type BillingInterval = keyof typeof PRO_PRICES;
-/**
- * The founding offer, matching the coupon in stripe.tf: 50% off the first year of annual Pro, for the first 50, until
- * the end of 2026. Each workspace has `claimDays` to take it from the first time it's shown the offer.
- */
-export const FOUNDING_OFFER = { percentOff: 50, maxRedemptions: 50, redeemBy: new Date("2026-12-31T23:59:59Z"), claimDays: 30 } as const;
 /** Credits in one top-up pack ($10 at $1 = 100 credits). Checkout lets the buyer pick how many packs. */
 export const CREDIT_PACK_CREDITS = 1000;
 export const MAX_CREDIT_PACKS = 100;
@@ -54,8 +49,6 @@ export interface BillingConfig {
   webhookSecret: string;
   /** `proAnnual` is optional, so a deployment without the annual price still sells monthly Pro. */
   prices: { pro: string; credits: string; proAnnual?: string };
-  /** The founding-offer coupon, applied on its own to annual checkouts while Stripe says it's still valid. */
-  foundingCoupon?: string;
   /** The dashboard's URL; Checkout and the portal send the browser back to its Connections page. */
   appUrl: string;
   /** A billing portal configuration (bpc_…); the account's default when unset. */
@@ -74,7 +67,6 @@ export function stripeFromEnv(env: NodeJS.ProcessEnv = process.env): BillingConf
     stripe: new Stripe(STRIPE_SECRET_KEY, { apiVersion: STRIPE_API_VERSION }),
     webhookSecret: STRIPE_WEBHOOK_SECRET,
     prices: { pro: STRIPE_PRICE_PRO, credits: STRIPE_PRICE_CREDITS, proAnnual: env.STRIPE_PRICE_PRO_ANNUAL || undefined },
-    foundingCoupon: env.STRIPE_COUPON_FOUNDING || undefined,
     appUrl: MEERKO_APP_URL,
     portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION || undefined,
     automaticTax: env.STRIPE_AUTOMATIC_TAX === "on",
@@ -165,45 +157,6 @@ async function ensureCustomer(db: Db, cfg: BillingConfig, workspaceId: string, e
 
 export type CheckoutInput = { kind: "pro"; interval?: BillingInterval } | { kind: "credits"; packs: number };
 
-/**
- * How many founding-offer places are left, or null when there's no offer (no coupon configured, sold out, expired,
- * or Stripe unreachable). Read from the coupon itself, so the count is Stripe's.
- */
-/**
- * The founding offer as this workspace sees it: places left and its own deadline (30 days from when it was first
- * shown the offer, and never past the coupon's end), or null when it's gone or the window has passed. The first call
- * that finds the offer open starts the workspace's window. Pro workspaces get null and start nothing.
- */
-export async function foundingOfferFor(db: Db, cfg: BillingConfig, workspaceId: string, now = new Date()) {
-  workspaceId = await billingWorkspaceOf(db, workspaceId);
-  const [ws] = await db.select({ plan: workspaces.plan, seenAt: workspaces.foundingOfferSeenAt }).from(workspaces).where(eq(workspaces.id, workspaceId));
-  if (!ws || ws.plan === "pro") return null;
-  if (now > FOUNDING_OFFER.redeemBy) return null;
-  if (ws.seenAt && now.getTime() > ws.seenAt.getTime() + FOUNDING_OFFER.claimDays * 86_400_000) return null;
-  const left = await foundingOfferLeft(cfg);
-  if (left === null) return null;
-  let seenAt = ws.seenAt;
-  if (!seenAt) {
-    seenAt = now;
-    await db.update(workspaces).set({ foundingOfferSeenAt: now }).where(and(eq(workspaces.id, workspaceId), isNull(workspaces.foundingOfferSeenAt)));
-  }
-  const until = new Date(Math.min(seenAt.getTime() + FOUNDING_OFFER.claimDays * 86_400_000, FOUNDING_OFFER.redeemBy.getTime()));
-  return { left, until };
-}
-
-export async function foundingOfferLeft(cfg: BillingConfig): Promise<number | null> {
-  if (!cfg.foundingCoupon || !cfg.prices.proAnnual) return null;
-  try {
-    const coupon = await cfg.stripe.coupons.retrieve(cfg.foundingCoupon);
-    if (!coupon.valid) return null;
-    const left = (coupon.max_redemptions ?? FOUNDING_OFFER.maxRedemptions) - coupon.times_redeemed;
-    return left > 0 ? left : null;
-  } catch (err) {
-    if (isStripeError(err)) return null;
-    throw err;
-  }
-}
-
 /** A Stripe Checkout page for Pro or for credit packs. Returns its URL. */
 export async function startCheckout(db: Db, cfg: BillingConfig, workspaceId: string, email: string, input: CheckoutInput) {
   // Stripe only ever sees the workspace that pays, so webhooks credit and upgrade the shared plan.
@@ -212,9 +165,6 @@ export async function startCheckout(db: Db, cfg: BillingConfig, workspaceId: str
   if (input.kind === "pro" && billing.plan === "pro") throw new BillingError("This workspace is already on Pro (your workspaces share one plan). Manage it from Connections → Manage billing.");
   const annual = input.kind === "pro" && input.interval === "year";
   if (annual && !cfg.prices.proAnnual) throw new BillingError("Annual Pro isn't available on this server yet. Pick monthly.");
-  // The founding coupon goes on by itself while places are left. Stripe refuses `discounts` together with
-  // promotion codes, so an annual checkout with the offer doesn't take codes.
-  const founding = annual && (await foundingOfferFor(db, cfg, workspaceId)) !== null;
   const customer = await ensureCustomer(db, cfg, workspaceId, email);
   const page = billingPage(cfg);
   const metadata = { workspace_id: workspaceId, kind: input.kind };
@@ -226,7 +176,7 @@ export async function startCheckout(db: Db, cfg: BillingConfig, workspaceId: str
     // With Stripe Tax on, the address typed at checkout is the one tax is worked out from.
     ...(cfg.automaticTax ? { automatic_tax: { enabled: true }, customer_update: { address: "auto" as const, name: "auto" as const } } : {}),
     tax_id_collection: { enabled: true },
-    ...(founding ? { discounts: [{ coupon: cfg.foundingCoupon! }] } : { allow_promotion_codes: true }),
+    allow_promotion_codes: true,
   };
   const session =
     input.kind === "pro"

@@ -5100,34 +5100,6 @@
                   "year"
                 ],
                 "description": "Pro in US dollars"
-              },
-              "founding_offer": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "percent_off": {
-                        "type": "number"
-                      },
-                      "left": {
-                        "type": "number"
-                      },
-                      "until": {
-                        "type": "string",
-                        "description": "ISO 8601 timestamp"
-                      }
-                    },
-                    "required": [
-                      "percent_off",
-                      "left",
-                      "until"
-                    ]
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "description": "Off the first year of annual Pro, applied at checkout. `until` is this workspace's deadline: 30 days from when it was first shown the offer, at most Dec 31 2026. Null when sold out, past the deadline, on Pro, or not offered"
               }
             },
             "required": [
@@ -5141,8 +5113,7 @@
               "pro_monthly_credits",
               "credit_pack",
               "interval",
-              "prices",
-              "founding_offer"
+              "prices"
             ]
           }
         ]

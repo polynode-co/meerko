@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check } from "lucide-react";
 import { useState } from "react";
-import { foundingFirstYear, foundingOffer, freePlan, proPlan, proPrices } from "@/lib/pricing";
+import { freePlan, proPlan, proPrices } from "@/lib/pricing";
 import css from "./home.module.css";
 import { Tag, Ticks, body, h3 } from "./parts";
 
@@ -10,11 +10,9 @@ import { Tag, Ticks, body, h3 } from "./parts";
 
 const yearSaving = Math.round(100 * (1 - proPrices.year / (12 * proPrices.month)));
 
-function Pill({ children, strong = false }: { children: React.ReactNode; strong?: boolean }) {
+function Pill({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className={`${css.mono} rounded-full px-3 py-0.5 text-[12px] leading-[26px] tracking-[-0.4px] text-[#0a0a0a] ${strong ? "bg-linear-to-b from-(--accent) to-(--glow-pale)" : "bg-linear-to-b from-[#f6f6f6] to-[#e4e4e4]"}`}
-    >
+    <span className={`${css.mono} rounded-full bg-linear-to-b from-[#f6f6f6] to-[#e4e4e4] px-3 py-0.5 text-[12px] leading-[26px] tracking-[-0.4px] text-[#0a0a0a]`}>
       {children}
     </span>
   );
@@ -65,7 +63,7 @@ function PlanCard({ name, price, per, title, note, features, cta, href, children
   );
 }
 
-export function Plans({ offerOpen }: { offerOpen: boolean }) {
+export function Plans() {
   const [yearly, setYearly] = useState(false);
   const tab = "flex h-[38px] items-center justify-center gap-2 rounded-[13px] text-[15px] font-medium transition";
   return (
@@ -84,7 +82,7 @@ export function Plans({ offerOpen }: { offerOpen: boolean }) {
           </button>
         ))}
       </div>
-      <div className="grid w-full max-w-[1400px] items-start gap-10 pt-[34px] pb-[60px] lg:grid-cols-2 lg:px-10">
+      <div className="grid w-full max-w-[1400px] gap-10 pt-[34px] pb-[60px] lg:grid-cols-2 lg:px-10">
         <PlanCard
           name={proPlan.name}
           price={`$${yearly ? Math.round(proPrices.year / 12) : proPrices.month}`}
@@ -98,13 +96,7 @@ export function Plans({ offerOpen }: { offerOpen: boolean }) {
           <div className="flex flex-wrap items-center gap-[9px]">
             <Pill>Gmail</Pill>
             <Pill>Outlook</Pill>
-            {offerOpen && <Pill strong>Founding offer</Pill>}
           </div>
-          {offerOpen && (
-            <p className={`${css.inter} text-[14px] leading-[1.55] text-black/70`}>
-              {foundingOffer.percentOff}% off your first year of annual Pro: ${foundingFirstYear}. For the first {foundingOffer.places} customers, until {foundingOffer.until}.
-            </p>
-          )}
         </PlanCard>
         <PlanCard
           name={freePlan.name}
@@ -115,7 +107,10 @@ export function Plans({ offerOpen }: { offerOpen: boolean }) {
           features={freePlan.features}
           cta={freePlan.cta}
           href={freePlan.href}
-        />
+        >
+          {/* As tall as Pro's pills, so the two buttons line up. */}
+          <span aria-hidden className="hidden h-[30px] lg:block" />
+        </PlanCard>
       </div>
     </>
   );

@@ -173,8 +173,6 @@ import {
   type SwitchableCredential,
   PRO_MONTHLY_CREDITS,
   PRO_PRICES,
-  FOUNDING_OFFER,
-  foundingOfferFor,
   CREDIT_PACK_CREDITS,
   startCheckout,
   verifyStripeEvent,
@@ -1574,9 +1572,6 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       credit_pack: CREDIT_PACK_CREDITS,
       interval: b.plan === "pro" ? (b.billingInterval ?? "month") : null,
       prices: { month: PRO_PRICES.month, year: deps.billing.prices.proAnnual ? PRO_PRICES.year : null },
-      founding_offer: await foundingOfferFor(db, deps.billing, c.var.workspaceId).then((o) =>
-        o ? { percent_off: FOUNDING_OFFER.percentOff, left: o.left, until: o.until.toISOString() } : null,
-      ),
     });
   });
 
