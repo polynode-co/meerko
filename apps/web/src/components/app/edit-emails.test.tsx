@@ -45,6 +45,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
   HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
   localStorage.clear();
+  vi.stubGlobal("scrollTo", vi.fn());
   router.push.mockClear();
   router.refresh.mockClear();
   document.body.innerHTML = "<div></div>";
@@ -120,6 +121,17 @@ describe("one waiting email", () => {
     expect(document.querySelectorAll("input")).toHaveLength(0);
     await click(button("Save"));
     expect(editEmail.mock.calls[0]![1]).not.toHaveProperty("subject");
+  });
+
+  it("says what happened where that person was in the list, not at its far top", async () => {
+    refuseEmail.mockResolvedValue({ enrollment_id: "e2", to: "bo@example.com" });
+    const [ana, cy] = [email(), email({ enrollment_id: "e3", to: "cy@example.com" })];
+    await show(list([ana, email({ enrollment_id: "e2", to: "bo@example.com" }), cy]));
+    await click(button("Don’t send the email to bo@example.com"));
+    await show(list([ana, cy]));
+    const said = text().indexOf("Not sending to bo@example.com");
+    expect(said).toBeGreaterThan(text().indexOf("ana@example.com"));
+    expect(said).toBeLessThan(text().lastIndexOf("cy@example.com"));
   });
 
   it("Don't send says so, and can be undone after the list is empty", async () => {

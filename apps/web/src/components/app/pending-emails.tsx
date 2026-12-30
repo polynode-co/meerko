@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, Check, CheckCheck, Pencil, Undo2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import type { ApproveEmails, PendingEmail } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
 import { EmailChip } from "@/components/app/outreach-chips";
@@ -24,26 +24,27 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "
  */
 export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, quiet = false }: { sequenceId: string; emails: PendingEmail[]; total: number; asOf: string | null; names?: Record<string, string>; quiet?: boolean }) {
   const [pending, start] = useTransition();
-  const [result, setResult] = useState<{ ok: boolean; text: string; undo?: string }>();
+  const [result, setResult] = useState<{ ok: boolean; text: string; undo?: string; at?: number }>();
+  // `at`: the place in the list it is about. It shows there, since the top can be far off the screen on a phone.
   /** The email being edited, as it was when it was opened. */
   const [editing, setEditing] = useState<PendingEmail | null>(null);
   const [asking, setAsking] = useState(false);
   const n = (x: number) => x.toLocaleString("en");
   const only = (list: PendingEmail[]) => ({ emails: list.map(({ enrollment_id, step, text_version }) => ({ enrollment_id, step, text_version })) });
-  const act = (input: ApproveEmails) =>
+  const act = (input: ApproveEmails, at?: number) =>
     start(async () => {
       const res = await approveEmails(input);
-      setResult(res.ok ? { ok: true, text: res.message ?? "Approved" } : { ok: false, text: res.error });
+      setResult(res.ok ? { ok: true, text: res.message ?? "Approved", at } : { ok: false, text: res.error, at });
     });
-  const dontSend = (e: PendingEmail, who: string) =>
+  const dontSend = (e: PendingEmail, who: string, at: number) =>
     start(async () => {
       const res = await refuseEmail(e.enrollment_id, e.step);
-      setResult(res.ok ? { ok: true, text: `Not sending to ${who}. They get no more emails from this sequence.`, undo: e.enrollment_id } : { ok: false, text: res.error });
+      setResult(res.ok ? { ok: true, text: `Not sending to ${who}. They get no more emails from this sequence.`, undo: e.enrollment_id, at } : { ok: false, text: res.error, at });
     });
-  const undo = (enrollmentId: string) =>
+  const undo = (enrollmentId: string, at?: number) =>
     start(async () => {
       const res = await restoreEmail(enrollmentId);
-      setResult(res.ok ? { ok: true, text: res.message ?? "Undone" } : { ok: false, text: res.error, undo: enrollmentId });
+      setResult(res.ok ? { ok: true, text: res.message ?? "Undone", at } : { ok: false, text: res.error, undo: enrollmentId, at });
     });
   // Gone from the list while it was open: it went out, or someone else dealt with it. What was typed stays to copy.
   const orphan = editing && !emails.some((e) => e.enrollment_id === editing.enrollment_id) ? editing : null;
@@ -52,7 +53,7 @@ export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, qui
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-kit-line px-4 py-2.5 last:border-0">
       <Outcome ok={result.ok}>{result.text}</Outcome>
       {result.undo && (
-        <Button size="sm" icon={<Undo2 aria-hidden />} disabled={pending} onClick={() => undo(result.undo!)}>
+        <Button size="sm" icon={<Undo2 aria-hidden />} disabled={pending} onClick={() => undo(result.undo!, result.at)}>
           Undo
         </Button>
       )}
@@ -90,70 +91,74 @@ export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, qui
           You have seen {n(emails.length)} of them. Emails that start waiting after you opened this page are not included.
         </ConfirmDialog>
       )}
-      {outcome}
-      {rows.map((e) => {
+      {result?.at === undefined && outcome}
+      {rows.map((e, i) => {
         const name = names[e.enrollment_id];
         return (
-          <div key={e.enrollment_id} className="grid gap-x-6 gap-y-2.5 border-b border-kit-line px-4 py-4 last:border-0 md:grid-cols-[206px_minmax(0,1fr)_auto]">
-            <span className="flex min-w-0 items-start gap-2.5">
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-kit-soft text-[12px] font-semibold text-kit-muted uppercase">
-                {name
-                  ? name
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join("")
-                  : e.to.slice(0, 2)}
-              </span>
-              <span className={`flex min-w-0 flex-col ${name ? "" : "pt-1.5"}`}>
-                {name && <span className="truncate text-[14px] font-medium text-kit-text">{name}</span>}
-                <span title={e.to} className={`truncate text-[13px] ${name ? "text-kit-muted" : "text-kit-text"}`}>
-                  {e.to}
+          <Fragment key={e.enrollment_id}>
+            {result?.at === i && outcome}
+            <div className="grid gap-x-6 gap-y-2.5 border-b border-kit-line px-4 py-4 last:border-0 md:grid-cols-[206px_minmax(0,1fr)_auto]">
+              <span className="flex min-w-0 items-start gap-2.5">
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-kit-soft text-[12px] font-semibold text-kit-muted uppercase">
+                  {name
+                    ? name
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((w) => w[0])
+                        .join("")
+                    : e.to.slice(0, 2)}
+                </span>
+                <span className={`flex min-w-0 flex-col ${name ? "" : "pt-1.5"}`}>
+                  {name && <span className="truncate text-[14px] font-medium text-kit-text">{name}</span>}
+                  <span title={e.to} className={`truncate text-[13px] ${name ? "text-kit-muted" : "text-kit-text"}`}>
+                    {e.to}
+                  </span>
                 </span>
               </span>
-            </span>
-            <span className="flex min-w-0 flex-col gap-1.5">
-              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <EmailChip n={e.step} />
-                {e.edited && (
-                  <Chip tone="outline" icon={Pencil}>
-                    edited
-                  </Chip>
+              <span className="flex min-w-0 flex-col gap-1.5">
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <EmailChip n={e.step} />
+                  {e.edited && (
+                    <Chip tone="outline" icon={Pencil}>
+                      edited
+                    </Chip>
+                  )}
+                  {e.send_at && <span className="font-label text-[12px] text-kit-muted">due {when(e.send_at)}</span>}
+                </span>
+                {editing?.enrollment_id === e.enrollment_id ? (
+                  <EditOne
+                    email={editing}
+                    who={name || e.to}
+                    onDone={(text) => {
+                      setEditing(null);
+                      if (text) setResult({ ok: true, text, at: i });
+                    }}
+                  />
+                ) : (
+                  <>
+                    <span className="text-[14px] font-semibold break-words text-kit-text">{e.subject}</span>
+                    <span className="text-[14px] leading-[1.5] break-words whitespace-pre-line text-kit-muted">{e.body}</span>
+                  </>
                 )}
-                {e.send_at && <span className="font-label text-[12px] text-kit-muted">due {when(e.send_at)}</span>}
               </span>
-              {editing?.enrollment_id === e.enrollment_id ? (
-                <EditOne
-                  email={editing}
-                  who={name || e.to}
-                  onDone={(text) => {
-                    setEditing(null);
-                    if (text) setResult({ ok: true, text });
-                  }}
-                />
-              ) : (
-                <>
-                  <span className="text-[14px] font-semibold break-words text-kit-text">{e.subject}</span>
-                  <span className="text-[14px] leading-[1.5] break-words whitespace-pre-line text-kit-muted">{e.body}</span>
-                </>
+              {editing?.enrollment_id !== e.enrollment_id && (
+                <span className="flex flex-wrap gap-2 md:w-[112px] md:flex-col">
+                  <Button size="sm" icon={<Check aria-hidden />} disabled={pending} aria-label={`Approve the email to ${name || e.to}`} onClick={() => act(only([e]), i)} className="max-md:!h-10 max-md:w-full">
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="ghost" icon={<Pencil aria-hidden />} disabled={pending || !!editing} aria-label={`Edit the email to ${name || e.to}`} onClick={() => setEditing(e)} className="max-md:!h-10 max-md:flex-1">
+                    Edit
+                  </Button>
+                  <Button size="sm" variant="ghost" icon={<Ban aria-hidden />} disabled={pending} aria-label={`Don’t send the email to ${name || e.to}`} onClick={() => dontSend(e, name || e.to, i)} className="max-md:!h-10 max-md:flex-1">
+                    Don’t send
+                  </Button>
+                </span>
               )}
-            </span>
-            {editing?.enrollment_id !== e.enrollment_id && (
-              <span className="flex flex-wrap gap-2 md:w-[112px] md:flex-col">
-                <Button size="sm" icon={<Check aria-hidden />} disabled={pending} aria-label={`Approve the email to ${name || e.to}`} onClick={() => act(only([e]))} className="max-md:!h-10 max-md:w-full">
-                  Approve
-                </Button>
-                <Button size="sm" variant="ghost" icon={<Pencil aria-hidden />} disabled={pending || !!editing} aria-label={`Edit the email to ${name || e.to}`} onClick={() => setEditing(e)} className="max-md:!h-10 max-md:flex-1">
-                  Edit
-                </Button>
-                <Button size="sm" variant="ghost" icon={<Ban aria-hidden />} disabled={pending} aria-label={`Don’t send the email to ${name || e.to}`} onClick={() => dontSend(e, name || e.to)} className="max-md:!h-10 max-md:flex-1">
-                  Don’t send
-                </Button>
-              </span>
-            )}
-          </div>
+            </div>
+          </Fragment>
         );
       })}
+      {result?.at !== undefined && result.at >= rows.length && outcome}
       {total > emails.length && (
         <p className="bg-kit-head px-4 py-2.5 text-[13px] text-kit-muted">
           Showing the next {n(emails.length)} of {n(total)} · Approve all covers every one

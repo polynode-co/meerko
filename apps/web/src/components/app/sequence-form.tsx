@@ -118,6 +118,8 @@ export function SequenceForm({ workspaceId, tables, mailboxes, defaultTableId }:
       const res = await createSequence({ name, tableId, mailboxIds, steps, timezone, windowStartHour: startHour, windowEndHour: endHour });
       if (!res.ok) return setError(res.error);
       keepDraft(draftKey, null);
+      // On a phone the button is at the end of the page, and the next one would open that far down.
+      window.scrollTo({ top: 0, behavior: "instant" });
       router.push(`/app/sequences/${res.id}`);
     });
   const save = (

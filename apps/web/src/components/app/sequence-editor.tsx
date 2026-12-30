@@ -76,6 +76,8 @@ export function SequenceEditor({ workspaceId, sequence, table }: { workspaceId: 
       if (!res.ok) return refused(res);
       keepDraft(draftKey, null);
       setSaved(true);
+      // On a phone the button is at the end of the page, and the next one would open that far down.
+      window.scrollTo({ top: 0, behavior: "instant" });
       router.push(`${back}?saved=${res.waitingAgain}`);
     });
   const askAndSave = () =>
