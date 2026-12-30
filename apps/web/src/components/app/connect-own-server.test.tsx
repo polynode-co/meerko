@@ -29,7 +29,7 @@ const onboarding = {
   done_count: 0,
   milestones: { icp_set: true, ai_client_connected: false, leads_found: false, mailbox_connected: false, sequence_started: false },
 } as unknown as Onboarding;
-const snap: Snapshot = { onboarding, app: null, leads: null, sequence: null, mailbox: null };
+const snap: Snapshot = { onboarding, app: null, leads: null, sequence: null, started: false, mailbox: null };
 
 let root: Root;
 const hrefs = () => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")!);

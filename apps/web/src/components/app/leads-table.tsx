@@ -41,7 +41,9 @@ const none = <span className="text-kit-dim">—</span>;
 /** What's known about a lead's email: a chip, why it was skipped, or null when nothing has looked yet. */
 function emailStatus(data: Row["data"]): ReactNode {
   if (data.email_certainty === "missing_input") return <span className="text-[13px] text-kit-muted">no name or domain · skipped</span>;
-  const status = statusOf[str(data.email_verification) || str(data.email_certainty)] ?? (data.email ? "unverified" : undefined);
+  const known = statusOf[str(data.email_verification) || str(data.email_certainty)];
+  // With an address there, "not found" means nobody could check it.
+  const status = data.email && (!known || known === "not found") ? "unverified" : known;
   return status ? <StatusChip status={status} /> : null;
 }
 

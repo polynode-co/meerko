@@ -25,7 +25,7 @@ export const PLAN_PHONES: Record<Plan, boolean> = { free: false, pro: true };
  */
 export const PLAN_OWN_KEYS: Record<Plan, boolean> = { free: false, pro: true };
 export const OWN_KEYS_PRO_MESSAGE =
-  "Using your own provider keys on Meerko Cloud needs the Pro plan (Plan & credits in Connections). Self-hosted Meerko runs on your own keys for free.";
+  "Using your own provider keys on Meerko Cloud needs the Pro plan (Plan & credits in Settings). Self-hosted Meerko runs on your own keys for free.";
 
 /** True if the workspace's plan lets it use its own provider keys. */
 export async function ownKeysAllowed(db: Db, workspaceId: string) {
@@ -130,14 +130,14 @@ export function mailboxLimitText(limit: number, used: { email: string; workspace
   const here = used.find((m) => m.workspaceId === workspaceId);
   const holder = here ? here.email : `a mailbox in your "${used[0]?.workspaceName}" workspace (the plan is shared by all your workspaces)`;
   const fix = here ? "Disconnect it" : "Disconnect it there";
-  return `The Free plan includes ${limit} mailbox, and ${holder} already uses it. ${fix} to connect another; the Pro plan (Plan & credits in Connections) has unlimited mailboxes.`;
+  return `The Free plan includes ${limit} mailbox, and ${holder} already uses it. ${fix} to connect another; the Pro plan (Plan & credits in Settings) has unlimited mailboxes.`;
 }
 
 /** Throws unless the workspace's plan includes phone numbers on Meerko's key (`PLAN_PHONES`). */
 export async function assertPhonesAllowed(db: Db, workspaceId: string) {
   const { plan } = await getBilling(db, workspaceId);
   if (!PLAN_PHONES[plan]) {
-    throw new PlanLimitError("Finding phone numbers needs the Pro plan (Plan & credits in Connections). On Pro, your own Icypeas key finds them with no credits charged. Self-hosted Meerko finds them on your own key for free.");
+    throw new PlanLimitError("Finding phone numbers needs the Pro plan (Plan & credits in Settings). On Pro, your own Icypeas key finds them with no credits charged. Self-hosted Meerko finds them on your own key for free.");
   }
 }
 
@@ -162,7 +162,7 @@ export async function startCheckout(db: Db, cfg: BillingConfig, workspaceId: str
   // Stripe only ever sees the workspace that pays, so webhooks credit and upgrade the shared plan.
   workspaceId = await billingWorkspaceOf(db, workspaceId);
   const billing = await getBilling(db, workspaceId);
-  if (input.kind === "pro" && billing.plan === "pro") throw new BillingError("This workspace is already on Pro (your workspaces share one plan). Manage it from Connections → Manage billing.");
+  if (input.kind === "pro" && billing.plan === "pro") throw new BillingError("This workspace is already on Pro (your workspaces share one plan). Manage it from Settings → Plan & credits.");
   const annual = input.kind === "pro" && input.interval === "year";
   if (annual && !cfg.prices.proAnnual) throw new BillingError("Annual Pro isn't available on this server yet. Pick monthly.");
   const customer = await ensureCustomer(db, cfg, workspaceId, email);

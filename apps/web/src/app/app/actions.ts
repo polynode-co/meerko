@@ -392,7 +392,7 @@ export async function setSequenceRunning(sequenceId: string, running: boolean) {
 }
 
 export type EnrichBatchResult =
-  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; remaining: number; outOfCredits: boolean }
+  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; errors: number; remaining: number; outOfCredits: boolean }
   | { ok: false; error: string };
 
 /**
@@ -403,7 +403,7 @@ export async function enrichEmailsBatch(tableId: string, minScore?: number, limi
   try {
     const r = await (await meerko()).enrichRows(tableId, { limit, ...(minScore !== undefined ? { min_icp_score: minScore } : {}) });
     revalidatePath(`/app/leads/${tableId}`);
-    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
+    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, errors: r.errors, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
   } catch (err) {
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;
@@ -545,7 +545,9 @@ export type ImportCsvResult = ActionResult & { columns?: string[]; guess?: numbe
  */
 export async function importCsv(_: ImportCsvResult | null, form: FormData): Promise<ImportCsvResult> {
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a CSV file" };
+  // A form with no file picked sends one with no name.
+  if (!(file instanceof File) || !file.name) return { ok: false, error: "Choose a CSV file" };
+  if (file.size === 0) return { ok: false, error: "That file is empty. Export it again, with a header row and one lead per row." };
   if (file.size > MAX_CSV_BYTES) return { ok: false, error: "That file is over 10 MB. Split it, or import it with the CLI." };
   let rows: Record<string, string>[];
   let headers: string[] = [];

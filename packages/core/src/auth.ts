@@ -15,7 +15,15 @@ const TOUCH_EVERY_MS = 60 * 60_000;
 export type SignupMode = "open" | "invite";
 
 /** Sign-in refused (not invited, unverified email). The message is safe to show the user. */
-export class SignInError extends Error {}
+export class SignInError extends Error {
+  constructor(
+    message: string,
+    /** What the sign-in page is told; it has its own sentence for each. */
+    readonly code: "not_verified" | "not_invited",
+  ) {
+    super(message);
+  }
+}
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -26,7 +34,7 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
  */
 export async function signInWithGoogle(db: Db, profile: GoogleProfile, signup: SignupMode) {
   // Invitations are matched by email, so only an address Google has verified may claim them.
-  if (!profile.emailVerified) throw new SignInError("Your Google account's email isn't verified.");
+  if (!profile.emailVerified) throw new SignInError("Your Google account's email isn't verified.", "not_verified");
   return signInVerified(db, { sub: profile.sub, email: profile.email, name: profile.name }, signup);
 }
 
@@ -70,7 +78,7 @@ async function signInVerified(db: Db, profile: { sub?: string; email: string; na
     if (membership) return { userId: user!.id, workspaceId: membership.workspaceId, newUser };
 
     // Throwing rolls back the new user row, so a refused stranger leaves nothing behind.
-    if (signup === "invite") throw new SignInError(`${profile.email} hasn't been invited to Meerko yet.`);
+    if (signup === "invite") throw new SignInError(`${profile.email} hasn't been invited to Meerko yet.`, "not_invited");
     const [ws] = await tx
       .insert(workspaces)
       .values({ name: `${profile.name?.split(" ")[0] ?? profile.email.split("@")[0]}'s workspace` })

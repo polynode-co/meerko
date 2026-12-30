@@ -16,7 +16,7 @@ import { Chip, type ChipTone } from "@/components/ui/chip";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
 import { Table, TableHead, Td, Th, Tr } from "@/components/ui/table";
-import { load } from "@/lib/meerko";
+import { load, loadOrGone } from "@/lib/meerko";
 
 type Recipient = Awaited<ReturnType<import("@meerko/sdk").MeerkoClient["sequenceRecipients"]>>[number];
 
@@ -77,7 +77,7 @@ function personStatus(r: Recipient, totalSteps: number, sending: boolean, approv
 export default drawnFor(async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string }> }) {
   const { id } = await params;
   const { row } = await searchParams;
-  const [seq, stats, mailboxes, recipients, pool, domains, waiting] = await load((c) =>
+  const [seq, stats, mailboxes, recipients, pool, domains, waiting] = await loadOrGone((c) =>
     Promise.all([
       c.getSequence(id),
       c.sequenceStats(id),

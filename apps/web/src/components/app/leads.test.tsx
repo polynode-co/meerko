@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ ...nav, usePathname: () => "/app/leads", useRouter: () => ({}) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("@/lib/meerko", () => ({ meerko: async () => api, load: (fn: (c: typeof api) => unknown) => fn(api), safeNext: () => null, apiUrl: () => "" }));
+vi.mock("@/lib/meerko", () => ({ meerko: async () => api, load: (fn: (c: typeof api) => unknown) => fn(api), loadOrGone: (fn: (c: typeof api) => unknown) => fn(api), safeNext: () => null, apiUrl: () => "" }));
 // Reads the signed-in workspace from the API.
 vi.mock("@/components/app/drawn-for", () => ({ drawnFor: <T,>(page: T) => page }));
 

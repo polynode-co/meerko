@@ -48,7 +48,7 @@ Set `"type": "streamableHttp"` explicitly: without it Cline falls back to the le
 
 The server answers `401` until the client is signed in. If the client has no OAuth flow for remote
 servers, use an API key instead. Ask the user to create one in the Meerko dashboard
-(Connections → API keys; it starts with `mk_` and is shown once) and send it as a header. Never invent
+(Settings → API keys; it starts with `mk_` and is shown once) and send it as a header. Never invent
 a key, and don't write it anywhere but the client's MCP settings.
 
 ```json

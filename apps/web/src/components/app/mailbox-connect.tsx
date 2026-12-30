@@ -77,7 +77,6 @@ const providerSteps: Record<Exclude<MailProviderId, "gmail" | "outlook">, React.
   other: [
     <>Use your provider&apos;s IMAP and SMTP servers. TLS only: IMAP on 993, SMTP on 465 or 587</>,
     <>Make sure IMAP is on, and use an app password if your provider offers them</>,
-    <>Outlook and Microsoft 365 sign in with Microsoft instead: pick Outlook above</>,
   ],
 };
 
@@ -104,6 +103,7 @@ export function ConnectForm({
   oauth,
   outlook,
   initialEmail,
+  outlookIsBehind = false,
   initialProvider = "gmail",
   onCancel,
   onDone,
@@ -111,6 +111,8 @@ export function ConnectForm({
   oauth: boolean;
   outlook: boolean;
   initialEmail?: string;
+  /** Outlook is an option on the page this opened over, not a tab here. */
+  outlookIsBehind?: boolean;
   initialProvider?: MailProviderId;
   onCancel: () => void;
   onDone: (message?: string) => void;
@@ -189,7 +191,16 @@ export function ConnectForm({
                       <>Copy the 16-letter password (spaces don&apos;t matter)</>,
                       <>Paste it below. Google emails you a security alert: that&apos;s expected</>,
                     ]
-                  : providerSteps[provider]}
+                  : [
+                      ...providerSteps[provider],
+                      ...(provider !== "other"
+                        ? []
+                        : outlook
+                          ? [<>Outlook and Microsoft 365 sign in with Microsoft instead: pick Outlook above</>]
+                          : outlookIsBehind
+                            ? [<>Outlook and Microsoft 365 sign in with Microsoft instead: press Cancel, then pick Outlook</>]
+                            : []),
+                    ]}
               </Steps>
 
               <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">

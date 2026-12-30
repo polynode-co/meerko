@@ -39,7 +39,7 @@ export default drawnFor(async function NewSequencePage({ searchParams }: { searc
               </ButtonLink>
             }
           >
-            Sequences send from your own Gmail or Google Workspace inbox.
+            Sequences send from your own inbox: Gmail, Outlook or any other mailbox with IMAP.
           </EmptyState>
         </Card>
       ) : tables.length === 0 ? (

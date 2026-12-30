@@ -27,7 +27,7 @@ function MailboxChip({ status, rampDay, held }: { status: "active" | "error"; ra
   if (held)
     return (
       <Chip tone="danger" icon={CirclePause}>
-        paused · see Settings
+        paused · see Connections
       </Chip>
     );
   if (rampDay)

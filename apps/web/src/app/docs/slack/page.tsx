@@ -46,7 +46,7 @@ export default function Page() {
       <H2 id="connect">Connect Slack</H2>
       <Step n={1} id="connect-add" title="Add to Slack">
         <p>
-          Under <L href="/app/settings#slack">Connections → Slack</L>, click <strong>Add to Slack</strong>, pick the channel on Slack&apos;s
+          Under <L href="/app/settings#slack">Connections → Notifications</L>, click <strong>Add to Slack</strong>, pick the channel on Slack&apos;s
           page and allow. You&apos;re sent back to Connections.
         </p>
       </Step>
@@ -79,7 +79,7 @@ export default function Page() {
       <H2 id="webhook">Without the app: an incoming webhook</H2>
       <p>
         Create an <L href="https://api.slack.com/messaging/webhooks">incoming webhook</L> in Slack and paste its URL under Connections →
-        Slack. Meerko posts the same messages, with a <strong>Review in Meerko</strong> link instead of buttons, and <C>/meerko</C>{" "}
+        Notifications. Meerko posts the same messages, with a <strong>Review in Meerko</strong> link instead of buttons, and <C>/meerko</C>{" "}
         isn&apos;t available.
       </p>
 

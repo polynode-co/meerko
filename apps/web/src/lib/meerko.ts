@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { MeerkoApiError, MeerkoClient } from "@meerko/sdk";
 import { actionCall } from "./action-call";
 
@@ -82,6 +82,16 @@ export async function load<T>(fn: (client: MeerkoClient) => Promise<T>): Promise
     return await fn(client);
   } catch (err) {
     if (err instanceof MeerkoApiError && err.status === 401) redirect("/login?expired=1");
+    throw err;
+  }
+}
+
+/** `load` for the page of one thing: when it was deleted, the page's not-found.tsx says so instead of a server error. */
+export async function loadOrGone<T>(fn: (client: MeerkoClient) => Promise<T>): Promise<T> {
+  try {
+    return await load(fn);
+  } catch (err) {
+    if (err instanceof MeerkoApiError && err.status === 404) notFound();
     throw err;
   }
 }
