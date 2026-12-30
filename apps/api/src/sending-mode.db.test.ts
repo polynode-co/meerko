@@ -79,4 +79,32 @@ describe.skipIf(!process.env.DATABASE_URL)("sending mode: approval before sendin
     expect(await approve({ sequence_id: seq.id })).toEqual({ approved: 1 });
     expect((await call("/v1/pending-emails/approve", key, { method: "POST", body: JSON.stringify({ sequence_id: seq.id, as_of: "yesterday" }) })).status).toBe(400);
   });
+
+  it("says how many approved emails wait again when a text changes, and approves no text but the one read (#324)", async () => {
+    const [mb] = await db.insert(mailboxes).values({ workspaceId: ws, provider: "gmail", email: "you@x.example", encryptedRefreshToken: "x" }).returning();
+    const table = await createTable(db, ws, { name: "leads" });
+    await insertRows(db, ws, table.id, [{ email: "a@example.com" }, { email: "b@example.com" }]);
+    const seq = await createSequence(db, ws, { tableId: table.id, mailboxIds: [mb!.id], name: "S", steps: [{ subject: "Hi", body: "Hello" }] });
+    const send = async (method: string, path: string, body: object = {}) => (await call(path, key, { method, body: JSON.stringify(body) })).json() as Promise<Record<string, unknown>>;
+    const change = (body: object) => send("PATCH", `/v1/sequences/${seq.id}`, body);
+    const approve = (body: object) => send("POST", "/v1/pending-emails/approve", body);
+    const list = async () => (await (await call(`/v1/pending-emails?sequence_id=${seq.id}`, key)).json()) as { emails: { enrollment_id: string; step: number; text_version: string }[]; total: number; as_of: string };
+    await send("POST", `/v1/sequences/${seq.id}/enroll`);
+    await send("POST", `/v1/sequences/${seq.id}/start`);
+    const seen = await list();
+    const { text_version } = seen.emails[0]!;
+    expect(await approve({ sequence_id: seq.id, as_of: seen.as_of, total: seen.total, text_version })).toEqual({ approved: 2 });
+
+    await send("POST", `/v1/sequences/${seq.id}/pause`);
+    expect(await change({ name: "New name", steps: [{ subject: "Hi", body: "Hello" }] })).toMatchObject({ sequence: { name: "New name", waitingAgain: 0 } });
+    expect(await change({ steps: [{ subject: "Hi", body: "Changed" }] })).toMatchObject({ sequence: { steps: [{ body: "Changed" }], waitingAgain: 2 } });
+    await send("POST", `/v1/sequences/${seq.id}/start`);
+    const no = { approved: 0, text_changed: true };
+    expect(await approve({ sequence_id: seq.id, as_of: seen.as_of, total: seen.total, text_version })).toEqual(no);
+    expect(await approve({ enrollment_ids: seen.emails.map((e) => e.enrollment_id), text_version })).toEqual(no);
+    expect(await approve({ emails: seen.emails.map(({ enrollment_id, step }) => ({ enrollment_id, step, text_version })) })).toEqual(no);
+    const now = await list();
+    expect(now.total).toBe(2);
+    expect(await approve({ emails: now.emails.map(({ enrollment_id, step, text_version }) => ({ enrollment_id, step, text_version })) })).toEqual({ approved: 2 });
+  });
 });

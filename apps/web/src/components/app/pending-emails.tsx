@@ -17,6 +17,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "
 /**
  * Sequence emails waiting for the person's approval, each as the lead will get it. Approving one lets it go when due.
  * `total` and `asOf` come from the same answer as `emails`: "Approve all" covers what was waiting then, nothing later.
+ * Each email carries the version of the text it shows, so a text changed since isn't approved unread.
  * `names`: the lead's name by enrollment. `quiet`: another button is the screen's main action.
  */
 export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, quiet = false }: { sequenceId: string; emails: PendingEmail[]; total: number; asOf: string | null; names?: Record<string, string>; quiet?: boolean }) {
@@ -24,7 +25,7 @@ export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, qui
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
   const [asking, setAsking] = useState(false);
   const n = (x: number) => x.toLocaleString("en");
-  const only = (list: PendingEmail[]) => ({ emails: list.map(({ enrollment_id, step }) => ({ enrollment_id, step })) });
+  const only = (list: PendingEmail[]) => ({ emails: list.map(({ enrollment_id, step, text_version }) => ({ enrollment_id, step, text_version })) });
   const act = (input: ApproveEmails) =>
     start(async () => {
       const res = await approveEmails(input);
@@ -56,7 +57,7 @@ export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, qui
           variant="primary"
           onClose={() => setAsking(false)}
           // Without a time to go by, only what is on the screen.
-          onConfirm={() => act(asOf ? { sequenceId, asOf, total } : only(emails))}
+          onConfirm={() => act(asOf ? { sequenceId, asOf, total, textVersion: emails[0]?.text_version } : only(emails))}
         >
           You have seen {n(emails.length)} of them. Emails that start waiting after you opened this page are not included.
         </ConfirmDialog>

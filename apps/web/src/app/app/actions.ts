@@ -179,7 +179,15 @@ export async function setRoutineTrigger(_: unknown, form: FormData): Promise<Act
 }
 
 export async function approveEmails(input: ApproveEmails) {
-  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
+  let changed = false;
+  const res = await run(async (c) => {
+    const r = await c.approveEmails(input);
+    changed = !!r.text_changed;
+    // Without a refresh then: a paused sequence shows no waiting emails, so the answer would go away with them.
+    if (!changed) revalidatePath("/app", "layout");
+    return `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`;
+  }, []);
+  return res.ok && changed ? { ok: false as const, error: "The text of these emails changed after you opened this page, so they were not approved. Reload the page and read them again." } : res;
 }
 
 export async function setSendingMode(mode: { sequence_emails?: "approve" | "auto"; reply_drafts?: "approve" | "auto" }) {

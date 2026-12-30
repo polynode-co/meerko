@@ -2825,6 +2825,11 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 9007199254740991
+                        },
+                        "text_version": {
+                          "description": "The email's text_version in that list: if the sequence's text changed since, the email keeps waiting",
+                          "type": "string",
+                          "maxLength": 100
                         }
                       },
                       "required": [
@@ -2856,6 +2861,11 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9007199254740991
+                  },
+                  "text_version": {
+                    "description": "With sequence_id or enrollment_ids: the text_version of the emails that were read. If the sequence's text changed since, nothing of it is approved and text_changed says so",
+                    "type": "string",
+                    "maxLength": 100
                   }
                 }
               }
@@ -2868,15 +2878,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "approved": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "approved"
-                  ]
+                  "$ref": "#/components/schemas/ApprovedEmails"
                 }
               }
             }
@@ -3053,7 +3055,7 @@
                   "type": "object",
                   "properties": {
                     "sequence": {
-                      "$ref": "#/components/schemas/Sequence"
+                      "$ref": "#/components/schemas/UpdatedSequence"
                     }
                   },
                   "required": [
@@ -5055,6 +5057,22 @@
           "createdAt"
         ]
       },
+      "ApprovedEmails": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "number"
+          },
+          "text_changed": {
+            "description": "There when emails were left waiting because their sequence's text changed after it was read: read them again",
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
       "Billing": {
         "anyOf": [
           {
@@ -6368,6 +6386,10 @@
               "string",
               "null"
             ]
+          },
+          "text_version": {
+            "type": "string",
+            "description": "Names the sequence's text as it was read here. Send it back to approve this text and no other"
           }
         },
         "required": [
@@ -6378,7 +6400,8 @@
           "step",
           "subject",
           "body",
-          "send_at"
+          "send_at",
+          "text_version"
         ]
       },
       "PendingEmailsPage": {
@@ -7669,6 +7692,96 @@
           "columns",
           "rowCount",
           "createdAt"
+        ]
+      },
+      "UpdatedSequence": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused"
+            ]
+          },
+          "tableId": {
+            "type": "string"
+          },
+          "mailboxIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assignment": {
+            "type": "string",
+            "enum": [
+              "capacity",
+              "even"
+            ]
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "windowStartHour": {
+            "type": "number"
+          },
+          "windowEndHour": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "type": "number"
+                },
+                "delayDays": {
+                  "type": "number"
+                },
+                "subject": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "position",
+                "delayDays",
+                "subject",
+                "body"
+              ]
+            }
+          },
+          "waitingAgain": {
+            "type": "number",
+            "description": "How many approved emails wait for approval again, because this change gave them another text. 0 when the workspace sends on its own"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "tableId",
+          "mailboxIds",
+          "assignment",
+          "timezone",
+          "windowStartHour",
+          "windowEndHour",
+          "steps",
+          "waitingAgain"
         ]
       },
       "Url": {
