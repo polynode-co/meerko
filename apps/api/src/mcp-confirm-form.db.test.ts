@@ -82,6 +82,28 @@ describe.skipIf(!process.env.DATABASE_URL)("hosted MCP confirmation form (db)", 
     expect(JSON.parse(pending[1].text)).toEqual({ total: 1, as_of: expect.any(String) });
   });
 
+  it("says how many approved emails wait again after a text change, and approves no text but the one read (#324)", async () => {
+    const tool = async (name: string, args: Record<string, unknown>) => (await modern(on(), "tools/call", { name, arguments: args })).body.result;
+    const text = async (name: string, args: Record<string, unknown>) => JSON.parse((await tool(name, args)).content[0].text);
+    const pending = () => text("list_sequences", { view: "pending", sequence_id: sequence });
+    const approve = async (args: Record<string, unknown>) => {
+      const asked = await tool("approve_emails", args);
+      return JSON.parse((await modern(on(), "tools/call", { name: "approve_emails", arguments: args, ...answer(asked.requestState, "accept") })).body.result.content[0].text);
+    };
+    const [seen] = await pending();
+    const read = { sequence_id: sequence, text_version: seen.text_version };
+    expect(await approve(read)).toEqual({ approved: 1 });
+
+    await tool("manage_sequence", { action: "pause", sequence_id: sequence });
+    const steps = [{ subject: "Hi", body: "Changed" }];
+    expect(await text("manage_sequence", { action: "update", sequence_id: sequence, steps })).toMatchObject({ steps: [{ body: "Changed" }], waitingAgain: 1 });
+    await db.update(sequences).set({ status: "active" }).where(eq(sequences.id, sequence));
+    expect(await approve(read)).toEqual({ approved: 0, text_changed: true });
+    const [now] = await pending();
+    expect(now.body).toBe("Changed");
+    expect(await approve({ enrollment_ids: [now.enrollment_id], text_version: now.text_version })).toEqual({ approved: 1 });
+  });
+
   it("deletes a table only once the form is approved", async () => {
     await db.update(sequences).set({ status: "paused" }).where(eq(sequences.id, sequence));
     const del = { name: "delete_data", arguments: { kind: "table", table_id: table } };

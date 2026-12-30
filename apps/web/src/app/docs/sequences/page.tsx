@@ -74,7 +74,7 @@ export default function Page() {
       </ol>
       <p>
         Once started, <Tool name="list_sequences" /> (<C>view: &quot;stats&quot;</C>) shows emails sent, the reply rate and where every lead is. Pause before changing
-        the steps of a running sequence.
+        the steps of a running sequence. If you approve each email first, an approved email whose text changes waits for your approval again.
       </p>
 
       <H2 id="steps">Steps</H2>

@@ -14,6 +14,8 @@ const DAY_MS = 24 * 60 * 60_000;
 // A text changed after it was approved waits for a new approval (#324). Made-up people, fake Gmail.
 describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approved again (db)", () => {
   const db: Db = process.env.DATABASE_URL ? createDb() : (undefined as never);
+  /** A second connection, for what happens at the same moment. */
+  const other: Db = process.env.DATABASE_URL ? createDb() : (undefined as never);
   const box = new SecretBox(Buffer.alloc(32, 7).toString("base64"));
   let sent: string[];
   /** Runs while an email is on its way out, before Gmail answers. */
@@ -174,10 +176,10 @@ describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approve
     });
 
     it("approves the emails of another sequence in the same list", async () => {
-      const [{ tableId }] = (await db.select().from(sequences).where(eq(sequences.id, seqId))) as [{ tableId: string }];
-      const other = (await createSequence(db, ws, { tableId, mailboxIds: [mailboxId], name: "Other", steps: STEPS.slice(0, 2) })).id;
-      await enrollRows(db, ws, other);
-      await setSequenceStatus(db, ws, other, "active");
+      const tableId = (await db.select().from(sequences).where(eq(sequences.id, seqId)))[0]!.tableId;
+      const second = (await createSequence(db, ws, { tableId, mailboxIds: [mailboxId], name: "Other", steps: STEPS.slice(0, 2) })).id;
+      await enrollRows(db, ws, second);
+      await setSequenceStatus(db, ws, second, "active");
       const { emails } = await pendingEmails(db, ws);
       expect(emails).toHaveLength(6);
       await change();
@@ -194,7 +196,6 @@ describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approve
   describe("at the same moment", () => {
     /** Holds a text change open, runs `meanwhile` against it, then lets it through. */
     const duringChange = async <T,>(meanwhile: () => Promise<T>) => {
-      const other = createDb();
       let result!: Promise<T>;
       await other.transaction(async (tx) => {
         await updateSequence(tx as unknown as Db, ws, seqId, { steps: [{ ...FIRST, body: "Changed text" }, SECOND, THIRD] });
@@ -215,7 +216,7 @@ describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approve
       const { emails } = await pendingEmails(db, ws, { sequenceId: seqId });
       await status("paused");
       let change!: ReturnType<typeof edit>;
-      await createDb().transaction(async (tx) => {
+      await other.transaction(async (tx) => {
         expect(await approveEmails(tx as unknown as Db, ws, { sequenceId: seqId, textVersion: emails[0]!.text_version })).toEqual({ approved: 3 });
         change = edit({ steps: [{ ...FIRST, body: "Changed text" }, SECOND, THIRD] });
         await Promise.race([change, sleep(300)]);
@@ -245,7 +246,6 @@ describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approve
       await approveAll();
       await status("paused");
       // Started again in the same moment, so only the approval can hold it back.
-      const other = createDb();
       await other.transaction(async (tx) => {
         await updateSequence(tx as unknown as Db, ws, seqId, { steps: [{ ...FIRST, body: "Changed text" }, SECOND, THIRD] });
         await tx.update(sequences).set({ status: "active" }).where(eq(sequences.id, seqId));
@@ -259,7 +259,7 @@ describe.skipIf(!process.env.DATABASE_URL)("sequences: a changed text is approve
       await approveAll();
       await status("paused");
       let change!: Promise<unknown>;
-      await createDb().transaction(async (tx) => {
+      await other.transaction(async (tx) => {
         await tx.execute(sql`update ${sequences} set status = 'active' where id = ${seqId}`);
         change = edit({ steps: [{ ...FIRST, body: "Changed text" }] }).catch((e: Error) => e.message);
         await sleep(200);
