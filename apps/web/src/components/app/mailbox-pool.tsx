@@ -72,7 +72,7 @@ function DomainChecks({ d }: { d: DomainHealth }) {
         </span>
       )}
       <Details>
-        {missing.length > 0 && <p>Add {listOf(missing)} where you manage the domain.</p>}
+        {missing.length > 0 && <p>Add {missing.join(" and ")} where you manage the domain.</p>}
         <span className="flex flex-wrap items-center gap-1.5">
           {(["spf", "dkim", "dmarc"] as const).map((k) => {
             const ok = d[k] === "pass";
@@ -298,7 +298,7 @@ function EditPoolModal({
           >
             {d.domain} isn&apos;t fully set up for email, so its emails may land in spam.
             <Details className="mt-1">
-              <p>It has no {listOf(missingOf(d), "or")} record.</p>
+              <p>It has no {missingOf(d).join(" or ")} record.</p>
             </Details>
           </Notice>
         ))}

@@ -20,7 +20,7 @@ const api = vi.hoisted(() => {
     queryRows: async (_: string, o: { limit?: number }) => s.rows.slice(0, o.limit),
     listSequences: async () => [seq()],
     getSequence: async () => seq(),
-    previewSequence: async () => ({ rowId: "r0", to: (s.rows[0]!.data.email as string) ?? null, missingVars: [], steps: [{ subject: "Hi", body: "Hello" }] }),
+    previewSequence: async () => ({ rowId: "r0", to: (s.rows[0]?.data.email as string) ?? null, missingVars: [], steps: [{ subject: "Hi", body: "Hello" }] }),
     enrichCost: async (_: string, o: { limit: number }) => {
       const remaining = s.rows.filter((r) => !r.data.email && !r.data.email_certainty).length;
       const leads = Math.min(o.limit, remaining);
