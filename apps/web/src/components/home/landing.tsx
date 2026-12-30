@@ -251,7 +251,7 @@ const steps: { id: string; menu: string; title: string; text: string; note: stri
     id: "step-connect",
     menu: "Connect",
     title: "Connect your AI",
-    text: "Open Meerko's listing in Claude or ChatGPT, press connect and sign in with Google. Your account is made on the way.",
+    text: "Open Meerko's page in Claude or ChatGPT, add it and sign in with Google. Your account is made on the way.",
     note: "You only do this once.",
     visual: (
       <div aria-hidden className="flex w-full items-center justify-center">

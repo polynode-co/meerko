@@ -95,8 +95,8 @@ export default function Page() {
       </ol>
       <p>
         Meerko doesn&apos;t need these steps: it&apos;s listed in the Claude Directory.{" "}
-        <ListingA client="claude">Connect Claude to Meerko</ListingA> opens the listing, and you connect it there. Meerko signs you in with
-        Google over OAuth, so there&apos;s no API key to paste. To use a connector in a chat, click <strong className={strong}>+</strong>{" "}
+        <ListingA client="claude">Connect Claude to Meerko</ListingA> opens its plugin page, which adds the connector and Meerko&apos;s skills
+        together. Press <strong className={strong}>Add</strong>, then sign in to Meerko with Google over OAuth, so there&apos;s no API key to paste. To use a connector in a chat, click <strong className={strong}>+</strong>{" "}
         at the lower left, open <strong className={strong}>Connectors</strong> and turn it on for that conversation.
         <Cite s={customConnectors} /> The full walkthrough is in the{" "}
         <a href="/docs/claude" className={link}>Claude setup guide</a>.

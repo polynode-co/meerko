@@ -292,6 +292,10 @@ export const docsSources = {
    * Team; checks with you before actions like sending a sensitive message; iOS, Android, Mac and the web.
    */
   claudeDuet: { label: "Claude: Claude Duet", url: "https://claude.com/product/claude-duet" },
+  /** Checked 30 Dec 2026: "Claude Duet supports plugins"; the memory, skills and connectors set up in Claude are there from the first message. */
+  claudeDuetStart: { label: "Claude Help: Get started with Claude Duet", url: "https://support.claude.com/en/articles/17631495-get-started-with-claude-duet" },
+  /** Checked 30 Dec 2026: an added plugin is turned off or removed from Customize → Plugins. */
+  claudePlugins: { label: "Claude docs: Manage installed plugins", url: "https://claude.com/docs/plugins/overview#manage-installed-plugins" },
   /** Checked 11 Dec 2026, 10 Dec 2026 post: out of research preview, every Pro, Max, Ultra and Team plan except in the EEA, the UK and Switzerland. */
   claudeDuetLaunch: { label: "Claude: Claude Duet, now without a waitlist", url: "https://claude.com/resources/articles/claude-duet-waitlist-lifted" },
   /** Checked 11 Dec 2026, 29 Sep 2026 post: dots connect through ChatGPT's plugins. */

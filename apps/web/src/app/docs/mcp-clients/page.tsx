@@ -22,7 +22,7 @@ export default function Page() {
           Meerko&apos;s MCP server is a remote server that signs you in with OAuth, the way the MCP spec describes. Any client that supports
           remote servers and OAuth can connect with just the URL. Using Claude? <ListingL client="claude">Connect Claude to Meerko</ListingL>{" "}
           {listed ? (
-            <>opens Meerko&apos;s listing in the Claude Directory.</>
+            <>opens Meerko&apos;s plugin page in Claude: press Add, then sign in.</>
           ) : (
             <>
               has the steps for this server&apos;s address, as do <L href={OWN_SERVER_STEPS.chatgpt}>ChatGPT</L> and{" "}

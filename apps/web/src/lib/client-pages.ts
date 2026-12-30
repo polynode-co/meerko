@@ -1037,12 +1037,16 @@ const pages: Spec[] = [
     description:
       "Connect Meerko to your Claude account and Claude Duet can find and verify leads, send sequences from your own Gmail or Outlook with your approval, and draft answers to replies while you're away.",
     h1: "Claude Duet for sales: let Duet find leads and keep your outbound moving",
-    via: "Add Meerko as a connector on your Claude account",
+    via: "Add Meerko to your Claude account",
     cta: listingLink("claude", "Connect Claude Duet to Meerko →"),
     question: "Can Claude Duet do sales outreach?",
     answer: `Yes, with Meerko connected to your Claude account. Duet uses your account's connectors, so Meerko gives it ${toolCount} tools ${answerTail}`,
     only: [
-      { title: "Uses your Claude connectors", body: "Anthropic says Duet uses the memory, skills and connectors from your Claude account. Add Meerko once.", source: docsSources.claudeDuet },
+      {
+        title: "Uses your Claude connectors",
+        body: "Anthropic says Duet supports plugins, and uses the memory, skills and connectors from your Claude account. Add Meerko once.",
+        source: docsSources.claudeDuetStart,
+      },
       { title: "Keeps working when you close it", body: "Give Duet a goal and it works on it in its own cloud computer, with a brief each morning.", source: docsSources.claudeDuet },
       {
         title: "On Pro, Max, Ultra and Team",
@@ -1054,7 +1058,7 @@ const pages: Spec[] = [
       title: "Connect Meerko to Claude Duet in three steps",
       sub: "You add Meerko to Claude, and Duet picks it up.",
       steps: [
-        { title: "Add Meerko to Claude", body: "Open Meerko in the Claude Directory and connect it.", link: listingLink("claude", "Open in Claude") },
+        { title: "Add Meerko to Claude", body: "Open Meerko's plugin page in Claude and press Add.", link: listingLink("claude", "Open in Claude") },
         { title: "Sign in", body: signIn },
         { title: "Give Duet a goal", body: "Open Duet and hand it the outbound, for example the prompts below." },
       ],
@@ -1071,7 +1075,7 @@ const pages: Spec[] = [
         "Anthropic says Duet checks with you before actions like sending a sensitive message, though not always for tasks you've scheduled. Meerko adds its own check: by default the workspace holds every sequence email and reply draft until you approve it, whatever the agent does.",
       ],
     ],
-    sources: [docsSources.claudeDuet, docsSources.claudeDuetLaunch],
+    sources: [docsSources.claudeDuetStart, docsSources.claudeDuet, docsSources.claudeDuetLaunch],
     docs: "/docs/claude",
   },
 

@@ -50,7 +50,7 @@ export default function Page() {
     >
       <H2 id="before">Before you start</H2>
       <p>
-        Add Meerko to Claude from <ListingA client="claude">its listing in the Claude Directory</ListingA> and sign in (the steps are in{" "}
+        Open <ListingA client="claude">Meerko&apos;s plugin page in Claude</ListingA>, press Add and sign in (the steps are in{" "}
         <a href="/docs/claude" className={link}>Connect Meerko to Claude</a>). A Free Meerko account is
         enough. Then open a new chat.
       </p>

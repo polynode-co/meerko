@@ -170,7 +170,7 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
   const rows: { name: string; how: string; action: ReactNode }[] = [
     {
       name: "Claude",
-      how: listed ? "Opens Meerko in the Claude Directory; connect and sign in" : ownServer,
+      how: listed ? "Opens Meerko's plugin page in Claude; press Add, then sign in" : ownServer,
       action: connect("claude", "Connect Claude to Meerko"),
     },
     {

@@ -46,7 +46,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     only: [
       {
         title: "In the Claude Directory",
-        body: "Meerko is listed in the Claude Directory: open it, connect, sign in. No URL to paste.",
+        body: "Meerko is a plugin in the Claude Directory: open it, press Add, sign in. No URL to paste.",
       },
       {
         title: "And in Claude Code",
@@ -59,9 +59,13 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     ],
     setup: {
       title: "Connect Meerko to Claude in three steps",
-      sub: "From Meerko's listing in the Claude Directory.",
+      sub: "From Meerko's plugin page in Claude.",
       steps: [
-        { title: "Open the listing", body: "Open Meerko in the Claude Directory and connect it.", link: listingLink("claude", "Open in Claude") },
+        {
+          title: "Add the plugin",
+          body: `Open Meerko's plugin page in Claude and press Add. It comes with ${skillCount} skills: find-leads, first-customers, write-sequence, triage-replies and pipeline.`,
+          link: listingLink("claude", "Open in Claude"),
+        },
         { title: "Sign in", body: "Claude sends you to Meerko: continue with Google and click Allow. Your Meerko account is made here if you don't have one." },
         { title: "Ask", body: "In a new chat, ask in plain language, for example the prompts below." },
       ],
@@ -113,7 +117,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
     faq: [
       [
         "How do I connect Meerko to Claude?",
-        "Open Meerko in the Claude Directory and connect it, then sign in with Google and click Allow. In Claude Code it's one command: claude mcp add with Meerko's server URL.",
+        "Open Meerko's plugin page in Claude and press Add, then sign in to Meerko with Google and click Allow. In Claude Code it's one command: claude mcp add with Meerko's server URL.",
       ],
       [
         "Can Claude send emails from my Gmail?",

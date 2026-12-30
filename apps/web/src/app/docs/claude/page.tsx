@@ -3,6 +3,7 @@ import { CodeBlock } from "@/components/site/code-block";
 import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { C, Callout, H2, L, ListingL, Step } from "@/components/site/prose";
 import { bullets, strong } from "@/components/site/type";
+import { skillCount } from "@/lib/assistant-kit";
 import { CLAUDE_PLUGIN_SERVER, CLAUDE_PLUGIN_SLASH_COMMANDS } from "@/lib/claude-plugin";
 import { mcp } from "@/lib/docs";
 import { site } from "@/lib/site";
@@ -39,8 +40,9 @@ export default function Page() {
       <Step n={1} id="add" title="Add Meerko">
         {listed ? (
           <p>
-            <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens. Connect it
-            there. There is no URL to paste.
+            <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s plugin page opens in Claude. Press{" "}
+            <strong className={strong}>Add</strong>. There is no URL to paste. The plugin is the connection plus {skillCount} skills: find-leads,
+            first-customers, write-sequence, triage-replies and pipeline.
           </p>
         ) : (
           <ClaudeOwnServer />
@@ -83,7 +85,13 @@ export default function Page() {
       <H2 id="manage">Disconnect</H2>
       <p>
         Turn Meerko off for one chat from the <strong className={strong}>+ → Connectors</strong> menu, remove it under{" "}
-        <strong className={strong}>Customize → Connectors</strong>, or revoke Claude&apos;s access in Meerko under{" "}
+        {listed && (
+          <>
+            <L href={docsSources.claudePlugins.url}>Customize → Plugins</L> (or{" "}
+          </>
+        )}
+        <strong className={strong}>Customize → Connectors</strong>
+        {listed && " if you added it as a connector)"}, or revoke Claude&apos;s access in Meerko under{" "}
         <L href="/app/settings#agent">Settings → Your AI</L>. Using Claude Code instead? See <L href="/docs/claude-code">Claude Code</L>.
       </p>
 
