@@ -76,7 +76,7 @@ describe("saving the ideal customer", () => {
   it("leaves it exactly as it was when nothing changed", async () => {
     await show(ICP);
     await save();
-    // Countries go by name, and the API stores them by code again (entries.test.ts checks every one).
+    // Countries go by name, and the API stores them by code again (core's search-country.test.ts checks every one).
     expect(api.sent).toEqual([{ ...ICP, countries: ["Spain", "United Kingdom", "Hong Kong SAR China"] }]);
   });
 

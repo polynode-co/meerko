@@ -47,6 +47,16 @@ describe("countryCode", () => {
   ])("%s → %s", (value, code) => expect(countryCode(value)).toBe(code));
 
   it.each(["Madrid", "Spian", "England", "ZZ", "EU", "QQ", ""])("%s isn't a country", (value) => expect(countryCode(value)).toBeNull());
+
+  // Settings shows a stored code by this name (apps/web/src/lib/country-name.ts) and sends the name back. The check is
+  // here because apps/web can't import core: its Docker image doesn't have it.
+  it("reads every country's English name back as the same country", () => {
+    const english = new Intl.DisplayNames(["en"], { type: "region" });
+    const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    const codes = letters.flatMap((a) => letters.map((b) => a + b)).filter((c) => countryCode(c) === c);
+    expect(codes.length).toBeGreaterThan(200);
+    expect(codes.filter((c) => countryCode(english.of(c) ?? c) !== c)).toEqual([]);
+  });
 });
 
 describe("closestCountry", () => {
