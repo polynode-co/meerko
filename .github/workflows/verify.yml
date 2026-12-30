@@ -36,6 +36,50 @@ jobs:
       - uses: actions/checkout@v7
       - run: ./scripts/promote-gate.test.sh
 
+  # The images hold only the packages their Dockerfile copies, so an import that resolves in "typecheck and tests",
+  # where the whole repo is present, can still break one. Builds each the way a deploy does, with dummy build
+  # arguments and no secrets, and pushes nothing.
+  images:
+    name: ${{ matrix.app }} image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `next build` runs inside the image and type-checks it, test files too.
+          - app: web
+          # These two run their TypeScript as is, so a missing file or package only shows when they start.
+          - app: api
+            ready: Meerko API listening
+          - app: worker
+            ready: Sender idle
+    steps:
+      - uses: actions/checkout@v7
+      # A Dockerfile ignores the arguments it doesn't declare, with a warning.
+      - name: Build the image
+        run: >-
+          docker build --progress=plain -f "apps/${{ matrix.app }}/Dockerfile" -t image-under-test
+          --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          --build-arg NEXT_PUBLIC_APP_ENV=ci
+          --build-arg COMMIT_SHA=ci
+          .
+      # Neither needs a database to start: the API connects on the first query, the worker idles without a key.
+      - name: Start it
+        if: matrix.ready
+        env:
+          READY: ${{ matrix.ready }}
+        run: |
+          docker run -d --name app -e DATABASE_URL=postgres://ci:ci@127.0.0.1:5432/ci image-under-test
+          for _ in $(seq 30); do
+            if docker logs app 2>&1 | grep -F "$READY"; then exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" = false ]; then break; fi
+            sleep 1
+          done
+          docker logs app
+          echo "::error::The ${{ matrix.app }} image builds but doesn't start: \"$READY\" isn't in its log above."
+          exit 1
+
   # Every pull request, forks included: typecheck and every test, with a Postgres for the database ones (*.db.test.ts).
   # It uses no secrets: the database lives and dies with the job, and so does its password. Keep the trigger
   # pull_request, never pull_request_target: this job runs the pull request's own code.
