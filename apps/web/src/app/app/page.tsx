@@ -84,7 +84,7 @@ export default async function OverviewPage() {
       href: `/app/sequences/${s.id}`,
       enrolled: s.enrolled.toLocaleString("en"),
       sent: s.emailsSent.toLocaleString("en"),
-      replied: s.enrolled ? `${s.replyRate}%` : "—",
+      replied: s.emailsSent ? `${s.replyRate}%` : "—",
       status: (
         <Chip tone={tone} icon={icon}>
           {s.status === "active" ? "sending" : s.status}

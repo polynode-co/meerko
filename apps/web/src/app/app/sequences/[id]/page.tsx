@@ -118,7 +118,7 @@ export default async function SequencePage({ params, searchParams }: { params: P
               };
 
   const pct = (n: number) => (stats.enrolled ? `${Math.round((n / stats.enrolled) * 100)}% of people` : undefined);
-  const replied = stats.states.replied ?? 0;
+  const replied = stats.replied ?? stats.states.replied ?? 0;
   const results: { label: string; value: number; note?: ReactNode }[] = [
     { label: "People", value: stats.enrolled },
     { label: "Emails sent", value: stats.emailsSent },

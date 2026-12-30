@@ -310,15 +310,15 @@ const LocationCheck = z.object({
 const locations = z.array(LocationCheck).describe("How each location value in the query was read");
 export const CountResult = z.object({ total: z.number(), locations });
 export const SearchResult = z.object({
-  tableId: z.string(),
-  tableName: z.string(),
+  tableId: z.string().nullable().describe("The table the leads were saved in; null when nothing matched and no table was named, so none was made"),
+  tableName: z.string().nullable(),
   total: z.number(),
   inserted: z.number(),
   addedColumns: z.array(Column),
   creditsSpent: z.number(),
   locations,
   deadDomains: z.number().optional().describe("Rows whose website no longer exists: `domain` is empty and `dead_domain` has what the lead database listed"),
-  cappedByCredits: z.boolean().optional(),
+  cappedByCredits: z.boolean().optional().describe("Set when the credit balance, not `limit`, decided how many leads were added"),
 });
 export const EnrichResult = z.object({
   processed: z.number(),
@@ -518,8 +518,9 @@ export const SequenceStats = z.object({
   enrolled: z.number(),
   remaining: z.number(),
   emailsSent: z.number(),
-  states: counts,
-  replyRate: z.number(),
+  states: counts.describe("People per state. `replied` includes people who answered another sequence, since that stops this one too"),
+  replied: z.number().describe("People who answered this sequence"),
+  replyRate: z.number().describe("`replied` as a percentage of `enrolled`; it says nothing while `emailsSent` is 0"),
   steps: z.array(z.object({ position: z.number(), sent: z.number(), repliedAfter: z.number() })),
 });
 export const Recipient = z.object({

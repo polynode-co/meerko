@@ -8,7 +8,7 @@ import { Button, linkClass } from "@/components/ui/button";
 import { capsLabel, Card, CardHead } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
-import { Outcome } from "@/components/ui/notice";
+import { Notice, Outcome } from "@/components/ui/notice";
 
 const regionName = (code: string) => {
   try {
@@ -91,6 +91,8 @@ export function FindLeads({ tables, credits, children }: { tables: { id: string;
   const [intent, setIntent] = useState<"count" | "add">("count");
   const [limit, setLimit] = useState(25);
   const [state, dispatch, pending] = useActionState(findLeads, null);
+  // What the balance pays for: the search stops there, however many are asked for.
+  const affordable = credits === null ? limit : Math.min(limit, Math.max(0, credits));
   // The last count, while its tab is the one showing: the other tab's count isn't this search's.
   const counted = state?.ok && state.kind === kind ? state : null;
   // Shown beside the button that was pressed: at the bottom of a long form it's off-screen on a phone.
@@ -175,9 +177,22 @@ export function FindLeads({ tables, credits, children }: { tables: { id: string;
               <div className="flex items-center justify-between gap-3 border-t border-kit-line pt-3.5">
                 <span className={capsLabel}>Cost</span>
                 <span className="text-right text-[14px] font-medium text-kit-text">
-                  {limit.toLocaleString("en")} {limit === 1 ? "credit" : "credits"} · {Math.max(0, credits - limit).toLocaleString("en")} left
+                  {affordable.toLocaleString("en")} {affordable === 1 ? "credit" : "credits"} · {Math.max(0, credits - limit).toLocaleString("en")} left
                 </span>
               </div>
+            )}
+            {credits !== null && affordable < limit && (
+              <Notice
+                action={
+                  <a href="/app/workspace#billing" className={linkClass}>
+                    Buy more credits <ArrowRight aria-hidden />
+                  </a>
+                }
+              >
+                {affordable === 0
+                  ? "You have no credits left."
+                  : `Your ${affordable.toLocaleString("en")} ${affordable === 1 ? "credit is" : "credits are"} enough for ${affordable.toLocaleString("en")} ${affordable === 1 ? "lead" : "leads"}.`}
+              </Notice>
             )}
             <Button type="submit" name="intent" value="add" variant="primary" marked full disabled={pending} loading={pending && intent === "add"} icon={<Table2 aria-hidden />}>
               {pending && intent === "add" ? "Adding…" : "Find and add"}

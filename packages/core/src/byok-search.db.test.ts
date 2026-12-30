@@ -72,7 +72,7 @@ describe.skipIf(!process.env.DATABASE_URL)("BYOK and search credits (db)", () =>
     const input = { kind: "companies" as const, query: { name: { include: ["x"] } }, limit: 10 };
     const res = await searchLeads(db, ws, found, input, { enabled: false }, async (d) => (d === "gone.example" ? "dead" : "live"));
     expect(res).toMatchObject({ inserted: 2, deadDomains: 1 });
-    const rows = await queryRows(db, ws, res.tableId);
+    const rows = await queryRows(db, ws, res.tableId!);
     expect(rows.map((r) => r.data)).toMatchObject([{ domain: null, dead_domain: "gone.example" }, { domain: "acme.example" }]);
     expect((await searchLeads(db, ws, found, input, { enabled: false })).deadDomains).toBeUndefined();
   });

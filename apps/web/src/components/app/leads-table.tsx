@@ -218,7 +218,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
             end={
               confirming ? (
                 <>
-                  <span className="text-[13px] max-md:basis-full">Delete {selected.size} for good? Their sequences stop.</span>
+                  <span className="text-[13px] max-md:basis-full">Delete {selected.size.toLocaleString("en")} {selected.size === 1 ? "lead" : "leads"} for good? Their sequences stop.</span>
                   <Button variant="danger" size="sm" loading={pending} icon={<Trash2 aria-hidden />} onClick={() => act(() => deleteRows(tableId, [...selected]))}>
                     Delete
                   </Button>

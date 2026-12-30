@@ -149,7 +149,7 @@ async function deleteData(c: MeerkoClient, args: Args): Promise<Form | null> {
   const [tableId, sequenceId, draftId] = [str(args.table_id), str(args.sequence_id), str(args.draft_id)];
   const stillSending = (names: string[]) => new Error(`Pause ${names.map((n) => `"${n}"`).join(", ")} first: still sending.`);
   if (args.kind === "table" && tableId) {
-    // The table's own rowCount doesn't go down when rows are deleted; the pipeline counts the rows there are.
+    // The pipeline counts the rows there are now, whatever the API's version.
     const [table, { total }, all] = await Promise.all([c.getTable(tableId), c.pipeline(tableId), c.listSequences()]);
     const sequences = all.filter((s) => s.tableId === tableId);
     const active = sequences.filter((s) => s.status === "active");

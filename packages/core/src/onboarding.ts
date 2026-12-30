@@ -70,7 +70,7 @@ export interface Onboarding {
  * Where a workspace is, read from its data in one query:
  * - ICP set: the workspace says who it sells to (core/icp.ts).
  * - AI connected: an app signed in with OAuth (Claude, ChatGPT, the CLI…), or an API key that has been used.
- * - Leads found: any lead in any table.
+ * - Leads found: any lead ever saved in a table (its stored row_count only grows).
  * - Emails found: any lead with an email.
  * - Mailbox connected: any mailbox, working or not (a broken one is the Overview's "Reconnect", not onboarding).
  * - Sequence started: any sequence that has been started (active or paused since).

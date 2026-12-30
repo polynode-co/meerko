@@ -346,6 +346,7 @@ Meerko moves leads to contacted when the first email is sent and to replied when
 - people: rows get first_name, last_name, title, company, domain, company_size, industry, location, linkedin_url, company_linkedin_url.
 - companies: rows get company, domain, industry, employees, location, founded_year, description, linkedin_url, company_urn. Each company's company_urn works as the currentCompanyUrn filter of a people search, which finds decision-makers at that company.
 - domain is the website the lead database lists, empty when it has none. One that no longer exists is in dead_domain instead, with domain empty: that lead's website is unknown (\`deadDomains\` in the result counts them).
+- A search that matches nobody makes no table (tableId is null). cappedByCredits means the credits ran out before the limit.
 ${filterGuide}
 People fields: currentJobTitle, pastJobTitle, firstname, lastname, location, keyword, skills, languages, school, currentCompanyName, currentCompanyWebsite, currentCompanyUrn, "currentCompany.industry", "currentCompany.location", "currentCompany.keyword"; ranges: "currentCompany.headcount", "currentCompany.revenue", totalYearsOfExperience; growth: "currentCompany.headcountGrowth" {timespan: "6months"|"12months"|"24months", min, max}.
 Company fields: name, industry (LinkedIn industry names, e.g. "Financial Services", "Software Development"), location, keyword, domain, type; ranges: headcount, revenue (USD); growth: headcountGrowth {timespan, min, max}.`,
