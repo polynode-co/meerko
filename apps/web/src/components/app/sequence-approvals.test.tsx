@@ -14,6 +14,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/app", redirect: vi.fn() }));
 vi.mock("@/lib/meerko", () => ({ meerko: async () => api.client, load: (fn: (c: unknown) => unknown) => fn(api.client), mcpUrl: () => "https://example.com/mcp", apiUrl: () => "", safeNext: () => null, SESSION_COOKIE: "s" }));
 vi.mock("@/components/app/getting-started", () => ({ GettingStarted: () => null }));
+vi.mock("@/components/app/drawn-for", () => ({ drawnFor: <T,>(page: T) => page }));
 
 const AS_OF = "2026-10-05T08:30:00.123456+00:00";
 const email = (i: number): PendingEmail => ({ enrollment_id: `e${i}`, sequence_id: "s1", sequence_name: "S", to: `p${i}@example.com`, step: 1, subject: "Hi", body: "Hello", send_at: null });

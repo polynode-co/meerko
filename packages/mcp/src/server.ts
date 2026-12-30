@@ -17,9 +17,20 @@ import { MeerkoClient, REPLY_INTENTS, STAGES } from "@meerko/sdk";
 
 const columnType = z.enum(["text", "number", "email", "url", "boolean", "json"]);
 
+const json = (value: unknown) => ({ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(value, null, 2)) });
+
+/** An answer that comes with something about it, as a second block: the first one stays what older clients read. */
+class WithNote {
+  constructor(
+    readonly answer: unknown,
+    readonly note: unknown,
+  ) {}
+}
+
 async function run(fn: () => Promise<unknown>) {
   try {
-    return { content: [{ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(await fn(), null, 2)) }] };
+    const res = await fn();
+    return { content: res instanceof WithNote ? [json(res.answer), json(res.note)] : [json(res)] };
   } catch (err) {
     return failed(err);
   }
@@ -485,7 +496,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
 - list (the default without sequence_id): every sequence with status and enrollment counts.
 - stats (the default with sequence_id): activity (whether it's really sending, or what it waits for: approval, a mailbox that is paused or lost), its enrollment states (active, completed, replied, unsubscribed, failed...), emails sent, reply rate, and its mailbox pool: each mailbox's sends today against its limit, ramp day and number of leads.
 - preview (sequence_id, optional row_id): every step rendered for one row (the first row by default), exactly as it will be sent, plus any template variables that row is missing.
-- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving. Returns the emails, the total waiting (also past limit) and as_of, the time of the list, which an approval of the whole sequence takes back.`,
+- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving. Returns the emails, then the total waiting (also past limit) and as_of, the time of the list, which an approval of the whole sequence takes back.`,
       inputSchema: {
         view: z.enum(["list", "stats", "preview", "pending"]).optional(),
         sequence_id: z.string().optional(),
@@ -506,8 +517,10 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
           }
           case "preview":
             return c.previewSequence(need(sequence_id, "sequence_id"), row_id);
-          default:
-            return c.pendingEmails({ sequenceId: sequence_id, limit });
+          default: {
+            const { emails = [], ...list } = await c.pendingEmails({ sequenceId: sequence_id, limit });
+            return new WithNote(emails, list);
+          }
         }
       }),
   );
