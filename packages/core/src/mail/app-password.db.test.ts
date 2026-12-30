@@ -13,6 +13,12 @@ import { ImapSessionPool, type ImapConnectors, type ImapSession } from "./imap-c
 const MON_1030 = new Date("2027-06-07T08:30:00Z");
 const later = (m: number) => new Date(MON_1030.getTime() + m * 60_000);
 
+/**
+ * Stops the clock a scan's time limit runs on: from here it moves only with vi.advanceTimersByTime, so a slow machine
+ * can't run a scan out of time. The database keeps working, since it waits on sockets and not on timers.
+ */
+const stopClock = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+
 describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => {
   const db: Db = process.env.DATABASE_URL ? createDb() : (undefined as never);
   const box = new SecretBox(randomBytes(32).toString("base64"));
@@ -35,6 +41,7 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await db.delete(workspaces).where(eq(workspaces.id, ws));
   });
 
@@ -149,6 +156,8 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
     // While `hang` is on, the second mailbox's IMAP server stops answering: its commands, and a sign-out, wait until
     // the connection is dropped.
     let hang = false;
+    let hung!: () => void;
+    const hanging = new Promise<void>((resolve) => (hung = resolve));
     const dropped: string[] = [];
     const connectors: ImapConnectors = {
       ...g.connectors,
@@ -158,8 +167,11 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
         const waiting: (() => void)[] = [];
         const stuck =
           <A extends unknown[], T>(fn: (...args: A) => Promise<T>) =>
-          (...args: A) =>
-            hang ? new Promise<T>((_, reject) => waiting.push(() => reject(new Error("Connection closed")))) : fn(...args);
+          (...args: A) => {
+            if (!hang) return fn(...args);
+            hung();
+            return new Promise<T>((_, reject) => waiting.push(() => reject(new Error("Connection closed"))));
+          };
         return {
           ...session,
           noop: stuck(session.noop),
@@ -192,16 +204,20 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
     );
 
     hang = true;
-    const began = Date.now();
-    const scan = await runReplyTick(db, { box, imap: connectors, now: () => later(31), mailboxTimeoutMs: 200, dropGraceMs: 100 });
-    expect(Date.now() - began).toBeLessThan(5_000);
-    expect(scan).toMatchObject({ replies: 1, timedOutMailboxes: [other!.id], slowest: { mailboxId: other!.id, stage: "list" } });
-    expect(scan.slowest!.ms).toBeGreaterThanOrEqual(200);
+    stopClock();
+    const scanning = runReplyTick(db, { box, imap: connectors, now: () => later(31), mailboxTimeoutMs: 200, dropGraceMs: 100 });
+    // The time runs out once the second mailbox's scan is waiting for its server, and only then.
+    await hanging;
+    vi.advanceTimersByTime(200);
+    const scan = await scanning;
+    expect(scan).toMatchObject({ replies: 1, timedOutMailboxes: [other!.id], slowest: { mailboxId: other!.id, stage: "list", ms: 200 } });
     // Signed in, then dropped in the search: the listing has no time for it.
     expect(scan.slowest!.listing).toEqual({ connect: expect.any(Number) });
     // The tick didn't wait for the dropped connection, which closes once the grace is over.
+    vi.advanceTimersByTime(99);
     expect(dropped).toEqual([]);
-    await vi.waitFor(() => expect(dropped).toEqual(["olga@polynode.co"]));
+    vi.advanceTimersByTime(1);
+    expect(dropped).toEqual(["olga@polynode.co"]);
     const checked = async (id: string) => (await db.select().from(mailboxes).where(eq(mailboxes.id, id)))[0]!;
     expect(await checked(other!.id)).toMatchObject({ status: "active", lastError: null, repliesCheckedAt: null });
     expect((await checked(mailboxId)).repliesCheckedAt).toEqual(later(31));
@@ -223,32 +239,51 @@ describe.skipIf(!process.env.DATABASE_URL)("app-password mailboxes (db)", () => 
       sentCopy.threadId,
     );
 
-    // Signing in takes longer than a scan may: a tick that has to sign in again is always dropped.
+    // Every sign-in waits until the test lets the server answer.
+    let started!: () => void;
+    let answer!: () => void;
+    const signingIn = new Promise<void>((resolve) => (started = resolve));
+    const answered = new Promise<void>((resolve) => (answer = resolve));
     const slow: ImapConnectors = {
       ...g.connectors,
       imap: (auth, server) => {
         const session = g.connectors.imap(auth, server);
         const connect = session.connect;
         session.connect = async () => {
-          await new Promise((r) => setTimeout(r, 300));
+          started();
+          await answered;
           await connect();
         };
         return session;
       },
     };
     const sessions = new ImapSessionPool();
+    const give = sessions.give.bind(sessions);
+    const kept = new Promise<void>((resolve) => {
+      sessions.give = (...args) => {
+        give(...args);
+        resolve();
+      };
+    });
     const tick = (m: number) => runReplyTick(db, { box, imap: slow, now: () => later(m), mailboxTimeoutMs: 200, dropGraceMs: 5_000, sessions });
     const signedIn = g.signIns;
 
-    const first = await tick(31);
+    stopClock();
+    const scanning = tick(31);
+    // The time runs out once the scan is signing in, and only then.
+    await signingIn;
+    vi.advanceTimersByTime(200);
+    const first = await scanning;
     expect(first).toMatchObject({ replies: 0, timedOutMailboxes: [mailboxId], slowest: { mailboxId, stage: "list" } });
     // Dropped while signing in.
     expect(first.slowest!.listing).toEqual({});
     // The sign-in finishes after the tick, and is kept.
-    await vi.waitFor(() => expect(g.signIns).toBe(signedIn + 1));
-    await new Promise((r) => setTimeout(r, 20));
+    expect(g.signIns).toBe(signedIn);
+    answer();
+    await kept;
+    expect(g.signIns).toBe(signedIn + 1);
 
-    // The next tick needn't sign in again: it lists the mailbox in time and records the reply.
+    // The next tick needn't sign in again: it lists the mailbox and records the reply.
     const second = await tick(32);
     expect(second).toMatchObject({ replies: 1 });
     expect(second.timedOutMailboxes).toBeUndefined();
