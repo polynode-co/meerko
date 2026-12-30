@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CadenceError, describeCadence, dueInstants, nextDueAfter, validateCadence, zonedTimeToUtc } from "./cadence.ts";
+import { CadenceError, describeCadence, describeCadenceInSentence, dueInstants, nextDueAfter, validateCadence, zonedTimeToUtc } from "./cadence.ts";
 
 const iso = (ms: number[]) => ms.map((m) => new Date(m).toISOString());
 
@@ -62,5 +62,14 @@ describe("describeCadence", () => {
     expect(describeCadence({ days: [1, 2, 3, 4, 5], time: "09:00", timezone: "Europe/Madrid" })).toBe("Weekdays at 09:00 (Europe/Madrid)");
     expect(describeCadence({ days: [1, 2, 3, 4, 5, 6, 7], time: "07:30", timezone: "UTC" })).toBe("Every day at 07:30 (UTC)");
     expect(describeCadence({ days: [1, 4], time: "07:30", timezone: "UTC" })).toBe("Mon, Thu at 07:30 (UTC)");
+  });
+});
+
+describe("describeCadenceInSentence", () => {
+  it("reads right in the middle of a sentence, day names included", () => {
+    expect(describeCadenceInSentence({ days: [1, 2], time: "09:00", timezone: "UTC" })).toBe("on Mon and Tue at 09:00 (UTC)");
+    expect(describeCadenceInSentence({ days: [1, 3, 5], time: "09:00", timezone: "UTC" })).toBe("on Mon, Wed and Fri at 09:00 (UTC)");
+    expect(describeCadenceInSentence({ days: [1, 2, 3, 4, 5], time: "09:00", timezone: "UTC" })).toBe("on weekdays at 09:00 (UTC)");
+    expect(describeCadenceInSentence({ days: [1, 2, 3, 4, 5, 6, 7], time: "09:00", timezone: "UTC" })).toBe("every day at 09:00 (UTC)");
   });
 });

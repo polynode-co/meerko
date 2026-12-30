@@ -141,3 +141,22 @@ export function onboardingPrompts(personas: Persona[], website: string) {
 export const DRAFT_SEQUENCE_PROMPT = "Use Meerko to write a 3-step email sequence for my first leads and enroll them. Leave it as a draft: I'll approve it in Meerko.";
 
 export const rewritePrompt = (name: string) => `Rewrite the emails in my Meerko sequence "${name}": shorter, plainer, one question each. Keep it a draft.`;
+
+/** How many leads the onboarding looks up per press, like the leads page's button. */
+export const FIND_EMAILS_PER_PRESS = 25;
+
+/** Who a sequence could write to: leads with an address that works, and leads nobody has looked one up for yet. */
+export function emailReach(rows: { data: Record<string, unknown> }[]) {
+  const has = (v: unknown) => v !== null && v !== undefined && v !== "";
+  return {
+    reachable: rows.filter((r) => String(r.data.email ?? "").includes("@") && r.data.email_verification !== "undeliverable").length,
+    findable: rows.filter((r) => !has(r.data.email) && !has(r.data.email_certainty)).length,
+  };
+}
+
+/** What looking up `leads` emails costs, before pressing (core/credits.ts CREDIT_PRICES: 5 to find one, 1 to check it). */
+export function findEmailsCost(leads: number, credits: { enabled: boolean; balance: number | null }) {
+  if (!credits.enabled) return "It runs on your own provider keys, with no Meerko credits.";
+  const most = (leads * 6).toLocaleString("en");
+  return `It costs 5 credits for each email found, plus 1 if it needs checking: ${most} credits at most. Misses are free. You have ${(credits.balance ?? 0).toLocaleString("en")}.`;
+}

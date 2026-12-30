@@ -54,7 +54,7 @@ export default function Page() {
 
       <H2 id="buying">Buying credits</H2>
       <p>
-        A workspace owner buys credits in the dashboard&apos;s Connections, under Plan &amp; credits, on any plan: packs of 1,000 credits for
+        A workspace owner buys credits in <L href="/app/workspace#billing">Settings → Plan &amp; credits</L>, on any plan: packs of 1,000 credits for
         $10, paid with Stripe. Pro ($49 a month) adds 4,900 credits when you subscribe and each time it renews, lets you connect more than one mailbox, and lets you use your own provider keys with no credits charged. Bought and free
         credits never expire. Pro&apos;s monthly credits roll over one month, then lapse, and lapse when Pro ends; spending uses the credits that
         lapse soonest first. Switch between monthly and annual Pro, cancel, or change your card from Manage billing: a switch to annual
@@ -72,7 +72,7 @@ export default function Page() {
           Have an <L href={docsSources.icypeas.url}>Icypeas</L> account? On Pro, store its API key in your workspace and searches and
           email finding run on it, with no Meerko credits charged. On Free, Meerko Cloud runs on its own keys and your credits, and keys
           you saved earlier are paused until you upgrade. Self-hosted, your own keys are always free. Meerko checks the key with Icypeas before saving it, stores it encrypted and only
-          ever shows its last 4 characters. Add it under Provider keys in Connections, or from the CLI:
+          ever shows its last 4 characters. Add it in <L href="/app/workspace#provider-keys">Settings → Provider keys</L>, or from the CLI:
         </p>
       </Callout>
       <CodeBlock title="bash" code="pnpm meerko keys set icypeas <key>" lines={[{ text: "$ pnpm meerko keys set icypeas <key>" }]} />
@@ -84,7 +84,7 @@ export default function Page() {
         credits (30 per email found; a miss is free), so what it finds costs no Meerko credits, and it keeps working when your Meerko
         credits run out. Rows need a LinkedIn URL, or a first and last name plus a domain or company.
       </p>
-      <p>Add it in Connections the same way, or from the CLI:</p>
+      <p>Add it in Settings the same way, or from the CLI:</p>
       <CodeBlock title="bash" code="pnpm meerko keys set firecrawl <key>" lines={[{ text: "$ pnpm meerko keys set firecrawl <key>" }]} />
       <p>
         Meerko checks the key with a free Firecrawl catalog search before saving it. FullEnrich asks you to accept its data terms in

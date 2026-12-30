@@ -655,7 +655,7 @@ export async function handleSlackCommand(db: Db, deps: SlackDeps, form: { team_i
     : [];
   // A Slack workspace connected to several Meerko workspaces: the one posting to this channel wins.
   const conn = conns.find((c) => c.channelId === form.channel_id) ?? conns[0];
-  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Connections → Slack.");
+  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Connections → Notifications.");
   const member = await memberFor(db, fetchFn, deps.box.decrypt(conn.secret), conn.workspaceId, form.user_id);
   if (!member) return ephemeral("Only members of the connected Meerko workspace can use /meerko. Your Slack email has to match your Meerko login.");
 

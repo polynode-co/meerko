@@ -10,13 +10,15 @@ import { focusRing, linkClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AgentHint, Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/table";
-import { load } from "@/lib/meerko";
+import { loadOrGone } from "@/lib/meerko";
 
 const PAGE = 50;
 // Shown inside the Name/Company/Email/Phone cells instead of as their own columns.
 const MERGED = new Set(["first_name", "last_name", "title", "company", "domain", "email", "email_certainty", "email_verification", "phone_type", "phone_verification"]);
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
 const INTERNAL = /(^|_)(urn|uuid)$/;
+
+const counted = (n: number, thing: string) => `${n.toLocaleString("en")} ${thing}${n === 1 ? "" : "s"}`;
 
 export default drawnFor(async function TablePage({
   params,
@@ -30,7 +32,7 @@ export default drawnFor(async function TablePage({
   const stage = STAGES.includes(sp.stage as Stage) ? (sp.stage as Stage) : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const [table, rows, pipeline, crm, sequences] = await load((c) =>
+  const [table, rows, pipeline, crm, sequences] = await loadOrGone((c) =>
     Promise.all([
       c.getTable(tableId),
       c.queryRows(tableId, { stage, limit: PAGE, offset: (page - 1) * PAGE }),
@@ -94,7 +96,7 @@ export default drawnFor(async function TablePage({
       <TableHeader
         tableId={tableId}
         name={table.name}
-        meta={`${table.rowCount.toLocaleString("en")} rows · ${table.columns.length} columns`}
+        meta={`${counted(table.rowCount, "row")} · ${counted(table.columns.length, "column")}`}
         rowCount={table.rowCount}
         sequences={sequences.filter((s) => s.tableId === tableId).map((s) => s.name)}
         scored={scored}

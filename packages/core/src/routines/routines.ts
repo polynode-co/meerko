@@ -21,7 +21,7 @@ import {
 } from "@meerko/db";
 import { EncryptionNotConfiguredError, type SecretBox } from "../provider-keys.ts";
 import { NotFoundError } from "../tables.ts";
-import { CadenceError, describeCadence, dueInstants, nextDueAfter, validateCadence } from "./cadence.ts";
+import { CadenceError, describeCadence, describeCadenceInSentence, dueInstants, nextDueAfter, validateCadence } from "./cadence.ts";
 import { deliverRoutineDue } from "./mcp-events.ts";
 import { assertSafeHookUrl, CALL_TIMEOUT_MS, CLAUDE_ROUTINE_BETA, CLAUDE_ROUTINE_URL, describeFailure, describeStatus, RoutineError, signWebhook } from "./http.ts";
 
@@ -689,7 +689,7 @@ export interface RoutineSetup {
   steps?: { client: string; text: string }[];
 }
 
-export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trigger" | "schedule">, urls: { mcpUrl: string; drafterUrl: string }): RoutineSetup {
+export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trigger" | "schedule" | "cadence">, urls: { mcpUrl: string; drafterUrl: string }): RoutineSetup {
   const connector = r.when === "replies" ? urls.drafterUrl : urls.mcpUrl;
   const claudePrompt =
     "Meerko starts this routine, and its message names the Meerko routine that is due. Call Meerko's start_routine_run with that routine_id and follow the brief it returns, using the Meerko connector. " +
@@ -708,6 +708,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     "",
     "When it's saved, give me the link to the routine. I'll add the API trigger there, generate its token, and paste the URL and token into Meerko.",
   ].join("\n");
+  const inSentence = r.cadence ? describeCadenceInSentence(r.cadence) : "";
   const checkIn = `Call Meerko's start_routine_run with routine_id="${r.id}", then follow the brief it returns.`;
   if (r.trigger === "own_scheduler") {
     if (r.when === "replies") {
@@ -719,7 +720,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     }
     const prompt = `Run my Meerko routine "${r.name}". ${checkIn} Don't ask me anything; if something blocks a step, skip it and say why at the end.`;
     return {
-      howItRuns: `Meerko doesn't run your AI. Create a recurring task in your AI, ${r.schedule.replace(/^./, (c) => c.toLowerCase())}, with the Meerko connector on, and give it this prompt. Meerko records each run and tells you when one doesn't come.`,
+      howItRuns: `Meerko doesn't run your AI. Create a task in your AI that runs ${inSentence}, with the Meerko connector on, and give it this prompt. Meerko records each run and tells you when one doesn't come.`,
       prompt,
       steps: [
         { client: "Claude", text: `At claude.ai/code/routines, create a routine with the Meerko connector (${urls.mcpUrl}), set its schedule and paste the prompt. It runs in the cloud, so your computer can be off.` },
@@ -748,7 +749,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     };
   }
   return {
-    howItRuns: `Meerko POSTs a signed ${r.when === "replies" ? "replies.waiting" : "routine.due"} event to your URL ${r.when === "replies" ? "when replies arrive" : r.schedule.replace(/^./, (c) => c.toLowerCase())}, with the routine and its brief. Have your agent call start_routine_run (or POST /v1/routines/${r.id}/start) and follow the brief.`,
+    howItRuns: `Meerko POSTs a signed ${r.when === "replies" ? "replies.waiting" : "routine.due"} event to your URL ${r.when === "replies" ? "when replies arrive" : inSentence}, with the routine and its brief. Have your agent call start_routine_run (or POST /v1/routines/${r.id}/start) and follow the brief.`,
     setupPrompt,
   };
 }

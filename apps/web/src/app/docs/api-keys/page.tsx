@@ -59,8 +59,8 @@ export default function Page() {
 
       <H2 id="revoke">Revoking</H2>
       <p>
-        Delete a key from the same list in Connections. Anything using it stops working straight away. The list shows when each key was last
-        used, which helps spot the ones nobody needs. Apps that signed in with the browser are under Connected apps on the same page.
+        Delete a key from the same list in Settings. Anything using it stops working straight away. The list shows when each key was last
+        used, which helps spot the ones nobody needs. Apps that signed in with the browser are in <L href="/app/settings#agent">Connections → Your agent</L>.
       </p>
 
       <H2 id="security">How keys are stored</H2>

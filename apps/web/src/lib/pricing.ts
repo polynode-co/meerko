@@ -46,7 +46,7 @@ export const pricingFaq = [
   ["Is self-hosting really free?", "Yes. Meerko is AGPL-3.0: run the whole stack on your own infra and bring your own provider keys. You pay us nothing; you pay your data providers directly."],
   ["What uses credits?", "Only data that costs us money: finding and verifying emails, and lead search. Sending, reply detection and drafts don't."],
   ["Do misses cost anything?", "No. If no email is found, or the lookup fails, you aren't charged."],
-  ["Can I use my own Icypeas key on Cloud?", "On Pro, yes. Add it in Connections (or with `meerko keys set icypeas`) and lookups run on your key, with no credits charged. On Free, lookups use Meerko's keys and your credits. Self-hosted, your own keys are always free."],
+  ["Can I use my own Icypeas key on Cloud?", "On Pro, yes. Add it in Settings (or with `meerko keys set icypeas`) and lookups run on your key, with no credits charged. On Free, lookups use Meerko's keys and your credits. Self-hosted, your own keys are always free."],
   ["What happens when I run out?", "Lookups stop until you add credits. Top up in Settings on any plan, in packs of 1,000 credits for $10. Sequences, reply detection and drafts keep running."],
   ["Do credits expire?", "Free and bought credits never expire. Pro's monthly credits roll over one month: what you don't use in the month they arrive is still yours the month after, then it lapses. Spending always uses the credits that lapse soonest first."],
   ["Is there a yearly plan?", "Yes: Pro is $490 a year, about $41 a month, with the same 4,900 credits arriving each month."],

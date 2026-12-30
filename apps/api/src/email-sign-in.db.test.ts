@@ -73,6 +73,10 @@ describe.skipIf(!process.env.DATABASE_URL)("sign-in links by email (db)", () => 
   });
 
   it("rejects a bad address", async () => {
-    expect((await post(open, "/auth/email/start", { email: "not-an-email" })).status).toBe(400);
+    for (const email of ["not-an-email", "name@example"]) {
+      const res = await post(open, "/auth/email/start", { email });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Enter a full email address, like name@company.com." });
+    }
   });
 });

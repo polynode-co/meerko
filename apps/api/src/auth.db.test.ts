@@ -55,7 +55,13 @@ describe.skipIf(!process.env.DATABASE_URL)("dashboard sign-in (db)", () => {
   it("refuses a callback from a browser that didn't start the sign-in", async () => {
     const back = await signIn({ sendNonce: false });
     expect(back.pathname).toBe("/login");
-    expect(back.searchParams.get("error")).toMatch(/another browser/);
+    expect(back.searchParams.get("error")).toBe("link_expired");
+  });
+
+  it("sends the sign-in page a code it knows, never Google's own text", async () => {
+    const codeFor = async (error: string) => new URL((await app.request(`https://api.example/auth/google/callback?error=${error}`)).headers.get("location")!).searchParams.get("error");
+    expect(await codeFor("access_denied")).toBe("cancelled");
+    expect(await codeFor("Call%20this%20number")).toBe("failed");
   });
 
   it("signs in, hands over one session, and ends it on logout", async () => {

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { MeerkoApiError, MeerkoClient } from "@meerko/sdk";
+import { MeerkoClient } from "@meerko/sdk";
 import { cookies } from "next/headers";
 import { apiUrl, NEXT_COOKIE, safeNext, setSessionCookie } from "@/lib/meerko";
 import { afterSignUp } from "@/lib/onboarding-routing";
@@ -16,8 +16,8 @@ export async function GET(request: NextRequest) {
   try {
     session = await new MeerkoClient({ apiUrl: apiUrl(), apiKey: "" }).exchangeAuthCode(code);
   } catch (err) {
-    const message = err instanceof MeerkoApiError ? err.message : `Can't reach the Meerko API at ${apiUrl()}`;
-    redirect(`/login?error=${encodeURIComponent(message)}`);
+    console.error("sign-in code exchange failed:", err);
+    redirect("/login?error=failed");
   }
   await setSessionCookie(session.token, new Date(session.expires_at));
   const store = await cookies();

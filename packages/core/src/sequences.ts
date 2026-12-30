@@ -61,7 +61,7 @@ function validate(input: Partial<SequenceInput>) {
   if (input.timezone && !isValidTimezone(input.timezone)) throw new SequenceError(`Unknown timezone "${input.timezone}"`);
   const start = input.windowStartHour ?? 9;
   const end = input.windowEndHour ?? 17;
-  if (start < 0 || end > 24 || start >= end) throw new SequenceError("The send window must satisfy 0 <= start < end <= 24");
+  if (start < 0 || end > 24 || start >= end) throw new SequenceError("Sending hours must end later than they start, between 0:00 and 24:00");
 }
 
 const stepRows = (sequenceId: string, steps: StepInput[]) =>

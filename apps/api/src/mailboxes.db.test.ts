@@ -89,9 +89,12 @@ describe.skipIf(!process.env.DATABASE_URL)("connecting mailboxes (db)", () => {
     expect(row).toMatchObject({ workspaceId: ws, provider: "outlook" });
     expect(box.decrypt(row!.encryptedRefreshToken!)).toBe("rt");
 
-    // A refusal on Microsoft's side goes back with the reason.
-    const refused = await withMs.request(`/oauth/microsoft/callback?error=access_denied&error_description=The%20user%20declined&state=${signIn.searchParams.get("state")}`);
-    expect(new URL(refused.headers.get("location")!).searchParams.get("gmail_error")).toMatch(/declined/);
+    // A refusal on Microsoft's side goes back in plain words, without Microsoft's code, and says whose it was.
+    const refused = await withMs.request(`/oauth/microsoft/callback?error=access_denied&error_description=AADSTS65004%3A%20User%20declined%20to%20consent&state=${signIn.searchParams.get("state")}`);
+    const to = new URL(refused.headers.get("location")!).searchParams;
+    expect(to.get("provider")).toBe("outlook");
+    expect(to.get("gmail_error")).toMatch(/permission to use this Outlook mailbox/);
+    expect(to.get("gmail_error")).not.toMatch(/AADSTS|Google|access_denied/);
   });
 
   it("checks the app password with Gmail, then stores it encrypted, signing in as the alias's account", async () => {
