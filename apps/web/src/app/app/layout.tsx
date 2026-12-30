@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { Sidebar } from "@/components/app/sidebar";
 import { TopBar } from "@/components/app/top-bar";
+import { connectAgents } from "@/lib/connect-agents";
 import { needYouCount } from "@/lib/inbox";
-import { load } from "@/lib/meerko";
+import { load, mcpUrl } from "@/lib/meerko";
+import { LISTED_MCP_URL } from "@/lib/official-listings";
 import { COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar-state";
 
 export const metadata: Metadata = { title: "Meerko", robots: { index: false } };
@@ -25,6 +27,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         userEmail={me.user?.email ?? null}
         mailboxNeedsReconnect={mailbox?.status === "error"}
         inboxCount={needYouCount(replies)}
+        agents={connectAgents(mcpUrl() === LISTED_MCP_URL)}
         credits={credits}
         initialCollapsed={collapsed}
       />

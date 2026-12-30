@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./button";
@@ -143,19 +143,31 @@ export function Menu({
 
 /**
  * A line of a Menu: a link with `href`, else a button. `checked` (true or false) makes it a pick with a tick, which
- * goes last when there's an `icon` too.
+ * goes last when there's an `icon` too. `newTab` opens the link beside the app, and says so with an arrow.
  */
-export function MenuItem({ icon, checked, href, onClick, disabled, danger = false, title, children }: { icon?: ReactNode; checked?: boolean; href?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; title?: string; children: ReactNode }) {
+export function MenuItem({ icon, checked, href, onClick, disabled, danger = false, title, newTab, children }: { icon?: ReactNode; checked?: boolean; href?: string; onClick?: () => void; disabled?: boolean; danger?: boolean; title?: string; newTab?: boolean; children: ReactNode }) {
   const look = `${menuRow} ${danger ? "text-kit-danger" : ""}`;
   const tick = checked ? <Check aria-hidden className="text-kit-success" /> : <span aria-hidden className="size-[15px] shrink-0" />;
   const body = (
     <>
       {icon ? <span className={danger ? "" : "text-kit-muted"}>{icon}</span> : checked !== undefined && tick}
-      <span className={`min-w-0 truncate ${icon && checked !== undefined ? "flex-1" : ""} ${icon && checked ? "font-semibold" : ""}`}>{children}</span>
+      <span className={`min-w-0 truncate ${newTab || (icon && checked !== undefined) ? "flex-1" : ""} ${icon && checked ? "font-semibold" : ""}`}>{children}</span>
       {icon && checked !== undefined && tick}
+      {newTab && (
+        <>
+          <span className="sr-only">(opens in a new tab)</span>
+          <ArrowUpRight aria-hidden className="!size-3.5 text-kit-dim" />
+        </>
+      )}
     </>
   );
   const role = checked === undefined ? "menuitem" : "menuitemradio";
+  if (href && newTab)
+    return (
+      <a href={href} target="_blank" rel="noopener" role={role} tabIndex={-1} title={title} onClick={onClick} className={look}>
+        {body}
+      </a>
+    );
   return href ? (
     <Link href={href} role={role} aria-checked={checked} tabIndex={-1} title={title} onClick={onClick} className={look}>
       {body}

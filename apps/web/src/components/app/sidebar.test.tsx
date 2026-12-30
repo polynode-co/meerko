@@ -3,11 +3,13 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OFFICIAL_LISTINGS } from "@/lib/official-listings";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar-state";
 
-const posthog = vi.hoisted(() => ({ __loaded: true, reset: vi.fn(), get_explicit_consent_status: vi.fn(() => "granted"), opt_in_capturing: vi.fn(), opt_out_capturing: vi.fn() }));
+const posthog = vi.hoisted(() => ({ __loaded: true, reset: vi.fn(), capture: vi.fn(), get_explicit_consent_status: vi.fn(() => "granted"), opt_in_capturing: vi.fn(), opt_out_capturing: vi.fn() }));
 const actions = vi.hoisted(() => ({ logout: vi.fn(async () => {}), switchWorkspace: vi.fn(async (_: FormData) => {}), createWorkspace: vi.fn(async () => null) }));
 const jar = vi.hoisted(() => ({ read: () => ({}) as Record<string, string> }));
+const server = vi.hoisted(() => ({ mcp: "" }));
 const api = vi.hoisted(() => ({
   me: async () => ({ user: { id: "u1", email: "you@north.example" }, workspace: { id: "1", name: "North" } }),
   listMailboxes: async () => [{ status: "active" }],
@@ -23,7 +25,7 @@ vi.mock("posthog-js", () => ({ default: posthog }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/app" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => (name in jar.read() ? { value: jar.read()[name] } : undefined) }) }));
 vi.mock("@/app/app/actions", () => actions);
-vi.mock("@/lib/meerko", () => ({ load: (fn: (c: typeof api) => unknown) => fn(api) }));
+vi.mock("@/lib/meerko", () => ({ mcpUrl: () => server.mcp, load: (fn: (c: typeof api) => unknown) => fn(api) }));
 vi.mock("@/components/analytics/posthog-identify", () => ({ PostHogIdentify: () => null }));
 
 const browserCookies = () => Object.fromEntries(document.cookie.split("; ").filter(Boolean).map((c) => c.split("=")));
@@ -48,6 +50,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   wide = true;
+  server.mcp = "https://api.meerko.ai/mcp";
   vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
   // jsdom hides popovers and can't show them.
   HTMLElement.prototype.showPopover = function () { this.style.display = "block"; };
@@ -85,7 +88,8 @@ describe("collapsing", () => {
   it("keeps every link's name for screen readers", async () => {
     document.cookie = `${SIDEBAR_COOKIE}=collapsed; path=/app`;
     await show(await load());
-    expect([...document.querySelectorAll("aside nav a")].map((a) => a.textContent)).toEqual(["Connect your agent", "Overview", "Inbox", "Leads", "Sequences", "Autopilot", "Connections", "Settings"]);
+    expect([...document.querySelectorAll("aside nav a")].map((a) => a.textContent)).toEqual(["Overview", "Inbox", "Leads", "Sequences", "Autopilot", "Connections", "Settings"]);
+    expect(named("Connect your agent")).toBeTruthy();
   });
 
   it("answers Cmd and Ctrl + B, but not while typing or on a phone", async () => {
@@ -162,6 +166,48 @@ describe("menus", () => {
     await press("End");
     await click(document.activeElement as HTMLElement);
     expect($("dialog[open] input[name=name]")).toBeTruthy();
+  });
+
+  describe("Connect your agent", () => {
+    const rows = () => [...document.querySelectorAll<HTMLAnchorElement>("[role=menu] a")];
+    const groups = () => Object.fromEntries([...document.querySelectorAll("[role=menu] [role=group]")].map((g) => [g.getAttribute("aria-label"), [...g.querySelectorAll("a")].map((a) => a.getAttribute("href"))]));
+    const setup = ["/claude-code#setup", "/codex#setup", "/cursor#setup", "/gemini#setup", "/mistral#setup"];
+
+    it("links the listings, the setup steps and all agents, in a new tab", async () => {
+      await show(await load());
+      named("Connect your agent").focus();
+      await press("ArrowDown");
+      expect(groups()).toEqual({ "Opens Meerko in": Object.values(OFFICIAL_LISTINGS), "Setup steps": setup });
+      expect(rows().at(-1)!.getAttribute("href")).toBe("/integrations");
+      expect(rows().every((a) => a.target === "_blank" && a.rel === "noopener")).toBe(true);
+      expect(document.activeElement).toBe(rows()[0]);
+      await press("End");
+      expect(document.activeElement).toBe(rows().at(-1));
+      await press("Escape");
+      expect(document.activeElement).toBe(named("Connect your agent"));
+    });
+
+    it("counts a click on a listing, and only on a listing", async () => {
+      await show(await load());
+      for (const [i, client] of ["claude", "chatgpt", "perplexity"].entries()) {
+        await click(named("Connect your agent"));
+        await click(rows()[i]);
+        expect(posthog.capture).toHaveBeenLastCalledWith("official_listing_clicked", { client, location: "sidebar" });
+      }
+      await click(named("Connect your agent"));
+      await click(rows()[3]);
+      expect(posthog.capture).toHaveBeenCalledTimes(3);
+    });
+
+    it("never sends a self-hosted install to the Cloud listings", async () => {
+      server.mcp = "http://localhost:8787/mcp";
+      await show(await load());
+      await click(named("Connect your agent"));
+      const own = "/docs/mcp-clients#values";
+      expect(groups()).toEqual({ "Setup steps": [own, own, own, ...setup] });
+      await click(rows()[0]);
+      expect(posthog.capture).not.toHaveBeenCalled();
+    });
   });
 
   it("shows an API key only what applies", async () => {

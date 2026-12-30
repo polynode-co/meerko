@@ -1,18 +1,20 @@
 "use client";
 
-import { ArrowRight, Bot, Inbox, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plug, Plus, Send, Settings, Sparkles, Table2, type LucideIcon } from "lucide-react";
+import { Bot, Inbox, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plug, Plus, Send, Settings, Table2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Workspace } from "@meerko/sdk";
 import { AccountMenu } from "@/components/app/account-menu";
+import { ConnectMenu } from "@/components/app/connect-menu";
 import { WorkspaceAvatar, WorkspaceSwitcher } from "@/components/app/workspace-switcher";
 import { buttonClass, focusRing } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/chip";
 import { Drawer } from "@/components/ui/dialog";
 import { Glow } from "@/components/ui/glow";
-import { Dot, Ticks } from "@/components/ui/marks";
+import { Dot } from "@/components/ui/marks";
 import { Tooltip } from "@/components/ui/tooltip";
+import type { ConnectAgent } from "@/lib/connect-agents";
 import { sidebarCookie } from "@/lib/sidebar-state";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; inbox?: boolean };
@@ -47,6 +49,8 @@ export interface SidebarProps {
   userEmail: string | null;
   mailboxNeedsReconnect: boolean;
   inboxCount: number;
+  /** The rows of "Connect your agent" (lib/connect-agents.ts). */
+  agents: ConnectAgent[];
   /** The balance is only for the phone's top bar. */
   credits: { enabled: boolean; balance: number | null };
 }
@@ -54,6 +58,15 @@ export interface SidebarProps {
 /** The sidebar's widths, its hairline included. The glow's cubes line up with that hairline. */
 const WIDE = 240;
 const RAIL = 65;
+
+/**
+ * How the open page's item differs from the rest, all of it: the row (its label) and the tile behind the icon, which is
+ * the only one of the two on the rail. Another look, e.g. a line at the left edge, is a change to these classes.
+ */
+const ITEM = {
+  selected: { row: "font-semibold", tile: "bg-kit-accent text-kit-ink" },
+  other: { row: "", tile: "text-kit-muted group-hover:text-kit-text" },
+};
 
 /** A row's words: on the rail only a screen reader gets them, and a Tooltip shows them. */
 const words = (collapsed: boolean) => (collapsed ? "sr-only" : "min-w-0 flex-1 truncate");
@@ -68,6 +81,7 @@ export function SidebarContent({
   userEmail,
   mailboxNeedsReconnect,
   inboxCount,
+  agents,
   credits,
   at,
   collapsed = false,
@@ -91,24 +105,13 @@ export function SidebarContent({
         onNavigate={onNavigate}
       />
 
+      <ConnectMenu agents={agents} collapsed={collapsed} />
+
       <nav
         aria-label="App"
         onClick={(e) => (e.target as HTMLElement).closest("a") && onNavigate?.()}
-        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3.5 pt-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <Tooltip label={collapsed && "Connect your agent"}>
-          <Link
-            href="/docs/quick-start"
-            className={`group relative mb-3 flex h-9 shrink-0 items-center gap-2.5 rounded-kit-sm border border-kit-line-strong bg-white pl-[3px] text-[14px] font-medium text-kit-text transition-colors hover:border-kit-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-kit-ink`}
-          >
-            <span aria-hidden className="grid size-7 shrink-0 place-items-center text-kit-accent-ink">
-              <Sparkles className="size-4" />
-            </span>
-            <span className={words(collapsed)}>Connect your agent</span>
-            {!collapsed && <ArrowRight aria-hidden className="mr-2.5 size-3.5 shrink-0 text-kit-muted transition-colors group-hover:text-kit-text" />}
-          </Link>
-        </Tooltip>
-
         {nav.map(({ section, items }) => (
           <div key={items[0].href} role={section && "group"} aria-label={section} className="shrink-0">
             {section && (
@@ -126,19 +129,21 @@ export function SidebarContent({
             <ul>
               {items.map((item) => {
                 const on = active(item);
+                const look = on ? ITEM.selected : ITEM.other;
                 const count = item.inbox ? inboxCount : 0;
                 const Icon = item.icon;
                 return (
-                  <li key={item.href} className={`border-t first:border-transparent ${collapsed ? "border-transparent" : "border-kit-line-soft"}`}>
+                  <li key={item.href}>
                     <Tooltip label={collapsed && (count > 0 ? `${item.label} · ${count}` : item.label)}>
                       <Link
                         href={item.href}
                         aria-current={on ? "page" : undefined}
-                        className={`group relative flex h-9 items-center gap-2.5 pl-1 text-[14px] text-kit-text transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kit-ink ${on ? "bg-kit-soft font-semibold" : "hover:bg-kit-nav-hover"}`}
+                        className={`group relative flex h-9 items-center gap-2.5 rounded-kit-sm pl-1 text-[14px] text-kit-text transition-colors hover:bg-kit-nav-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-kit-ink ${look.row}`}
                       >
-                        {on && <Ticks />}
-                        <span aria-hidden className={`relative grid size-7 shrink-0 place-items-center transition-colors ${on ? "bg-kit-accent text-kit-ink" : "text-kit-muted group-hover:text-kit-text"}`}>
-                          <Icon className="size-4" />
+                        <span aria-hidden className="relative grid size-7 shrink-0 place-items-center">
+                          <span className={`grid size-6 place-items-center transition-colors ${look.tile}`}>
+                            <Icon className="size-4" />
+                          </span>
                           {collapsed && count > 0 && (
                             <span className={`absolute -top-1 ${count > 9 ? "-right-4" : "-right-2"} flex rounded-full ring-2 ring-white`}>
                               <CountBadge>{count > 99 ? "99+" : count}</CountBadge>

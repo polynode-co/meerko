@@ -22,6 +22,7 @@ import { AgentHint, Callout, Notice } from "@/components/ui/notice";
 import { BulkBar, ListRow, Pagination, Table, TableEmpty, TableHead, Td, Th, Tr } from "@/components/ui/table";
 import { Segmented, Tabs } from "@/components/ui/tabs";
 import { Toast } from "@/components/ui/toast";
+import { connectAgents } from "@/lib/connect-agents";
 
 const stages = ["new", "contacted", "replied", "meeting", "won", "lost"];
 const people = [
@@ -35,7 +36,7 @@ const workspaces = [
   { id: "2", name: "Harbor", role: "owner" as const, current: false },
   { id: "3", name: "Field", role: "member" as const, current: false },
 ];
-const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, credits: { enabled: true, balance: 640 } };
+const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, agents: connectAgents(true), credits: { enabled: true, balance: 640 } };
 const longName = "North and Harbor Growth Partners International";
 const sidebars: (SidebarProps & { title: string; collapsed?: boolean })[] = [
   { ...sidebar, title: "Open" },
@@ -48,7 +49,7 @@ const sidebars: (SidebarProps & { title: string; collapsed?: boolean })[] = [
     mailboxNeedsReconnect: true,
     inboxCount: 120,
   },
-  { ...sidebar, title: "API key", workspace: "Self-hosted", workspaces: [{ ...workspaces[0], name: "Self-hosted" }], userEmail: null, inboxCount: 0, credits: { enabled: false, balance: null } },
+  { ...sidebar, title: "Self-hosted, API key", agents: connectAgents(false), workspace: "Self-hosted", workspaces: [{ ...workspaces[0], name: "Self-hosted" }], userEmail: null, inboxCount: 0, credits: { enabled: false, balance: null } },
   { ...sidebar, title: "Rail", collapsed: true },
   { ...sidebar, title: "Rail, warning", collapsed: true, mailboxNeedsReconnect: true, inboxCount: 120 },
 ];
@@ -407,6 +408,10 @@ export function KitSheet() {
               <MenuItem icon={<Trash2 />} danger>
                 Delete
               </MenuItem>
+              <MenuDivider />
+              <MenuItem icon={<BrandLogo brand="claude" />} href="/integrations" newTab>
+                Opens a new tab
+              </MenuItem>
             </Menu>
             <Menu trigger={<MoreHorizontal />} label="More" variant="ghost" align="start">
               <MenuItem icon={<Pencil />}>Rename</MenuItem>
@@ -442,7 +447,7 @@ export function KitSheet() {
           </div>
         </Section>
 
-        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher · app/account-menu · ui/tooltip">
+        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher · app/connect-menu · app/account-menu · ui/tooltip">
           <div className="flex flex-wrap gap-4">
             {sidebars.map((s) => (
               <SidebarSample key={s.title} {...s} />

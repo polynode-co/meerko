@@ -23,6 +23,7 @@ const brands = {
   cursor: "/logos/agents/cursor.svg",
   gemini: "/logos/agents/gemini.svg",
   perplexity: "/logos/agents/perplexity.svg",
+  mistral: "/logos/agents/mistral.svg",
   google: "/logos/onboarding/google.png",
   gmail: "/logos/integrations/gmail.png",
   outlook: "/logos/integrations/outlook.png",

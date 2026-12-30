@@ -267,7 +267,7 @@ export default function PrivacyPage() {
 
       <Section n={11} id="cookies" title="Cookies">
         <p>
-          The cookies needed to sign you in, and one analytics cookie from PostHog. No advertising cookies. In the EU, the EEA, the
+          The cookies needed to sign you in, two that remember a choice you made (in the cookie banner, and collapsing the dashboard&apos;s sidebar), and one analytics cookie from PostHog. No advertising cookies. In the EU, the EEA, the
           UK and Switzerland we only set the analytics cookie if you accept it in the cookie banner; elsewhere it&apos;s set on your
           first visit, and you can turn it off with &ldquo;Cookie settings&rdquo;. If you say no, PostHog still counts your visit without storing anything in your browser:
           it recognises the same visitor for one day from a hash of the IP address and browser, salted daily on PostHog&apos;s
@@ -285,6 +285,7 @@ export default function PrivacyPage() {
             ["ph_<key>_posthog", "PostHog analytics (in the EU, EEA, UK and Switzerland only if you accept): recognises the same browser across visits (also kept in local storage)", "1 year"],
             ["__ph_opt_in_out_<key>", "Remembers your cookie banner choice, so we don't ask again", "1 year"],
             ["meerko_signin_nonce", "Ties a Google sign-in to the browser that started it, so nobody can sign you in to their account", "10 minutes"],
+            ["meerko_sidebar", "Remembers that you collapsed the dashboard's sidebar", "1 year"],
           ]}
         />
       </Section>
