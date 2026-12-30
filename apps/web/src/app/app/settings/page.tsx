@@ -23,6 +23,7 @@ import { Chip, StatusChip } from "@/components/ui/chip";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
 import { connectCtas } from "@/lib/assistant-pages";
+import { mailLogo } from "@/lib/connection-logos";
 import { countryName } from "@/lib/country-name";
 import { load, mcpUrl, publicApiUrl } from "@/lib/meerko";
 import { headBand, row, rowSub, rowTitle, SectionHead } from "./parts";
@@ -141,10 +142,12 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
                 )}
                 {mailboxes.map((m) => {
                   const limit = m.rampDay ? `${m.effectiveLimit}/day` : `${m.dailyLimit}/day`;
+                  // What's wrong with it takes the place of these.
+                  const about = m.heldAt || m.lastError ? "" : [m.displayName, m.servers && `via ${m.servers.imap.host}`, m.login && `signs in as ${m.login}`].filter(Boolean).join(" · ");
                   return (
                     <div key={m.id} className={`flex min-h-[70px] flex-wrap items-center gap-y-2.5 py-3.5 ${row}`}>
                       <span className="flex w-full min-w-0 items-start gap-3.5 @[740px]:w-auto @[740px]:flex-1 @[740px]:items-center">
-                        <IconTile icon={Mail} />
+                        <IconTile icon={Mail} {...mailLogo(m, `${m.email} ${about}`)} />
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className={`break-words ${rowTitle}`}>{m.email}</span>
                           {m.heldAt ? (
@@ -154,11 +157,7 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
                           ) : m.lastError ? (
                             <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{m.lastError}</span>
                           ) : (
-                            (m.displayName || m.login || m.servers) && (
-                              <span className={`break-words ${rowSub}`}>
-                                {[m.displayName, m.servers && `via ${m.servers.imap.host}`, m.login && `signs in as ${m.login}`].filter(Boolean).join(" · ")}
-                              </span>
-                            )
+                            about && <span className={`break-words ${rowSub}`}>{about}</span>
                           )}
                         </span>
                       </span>
@@ -199,7 +198,7 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
                             )}
                           </>
                         }
-                        after={<DisconnectMailbox mailboxId={m.id} email={m.email} limit={limit} />}
+                        after={<DisconnectMailbox mailbox={{ id: m.id, email: m.email, provider: m.provider, servers: m.servers }} limit={limit} />}
                       />
                     </div>
                   );

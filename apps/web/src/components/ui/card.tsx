@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandLogo, type Brand } from "./brand";
 import { focusRing } from "./button";
 
 /** A white box on a hairline: the container of most things. */
@@ -50,11 +51,16 @@ export function StatTile({ label, value, note, href }: { label: ReactNode; value
   );
 }
 
-/** An icon on a soft square: in front of a row, or over a small empty state. */
-export function IconTile({ icon: Icon, size = 34 }: { icon: LucideIcon; size?: 32 | 34 }) {
+const tileSizes = { 30: "size-[30px] text-kit-muted", 32: "size-8 text-kit-muted", 34: "size-[34px] text-kit-text" };
+
+/**
+ * An icon on a soft square: in front of a row, or over a small empty state. `brand` puts that product's logo in the
+ * icon's place, with a `label` when the text beside it doesn't name it (lib/connection-logos.ts decides both).
+ */
+export function IconTile({ icon: Icon, brand, label, size = 34 }: { icon: LucideIcon; brand?: Brand; label?: string; size?: keyof typeof tileSizes }) {
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-kit-sm bg-kit-soft ${size === 32 ? "size-8 text-kit-muted" : "size-[34px] text-kit-text"}`}>
-      <Icon className={size === 32 ? "size-4" : "size-[17px]"} />
+    <span aria-hidden={brand && label ? undefined : true} className={`grid shrink-0 place-items-center rounded-kit-sm bg-kit-soft ${tileSizes[size]}`}>
+      {brand ? <BrandLogo brand={brand} label={label} size={size === 34 ? 17 : 16} /> : <Icon className={size === 34 ? "size-[17px]" : "size-4"} />}
     </span>
   );
 }

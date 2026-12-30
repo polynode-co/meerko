@@ -1,5 +1,6 @@
 import type { EnrichCost, FoundVia, Icp, SignupAgent } from "@meerko/sdk";
 import { firstPrompts } from "@meerko/sdk/first-prompts";
+import { knownAi } from "@/lib/connection-logos";
 import { PER_PRESS, priceText, shortText } from "@/lib/enrich-cost";
 
 // The full-page onboarding after sign-up (app/onboarding): its pages, the options on the three question pages, and
@@ -52,14 +53,11 @@ export const AGENT_CHOICES: Choice<AgentChoice>[] = [
 
 export const agentLabel = (a: AgentChoice) => AGENT_CHOICES.find((c) => c.value === a)?.label ?? a;
 
-/** The AI an OAuth app's registered name points at ("ChatGPT", "Claude Code"…), if it's one we know. */
+/** The AI an OAuth app's registered name points at ("ChatGPT", "Claude Code"…), if it's one of the choices above. */
 export function agentOf(appName: string | undefined): AgentChoice | null {
-  const n = appName?.toLowerCase() ?? "";
-  if (!n) return null;
-  if (n.includes("claude code")) return "claude_code";
-  if (n.includes("claude")) return "claude";
-  if (n.includes("chatgpt") || n.includes("openai")) return "chatgpt";
-  return (["codex", "cursor", "gemini", "grok"] as const).find((a) => n.includes(a)) ?? null;
+  const brand = knownAi(appName ?? "")?.brand;
+  // Duet works through the person's Claude account.
+  return brand === "claude_duet" ? "claude" : (AGENT_CHOICES.find((c) => c.value === brand)?.value ?? null);
 }
 
 export const PERSONAS = ["founders", "sales", "marketing", "product", "ops_finance", "hr", "agencies", "other"] as const;

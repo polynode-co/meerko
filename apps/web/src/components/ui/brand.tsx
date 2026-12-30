@@ -24,18 +24,34 @@ const brands = {
   gemini: "/logos/agents/gemini.svg",
   perplexity: "/logos/agents/perplexity.svg",
   mistral: "/logos/agents/mistral.svg",
+  claude_duet: "/logos/agents/claude-duet.svg",
+  grok: "/logos/agents/grok.svg",
+  vscode: "/logos/agents/vscode.png",
+  antigravity: "/logos/agents/antigravity.png",
+  lm_studio: "/logos/agents/lmstudio.svg",
+  windsurf: "/logos/agents/windsurf.svg",
+  openclaw: "/logos/agents/openclaw.png",
+  raycast: "/logos/agents/raycast.svg",
+  n8n: "/logos/agents/n8n.png",
+  cline: "/logos/agents/cline.svg",
+  goose: "/logos/agents/goose.png",
+  hermes: "/logos/agents/hermes.png",
+  muse: "/logos/agents/muse.svg",
+  make: "/logos/agents/make.png",
   google: "/logos/onboarding/google.png",
   gmail: "/logos/integrations/gmail.png",
   outlook: "/logos/integrations/outlook.png",
+  zoho: "/logos/integrations/zoho.svg",
+  fastmail: "/logos/integrations/fastmail.svg",
   slack: "/logos/integrations/slack.png",
   hubspot: "/logos/hubspot.svg",
 } as const;
 export type Brand = keyof typeof brands;
 
-/** Another product's mark, for a button or a row that names it. */
-export function BrandLogo({ brand, size = 16 }: { brand: Brand; size?: number }) {
+/** Another product's mark, for a button or a row that names it. `label` is for a row whose text doesn't. */
+export function BrandLogo({ brand, size = 16, label = "" }: { brand: Brand; size?: number; label?: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- a small mark; next/image adds nothing here
-  return <img src={brands[brand]} alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 object-contain" />;
+  return <img src={brands[brand]} alt={label}width={size} height={size} style={{ width: size, height: size }} className="shrink-0 object-contain" />;
 }
 
 /** GitHub mark (lucide dropped brand icons in v1). Path from GitHub's octicons, MIT. */

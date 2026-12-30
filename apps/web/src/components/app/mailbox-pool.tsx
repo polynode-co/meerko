@@ -4,15 +4,15 @@ import { Check, CircleCheck, CircleDashed, CirclePause, Globe, Mail, RefreshCw, 
 import { useState, useTransition } from "react";
 import type { DomainHealth, Mailbox, MailboxAssignment, SequencePool } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
-import { BrandLogo } from "@/components/ui/brand";
 import { Button, focusRing } from "@/components/ui/button";
-import { Card, CardHead } from "@/components/ui/card";
+import { Card, CardHead, IconTile } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { checkClass } from "@/components/ui/choice";
 import { Details } from "@/components/ui/details";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { labelClass } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { mailLogo } from "@/lib/connection-logos";
 
 const { updatePool } = actions;
 
@@ -41,15 +41,6 @@ function MailboxChip({ status, rampDay, held }: { status: "active" | "error"; ra
     <Chip tone="success" icon={CircleCheck}>
       ready
     </Chip>
-  );
-}
-
-/** The provider's mark: Gmail's or Outlook's, an envelope for anything else. */
-function MailIcon({ provider }: { provider?: Mailbox["provider"] }) {
-  return (
-    <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-kit-sm bg-kit-soft text-kit-muted">
-      {provider === "gmail" || provider === "gmail_imap" ? <BrandLogo brand="gmail" /> : provider === "outlook" ? <BrandLogo brand="outlook" /> : <Mail className="size-4" />}
-    </span>
   );
 }
 
@@ -116,7 +107,6 @@ export function MailboxPoolCard({
   const [editing, setEditing] = useState(false);
   const poolDomains = domains.filter((d) => pool.mailboxes.some((m) => domainOf(m.email) === d.domain));
   const total = Math.max(pool.capacityToday, 1);
-  const providerOf = (id: string) => mailboxes.find((m) => m.id === id)?.provider;
   const assignmentText =
     (pool.assignment === "even" ? "New leads are split evenly across the mailboxes." : "New leads go to the mailbox with the most room today.") +
     " Follow-ups always come from the lead's mailbox, in the same thread. If a mailbox needs reconnecting, its leads wait; the others keep sending.";
@@ -165,7 +155,7 @@ export function MailboxPoolCard({
       <ul>
         {pool.mailboxes.map((m) => (
           <li key={m.id} className="flex items-center gap-3 border-b border-kit-line px-4 py-3 last:border-0">
-            <MailIcon provider={providerOf(m.id)} />
+            <IconTile icon={Mail} size={30} {...mailLogo(mailboxes.find((x) => x.id === m.id), m.email)} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-[14px] font-medium text-kit-text" title={m.email}>
                 {m.email}
@@ -246,7 +236,7 @@ function EditPoolModal({
                     className={`flex cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1.5 border-kit-line px-3 py-2.5 transition-colors hover:bg-kit-surface [&:not(:first-child)]:border-t ${on ? "bg-kit-surface" : ""}`}
                   >
                     <input type="checkbox" checked={on} onChange={() => toggle(m.id)} className={checkClass} />
-                    <MailIcon provider={m.provider} />
+                    <IconTile icon={Mail} size={30} {...mailLogo(m, m.email)} />
                     <span className="min-w-0 flex-1 truncate text-[14px] text-kit-text max-sm:basis-[60%]" title={m.email}>
                       {m.email}
                     </span>

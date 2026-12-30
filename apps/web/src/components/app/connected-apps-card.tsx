@@ -12,6 +12,7 @@ import { Card, headLink, IconTile } from "@/components/ui/card";
 import { CopyField } from "@/components/ui/copy";
 import { Details } from "@/components/ui/details";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { knownAi } from "@/lib/connection-logos";
 import type { ListedClient } from "@/lib/official-listings";
 
 const { disconnectApp } = actions;
@@ -45,7 +46,7 @@ export function ConnectedAppsCard({
         {apps.map((a) => (
           <div key={a.id} className={`flex flex-wrap items-center gap-y-2 py-3 ${row}`}>
             <span className="flex min-w-0 items-center gap-3.5 max-sm:w-full sm:flex-1">
-              <IconTile icon={Bot} />
+              <IconTile icon={Bot} brand={knownAi(a.name)?.brand} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className={rowTitle}>{a.name}</span>
                 <span className={`break-words ${rowSub}`}>
