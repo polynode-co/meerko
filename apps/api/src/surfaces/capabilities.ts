@@ -390,10 +390,10 @@ export const CAPABILITIES: Capability[] = [
   {
     id: "update-sequence",
     summary: "Change a sequence's steps, mailboxes or sending window",
-    routes: ["updateSequence"],
-    web: { supported: [action("updatePool")], note: "Only the mailbox pool; steps and window can't be edited yet" },
+    routes: ["updateSequence", "checkSequenceUpdate"],
+    web: { supported: [action("updatePool"), action("updateSequenceEmails"), action("checkSequenceEmails")], note: "The emails and the mailbox pool; the name and the window can't be edited yet" },
     mcp: yes("manage_sequence"),
-    cli: { missing: "No `meerko sequences update`" },
+    cli: yes("sequences update"),
     api: API,
   },
   {
@@ -616,6 +616,24 @@ export const CAPABILITIES: Capability[] = [
     web: yes(page("sequences/[id]/page.tsx"), action("approveEmails"), onboarding("approveAndStart")),
     mcp: yes("list_sequences", "approve_emails"),
     cli: yes("sequences pending", "sequences approve"),
+    api: API,
+  },
+  {
+    id: "edit-email",
+    summary: "Change one person's email before it goes; it then waits for approval",
+    routes: ["editEmail"],
+    web: yes(action("editEmail")),
+    mcp: yes("manage_sequence"),
+    cli: yes("sequences edit-email"),
+    api: API,
+  },
+  {
+    id: "refuse-email",
+    summary: "Don't send: stop one person in a sequence, or undo it",
+    routes: ["refuseEmail", "restoreEmail"],
+    web: yes(action("refuseEmail"), action("restoreEmail")),
+    mcp: yes("manage_sequence"),
+    cli: yes("sequences dont-send"),
     api: API,
   },
   {

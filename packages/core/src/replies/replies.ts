@@ -26,6 +26,7 @@ import { addressOf, bodyText, header, stripQuoted } from "../mail/parse.ts";
 import { markMailboxError } from "../mailboxes.ts";
 import { EncryptionNotConfiguredError, type SecretBox } from "../provider-keys.ts";
 import { advanceStage } from "../pipeline.ts";
+import { canStillBeEmailed } from "../sending/next-email.ts";
 import { unsubscribe } from "../sending/sender.ts";
 import { NotFoundError } from "../tables.ts";
 import { AGENT_INTENTS, classifyByRules, type AgentIntent, type RuleIntent } from "./classify.ts";
@@ -445,14 +446,13 @@ async function stopPerson(
   state: "replied" | "bounced",
   includeCompleted = false,
 ) {
-  const states = includeCompleted ? sql`('active', 'completed')` : sql`('active')`;
   await db
     .update(enrollments)
     .set({ state, nextSendAt: null })
     .where(
       and(
         eq(enrollments.email, email),
-        sql`${enrollments.state} in ${states}`,
+        includeCompleted ? sql`(${enrollments.state} = 'completed' or ${canStillBeEmailed()})` : canStillBeEmailed(),
         sql`${enrollments.sequenceId} in (select id from ${sequences} where ${sequences.workspaceId} = ${workspaceId})`,
       ),
     );

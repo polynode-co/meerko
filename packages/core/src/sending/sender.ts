@@ -28,25 +28,18 @@ import { isPolicyRejection, recordRejection } from "./mailbox-hold.ts";
 import { EncryptionNotConfiguredError, type SecretBox } from "../provider-keys.ts";
 import { advanceStage } from "../pipeline.ts";
 import { reassignUnsent } from "../sequences.ts";
-import { renderTemplate } from "../template.ts";
+import { canStillBeEmailed, emailVersion, isApproved, nextEmail } from "./next-email.ts";
 import { rampState } from "./ramp.ts";
 import { nextWindowStart, type SendWindow } from "./window.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 
 /**
- * Due work the sender may take: in a workspace that approves sequence emails, only the step a person approved.
+ * Due work the sender may take: in a workspace that approves sequence emails, only an email a person approved.
  * Needs `sequences` and `workspaces` joined.
  */
-export const sendable = () => or(eq(workspaces.approveSequenceEmails, false), sql`${enrollments.approvedStep} = ${enrollments.nextStep}`)!;
+export const sendable = () => or(eq(workspaces.approveSequenceEmails, false), isApproved())!;
 
-/** The subject and body of an enrollment's next email, as the lead will get it. Follow-ups reply to the first subject. */
-export function renderEmail(steps: { subject: string | null; body: string }[], stepIndex: number, data: Record<string, unknown>) {
-  const step = steps[stepIndex];
-  if (!step) return null;
-  const firstSubject = renderTemplate(steps[0]!.subject ?? "", data);
-  return { subject: stepIndex === 0 ? firstSubject : `Re: ${firstSubject}`, body: renderTemplate(step.body, data) };
-}
 /** Sends from one mailbox are 3-7 minutes apart, so they don't look automated. */
 const MIN_GAP_MS = 3 * 60_000;
 const GAP_JITTER_MS = 4 * 60_000;
@@ -94,7 +87,7 @@ export async function unsubscribe(db: Db, workspaceId: string, email: string) {
       .where(
         and(
           eq(enrollments.email, address),
-          eq(enrollments.state, "active"),
+          canStillBeEmailed(),
           sql`${enrollments.sequenceId} in (select id from ${sequences} where ${sequences.workspaceId} = ${workspaceId})`,
         ),
       );
@@ -173,7 +166,7 @@ async function sendNextForMailbox(db: Db, deps: SenderDeps, mailboxId: string, n
   return db.transaction(async (tx) => {
     // Claim the oldest due enrollment for this mailbox; other workers skip it.
     const [claimed] = await tx
-      .select({ enrollment: enrollments, sequence: sequences })
+      .select({ enrollment: enrollments, sequence: sequences, approves: workspaces.approveSequenceEmails })
       .from(enrollments)
       .innerJoin(sequences, eq(enrollments.sequenceId, sequences.id))
       .innerJoin(workspaces, eq(sequences.workspaceId, workspaces.id))
@@ -229,7 +222,13 @@ async function sendNextForMailbox(db: Db, deps: SenderDeps, mailboxId: string, n
     }
 
     const unsubUrl = new URL(`/u/${createUnsubscribeToken(deps.box!, seq.workspaceId, en.email)}`, deps.publicUrl).toString();
-    const { subject, body } = renderEmail(steps, en.nextStep, row.data)!;
+    const { subject, body } = nextEmail(steps, en, row.data)!;
+    // The last check, whatever changed it: only the email that was approved goes out. Without the sequence's lock, a list
+    // read at this moment could miss the change, so it counts as a little later.
+    if (claimed.approves && en.approvedText && en.approvedText !== emailVersion(en.nextStep, { subject, body })) {
+      await tx.update(enrollments).set({ approvedStep: null, approvedText: null, emailChangedAt: sql`clock_timestamp() + interval '5 seconds'` }).where(eq(enrollments.id, en.id));
+      return "none";
+    }
     const lastMessageId = en.messageIds.at(-1);
     const { raw, messageId } = buildMime({
       from: { email: mailbox.email, name: mailbox.displayName },
@@ -282,6 +281,10 @@ async function sendNextForMailbox(db: Db, deps: SenderDeps, mailboxId: string, n
       .update(enrollments)
       .set({
         nextStep: en.nextStep + 1,
+        approvedText: null,
+        // The edited subject stays: the follow-ups reply to it.
+        editedBody: null,
+        editedStep: null,
         // Over IMAP the ids can be missing until the reply tick finds the sent copy.
         gmailThreadId: sent.threadId ?? en.gmailThreadId,
         messageIds: [...en.messageIds, sent.rfcMessageId ?? messageId],

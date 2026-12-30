@@ -1,10 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { createDb, creditLedger, enrichmentClaims, enrichmentRuns, eq, tableRows, workspaces, type Db } from "@meerko/db";
+import { createDb, creditLedger, enrichmentClaims, enrichmentRuns, eq, mailboxes, tableRows, workspaces, type Db } from "@meerko/db";
 import { getBalance, grantCredits } from "./credits.ts";
+import { approveEmails, pendingEmails } from "./approvals.ts";
 import { enrichCost, enrichRows } from "./enrich.ts";
 import type { EnrichmentProvider } from "./enrichment/types.ts";
-import { createTable, insertRows, queryRows } from "./tables.ts";
+import { createSequence, enrollRows, setSequenceStatus } from "./sequences.ts";
+import { createTable, insertRows, queryRows, updateRows } from "./tables.ts";
 
 // Needs Postgres: `pnpm db:up && pnpm db:migrate`, then run with DATABASE_URL set.
 describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
@@ -45,6 +47,27 @@ describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
 
   const rowsByName = async () =>
     Object.fromEntries((await queryRows(db, workspaceId, tableId)).map((r) => [r.data.first_name, r.data]));
+
+  it("an approved email that uses what was just found waits for approval again; one that doesn't stays approved (#332)", async () => {
+    await insertRows(db, workspaceId, tableId, [{ first_name: "Vera", email: "vera@x.example", email_verification: "old" }]);
+    const vera = (await queryRows(db, workspaceId, tableId)).find((r) => r.data.first_name === "Vera")!;
+    await grantCredits(db, workspaceId, 100, "test");
+    const [mailbox] = await db.insert(mailboxes).values({ workspaceId, provider: "gmail", email: "me@example.com", encryptedRefreshToken: "x" }).returning();
+    const approved = async (body: string) => {
+      const { id } = await createSequence(db, workspaceId, { tableId, mailboxIds: [mailbox!.id], name: body, steps: [{ subject: "Hi", body }] });
+      await enrollRows(db, workspaceId, id, { filter: { first_name: "Vera" }, });
+      // Enrolling needs a value; it's gone by the time the email is approved.
+      await updateRows(db, workspaceId, tableId, [{ id: vera.id, data: { email_verification: null } }]);
+      await setSequenceStatus(db, workspaceId, id, "active");
+      expect((await approveEmails(db, workspaceId, { sequenceId: id })).approved).toBe(1);
+      return id;
+    };
+    const uses = await approved("Checked: {{email_verification}}");
+    const plain = await approved("Hello {{first_name}}");
+    await enrichRows(db, workspaceId, tableId, [provider], { fields: ["email_verification"], limit: 25 }, { enabled: true });
+    expect((await pendingEmails(db, workspaceId, { sequenceId: uses })).emails.map((e) => e.body)).toEqual(["Checked: probable"]);
+    expect((await pendingEmails(db, workspaceId, { sequenceId: plain })).total).toBe(0);
+  });
 
   it("writes results, charges only for hits, reuses high-certainty verdicts and skips done rows", async () => {
     await grantCredits(db, workspaceId, 100, "test");

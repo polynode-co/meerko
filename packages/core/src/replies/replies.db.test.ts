@@ -7,6 +7,7 @@ import { runSendTick } from "../sending/sender.ts";
 import { pipelineSummary } from "../pipeline.ts";
 import { createSequence, deleteSequence, enrollRows, sequenceStats, setSequenceStatus } from "../sequences.ts";
 import { createTable, insertRows } from "../tables.ts";
+import { pendingEmails, refuseEmail, restoreEmail } from "../approvals.ts";
 import { approveDraft, discardDraft, draftReply, listDrafts } from "./drafts.ts";
 import { classifyReply, listReplies, ReplyError, runReplyTick } from "./replies.ts";
 import { unsubscribe } from "../sending/sender.ts";
@@ -139,6 +140,16 @@ describe.skipIf(!process.env.DATABASE_URL)("reply detection (db)", () => {
     expect(await listReplies(db, ws)).toEqual([]);
     expect((await listReplies(db, ws, { intent: "interested" })).length).toBe(1);
     expect((await sequenceStats(db, ws, seqId)).states).toMatchObject({ replied: 1 });
+  });
+
+  it("a person told not to be emailed who then replies can't be put back (#332)", async () => {
+    const [pia] = (await db.select().from(enrollments).where(eq(enrollments.sequenceId, otherSeqId))).filter((e) => e.email === "pia@slalom.example");
+    await refuseEmail(db, ws, pia!.id);
+    deliver({ from: "Pia Moll <pia@slalom.example>", thread: threadOf["pia@slalom.example"]!, text: "Yes, let's talk Tuesday." });
+    await scan();
+    expect(await stateOf("pia@slalom.example", otherSeqId)).toBe("replied");
+    await expect(restoreEmail(db, ws, pia!.id)).rejects.toThrow();
+    expect((await pendingEmails(db, ws, { sequenceId: otherSeqId })).emails).toEqual([]);
   });
 
   it("keeps a reply's conversation and its count once its sequence is deleted", async () => {

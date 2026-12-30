@@ -7,9 +7,11 @@ import {
   gte,
   inArray,
   isNotNull,
+  isNull,
   mailboxes,
   messages,
   ne,
+  or,
   sequenceMailboxes,
   sequenceSteps,
   sequences,
@@ -24,12 +26,16 @@ import {
 } from "@meerko/db";
 import { onlyForAddress } from "./sending/copies.ts";
 import { rampState } from "./sending/ramp.ts";
-import { changedPositions } from "./sending/text.ts";
+import { isApproved, isHeld, waitsAgain } from "./sending/next-email.ts";
+import { stepChanges, stepsVersion } from "./sending/text.ts";
 import { isValidTimezone } from "./sending/window.ts";
 import { getTable, NotFoundError } from "./tables.ts";
 import { renderTemplate, templateVars } from "./template.ts";
 
 export class SequenceError extends Error {}
+
+/** What the caller read isn't what there is now: they read it again before changing it. */
+export class ChangedError extends SequenceError {}
 
 export interface StepInput {
   subject?: string | null;
@@ -129,7 +135,7 @@ export async function getSequence(db: Db, workspaceId: string, id: string) {
     db.select().from(sequenceSteps).where(eq(sequenceSteps.sequenceId, id)).orderBy(asc(sequenceSteps.position)),
     poolOf(db, id),
   ]);
-  return { ...seq, mailboxIds, steps };
+  return { ...seq, mailboxIds, steps, stepsVersion: stepsVersion(steps) };
 }
 
 export function listSequences(db: Db, workspaceId: string) {
@@ -150,16 +156,44 @@ export function listSequences(db: Db, workspaceId: string) {
     .orderBy(sequences.createdAt);
 }
 
+export type SequencePatch = Partial<Omit<SequenceInput, "tableId">> & {
+  /** With `steps`: the stepsVersion that was read. Steps that changed since aren't saved over. */
+  stepsVersion?: string;
+};
+
 /**
  * Edits a sequence. Steps can't change while it's active, so in-flight emails stay consistent. An approval is for the
- * text that was read: leads whose next email changes wait again, and `waitingAgain` counts them.
+ * text that was read: leads whose next email changes wait again, and `waitingAgain` counts them. An email edited for one
+ * person keeps its own text.
  */
-export async function updateSequence(db: Db, workspaceId: string, id: string, input: Partial<Omit<SequenceInput, "tableId">>) {
+export async function updateSequence(db: Db, workspaceId: string, id: string, input: SequencePatch) {
+  const { waitingAgain, pool } = await applyUpdate(db, workspaceId, id, input);
+  // Leads not emailed yet move off mailboxes that left the pool; leads mid-thread stay on theirs.
+  if (pool) await reassignUnsent(db, workspaceId, id);
+  return { ...(await getSequence(db, workspaceId, id)), waitingAgain };
+}
+
+/** What updateSequence would answer as `waitingAgain`. It makes the same change and takes it back, so nothing is saved. */
+export async function checkSequenceUpdate(db: Db, workspaceId: string, id: string, input: SequencePatch) {
+  let waitingAgain = 0;
+  const undo = new Error("Only counting");
+  await db
+    .transaction(async (tx) => {
+      ({ waitingAgain } = await applyUpdate(tx as unknown as Db, workspaceId, id, input));
+      throw undo;
+    })
+    .catch((err) => {
+      if (err !== undo) throw err;
+    });
+  return { waitingAgain };
+}
+
+async function applyUpdate(db: Db, workspaceId: string, id: string, input: SequencePatch) {
   const seq = await getSequence(db, workspaceId, id);
   validate({ ...input, windowStartHour: input.windowStartHour ?? seq.windowStartHour, windowEndHour: input.windowEndHour ?? seq.windowEndHour });
   const pool = input.mailboxIds ? await assertMailboxes(db, workspaceId, input.mailboxIds) : null;
   const waitingAgain = await db.transaction(async (tx) => {
-    const { steps, mailboxIds: _, ...fields } = input;
+    const { steps, mailboxIds: _, stepsVersion: read, ...fields } = input;
     // Starting and approving wait for this lock, so neither slips in between the old text and the new one.
     const [locked] = await tx.select({ status: sequences.status }).from(sequences).where(eq(sequences.id, id)).for("no key update");
     if (!locked) throw new NotFoundError(`Sequence ${id} not found`);
@@ -168,20 +202,32 @@ export async function updateSequence(db: Db, workspaceId: string, id: string, in
     if (Object.keys(fields).length) await tx.update(sequences).set(fields).where(eq(sequences.id, id));
     if (steps) {
       const before = await tx.select().from(sequenceSteps).where(eq(sequenceSteps.sequenceId, id)).orderBy(asc(sequenceSteps.position));
+      if (read !== undefined && read !== stepsVersion(before)) throw new ChangedError("The emails of this sequence changed after you opened them. Read them again before saving.");
       const after = stepRows(id, steps);
       await tx.delete(sequenceSteps).where(eq(sequenceSteps.sequenceId, id));
       await tx.insert(sequenceSteps).values(after);
-      const changed = changedPositions(before, after);
-      if (changed.length) {
+      const { subject, bodies, moved } = stepChanges(before, after);
+      if (subject || bodies.length || moved.length) {
+        const at = (positions: number[]) => (positions.length ? inArray(enrollments.nextStep, positions) : sql`false`);
+        const changed = and(
+          eq(enrollments.sequenceId, id),
+          or(
+            at(moved),
+            and(at(bodies), sql`${enrollments.editedStep} is distinct from ${enrollments.nextStep}`),
+            ...(subject ? [and(isNull(enrollments.editedSubject), sql`${enrollments.nextStep} < ${after.length}`)] : []),
+          ),
+        );
         // An email on its way out holds its lead's row: this waits for it, and the lead has moved on by then. Also in a
         // workspace that sends on its own, so no old approval is left if it goes back to approving.
-        const takenBack = await tx
-          .update(enrollments)
-          .set({ approvedStep: null })
-          .where(and(eq(enrollments.sequenceId, id), eq(enrollments.approvedStep, enrollments.nextStep), inArray(enrollments.nextStep, changed)))
-          .returning({ state: enrollments.state, nextStep: enrollments.nextStep });
+        const leads = await tx
+          .select({ approved: sql<boolean>`${isApproved()}`, state: enrollments.state, nextStep: enrollments.nextStep })
+          .from(enrollments)
+          .where(changed)
+          .orderBy(asc(enrollments.id))
+          .for("update");
+        await tx.update(enrollments).set(waitsAgain()).where(changed);
         const [ws] = await tx.select({ approves: workspaces.approveSequenceEmails }).from(workspaces).where(eq(workspaces.id, workspaceId));
-        if (ws?.approves) waiting = takenBack.filter((e) => e.state === "active" && e.nextStep < after.length).length;
+        if (ws?.approves) waiting = leads.filter((e) => e.approved && e.state === "active" && e.nextStep < after.length).length;
       }
     }
     if (pool) {
@@ -190,9 +236,7 @@ export async function updateSequence(db: Db, workspaceId: string, id: string, in
     }
     return waiting;
   });
-  // Leads not emailed yet move off mailboxes that left the pool; leads mid-thread stay on theirs.
-  if (pool) await reassignUnsent(db, workspaceId, id);
-  return { ...(await getSequence(db, workspaceId, id)), waitingAgain };
+  return { waitingAgain, pool };
 }
 
 /**
@@ -474,7 +518,7 @@ export type SequenceActivity = "draft" | "paused" | "sending" | "waiting_approva
 
 async function sequenceActivity(db: Db, seq: { id: string; status: SequenceStatus }): Promise<{ activity: SequenceActivity; waitingApproval: number }> {
   if (seq.status !== "active") return { activity: seq.status, waitingApproval: 0 };
-  const approved = sql`(not ${workspaces.approveSequenceEmails} or ${enrollments.approvedStep} is not distinct from ${enrollments.nextStep})`;
+  const approved = sql`(not ${isHeld()} and (not ${workspaces.approveSequenceEmails} or ${isApproved()}))`;
   // Without a mailbox, the next tick gives them one.
   const working = sql`(${mailboxes.id} is null or (${mailboxes.status} = 'active' and ${mailboxes.heldAt} is null))`;
   const n = (when: SQL) => sql<number>`(count(*) filter (where ${when}))::int`;
@@ -546,7 +590,9 @@ export async function sequenceStats(db: Db, workspaceId: string, id: string) {
   };
 }
 
-/** Everyone in a sequence and where they stand, newest activity first. */
+const refused = () => sql`(${enrollments.state} = 'stopped' and ${enrollments.refusedAt} is not null)`;
+
+/** Everyone in a sequence and where they stand: first those someone chose not to email, since that can be undone, then the newest activity. */
 export async function listSequenceRecipients(db: Db, workspaceId: string, id: string, limit = 200) {
   await getSequence(db, workspaceId, id);
   return db
@@ -563,6 +609,8 @@ export async function listSequenceRecipients(db: Db, workspaceId: string, id: st
       mailboxEmail: mailboxes.email,
       nextSendAt: enrollments.nextSendAt,
       lastError: enrollments.lastError,
+      /** Someone chose "Don't send": restoreEmail undoes it. */
+      refused: sql<boolean>`${refused()}`,
       // to_json gives an ISO 8601 string, which every browser parses; the raw timestamptz text isn't.
       lastSentAt: sql<string | null>`to_json((select max(${messages.sentAt}) from ${messages} where ${messages.enrollmentId} = ${enrollments.id} and ${messages.direction} = 'out')) #>> '{}'`,
     })
@@ -570,7 +618,7 @@ export async function listSequenceRecipients(db: Db, workspaceId: string, id: st
     .innerJoin(tableRows, eq(enrollments.rowId, tableRows.id))
     .leftJoin(mailboxes, eq(enrollments.mailboxId, mailboxes.id))
     .where(eq(enrollments.sequenceId, id))
-    .orderBy(sql`coalesce((select max(${messages.sentAt}) from ${messages} where ${messages.enrollmentId} = ${enrollments.id}), ${enrollments.createdAt}) desc`)
+    .orderBy(sql`${refused()} desc`, sql`coalesce((select max(${messages.sentAt}) from ${messages} where ${messages.enrollmentId} = ${enrollments.id}), ${enrollments.createdAt}) desc`)
     .limit(Math.min(limit, 1000));
 }
 

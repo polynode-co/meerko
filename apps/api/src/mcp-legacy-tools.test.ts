@@ -121,6 +121,21 @@ describe("the MCP tool set (#81)", async () => {
     });
   }
 
+  // One tool more would load into every session, so these are actions of the sequence tool (#332).
+  it("edits, refuses and puts back one person's email with the tool that manages sequences, and approves nothing", async () => {
+    for (const [args, expected] of [
+      [{ action: "edit_email", enrollment_id: "e1", step: 1, text_version: "v1.a", subject: "Hey", body: "Text" }, ["editEmail", "e1", { step: 1, text_version: "v1.a", subject: "Hey", body: "Text" }]],
+      [{ action: "dont_send", enrollment_id: "e1", step: 2 }, ["refuseEmail", "e1", 2]],
+      [{ action: "undo_dont_send", enrollment_id: "e1" }, ["restoreEmail", "e1"]],
+    ] as [Record<string, unknown>, Call][]) {
+      const { res, calls } = await call("manage_sequence", args);
+      expect(res.isError, res.content[0]?.text).toBeFalsy();
+      expect(calls).toContainEqual(expected);
+      expect(calls.map((c) => c[0])).not.toContain("approveEmails");
+    }
+    expect((await call("manage_sequence", { action: "edit_email", enrollment_id: "e1", body: "Text" })).res.isError).toBe(true);
+  });
+
   it("still refuses a name that never existed", async () => {
     const { res } = await call("no_such_tool");
     expect(res.isError).toBe(true);

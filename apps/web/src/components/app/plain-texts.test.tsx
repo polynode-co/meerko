@@ -89,7 +89,7 @@ describe("the sign-in page", () => {
 
 it("lets the days between emails be cleared and typed again", async () => {
   const { SequenceForm } = await import("./sequence-form");
-  await render(<SequenceForm tables={[{ id: "t", name: "Leads", rowCount: 1, columns: [{ key: "email", name: "Email" }] }]} mailboxes={[{ id: "m", email: "me@north.example", status: "active" }]} />);
+  await render(<SequenceForm workspaceId="w1" tables={[{ id: "t", name: "Leads", rowCount: 1, columns: [{ key: "email", name: "Email" }] }]} mailboxes={[{ id: "m", email: "me@north.example", status: "active" }]} />);
   await act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent!.includes("Add a follow-up"))!.click());
   const days = field("input[type=number]");
   expect(days.value).toBe("3");

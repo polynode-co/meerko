@@ -107,4 +107,45 @@ describe.skipIf(!process.env.DATABASE_URL)("sending mode: approval before sendin
     expect(now.total).toBe(2);
     expect(await approve({ emails: now.emails.map(({ enrollment_id, step, text_version }) => ({ enrollment_id, step, text_version })) })).toEqual({ approved: 2 });
   });
+
+  it("edits, refuses and puts back one person's email, never approving it (#332)", async () => {
+    const [mb] = await db.insert(mailboxes).values({ workspaceId: ws, provider: "gmail", email: "they@x.example", encryptedRefreshToken: "x" }).returning();
+    const table = await createTable(db, ws, { name: "leads" });
+    await insertRows(db, ws, table.id, [{ email: "a@example.com" }, { email: "b@example.com" }]);
+    const seq = await createSequence(db, ws, { tableId: table.id, mailboxIds: [mb!.id], name: "S", steps: [{ subject: "Hi", body: "Hello" }] });
+    const send = async (method: string, path: string, body: object = {}, token = key) => {
+      const res = await call(path, token, { method, body: JSON.stringify(body) });
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+    };
+    const list = async () => (await (await call(`/v1/pending-emails?sequence_id=${seq.id}`, key)).json()) as { emails: { enrollment_id: string; to: string; step: number; text_version: string }[]; total: number; as_of: string };
+    await send("POST", `/v1/sequences/${seq.id}/enroll`);
+    await send("POST", `/v1/sequences/${seq.id}/start`);
+    const old = await list();
+    const a = old.emails.find((e) => e.to === "a@example.com")!;
+    const path = `/v1/pending-emails/${a.enrollment_id}`;
+    const edit = { step: 1, text_version: a.text_version, subject: "Hey", body: "Only for you" };
+
+    expect((await send("PATCH", path, { body: "No version" })).status).toBe(400);
+    expect((await send("PATCH", "/v1/pending-emails/not-an-id", edit)).status).toBe(404);
+    const drafter = (await createApiKey(db, ws, "drafter", "replies")).key;
+    expect((await send("PATCH", path, edit, drafter)).status).toBe(403);
+    expect(await send("PATCH", path, edit)).toMatchObject({ status: 200, body: { email: { subject: "Hey", body: "Only for you", edited: true, step: 1 } } });
+    expect(await send("PATCH", path, edit)).toMatchObject({ status: 409, body: { error: expect.stringContaining("changed after you read it") } });
+    expect((await list()).total).toBe(2);
+    expect((await send("POST", "/v1/pending-emails/approve", { sequence_id: seq.id, as_of: old.as_of, total: old.total, text_version: a.text_version })).body).toEqual({ approved: 1, text_changed: true });
+
+    expect((await send("POST", `${path}/refuse`, { step: 1 })).body).toEqual({ enrollment_id: a.enrollment_id, to: "a@example.com", stopped: true });
+    expect((await list()).total).toBe(0);
+    const { recipients } = (await (await call(`/v1/sequences/${seq.id}/recipients`, key)).json()) as { recipients: object[] };
+    expect(recipients[0]).toMatchObject({ email: "a@example.com", state: "stopped", refused: true, lastError: "You chose not to send" });
+    expect((await send("POST", `${path}/restore`)).body).toMatchObject({ stopped: false });
+    expect((await list()).emails).toMatchObject([{ to: "a@example.com", subject: "Hey" }]);
+
+    await send("POST", `/v1/sequences/${seq.id}/pause`);
+    const { stepsVersion } = ((await (await call(`/v1/sequences/${seq.id}`, key)).json()) as { sequence: { stepsVersion: string } }).sequence;
+    const steps = [{ subject: "Hi", body: "Changed" }];
+    expect((await send("POST", `/v1/sequences/${seq.id}/check-update`, { steps })).body).toEqual({ waitingAgain: 1 });
+    expect((await send("PATCH", `/v1/sequences/${seq.id}`, { steps, steps_version: stepsVersion })).body).toMatchObject({ sequence: { waitingAgain: 1 } });
+    expect((await send("PATCH", `/v1/sequences/${seq.id}`, { steps, steps_version: stepsVersion })).status).toBe(409);
+  });
 });

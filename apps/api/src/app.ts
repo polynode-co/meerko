@@ -30,6 +30,11 @@ import {
   listRepliesPage,
   ReplyError,
   approveEmails,
+  ChangedError,
+  checkSequenceUpdate,
+  editEmail,
+  refuseEmail,
+  restoreEmail,
   getSendingMode,
   pendingEmails,
   setSendingMode,
@@ -238,6 +243,8 @@ import {
   pendingEmailsQuery,
   approveEmailsInput,
   enrichCostInput,
+  editEmailInput,
+  refuseEmailInput,
   enrichInput,
   enrollInput,
   gmailAppPasswordInput,
@@ -1907,11 +1914,9 @@ export function createApp(db: Db, deps: AppDeps = {}) {
 
   v1.get("/sequences/:id", async (c) => c.json({ sequence: await getSequence(db, c.var.workspaceId, c.req.param("id")) }));
 
-  v1.patch("/sequences/:id", async (c) => {
-    const input = await parse(updateSequenceInput, await c.req.json());
-    const patch = Object.fromEntries(Object.entries(toSequenceInput(input)).filter(([, v]) => v !== undefined));
-    return c.json({ sequence: await updateSequence(db, c.var.workspaceId, c.req.param("id"), patch) });
-  });
+  const sequencePatch = async (body: unknown) => Object.fromEntries(Object.entries(toSequenceInput(await parse(updateSequenceInput, body))).filter(([, v]) => v !== undefined));
+  v1.patch("/sequences/:id", async (c) => c.json({ sequence: await updateSequence(db, c.var.workspaceId, c.req.param("id"), await sequencePatch(await c.req.json())) }));
+  v1.post("/sequences/:id/check-update", async (c) => c.json(await checkSequenceUpdate(db, c.var.workspaceId, c.req.param("id"), await sequencePatch(await c.req.json()))));
 
   v1.get("/sequences/:id/preview", async (c) =>
     c.json(await previewSequence(db, c.var.workspaceId, c.req.param("id"), (await parse(previewQuery, c.req.query())).row_id || undefined)),
@@ -2010,6 +2015,13 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     return c.json({ drafts: await listDrafts(db, c.var.workspaceId, status) });
   });
 
+  v1.patch("/pending-emails/:id", async (c) => {
+    const { step, text_version, subject, body } = await parse(editEmailInput, await c.req.json().catch(() => ({})));
+    return c.json({ email: await editEmail(db, c.var.workspaceId, c.req.param("id"), { step, textVersion: text_version, subject, body }) });
+  });
+  v1.post("/pending-emails/:id/refuse", async (c) => c.json(await refuseEmail(db, c.var.workspaceId, c.req.param("id"), await parse(refuseEmailInput, await c.req.json().catch(() => ({}))))));
+  v1.post("/pending-emails/:id/restore", async (c) => c.json(await restoreEmail(db, c.var.workspaceId, c.req.param("id"))));
+
   v1.post("/drafts/:id/approve", async (c) => {
     const { body } = await parse(approveDraftInput, await c.req.json().catch(() => ({})));
     const sent = await approveDraft(db, c.var.workspaceId, c.req.param("id"), approveDeps(), body);
@@ -2074,6 +2086,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (err instanceof WorkspaceError) return c.json({ error: err.message }, err.status);
     // The link goes in the message too: MCP and the CLI show an error's message and nothing else.
     if (err instanceof InsufficientCreditsError) return c.json(buyUrl ? { error: `${err.message}. Buy more credits: ${buyUrl}`, buy_url: buyUrl } : { error: err.message }, 402);
+    if (err instanceof ChangedError) return c.json({ error: err.message }, 409);
     if (err instanceof SequenceError || err instanceof ReplyError || err instanceof RoutineError || err instanceof SlackError || err instanceof CrmError) return c.json({ error: err.message }, 400);
     if (err instanceof MailboxInUseError || err instanceof TableInUseError) return c.json({ error: err.message }, 409);
     if (err instanceof MailboxConnectError) return c.json({ error: err.message }, 400);

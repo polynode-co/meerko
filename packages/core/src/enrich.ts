@@ -3,6 +3,7 @@ import { and, desc, enrichmentClaims, enrichmentRuns, eq, inArray, sql, tableRow
 import { chargeCredits, CREDIT_PRICES, getBalance, type CreditPolicy } from "./credits.ts";
 import type { EnrichField, EnrichmentProvider } from "./enrichment/types.ts";
 import { runWaterfall, type WaterfallAttempt } from "./enrichment/waterfall.ts";
+import { changingLeads } from "./sending/next-email.ts";
 import { addColumn, getTable } from "./tables.ts";
 
 /** Columns each field writes. Certainty is kept next to the email so users can filter on it. */
@@ -207,24 +208,26 @@ export async function enrichRows(
    * (the user's edit, or a call whose claim lapsed): then the row keeps what it has and nothing is charged.
    */
   const settle = (rowId: string, field: EnrichField, data: Record<string, unknown>, o: Outcome) =>
-    db.transaction(async (tx) => {
-      const [current] = await tx.select({ data: tableRows.data }).from(tableRows).where(eq(tableRows.id, rowId)).for("update");
-      if (!current) return false;
-      if (!input.overwrite && !needs(field, current.data)) {
-        // The provider was still paid, so the run is logged for margin tracking.
-        await logRun(tx, rowId, field, { ...o, outcome: "discarded", cost: 0 });
-        Object.assign(data, current.data);
-        return false;
-      }
-      await tx
-        .update(tableRows)
-        .set({ data: sql`${tableRows.data} || ${JSON.stringify(o.patch)}::jsonb` })
-        .where(eq(tableRows.id, rowId));
-      await logRun(tx, rowId, field, o);
-      await chargeCredits(tx, workspaceId, o.cost, `enrich:${field}`, rowId);
-      Object.assign(data, o.patch);
-      return true;
-    });
+    db.transaction((tx) =>
+      changingLeads(tx, tableId, [rowId], async () => {
+        const [current] = await tx.select({ data: tableRows.data }).from(tableRows).where(eq(tableRows.id, rowId)).for("update");
+        if (!current) return false;
+        if (!input.overwrite && !needs(field, current.data)) {
+          // The provider was still paid, so the run is logged for margin tracking.
+          await logRun(tx, rowId, field, { ...o, outcome: "discarded", cost: 0 });
+          Object.assign(data, current.data);
+          return false;
+        }
+        await tx
+          .update(tableRows)
+          .set({ data: sql`${tableRows.data} || ${JSON.stringify(o.patch)}::jsonb` })
+          .where(eq(tableRows.id, rowId));
+        await logRun(tx, rowId, field, o);
+        await chargeCredits(tx, workspaceId, o.cost, `enrich:${field}`, rowId);
+        Object.assign(data, o.patch);
+        return true;
+      }),
+    );
 
   /** One claimed row, field by field. Returns false when the credits ran out. */
   const enrichRow = async (rowId: string, data: Record<string, unknown>): Promise<boolean> => {

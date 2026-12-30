@@ -1,4 +1,5 @@
 import { and, dataTables, desc, enrollments, eq, getTableColumns, inArray, messages, sequences, sql, tableRows, type ColumnDef, type Db, type SQL, type Stage } from "@meerko/db";
+import { changingLeads } from "./sending/next-email.ts";
 import { coerceRow, inferNewColumns, normalizeRow, toColumnKey } from "./columns.ts";
 import { renderTemplate } from "./template.ts";
 
@@ -192,14 +193,17 @@ export async function updateRows(
 
   let updated = 0;
   await db.transaction(async (tx) => {
-    for (const p of patches) {
-      const res = await tx
-        .update(tableRows)
-        .set({ data: sql`${tableRows.data} || ${JSON.stringify(coerceRow(p.data, columns))}::jsonb` })
-        .where(and(eq(tableRows.tableId, tableId), eq(tableRows.id, p.id)))
-        .returning({ id: tableRows.id });
-      updated += res.length;
-    }
+    // An approved email that reads differently afterwards waits for approval again.
+    await changingLeads(tx, tableId, [...new Set(patches.map((p) => p.id))], async () => {
+      for (const p of patches) {
+        const res = await tx
+          .update(tableRows)
+          .set({ data: sql`${tableRows.data} || ${JSON.stringify(coerceRow(p.data, columns))}::jsonb` })
+          .where(and(eq(tableRows.tableId, tableId), eq(tableRows.id, p.id)))
+          .returning({ id: tableRows.id });
+        updated += res.length;
+      }
+    });
     if (addedColumns.length) await tx.update(dataTables).set({ columns }).where(eq(dataTables.id, tableId));
   });
   return { updated, addedColumns };

@@ -395,7 +395,10 @@ it("resets PostHog before signing out, and keeps the cookie answer", async () =>
   await show(await load());
   await click(named("Account:"));
   await press("End");
+  // A sequence someone wrote and didn't save is theirs, not the next person's on this browser (#333).
+  localStorage.setItem("meerko.sequence.1.new", "{}");
   await click(document.activeElement as HTMLElement);
+  expect(localStorage.getItem("meerko.sequence.1.new")).toBeNull();
   expect(posthog.reset).toHaveBeenCalledOnce();
   expect(posthog.opt_in_capturing).toHaveBeenCalledWith({ captureEventName: false });
   expect(actions.logout).toHaveBeenCalledOnce();
