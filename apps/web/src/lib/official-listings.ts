@@ -11,10 +11,13 @@ export const OFFICIAL_LISTINGS = {
   perplexity: "https://www.perplexity.ai/plugins/connectors/meerko",
 } as const;
 
+/** The only MCP server the listings connect. An install with another address (self-hosted, dev) can't use them. */
+export const LISTED_MCP_URL = "https://api.meerko.ai/mcp";
+
 export type ListedClient = keyof typeof OFFICIAL_LISTINGS;
 
 /** The PostHog event a click on a listing link sends, with `client` and `location` (components/analytics/listing-link.tsx). */
 export const LISTING_CLICKED = "official_listing_clicked";
 
 /** Where on the site the link is. */
-export type ListingLocation = "landing_hero" | "landing_setup" | "landing_cta" | "home" | "header" | "docs" | "guide" | "onboarding" | "getting_started" | "welcome" | "settings";
+export type ListingLocation = "landing_hero" | "landing_setup" | "landing_cta" | "home" | "header" | "docs" | "guide" | "onboarding" | "getting_started" | "welcome" | "settings" | "sidebar";

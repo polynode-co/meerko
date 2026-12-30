@@ -12,12 +12,17 @@ const centres: [number, number][] = [
   [W, S * 3],
 ];
 
-/** The cube pattern, filling a `relative` box. `edgeAt` puts a vertical cube edge on that x, to line up with something. */
-export function Cubes({ id, className = "", faint = false, edgeAt = 0 }: { id: string; className?: string; faint?: boolean; edgeAt?: number }) {
+/**
+ * The cube pattern, filling a `relative` box. `edgeAt` (a CSS length up to 500px) puts a vertical cube edge on
+ * that x, to line up with something; when it changes, the pattern slides there with it, or jumps there if `still`.
+ */
+export function Cubes({ id, className = "", faint = false, edgeAt, still }: { id: string; className?: string; faint?: boolean; edgeAt?: string; still?: boolean }) {
   const stroke = faint ? "#000" : "#fff";
-  const transform = faint ? "scale(0.45)" : edgeAt ? `translate(${edgeAt % W} 0)` : undefined;
+  const transform = faint ? "scale(0.45)" : undefined;
+  // Four cubes wider than the box and moved left, so the edge four cubes in lands on `edgeAt`.
+  const slide = edgeAt === undefined ? undefined : { width: `calc(100% + ${4 * W}px)`, transform: `translateX(calc(${edgeAt} - ${4 * W}px))` };
   return (
-    <svg aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className}`}>
+    <svg aria-hidden style={slide} className={`pointer-events-none absolute inset-0 size-full ${slide && !still ? "transition-transform duration-150 ease-out motion-reduce:transition-none" : ""} ${className}`}>
       <defs>
         <pattern id={id} width={W} height={S * 3} patternUnits="userSpaceOnUse" patternTransform={transform}>
           {centres.map(([x, y]) => {
@@ -46,13 +51,14 @@ const heights = {
 
 /**
  * The cube glow behind the top of a page: the first child of a `relative isolate` box, with nothing between them.
- * It takes no space and no clicks. `edgeAt` puts a cube edge on that x (the app's sidebar line is at 240).
+ * It takes no space and no clicks. `edgeAt` puts a cube edge on that x (the app's sidebar line), without its
+ * animation while `still`.
  */
-export function Glow({ size = "app", edgeAt, className = "" }: { size?: keyof typeof heights; edgeAt?: number; className?: string }) {
+export function Glow({ size = "app", edgeAt, still, className = "" }: { size?: keyof typeof heights; edgeAt?: string; still?: boolean; className?: string }) {
   const id = useId();
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden ${css.glow} ${heights[size]} ${className}`}>
-      <Cubes id={`cubes-${id}`} edgeAt={edgeAt} />
+      <Cubes id={`cubes-${id}`} edgeAt={edgeAt} still={still} />
     </div>
   );
 }

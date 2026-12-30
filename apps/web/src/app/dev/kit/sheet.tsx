@@ -3,6 +3,7 @@
 import { ArrowRight, ArrowUpRight, Mail, MoreHorizontal, Pencil, Plus, Send, ShieldCheck, Sparkles, Table2, Trash2, Upload, Webhook } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SidebarContent, type SidebarProps } from "@/components/app/sidebar";
+import { SidebarEdge, sidebarWidth, type Drag } from "@/components/app/sidebar-edge";
 import { BrandLogo, Logo } from "@/components/ui/brand";
 import { Button, ButtonLink, IconButton, linkClass, type ButtonVariant } from "@/components/ui/button";
 import { Card, cardBody, CardHead, headLink, IconTile, StatTile } from "@/components/ui/card";
@@ -17,11 +18,13 @@ import { Glow } from "@/components/ui/glow";
 import { PageHeading, SectionHeading, StepHeading } from "@/components/ui/heading";
 import { Marked, Rule } from "@/components/ui/marks";
 import { Menu, MenuDivider, MenuItem } from "@/components/ui/menu";
-import { CreditsMeter, FitRing } from "@/components/ui/meters";
+import { FitRing } from "@/components/ui/meters";
 import { AgentHint, Callout, Notice } from "@/components/ui/notice";
 import { BulkBar, ListRow, Pagination, Table, TableEmpty, TableHead, Td, Th, Tr } from "@/components/ui/table";
 import { Segmented, Tabs } from "@/components/ui/tabs";
 import { Toast } from "@/components/ui/toast";
+import { connectAgents } from "@/lib/connect-agents";
+import { WIDTH, type SidebarSize } from "@/lib/sidebar-state";
 
 const stages = ["new", "contacted", "replied", "meeting", "won", "lost"];
 const people = [
@@ -33,12 +36,45 @@ const people = [
 const workspaces = [
   { id: "1", name: "North", role: "owner" as const, current: true },
   { id: "2", name: "Harbor", role: "owner" as const, current: false },
+  { id: "3", name: "Field", role: "member" as const, current: false },
 ];
-const sidebars: SidebarProps[] = [
-  { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, credits: { enabled: true, balance: 640 } },
-  { workspace: "North with a broken mailbox", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: true, inboxCount: 0, credits: { enabled: true, balance: 0 } },
-  { workspace: "Self-hosted", workspaces: workspaces.slice(0, 1), userEmail: null, mailboxNeedsReconnect: false, inboxCount: 0, credits: { enabled: false, balance: null } },
+const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, agents: connectAgents(true), credits: { enabled: true, balance: 640 } };
+const longName = "North and Harbor Growth Partners International";
+const long = {
+  ...sidebar,
+  workspace: longName,
+  workspaces: workspaces.map((w) => (w.current ? { ...w, name: longName } : w)),
+  userEmail: "a.very.long.first.and.last.name@north-and-harbor.example",
+  mailboxNeedsReconnect: true,
+  inboxCount: 120,
+};
+const sidebars: (SidebarProps & { title: string } & Partial<SidebarSize>)[] = [
+  { ...sidebar, title: "Open" },
+  { ...long, title: "Long names, a warning, 120 replies" },
+  { ...long, title: "The same, narrowest", width: WIDTH.min },
+  { ...long, title: "The same, widest", width: WIDTH.max },
+  { ...sidebar, title: "Self-hosted, API key", agents: connectAgents(false), workspace: "Self-hosted", workspaces: [{ ...workspaces[0], name: "Self-hosted" }], userEmail: null, inboxCount: 0, credits: { enabled: false, balance: null } },
+  { ...sidebar, title: "Rail", collapsed: true },
+  { ...sidebar, title: "Rail, warning", collapsed: true, mailboxNeedsReconnect: true, inboxCount: 120 },
 ];
+
+/** One sidebar in a box; its edge resizes it here, without saving. */
+function SidebarSample({ title, collapsed = false, width = WIDTH.initial, ...props }: SidebarProps & { title: string } & Partial<SidebarSize>) {
+  const [size, setSize] = useState<SidebarSize>({ collapsed, width });
+  const [drag, setDrag] = useState<Drag>(null);
+  return (
+    <figure style={{ width: sidebarWidth(size) }} className="flex flex-col gap-2">
+      <div className="relative">
+        <div className="relative isolate flex h-[600px] flex-col overflow-hidden rounded-kit-lg border border-kit-line">
+          <Glow />
+          <SidebarContent {...props} at="/app/leads" collapsed={size.collapsed} />
+        </div>
+        <SidebarEdge size={size} onSize={setSize} drag={drag} onDrag={setDrag} />
+      </div>
+      <figcaption className="text-[13px] text-kit-muted">{title}</figcaption>
+    </figure>
+  );
+}
 
 function Section({ title, from, children }: { title: string; from: string; children: ReactNode }) {
   return (
@@ -62,7 +98,7 @@ export function KitSheet() {
 
   return (
     <div className="light relative isolate min-h-dvh bg-white font-sans text-kit-text">
-      <Glow edgeAt={240} />
+      <Glow edgeAt="240px" />
       <main className="mx-auto flex max-w-[1200px] flex-col gap-14 px-4 py-8 sm:px-8">
         <Logo />
         <PageHeading
@@ -229,12 +265,6 @@ export function KitSheet() {
             ))}
             <CountBadge>3</CountBadge>
             <CountBadge>128</CountBadge>
-            <div className="w-[216px]">
-              <CreditsMeter balance={640} href="#top" />
-            </div>
-            <div className="w-[216px]">
-              <CreditsMeter balance={null} />
-            </div>
           </div>
         </Section>
 
@@ -386,6 +416,10 @@ export function KitSheet() {
               <MenuItem icon={<Trash2 />} danger>
                 Delete
               </MenuItem>
+              <MenuDivider />
+              <MenuItem icon={<BrandLogo brand="claude" />} href="/integrations" newTab>
+                Opens a new tab
+              </MenuItem>
             </Menu>
             <Menu trigger={<MoreHorizontal />} label="More" variant="ghost" align="start">
               <MenuItem icon={<Pencil />}>Rename</MenuItem>
@@ -421,13 +455,10 @@ export function KitSheet() {
           </div>
         </Section>
 
-        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher">
+        <Section title="Sidebar" from="app/sidebar · app/sidebar-edge · app/workspace-switcher · app/connect-menu · app/account-menu · ui/tooltip">
           <div className="flex flex-wrap gap-4">
             {sidebars.map((s) => (
-              <div key={s.workspace} className="relative isolate flex h-[560px] w-60 flex-col overflow-hidden rounded-kit-lg border border-kit-line">
-                <Glow />
-                <SidebarContent {...s} />
-              </div>
+              <SidebarSample key={s.title} {...s} />
             ))}
           </div>
         </Section>

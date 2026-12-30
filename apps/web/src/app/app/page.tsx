@@ -108,7 +108,7 @@ export default async function OverviewPage() {
         ))}
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(510px,1fr)_minmax(0,380px)]">
         <Card className="self-start">
           <CardHead
             title={
