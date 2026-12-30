@@ -219,6 +219,11 @@ describe.skipIf(!process.env.DATABASE_URL)("reply detection (db)", () => {
     expect(pending[0]).toMatchObject({ to: "pia@slalom.example", replyBody: "Interesting, what does it cost?" });
     expect(pending[0]!.thread.map((t) => t.direction)).toEqual(["out", "in"]);
 
+    // A send that fails leaves the agent's draft as the agent wrote it, not with the person's edits.
+    const down = (async () => new Response("{}", { status: 503 })) as typeof globalThis.fetch;
+    await expect(approveDraft(db, ws, draft.id, { box, oauth, fetch: down }, "My own words")).rejects.toThrow();
+    expect((await listDrafts(db, ws))[0]!.body).toBe(draft.body);
+
     const before = sends.length;
     const { emailsSent } = await sequenceStats(db, ws, seqId);
     const res = await approveDraft(db, ws, draft.id, { box, oauth, fetch }, "Hi Pia, it's $5 per account. Wednesday at 10?\n\nIker");

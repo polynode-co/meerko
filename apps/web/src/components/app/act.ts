@@ -20,6 +20,8 @@ let page: PageWorkspace = { id: "", name: "" };
 /** Called by the page as it appears (page-workspace.tsx). */
 export const setPageWorkspace = (workspace: PageWorkspace) => void (page = workspace);
 
+export const pageWorkspace = () => page;
+
 let notice: ActionNotice | null = null;
 const listeners = new Set<() => void>();
 export const noticeStore = {

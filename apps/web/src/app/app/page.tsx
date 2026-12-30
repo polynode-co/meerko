@@ -1,8 +1,9 @@
-import { CircleHelp, CornerUpRight, FilePenLine, Mail, Pause, Send, ThumbsUp, TriangleAlert, Waves, type LucideIcon } from "lucide-react";
+import { CircleHelp, CornerUpRight, Hourglass, Mail, ThumbsUp, TriangleAlert, Waves, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { STAGES } from "@meerko/sdk";
 import { drawnFor } from "@/components/app/drawn-for";
 import { GettingStarted } from "@/components/app/getting-started";
+import { SequenceStatusChip } from "@/components/app/outreach-chips";
 import { label, Page } from "@/components/app/ui";
 import { ButtonLink, focusRing } from "@/components/ui/button";
 import { Card, CardHead, headLink, StatTile } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import { Chip, CountBadge, type ChipTone } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/heading";
 import { Table, TableHead, Td, Th, Tr } from "@/components/ui/table";
-import { conversations, needYouCount } from "@/lib/inbox";
+import { conversations } from "@/lib/inbox";
 import { load, mcpUrl } from "@/lib/meerko";
 
 type ChipLook = [tone: ChipTone, icon?: LucideIcon];
@@ -22,7 +23,8 @@ const intentLook: Record<string, ChipLook> = {
   referral: ["info", CornerUpRight],
   bounce: ["danger", TriangleAlert],
 };
-const sequenceLook: Record<string, ChipLook> = { active: ["success", Send], paused: ["outline", Pause], draft: ["neutral", FilePenLine] };
+/** Rows the "Needs you" card shows. What stops emails from going out comes first, and is always there. */
+const NEEDS_SHOWN = 6;
 
 /** Up to two letters for the circle in front of a person: "Ana L." is AL. */
 const initials = (name: string) => {
@@ -31,17 +33,17 @@ const initials = (name: string) => {
 };
 
 export default drawnFor(async function OverviewPage() {
-  const [pipeline, sequences, replies, drafts, mailboxes, onboarding] = await load((c) =>
+  const [pipeline, sequences, needsYou, drafts, mailboxes, onboarding] = await load((c) =>
     // The same list the Inbox's "Needs you" tab and the sidebar badge count.
-    Promise.all([c.pipeline(), c.listSequences(), c.listReplies({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
+    Promise.all([c.pipeline(), c.listSequences(), c.repliesPage({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
   );
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
 
   // One row per conversation waiting on the person, as in the Inbox.
-  const waiting = conversations(replies, drafts).filter((c) => c.open > 0);
+  const waiting = conversations(needsYou.replies, drafts).filter((c) => c.open > 0);
   // The page's one black button: the first draft that's ready.
   const firstDraft = waiting.find((c) => c.draft)?.latest.id;
-  const needs: Need[] = [
+  const answers: Need[] = [
     ...waiting.map(({ latest: r, draft }) => {
       const intent = draft?.intent ?? r.intent;
       return {
@@ -55,16 +57,33 @@ export default drawnFor(async function OverviewPage() {
         href: `/app/inbox?reply=${r.id}`,
       };
     }),
+  ];
+  const blocking: Need[] = [
     ...mailboxes
       .filter((m) => m.status === "error")
-      .map((m) => ({ who: m.email, sub: "Mailbox", chip: "lost access", look: ["danger", TriangleAlert] as ChipLook, state: "Sending paused", action: "Reconnect", warn: true, href: "/app/settings" })),
+      .map((m) => ({ who: m.email, sub: "Mailbox", chip: "lost access", look: ["danger", TriangleAlert] as ChipLook, state: "Sending paused", action: "Reconnect", warn: true, href: "/app/settings#mailboxes" })),
+    ...mailboxes
+      .filter((m) => m.status === "active" && m.heldAt)
+      .map((m) => ({ who: m.email, sub: m.holdDetail ?? "Mailbox", chip: "paused", look: ["danger", TriangleAlert] as ChipLook, state: "Sending paused", action: "Resume", warn: true, href: "/app/settings#mailboxes" })),
+    ...stats
+      .filter((s) => s.waitingApproval)
+      .map((s) => ({
+        who: s.name,
+        sub: `${s.waitingApproval!.toLocaleString("en")} ${s.waitingApproval === 1 ? "email" : "emails"} waiting`,
+        chip: "approval",
+        look: ["waiting", Hourglass] as ChipLook,
+        state: "Not sent yet",
+        action: "Approve",
+        href: `/app/sequences/${s.id}#approval`,
+      })),
   ];
-  const needYou = needYouCount(replies);
+  const needs = [...blocking, ...answers.slice(0, Math.max(1, NEEDS_SHOWN - blocking.length))];
+  const needYou = needsYou.conversations;
 
   const sent = stats.reduce((n, s) => n + s.emailsSent, 0);
   // People who replied, each once: the same number whatever happened to their sequence or stage since.
   const replied = pipeline.replied;
-  const sending = sequences.filter((s) => s.status === "active").length;
+  const sending = stats.filter((s) => (s.activity ? s.activity === "sending" : s.status === "active")).length;
   const max = Math.max(1, ...STAGES.map((s) => pipeline.stages[s]));
   const contacted = STAGES.filter((s) => s !== "new").reduce((n, s) => n + pipeline.stages[s], 0);
   const meetings = pipeline.stages.meeting + pipeline.stages.won;
@@ -78,7 +97,6 @@ export default drawnFor(async function OverviewPage() {
   ];
 
   const list = stats.map((s) => {
-    const [tone, icon] = sequenceLook[s.status] ?? (["neutral"] as ChipLook);
     return {
       id: s.id,
       name: s.name,
@@ -86,11 +104,7 @@ export default drawnFor(async function OverviewPage() {
       enrolled: s.enrolled.toLocaleString("en"),
       sent: s.emailsSent.toLocaleString("en"),
       replied: s.emailsSent ? `${s.replyRate}%` : "—",
-      status: (
-        <Chip tone={tone} icon={icon}>
-          {s.status === "active" ? "sending" : s.status}
-        </Chip>
-      ),
+      status: <SequenceStatusChip status={s.activity ?? s.status} />,
     };
   });
 
@@ -125,7 +139,7 @@ export default drawnFor(async function OverviewPage() {
           {needs.length === 0 ? (
             <p className="px-[18px] py-5 text-[15px] leading-[1.5] text-kit-muted">Nothing waiting. New replies show up here within a couple of minutes.</p>
           ) : (
-            needs.slice(0, 6).map((n, i) => (
+            needs.map((n, i) => (
               <div key={i} className="flex min-h-[65px] flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-kit-line px-[18px] py-2.5 last:border-0">
                 <span
                   aria-hidden

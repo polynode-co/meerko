@@ -85,7 +85,7 @@ const CASES: Record<string, [args: Record<string, unknown>, expected: Call]> = {
   pause_sequence: [{ sequence_id: "s1" }, ["pauseSequence", "s1"]],
   sequence_stats: [{ sequence_id: "s1" }, ["sequenceStats", "s1"]],
   preview_sequence: [{ sequence_id: "s1", row_id: "r1" }, ["previewSequence", "s1", "r1"]],
-  list_pending_emails: [{ sequence_id: "s1", limit: 5 }, ["listPendingEmails", { sequenceId: "s1", limit: 5 }]],
+  list_pending_emails: [{ sequence_id: "s1", limit: 5 }, ["pendingEmails", { sequenceId: "s1", limit: 5 }]],
   list_drafts: [{}, ["listDrafts"]],
   approve_draft: [{ draft_id: "d1", body: "Thursday works" }, ["approveDraft", "d1", "Thursday works"]],
 };

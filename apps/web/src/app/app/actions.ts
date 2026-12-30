@@ -10,6 +10,7 @@ import {
   MeerkoClient,
   REPLY_INTENTS,
   STAGES,
+  type ApproveEmails,
   type Lead,
   type LeadKind,
   type LocationCheck,
@@ -177,8 +178,8 @@ export async function setRoutineTrigger(_: unknown, form: FormData): Promise<Act
   }
 }
 
-export async function approveEmails(input: { enrollmentIds?: string[]; sequenceId?: string }) {
-  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
+export async function approveEmails(input: ApproveEmails) {
+  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
 }
 
 export async function setSendingMode(mode: { sequence_emails?: "approve" | "auto"; reply_drafts?: "approve" | "auto" }) {
@@ -302,9 +303,19 @@ export async function approveDraft(draftId: string, body: string) {
 export async function sendReply(replyId: string, body: string) {
   if (!body.trim()) return { ok: false, error: "Write a reply first" } as const;
   return run(async (c) => {
+    // A draft the agent saved in the meantime: send the person's words in its place.
+    const waiting = (await c.listDrafts()).find((d) => d.replyId === replyId);
+    if (waiting) return `Sent to ${(await c.approveDraft(waiting.id, body)).to}`;
     const draft = await c.draftReply(replyId, body);
-    const res = await c.approveDraft(draft.id);
-    return `Sent to ${res.to}`;
+    // A workspace that sends reply drafts on its own has already sent it.
+    if (draft.sent) return `Sent to ${draft.sent.to}`;
+    try {
+      return `Sent to ${(await c.approveDraft(draft.id)).to}`;
+    } catch (err) {
+      // It stays in the person's reply box. Left as a draft, it would show up as the agent's.
+      await c.discardDraft(draft.id).catch(() => {});
+      throw err;
+    }
   }, ["/app/inbox", "/app"]);
 }
 
@@ -312,9 +323,10 @@ export async function discardDraft(draftId: string) {
   return run((c) => c.discardDraft(draftId).then(() => "Draft discarded"), ["/app/inbox"]);
 }
 
-export async function classifyReply(replyId: string, intent: string) {
+/** `done`: it needs no answer, so it stops waiting on the person. */
+export async function classifyReply(replyId: string, intent: string, done = false) {
   if (!REPLY_INTENTS.includes(intent as ReplyIntent)) return { ok: false, error: "Unknown intent" } as const;
-  return run((c) => c.classifyReply(replyId, intent as ReplyIntent).then(() => undefined), ["/app/inbox", "/app"]);
+  return run((c) => c.classifyReply(replyId, intent as ReplyIntent, done || undefined).then(() => (done ? "Marked as done" : undefined)), ["/app/inbox", "/app"]);
 }
 
 export async function moveStage(tableId: string, rowIds: string[], stage: string) {
@@ -632,16 +644,39 @@ const SKIP_LABELS: Record<string, string> = {
   suppressed: "who unsubscribed or bounced before",
   missing_vars: "missing a placeholder value",
   already_enrolled: "already in it",
+  duplicate: "with an address already in it",
 };
+
+/** One press adds up to this many people, 5,000 at a time. A bigger table takes another press. */
+const ENROLL_BATCHES = 10;
 
 /** Adds everyone in the sequence's table who can be emailed. Nothing sends until the sequence is started. */
 export async function enrollTable(sequenceId: string) {
   return run(async (c) => {
-    const r = await c.enrollRows(sequenceId, { limit: 5000 });
-    const skipped = Object.entries(r.skipped)
-      .filter(([, n]) => n > 0)
-      .map(([why, n]) => `${n} ${SKIP_LABELS[why] ?? why}`);
-    return `Added ${r.enrolled} ${r.enrolled === 1 ? "person" : "people"}${skipped.length ? ` · skipped ${skipped.join(", ")}` : ""}`;
+    const n = (x: number) => x.toLocaleString("en");
+    const count = (x: number) => `${n(x)} ${x === 1 ? "person" : "people"}`;
+    let r = await c.enrollRows(sequenceId, { limit: 5000 });
+    // Each answer counts the whole table, so the last one has the totals. Only these add up, or count who was in it before.
+    const already = r.skipped.already_enrolled ?? 0;
+    let added = r.enrolled;
+    const notices = { ...r.notices };
+    for (let i = 1; r.left > 0 && r.enrolled > 0 && i < ENROLL_BATCHES; i++) {
+      r = await c.enrollRows(sequenceId, { limit: 5000 });
+      added += r.enrolled;
+      for (const [k, v] of Object.entries(r.notices)) notices[k] = (notices[k] ?? 0) + v;
+    }
+    const skipped = Object.entries({ ...r.skipped, already_enrolled: already })
+      .filter(([, x]) => x > 0)
+      .map(([why, x]) => `${n(x)} ${SKIP_LABELS[why] ?? why}`);
+    const { in_other_sequence: other = 0, answered_before: answered = 0 } = notices;
+    return [
+      `Added ${count(added)}${skipped.length ? ` · skipped ${skipped.join(", ")}` : ""}.`,
+      r.left ? `${count(r.left)} left out: press again to add them.` : "",
+      other ? `${n(other)} of them ${other === 1 ? "is" : "are"} still in another sequence.` : "",
+      answered ? `${n(answered)} of them answered another sequence before.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }, [`/app/sequences/${sequenceId}`, "/app/sequences"]);
 }
 

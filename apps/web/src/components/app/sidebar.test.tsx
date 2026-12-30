@@ -13,7 +13,7 @@ const server = vi.hoisted(() => ({ mcp: "" }));
 const api = vi.hoisted(() => ({
   me: async () => ({ user: { id: "u1", email: "you@north.example" }, workspace: { id: "1", name: "North" } }),
   listMailboxes: async () => [{ status: "active" }],
-  listReplies: async () => [],
+  repliesPage: async () => ({ replies: [], next: null, conversations: 0 }),
   getCredits: async () => ({ enabled: true, balance: 640 }),
   listWorkspaces: async () => [
     { id: "1", name: "North", role: "owner", current: true },
