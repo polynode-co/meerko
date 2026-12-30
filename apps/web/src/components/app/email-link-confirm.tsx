@@ -4,6 +4,7 @@ import { LogIn } from "lucide-react";
 import { useActionState } from "react";
 import { redeemEmailLink } from "@/app/login/actions";
 import { orLost } from "@/components/app/act";
+import { ActionNotice } from "@/components/app/action-notice";
 import { Button, focusRing } from "@/components/ui/button";
 import { Callout } from "@/components/ui/notice";
 
@@ -15,6 +16,7 @@ export function EmailLinkConfirm({ token }: { token: string }) {
   const error = state && "error" in state ? state.error : null;
   return (
     <form action={action} className="flex flex-col gap-5">
+      <ActionNotice />
       <input type="hidden" name="token" value={token} />
       {error && (
         <Callout tone="error" title={error}>

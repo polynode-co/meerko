@@ -10,7 +10,7 @@ const { returnToWorkspace } = actions;
 
 const short = (name: string) => (name.length > 24 ? `${name.slice(0, 23).trimEnd()}…` : name);
 
-/** Says why an action didn't go through: the connection was lost, or another tab moved to another workspace. Once per page. */
+/** Says why an action didn't go through: the connection was lost, Meerko was updated, or another tab moved to another workspace. Once per page. */
 export function ActionNotice() {
   const notice = useSyncExternalStore(noticeStore.subscribe, noticeStore.get, () => null);
   const [outcome, setOutcome] = useState<{ ok: true; text: string } | { ok: false; text: string; open: string } | null>(null);
@@ -36,6 +36,12 @@ export function ActionNotice() {
     toast = (
       <Toast key="moved" tone="error" onClose={close} action={{ label: `Go back to ${short(from.name)}`, onClick: () => !returning && back() }}>
         Nothing was saved. This page is from {from.name}, but you moved to {to.name} in another tab.
+      </Toast>
+    );
+  } else if (notice?.kind === "updated") {
+    toast = (
+      <Toast key="updated" tone="error" onClose={close} action={{ label: "Reload", onClick: () => window.location.reload() }}>
+        Meerko was updated since you opened this page. Reload it to go on. If you wrote something here, copy it first.
       </Toast>
     );
   } else if (notice) {
