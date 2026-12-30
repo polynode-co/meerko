@@ -2,7 +2,7 @@ import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, Sliders
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import { toolCount } from "@/lib/assistant-kit";
-import { FREE_CREDITS, foundingOffer } from "@/lib/pricing";
+import { FREE_CREDITS } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
 import { SiteHeader } from "../site/header";
@@ -464,7 +464,7 @@ function Pricing() {
           </p>
         </div>
       </div>
-      <Plans offerOpen={Date.now() < Date.parse(foundingOffer.endsAt)} />
+      <Plans />
     </section>
   );
 }
