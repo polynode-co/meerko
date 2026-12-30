@@ -15,11 +15,12 @@ import { usePlay } from "./use-play";
 /** Typed one after the other. On phones each is a line. */
 const prompt = ["Find 20 heads of growth at ", "Series A fintechs in Spain ", "and verify their emails."];
 
+/** Everyone here is made up. The companies are invented names, searched for first so that none is a real company's. */
 const people: [name: string, title: string, company: string, verified: boolean][] = [
-  ["Lucía M.", "Head of Growth", "Ledgr", true],
-  ["Pau R.", "Growth Lead", "Tallyo", true],
-  ["Ana L.", "VP Growth", "Fondeo", true],
-  ["Irene P.", "Growth Manager", "Bancal", false],
+  ["Lucía M.", "Head of Growth", "Quondero", true],
+  ["Pau R.", "Growth Lead", "Vencuota", true],
+  ["Ana L.", "VP Growth", "Fandrulo", true],
+  ["Irene P.", "Growth Manager", "Tasunquia", false],
 ];
 
 function Leads() {
@@ -38,7 +39,7 @@ function Leads() {
       </p>
       {people.map(([name, title, company, verified], i) => (
         <div key={name} className={css.line}>
-          <div className={`${css.row} grid h-[46px] grid-cols-[5.2rem_1fr_8.6rem] items-center gap-2 px-3 text-[14px] sm:h-[54px] sm:grid-cols-[6rem_1fr_6rem_9rem] sm:text-[15px]`} style={{ "--i": i } as React.CSSProperties}>
+          <div className={`${css.row} grid h-[46px] grid-cols-[4.2rem_1fr_8rem] items-center gap-2 px-3 text-[14px] sm:h-[54px] sm:grid-cols-[6rem_1fr_6rem_9rem] sm:text-[15px]`} style={{ "--i": i } as React.CSSProperties}>
             <span>{name}</span>
             <span className="hidden text-black/65 sm:block">{title}</span>
             <span className="text-black/65">{company}</span>
@@ -64,13 +65,13 @@ function Email() {
           <LuciaPhoto className="size-10" />
           <span className="flex flex-col gap-1">
             <span className="text-[16px] leading-none tracking-[-0.2px]">Lucía M.</span>
-            <span className="text-[13px] leading-none text-black/60">Head of Growth, Ledgr</span>
+            <span className="text-[13px] leading-none text-black/60">Head of Growth, Quondero</span>
           </span>
           <span className="ml-auto text-[13px] whitespace-nowrap text-black/60">Email 1 of 3</span>
         </div>
         <div className={`${home.inter} flex flex-col gap-2 text-[14px] leading-[1.5] tracking-[-0.1px] text-black/80`}>
           <p>Hi Lucía,</p>
-          <p>Ledgr has two growth roles open. While you hire, who is keeping outbound moving?</p>
+          <p>Quondero has two growth roles open. While you hire, who is keeping outbound moving?</p>
           <p className="max-sm:hidden">Worth a 15-minute call this week?</p>
         </div>
         <div className="relative h-11">
