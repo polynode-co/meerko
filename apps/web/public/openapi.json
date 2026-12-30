@@ -3502,7 +3502,31 @@
                 "false"
               ]
             },
-            "description": "What waits on the person: unhandled replies that are unclassified or have a draft waiting"
+            "description": "What waits on the person: replies from people, classified or not, until they're answered or marked as handled"
+          },
+          {
+            "name": "automatic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "Only out-of-office, bounces and unsubscribes"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "description": "A reply's id: only older replies. Pass the last page's `next` to page back"
           },
           {
             "name": "limit",
@@ -3521,18 +3545,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "replies": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Reply"
-                      }
-                    }
-                  },
-                  "required": [
-                    "replies"
-                  ]
+                  "$ref": "#/components/schemas/RepliesPage"
                 }
               }
             }
@@ -3588,6 +3601,7 @@
                     ]
                   },
                   "handled": {
+                    "description": "Mark it as done: it needs no answer, nor do the earlier replies in its conversation",
                     "type": "boolean"
                   }
                 },
@@ -6477,6 +6491,33 @@
           "nextSendAt",
           "lastError",
           "lastSentAt"
+        ]
+      },
+      "RepliesPage": {
+        "type": "object",
+        "properties": {
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reply"
+            }
+          },
+          "next": {
+            "description": "Pass as `before` for the next, older page. Null on the last one",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conversations": {
+            "type": "number",
+            "description": "How many conversations match in all, on every page"
+          }
+        },
+        "required": [
+          "replies",
+          "next",
+          "conversations"
         ]
       },
       "Reply": {

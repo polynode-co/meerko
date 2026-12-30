@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Reply } from "@meerko/sdk";
-import { conversations, needYouCount, preview, splitQuoted } from "./inbox";
+import { conversationOf, conversations, preview, splitQuoted } from "./inbox";
 
 describe("preview", () => {
   it("shows what the person wrote, without quoted history or signature", () => {
@@ -65,14 +65,21 @@ const reply = (id: string, thread: string, o: Partial<Reply> = {}): Reply =>
     ...o,
   }) as Reply;
 
-describe("needYouCount", () => {
-  it("counts conversations, not replies: two replies in one thread are one", () => {
-    const replies = [reply("a", "pia"), reply("bb", "pia"), reply("c", "jon"), reply("d", "eva")];
-    expect(needYouCount(replies)).toBe(3);
-    expect(needYouCount(replies)).toBe(conversations(replies, []).length);
+const said = (id: string, direction: "in" | "out", step: number | null, sentAt: string) => ({ id, direction, step, subject: null, body: "", sentAt });
+
+describe("conversations", () => {
+  it("keeps a labelled reply open until it's answered or done (#305)", () => {
+    const open = (o: Partial<Reply>) => conversations([reply("a", "pia", o)], [])[0].open;
+    expect(open({ intent: "interested" })).toBe(1);
+    expect(open({ intent: "interested", handledAt: "2026-11-25T11:00:00.000Z" })).toBe(0);
+    // A sequence email that crossed with the reply isn't an answer; one written by hand is.
+    expect(open({ thread: [said("a", "in", null, "2026-11-25T10:01:00.000Z"), said("o", "out", 1, "2026-11-25T10:02:00.000Z")] })).toBe(1);
+    expect(open({ thread: [said("a", "in", null, "2026-11-25T10:01:00.000Z"), said("o", "out", null, "2026-11-25T10:02:00.000Z")] })).toBe(0);
   });
 
-  it("does not count a conversation nobody has to answer", () => {
-    expect(needYouCount([reply("a", "pia"), reply("b", "jon", { handledAt: "2026-11-25T11:00:00.000Z" })])).toBe(1);
+  it("finds a conversation by an earlier message that isn't in the list", () => {
+    const convs = conversations([reply("a", "pia"), reply("b", "jon")], []);
+    expect(conversationOf(convs, "jon-first")?.latest.id).toBe("b");
+    expect(conversationOf(convs, "gone")).toBeUndefined();
   });
 });

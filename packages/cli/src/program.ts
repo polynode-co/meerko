@@ -798,13 +798,17 @@ replies
   .option("-s, --sequence <id>", "only this sequence")
   .option("-i, --intent <intent>", `only this intent (${REPLY_INTENTS.join(", ")})`)
   .option("-a, --all", "include classified replies, out-of-office, bounces and unsubscribes")
+  .option("-n, --needs-you", "what waits on you: classified or not, until it's answered or marked handled")
+  .option("-b, --before <replyId>", "only replies older than this one, to page back")
   .option("-l, --limit <n>", "max replies", "25")
-  .action(async (opts: { sequence?: string; intent?: string; all?: boolean; limit: string }) => {
+  .action(async (opts: { sequence?: string; intent?: string; all?: boolean; needsYou?: boolean; before?: string; limit: string }) => {
     const list = await MeerkoClient.fromEnv().listReplies({
       sequenceId: opts.sequence,
       intent: opts.intent,
       unclassified: opts.all ? false : undefined,
       includeAutomatic: opts.all,
+      needsYou: opts.needsYou,
+      before: opts.before,
       limit: Number(opts.limit),
     });
     if (json()) return console.log(JSON.stringify(list, null, 2));
@@ -818,7 +822,7 @@ replies
 replies
   .command("classify <replyId> <intent>")
   .description(`set a reply's intent: ${REPLY_INTENTS.join(" | ")}`)
-  .option("--done", "also mark it handled")
+  .option("--done", "also mark it handled: it needs no answer")
   .action(async (id: string, intent: string, opts: { done?: boolean }) => {
     if (!REPLY_INTENTS.includes(intent as ReplyIntent)) throw new Error(`intent must be one of: ${REPLY_INTENTS.join(", ")}`);
     const r = await MeerkoClient.fromEnv().classifyReply(id, intent as ReplyIntent, opts.done);

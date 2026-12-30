@@ -88,7 +88,8 @@ export default function Page() {
             "Dashboard inbox",
             <>
               <L href="/app/inbox">Inbox</L> shows each conversation with its draft: edit, approve and send, discard or change the intent. With
-              no draft, write your answer there and send it.
+              no draft, write your answer there and send it. A reply stays in <C>Needs you</C> until you answer it or mark it as done. What you
+              type is kept in your browser until you send or clear it.
             </>,
           ],
         ]}
