@@ -54,8 +54,8 @@ export function SectionNav({ label, groups }: { label: string; groups: NavGroup[
   useEffect(() => {
     const row = nav.current;
     const link = row?.querySelector<HTMLElement>("[aria-current]");
-    if (row && link && row.scrollWidth > row.clientWidth) row.scrollTo?.({ left: link.offsetLeft - 24 });
-  }, [current]);
+    if (row && link && row.scrollWidth > row.clientWidth) row.scrollTo?.({ left: ids.startsWith(`${current},`) ? 0 : link.offsetLeft - 24 });
+  }, [current, ids]);
 
   return (
     <nav
