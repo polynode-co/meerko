@@ -127,7 +127,7 @@ describe.skipIf(!process.env.DATABASE_URL)("sending mode: approval before sendin
 
     expect((await send("PATCH", path, { body: "No version" })).status).toBe(400);
     expect((await send("PATCH", "/v1/pending-emails/not-an-id", edit)).status).toBe(404);
-    const drafter = (await createApiKey(db, ws, "replies")).key;
+    const drafter = (await createApiKey(db, ws, "drafter", "replies")).key;
     expect((await send("PATCH", path, edit, drafter)).status).toBe(403);
     expect(await send("PATCH", path, edit)).toMatchObject({ status: 200, body: { email: { subject: "Hey", body: "Only for you", edited: true, step: 1 } } });
     expect(await send("PATCH", path, edit)).toMatchObject({ status: 409, body: { error: expect.stringContaining("changed after you read it") } });

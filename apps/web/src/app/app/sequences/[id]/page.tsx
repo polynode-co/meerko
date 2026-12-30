@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 import { MeerkoApiError } from "@meerko/sdk";
 import { drawnFor } from "@/components/app/drawn-for";
 import { DeleteSequence } from "@/components/app/delete-sequence";
+import { EditEmailsButton } from "@/components/app/edit-emails-button";
 import { EnrollButton } from "@/components/app/enroll-button";
 import { MailboxAlert } from "@/components/app/mailbox-alert";
 import { MailboxPoolCard } from "@/components/app/mailbox-pool";
 import { EmailChip, SequenceStatusChip } from "@/components/app/outreach-chips";
 import { PendingEmails } from "@/components/app/pending-emails";
 import { SequenceToggle } from "@/components/app/sequence-toggle";
+import { UndoRefusal } from "@/components/app/undo-refusal";
 import { formatWhen, Page } from "@/components/app/ui";
 import { capsLabel, Card, CardHead, StatTile } from "@/components/ui/card";
 import { Chip, type ChipTone } from "@/components/ui/chip";
@@ -74,9 +76,15 @@ function personStatus(r: Recipient, totalSteps: number, sending: boolean, approv
   }
 }
 
-export default drawnFor(async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string }> }) {
+/** After saving its emails: `n` approved ones wait for approval again. */
+function savedText(n: number, paused: boolean) {
+  const again = n >= 1 ? `${n.toLocaleString("en")} approved ${n === 1 ? "email waits" : "emails wait"} for your approval again. ` : "";
+  return `${again}${paused ? "Resume sending when you’re ready." : "Nothing goes out until you start sending."}`;
+}
+
+export default drawnFor(async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string; saved?: string }> }) {
   const { id } = await params;
-  const { row } = await searchParams;
+  const { row, saved } = await searchParams;
   const [seq, stats, mailboxes, recipients, pool, domains, approvals] = await loadOrGone((c) =>
     Promise.all([
       c.getSequence(id),
@@ -192,9 +200,11 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
           Reconnect in Connections and sending picks up where it left off.
         </MailboxAlert>
       )}
+      {saved !== undefined && seq.status !== "active" && <Notice tone="success" title="Emails saved.">{savedText(Number(saved), seq.status === "paused")}</Notice>}
       {banner && <Notice title={banner.title}>{banner.text}</Notice>}
 
-      {seq.status !== "draft" && waiting.length > 0 && (
+      {/* Also with nobody waiting: it still says what came of the last press. */}
+      {seq.status === "active" && (
         <PendingEmails
           sequenceId={id}
           emails={waiting.slice(0, 20)}
@@ -215,7 +225,10 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
         <div className="flex min-w-0 flex-col gap-5">
           <Card>
             <CardHead title="Emails">
-              <span className="text-[13px] text-kit-muted">{seq.steps.length} · one thread, stop on reply</span>
+              <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                <span className="text-[13px] text-kit-muted max-sm:hidden">{seq.steps.length} · one thread, stop on reply</span>
+                <EditEmailsButton sequenceId={id} running={seq.status === "active"} />
+              </span>
             </CardHead>
             {seq.steps.map((s, i) => {
               const result = stats.steps.find((x) => x.position === s.position);
@@ -277,6 +290,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
                               {p.status.text}
                             </Chip>
                             {p.status.detail && <span className="text-[13px] text-kit-muted">{p.status.detail}</span>}
+                            {p.refused && <UndoRefusal enrollmentId={p.enrollmentId} who={p.title} />}
                           </span>
                         </Td>
                         <Td className="font-label text-[13px] whitespace-nowrap">
@@ -302,6 +316,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
                         {p.status.text}
                       </Chip>
                       {p.status.detail && <span className="break-words">{p.status.detail}</span>}
+                      {p.refused && <UndoRefusal enrollmentId={p.enrollmentId} who={p.title} />}
                       {(multiple || p.lastSentAt) && (
                         <span className="break-words">
                           {[multiple && `from ${p.mailboxEmail ?? "—"}`, p.lastSentAt && `last email ${formatWhen(p.lastSentAt)}`].filter(Boolean).join(" · ")}

@@ -37,6 +37,7 @@ export default function Page() {
       toc={[
         ["lifecycle", "Lifecycle"],
         ["steps", "Steps"],
+        ["approve", "Approve, edit or don't send"],
         ["pool", "Sending from several mailboxes"],
         ["when", "When emails go out"],
         ["skipped", "Who gets skipped"],
@@ -74,7 +75,7 @@ export default function Page() {
       </ol>
       <p>
         Once started, <Tool name="list_sequences" /> (<C>view: &quot;stats&quot;</C>) shows emails sent, the reply rate and where every lead is. Pause before changing
-        the steps of a running sequence. If you approve each email first, an approved email whose text changes waits for your approval again.
+        the steps of a running sequence: in the dashboard, <strong className="font-semibold text-(--ink)">Edit emails</strong> on the sequence&apos;s page offers to do it for you.
       </p>
 
       <H2 id="steps">Steps</H2>
@@ -91,6 +92,24 @@ export default function Page() {
         ]}
       />
       <CodeBlock title="steps.json" lines={steps.map((text) => ({ text }))} code={steps.join("\n")} />
+
+      <H2 id="approve">Approve, edit or don&apos;t send</H2>
+      <p>
+        By default every email waits for your approval, on the sequence&apos;s page or through your agent (<Tool name="list_sequences" />,{" "}
+        <C>view: &quot;pending&quot;</C>). For each one you can:
+      </p>
+      <Bullets
+        items={[
+          <><strong className="font-semibold text-(--ink)">Approve</strong> it. It goes when it&apos;s due.</>,
+          <><strong className="font-semibold text-(--ink)">Edit</strong> it for that one person. They get the text exactly as you wrote it, plus the unsubscribe line. Later changes to the sequence leave it alone.</>,
+          <><strong className="font-semibold text-(--ink)">Don&apos;t send</strong> it. That person gets no more emails from this sequence. You can undo it, and then their email waits for your approval again.</>,
+        ]}
+      />
+      <p>
+        An approval is for the email you read. If it reads differently afterwards, because you changed the sequence, someone edited the
+        email or the lead&apos;s data changed, it waits for your approval again. Your agent can edit or stop an email with{" "}
+        <Tool name="manage_sequence" />, and an edit never approves it.
+      </p>
 
       <H2 id="pool">Sending from several mailboxes</H2>
       <p>
@@ -149,6 +168,7 @@ export default function Page() {
       <Cards
         items={[
           [null, "They reply", <>Every sequence stops for that address, the reply lands in <L href="/docs/replies">Replies</L> and the lead moves to the replied stage.</>],
+          [null, "You choose Don't send", "Only this sequence stops for that person, until you undo it."],
           [null, "They unsubscribe or bounce", "Every sequence in your workspace stops for that address, and it's skipped from then on."],
         ]}
       />
