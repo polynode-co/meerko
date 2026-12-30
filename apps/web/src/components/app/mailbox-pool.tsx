@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleCheck, CirclePause, Globe, Mail, RefreshCw, Settings2, TrendingUp, TriangleAlert, X } from "lucide-react";
+import { Check, CircleCheck, CircleDashed, CirclePause, Globe, Mail, RefreshCw, Settings2, TrendingUp, TriangleAlert, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { DomainHealth, Mailbox, MailboxAssignment, SequencePool } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
@@ -58,6 +58,12 @@ function DomainChecks({ d }: { d: DomainHealth }) {
     <span className="flex flex-wrap items-center gap-1.5">
       {(["spf", "dkim", "dmarc"] as const).map((k) => {
         const ok = d[k] === "pass";
+        if (k === "dkim" && !ok)
+          return (
+            <Chip key={k} tone="note" icon={CircleDashed}>
+              DKIM unconfirmed
+            </Chip>
+          );
         return (
           <Chip key={k} tone={ok ? "success" : "danger"} icon={ok ? Check : X}>
             {k.toUpperCase()}
@@ -69,10 +75,8 @@ function DomainChecks({ d }: { d: DomainHealth }) {
   );
 }
 
-/** "SPF", "SPF and DMARC", "SPF, DKIM and DMARC" (with `or` for the last joiner if asked). */
-const listOf = (items: string[], last = "and") => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`);
-
-const missingOf = (d: DomainHealth) => (["spf", "dkim", "dmarc"] as const).filter((k) => d[k] === "missing").map((k) => k.toUpperCase());
+/** DKIM is never here: a key we can't find may still exist, so it shows as unconfirmed. */
+const missingOf = (d: DomainHealth) => (["spf", "dmarc"] as const).filter((k) => d[k] === "missing").map((k) => k.toUpperCase());
 
 /** "Sending from": the sequence's mailbox pool, today's sending, and its domains' health. */
 export function MailboxPoolCard({
@@ -166,10 +170,11 @@ export function MailboxPoolCard({
             <DomainChecks d={d} />
             {missingOf(d).length > 0 && (
               <a href="/guides/email-deliverability" className={`rounded-sm text-[13px] font-semibold text-kit-danger underline-offset-4 hover:underline ${focusRing}`}>
-                Add {listOf(missingOf(d))} →
+                Add {missingOf(d).join(" and ")} →
               </a>
             )}
           </span>
+          {d.dkimNote && <p className="text-[13px] [overflow-wrap:anywhere] text-kit-muted">{d.dkimNote}</p>}
         </div>
       ))}
 
@@ -278,7 +283,7 @@ function EditPoolModal({
               </a>
             }
           >
-            {d.domain} has no {listOf(missingOf(d), "or")} record, so Gmail may send its mail to spam.
+            {d.domain} has no {missingOf(d).join(" or ")} record, so Gmail may send its mail to spam.
           </Notice>
         ))}
         {error && <Notice tone="error">{error}</Notice>}

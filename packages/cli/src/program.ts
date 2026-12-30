@@ -599,9 +599,10 @@ mailboxes
     if (json()) return console.log(JSON.stringify(domains, null, 2));
     if (domains.length === 0) return console.log("No mailboxes connected yet.");
     console.table(domains.map((d) => ({ domain: d.domain, spf: d.spf, dkim: d.dkim, dmarc: d.dmarc })));
-    if (domains.some((d) => [d.spf, d.dkim, d.dmarc].includes("missing"))) {
+    if (domains.some((d) => d.spf === "missing" || d.dmarc === "missing")) {
       console.log("Missing records make spam more likely; the email deliverability guide on the Meerko site has the setup steps.");
     }
+    for (const d of domains) if (d.dkimNote) console.log(d.dkimNote);
   });
 
 mailboxes

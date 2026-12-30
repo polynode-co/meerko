@@ -158,8 +158,14 @@ export default function Page() {
       </p>
       <AskAgent>Check my sending domains and tell me which DNS records to add.</AskAgent>
       <p>
-        DKIM is checked at Google Workspace&apos;s default selector (<C>google</C>). For plain Gmail addresses, Google handles all three for
-        you. The <L href="/guides/email-deliverability">deliverability guide</L> has the setup steps.
+        DNS can&apos;t list a domain&apos;s DKIM keys, so Meerko looks under the names used by Google Workspace (<C>google</C>), Microsoft
+        365 (<C>selector1</C> and <C>selector2</C>), Zoho, Fastmail, Proton, iCloud and Hostinger. If there&apos;s no key there, DKIM shows
+        as <C>unconfirmed</C>, not missing: your provider may use another name. To check, send an email from your domain to a Gmail
+        address, open it there and choose <strong className={strong}>Show original</strong>: DKIM should say PASS with your domain. If it
+        doesn&apos;t, turn on DKIM at your mail provider.
+      </p>
+      <p>
+        For plain Gmail addresses, Google handles all three for you. The <L href="/guides/email-deliverability">deliverability guide</L> has the setup steps.
       </p>
 
       <H2 id="test">Sending a test</H2>
