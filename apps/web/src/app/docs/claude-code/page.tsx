@@ -131,7 +131,7 @@ export default function Page() {
       {sh("bash", [`claude mcp add --transport http --scope user meerko ${url} \\`, '    --header "Authorization: Bearer mk_…"'])}
       <H3>As a local server</H3>
       <p>
-        The MCP server also runs on your machine from a clone of the repo (Node 20+ and pnpm). It uses the sign-in or key the{" "}
+        The MCP server also runs on your machine from a clone of the repo (Node 22.12+ and pnpm). It uses the sign-in or key the{" "}
         <L href="/docs/cli">CLI</L> saved, so log in once with <C>pnpm meerko login</C>, then:
       </p>
       {sh("bash", [`git clone ${site.githubUrl} ~/meerko && cd ~/meerko && pnpm install`, "claude mcp add --scope user meerko -- npx tsx ~/meerko/packages/mcp/src/index.ts"])}
