@@ -133,6 +133,11 @@ export const klentySources = {
   pricing: { label: "Klenty sales engagement pricing", url: "https://www.klenty.com/sales-engagement-platform/pricing/" },
   linkedin: { label: "Klenty Help Center: LinkedIn integration", url: "https://support.klenty.com/en/articles/10678176-linkedin-integration" },
 };
+/**
+ * La Growth Machine's page has its own "US Dollars / Euros" switch, and picks one from the visitor's time zone. With a New York
+ * time zone it opened in dollars ($69, $138 and $207 on Monthly); with a Madrid one, in euros (€60, €120 and €180), and the
+ * switch showed the same dollar prices. The lists use the dollars it shows, not a conversion of ours.
+ */
 export const lgmSources = { pricing: { label: "La Growth Machine pricing", url: "https://lagrowthmachine.com/pricing/" } };
 /** Our own pages, for Meerko's entry in the alternatives lists. */
 export const meerkoSources = {

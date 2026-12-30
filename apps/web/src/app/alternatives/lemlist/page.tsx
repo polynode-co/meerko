@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // Targets "lemlist alternatives" and "lemlist pricing".
   title: "8 lemlist alternatives compared: prices and limits | Meerko",
   description:
-    "Eight lemlist alternatives with who each one suits, what it costs and one real limit: Reply.io, La Growth Machine, Apollo, Woodpecker, Snov.io, Smartlead, Instantly and Meerko.",
+    "Eight lemlist alternatives with who each one suits, what it costs and one real limit: Meerko (ours), Reply.io, La Growth Machine, Apollo, Woodpecker, Snov.io, Smartlead and Instantly.",
   alternates: { canonical: "/alternatives/lemlist" },
 };
 
@@ -16,8 +16,9 @@ export const metadata: Metadata = {
 const list: AlternativesList = {
   slug: "lemlist",
   name: "lemlist",
-  lead: "If you want the same mix of email, LinkedIn and calls, look at Reply.io first: it costs $10 less per user. If you want email and LinkedIn without paying per user, look at Woodpecker. If you only send email, Smartlead, Instantly and Meerko cost less.",
+  lead: "Here are eight tools to use instead of lemlist, with who each one suits, what it costs and one real limit. Some do email, LinkedIn and calls like lemlist does, and others mostly send email. After the list, we say when lemlist is still the better choice.",
   links: [["lemlist vs Instantly", "/compare/lemlist-vs-instantly"]],
+  ours: { tool: tools.meerko, nextTo: "It has no LinkedIn, SMS or calls, and it sends less. What it adds is that your own AI assistant does the work, and that you can run the code yourself." },
   groups: [
     {
       id: "all-channels",
@@ -45,7 +46,6 @@ const list: AlternativesList = {
       entries: [
         { tool: tools.smartlead, nextTo: "$30 less than lemlist's Email plan, but with 6,000 emails a month instead of 50,000. For more than that, its $94 plan allows 90,000." },
         { tool: tools.instantly, nextTo: "$22 less than lemlist's Email plan for 5,000 emails a month. At $107 it allows 125,000." },
-        { tool: tools.meerko, nextTo: "It has no LinkedIn, SMS or calls, and it sends less. What it adds is that your own AI assistant does the work, and that you can run the code yourself." },
       ],
     },
   ],
@@ -68,7 +68,7 @@ const list: AlternativesList = {
   faq: [
     [
       "What is the best alternative to lemlist?",
-      "For the same channels, Reply.io is the closest: email, LinkedIn, calls and SMS for $99 per user a month. For email and LinkedIn without a price per user, Woodpecker is $68 a month. For email only, Smartlead starts at $39.",
+      "It depends on how you work. Meerko, which we make, is for people who work in Claude or ChatGPT, or who want open source, and it only sends email. For the same channels as lemlist, Reply.io is the closest: email, LinkedIn, calls and SMS for $99 per user a month. For email and LinkedIn without a price per user, Woodpecker is $68 a month. For email only, Smartlead starts at $39.",
     ],
     [
       "How much does lemlist cost?",

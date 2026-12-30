@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // Targets "reply.io alternatives" and "reply.io pricing".
   title: "8 Reply.io alternatives compared: prices and limits | Meerko",
   description:
-    "Eight Reply.io alternatives with who each one suits, what it costs and one real limit: lemlist, Klenty, La Growth Machine, Apollo, Woodpecker, Smartlead, Instantly and Meerko.",
+    "Eight Reply.io alternatives with who each one suits, what it costs and one real limit: Meerko (ours), lemlist, Klenty, La Growth Machine, Apollo, Woodpecker, Smartlead and Instantly.",
   alternates: { canonical: "/alternatives/reply-io" },
 };
 
@@ -16,8 +16,9 @@ export const metadata: Metadata = {
 const list: AlternativesList = {
   slug: "reply-io",
   name: "Reply.io",
-  lead: "If you want the same mix of email, LinkedIn and calls, look at lemlist first, then Klenty if you'd rather not pay per user. If you only send email, Smartlead, Instantly and Meerko cost less.",
+  lead: "Here are eight tools to use instead of Reply.io, with who each one suits, what it costs and one real limit. Some do email, LinkedIn and calls like Reply.io does, and others mostly send email. After the list, we say when Reply.io is still the better choice.",
   links: [["Outreach.io alternative", "/alternatives/outreach"]],
+  ours: { tool: tools.meerko, nextTo: "It has no LinkedIn, SMS or calls. What it adds is that your own AI assistant does the work, and that you can run the code yourself." },
   groups: [
     {
       id: "all-channels",
@@ -45,7 +46,6 @@ const list: AlternativesList = {
       entries: [
         { tool: tools.smartlead, nextTo: "$20 less than Email Volume, with room for 2,000 contacts instead of 1,000." },
         { tool: tools.instantly, nextTo: "$12 less than Email Volume for the same 1,000 contacts, but emails stop at 5,000 a month. Reply.io doesn't cap them." },
-        { tool: tools.meerko, nextTo: "It has no LinkedIn, SMS or calls. What it adds is that your own AI assistant does the work, and that you can run the code yourself." },
       ],
     },
   ],
@@ -67,7 +67,7 @@ const list: AlternativesList = {
   faq: [
     [
       "What is the best alternative to Reply.io?",
-      "For the same channels, lemlist is the closest: email, LinkedIn, SMS and calls for $109 per user a month. If you pay for several users, Klenty costs $120 a month for the whole team, billed quarterly. For email only, Smartlead starts at $39.",
+      "It depends on how you work. Meerko, which we make, is for people who work in Claude or ChatGPT, or who want open source, and it only sends email. For the same channels as Reply.io, lemlist is the closest: email, LinkedIn, SMS and calls for $109 per user a month. If you pay for several users, Klenty costs $120 a month for the whole team, billed quarterly. For email only, Smartlead starts at $39.",
     ],
     [
       "How much does Reply.io cost?",
@@ -76,7 +76,7 @@ const list: AlternativesList = {
     ["Does Reply.io have a free trial?", "Yes. Its pricing page offers a 14-day free trial with its B2B database, multichannel sequences and reports."],
     [
       "Is there a free alternative to Reply.io?",
-      "Apollo has a free plan with 75 credits and 2 sequences. Meerko Cloud starts with 200 free credits and lets you send from 1 mailbox, and you can host Meerko yourself for $0 if you bring your own server and data providers.",
+      "Meerko Cloud, which we make, starts with 200 free credits and lets you send from 1 mailbox. You can also host Meerko yourself for $0 if you bring your own server and data providers. Apollo has a free plan with 75 credits and 2 sequences.",
     ],
     [
       "Is there an open-source alternative to Reply.io?",
