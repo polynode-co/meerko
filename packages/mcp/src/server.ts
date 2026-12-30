@@ -436,7 +436,7 @@ email_certainty values: ultra_sure, very_sure, probable (deliverability unconfir
     "list_mailboxes",
     {
       description: `List connected sending mailboxes with their daily limit, what they may send today (effectiveLimit, lower while a new mailbox ramps up; rampDay) and status. A mailbox in \`error\` status lost access and has to be connected again. A mailbox with \`heldAt\` set was paused by Meerko for too many hard bounces or spam rejections (\`holdDetail\` says which): it sends nothing until the user has the hold lifted, and the pool's other mailboxes keep sending.
-With check_domains, also checks SPF, DKIM and DMARC for every domain the workspace sends from, in public DNS. A missing record is a common reason mail lands in spam. "managed" means consumer Gmail, where Google handles it. DKIM is checked at Google Workspace's default selector ("google").`,
+With check_domains, also checks SPF, DKIM and DMARC for every domain the workspace sends from, in public DNS. A missing record is a common reason mail lands in spam. "managed" means consumer Gmail, where Google handles it. DKIM "unconfirmed" doesn't mean missing: there's no key under the names common mail providers use, and DNS can't list the others. Pass on \`dkimNote\`, which says how to check it, rather than telling the user to add DKIM.`,
       inputSchema: { check_domains: z.boolean().optional().describe("Also check each sending domain's SPF, DKIM and DMARC") },
     },
     ({ check_domains }) =>

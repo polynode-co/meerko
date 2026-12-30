@@ -336,12 +336,15 @@ export interface Mailbox {
 
 export type MailboxAssignment = "capacity" | "even";
 
-/** SPF, DKIM (Google selector) and DMARC for a sending domain. "managed": consumer Gmail, handled by Google. */
+/** SPF, DKIM and DMARC for a sending domain. "managed": consumer Gmail, handled by Google. */
 export interface DomainHealth {
   domain: string;
   spf: "pass" | "missing" | "managed";
-  dkim: "pass" | "missing" | "managed";
+  /** "unconfirmed": no key under the names common mail providers use. DNS can't list the others, so it may still be set up. */
+  dkim: "pass" | "unconfirmed" | "managed";
   dmarc: "pass" | "missing" | "managed";
+  /** When DKIM is unconfirmed: why, and how to check it. */
+  dkimNote: string | null;
 }
 
 /** A sequence's mailboxes with today's sending, for the pool panel. */

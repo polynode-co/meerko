@@ -5421,9 +5421,10 @@
             "type": "string",
             "enum": [
               "pass",
-              "missing",
+              "unconfirmed",
               "managed"
-            ]
+            ],
+            "description": "`unconfirmed`: no key under the names common mail providers use. DNS can't list the others, so DKIM may still be set up"
           },
           "dmarc": {
             "type": "string",
@@ -5432,13 +5433,21 @@
               "missing",
               "managed"
             ]
+          },
+          "dkimNote": {
+            "description": "When DKIM is `unconfirmed`: why, and how to check it",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "domain",
           "spf",
           "dkim",
-          "dmarc"
+          "dmarc",
+          "dkimNote"
         ]
       },
       "Draft": {

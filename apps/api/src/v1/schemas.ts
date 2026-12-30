@@ -486,7 +486,15 @@ export const Mailbox = z.object({
   createdAt: ts,
 });
 const dns = z.enum(["pass", "missing", "managed"]);
-export const DomainHealth = z.object({ domain: z.string(), spf: dns, dkim: dns, dmarc: dns });
+export const DomainHealth = z.object({
+  domain: z.string(),
+  spf: dns,
+  dkim: z
+    .enum(["pass", "unconfirmed", "managed"])
+    .describe("`unconfirmed`: no key under the names common mail providers use. DNS can't list the others, so DKIM may still be set up"),
+  dmarc: dns,
+  dkimNote: z.string().nullable().describe("When DKIM is `unconfirmed`: why, and how to check it"),
+});
 const assignment = z.enum(["capacity", "even"]);
 export const Sequence = z.object({
   id: z.string(),
