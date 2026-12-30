@@ -19,7 +19,7 @@ const wide = "hidden md:block";
 const grow = "max-sm:grow";
 
 export default async function LeadsPage() {
-  const tables = await load((c) => c.listTables());
+  const [tables, sequences] = await load((c) => Promise.all([c.listTables(), c.listSequences()]));
   const leads = tables.reduce((n, t) => n + t.rowCount, 0);
   return (
     <Page>
@@ -83,7 +83,7 @@ export default async function LeadsPage() {
               <span className={`font-label text-[13px] text-kit-muted xl:group-has-[[data-editing]]/row:hidden ${wide}`}>{formatWhen(t.createdAt)}</span>
               {/* Renaming or confirming a delete takes Created's place, or a line of its own where that's too narrow. */}
               <span className="relative z-10 max-xl:has-[[data-editing]]:col-span-full max-xl:has-[[data-editing]]:pt-2 xl:has-[[data-editing]]:col-span-2">
-                <TableRowActions tableId={t.id} name={t.name} rowCount={t.rowCount} />
+                <TableRowActions tableId={t.id} name={t.name} rowCount={t.rowCount} sequences={sequences.filter((s) => s.tableId === t.id).map((s) => s.name)} />
               </span>
             </div>
           ))}

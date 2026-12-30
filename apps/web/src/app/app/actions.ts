@@ -19,6 +19,7 @@ import {
   type SequenceStep,
   type Stage,
 } from "@meerko/sdk";
+import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
 import { apiUrl, meerko, safeNext, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
 import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
 import { site } from "@/lib/site";
@@ -528,19 +529,41 @@ export async function manageBilling() {
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
 const MAX_CSV_ROWS = 10_000;
 
-/** A CSV with a header row becomes a new leads table; the browser then opens it. */
-export async function importCsv(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+/** `columns` when the file has no column we know as the email: the person picks it, and `guess` is the likely one. */
+export type ImportCsvResult = ActionResult & { columns?: string[]; guess?: number };
+
+/**
+ * A CSV with a header row becomes a new leads table; the browser then opens it. Without an email column nothing is
+ * saved until the form comes back with `emailColumn`: that column's position, or "none".
+ */
+export async function importCsv(_: ImportCsvResult | null, form: FormData): Promise<ImportCsvResult> {
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a CSV file" };
   if (file.size > MAX_CSV_BYTES) return { ok: false, error: "That file is over 10 MB. Split it, or import it with the CLI." };
   let rows: Record<string, string>[];
+  let headers: string[] = [];
+  let columns: string[] = [];
+  const picked = String(form.get("emailColumn") ?? "");
   try {
-    rows = parseCsv(await file.text(), { columns: true, skip_empty_lines: true, trim: true, bom: true, relax_column_count: true });
+    const text = decodeText(new Uint8Array(await file.arrayBuffer()));
+    if (text.includes("\0")) return { ok: false, error: "That doesn't read as a CSV. Save the sheet as CSV and choose that file." };
+    let fullName = false;
+    const named = (found: string[]) => {
+      headers = found;
+      ({ columns, fullName } = mapColumns(found, [], /^\d+$/.test(picked) ? found[Number(picked)] : undefined));
+      return columns;
+    };
+    rows = parseCsv(text, { columns: named, delimiter: detectDelimiter(text), skip_empty_lines: true, trim: true, relax_column_count: true });
+    rows = splitNames(rows, fullName);
   } catch (err) {
     return { ok: false, error: `That doesn't read as a CSV: ${(err as Error).message}` };
   }
   if (rows.length === 0) return { ok: false, error: "The file has a header row but no rows under it" };
   if (rows.length > MAX_CSV_ROWS) return { ok: false, error: `That's ${rows.length.toLocaleString("en")} rows; import up to ${MAX_CSV_ROWS.toLocaleString("en")} at a time` };
+  if (!columns.includes("email") && picked !== "none") {
+    const guess = columns.findIndex((c) => rows.some((r) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r[c] ?? "")));
+    return { ok: false, error: "We couldn't tell which column has the emails. Nothing is saved yet.", columns: headers, guess: Math.max(0, guess) };
+  }
   const name = String(form.get("name") ?? "").trim() || file.name.replace(/\.csv$/i, "") || "Imported leads";
 
   let tableId: string;
@@ -689,7 +712,9 @@ export async function findLeads(_: FindLeadsResult | null, form: FormData): Prom
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;
   }
+  if (!result.tableId || result.inserted === 0) return { ok: false, error: "Nothing matched this search, so no leads were added. Try fewer filters." };
   revalidatePath("/app/leads");
   revalidatePath("/app", "layout");
-  redirect(`/app/leads/${result.tableId}`);
+  const why = new URLSearchParams({ asked: String(limit), added: String(result.inserted), ...(result.cappedByCredits ? { short: "credits" } : {}) });
+  redirect(`/app/leads/${result.tableId}${result.inserted < limit ? `?${why}` : ""}`);
 }

@@ -83,8 +83,9 @@ export interface CountResult {
   locations: LocationCheck[];
 }
 export interface SearchResult {
-  tableId: string;
-  tableName: string;
+  /** Null when nothing matched and no table was named, so none was made. */
+  tableId: string | null;
+  tableName: string | null;
   total: number;
   inserted: number;
   addedColumns: Column[];
@@ -948,6 +949,8 @@ export class MeerkoClient {
       remaining: number;
       emailsSent: number;
       states: Record<string, number>;
+      /** People who answered this sequence; `states.replied` also has those who answered another one. */
+      replied: number;
       replyRate: number;
       steps: { position: number; sent: number; repliedAfter: number }[];
     }>("GET", `/sequences/${id}/stats`);

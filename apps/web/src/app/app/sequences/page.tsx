@@ -25,6 +25,8 @@ export default async function SequencesPage() {
   ]
     .filter(Boolean)
     .join(" · ");
+  // An API from before `replied` only has the state, which also counts answers to other sequences.
+  const replied = (s: (typeof stats)[number]) => s.replied ?? s.states.replied ?? 0;
   const n = (x: number) => x.toLocaleString("en");
   return (
     <Page>
@@ -83,12 +85,16 @@ export default async function SequencesPage() {
                 </span>
                 <span className="px-2 tabular-nums">{n(s.enrolled)}</span>
                 <span className="px-2 tabular-nums">{n(s.emailsSent)}</span>
-                <span className="px-2 tabular-nums">{n(s.states.replied ?? 0)}</span>
+                <span className="px-2 tabular-nums">{n(replied(s))}</span>
                 <span className="flex items-center gap-3 px-2">
-                  <span className={`w-11 tabular-nums ${s.replyRate ? "font-semibold" : "text-kit-muted"}`}>{s.replyRate}%</span>
-                  <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-kit-soft">
-                    <span className="block h-full rounded-full bg-kit-black" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
-                  </span>
+                  {s.emailsSent > 0 && (
+                    <>
+                      <span className={`w-11 tabular-nums ${s.replyRate ? "font-semibold" : "text-kit-muted"}`}>{s.replyRate}%</span>
+                      <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-kit-soft">
+                        <span className="block h-full rounded-full bg-kit-black" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
+                      </span>
+                    </>
+                  )}
                 </span>
               </Link>
             ))}
@@ -104,10 +110,10 @@ export default async function SequencesPage() {
                     <span className="text-[15px] font-semibold break-words text-kit-text">{s.name}</span>
                     <span className="flex flex-wrap items-center gap-2.5">
                       <SequenceStatusChip status={s.status} />
-                      {s.replyRate}% reply rate
+                      {s.emailsSent > 0 && `${s.replyRate}% reply rate`}
                     </span>
                     <span className="text-[13px]">
-                      {n(s.enrolled)} enrolled · {n(s.emailsSent)} sent · {n(s.states.replied ?? 0)} replied
+                      {n(s.enrolled)} enrolled · {n(s.emailsSent)} sent · {n(replied(s))} replied
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 shrink-0" />

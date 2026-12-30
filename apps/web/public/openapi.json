@@ -7007,10 +7007,17 @@
         "type": "object",
         "properties": {
           "tableId": {
-            "type": "string"
+            "description": "The table the leads were saved in; null when nothing matched and no table was named, so none was made",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "tableName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "total": {
             "type": "number"
@@ -7059,6 +7066,7 @@
             "type": "number"
           },
           "cappedByCredits": {
+            "description": "Set when the credit balance, not `limit`, decided how many leads were added",
             "type": "boolean"
           }
         },
@@ -7345,10 +7353,16 @@
             },
             "additionalProperties": {
               "type": "number"
-            }
+            },
+            "description": "People per state. `replied` includes people who answered another sequence, since that stops this one too"
+          },
+          "replied": {
+            "type": "number",
+            "description": "People who answered this sequence"
           },
           "replyRate": {
-            "type": "number"
+            "type": "number",
+            "description": "`replied` as a percentage of `enrolled`; it says nothing while `emailsSent` is 0"
           },
           "steps": {
             "type": "array",
@@ -7381,6 +7395,7 @@
           "remaining",
           "emailsSent",
           "states",
+          "replied",
           "replyRate",
           "steps"
         ]

@@ -423,13 +423,21 @@ export async function sequenceStats(db: Db, workspaceId: string, id: string) {
     .innerJoin(enrollments, eq(messages.enrollmentId, enrollments.id))
     .where(and(eq(enrollments.sequenceId, id), eq(messages.direction, "out")))
     .groupBy(messages.step);
+  // Only answers to this sequence: a person who answers one is marked replied in every sequence they're in.
   const repliedByStep = await db
     .select({ next: enrollments.nextStep, n: sql<number>`count(*)::int` })
     .from(enrollments)
-    .where(and(eq(enrollments.sequenceId, id), eq(enrollments.state, "replied")))
+    .where(
+      and(
+        eq(enrollments.sequenceId, id),
+        eq(enrollments.state, "replied"),
+        sql`${enrollments.id} in (select enrollment_id from messages where workspace_id = ${workspaceId} and direction = 'in' and coalesce(intent, '') not in ('bounce', 'out_of_office', 'unsubscribe'))`,
+      ),
+    )
     .groupBy(enrollments.nextStep);
   const states = Object.fromEntries(byState.map((r) => [r.state, r.n]));
   const enrolled = byState.reduce((n, r) => n + r.n, 0);
+  const replied = repliedByStep.reduce((n, r) => n + r.n, 0);
   return {
     id,
     name: seq.name,
@@ -439,7 +447,9 @@ export async function sequenceStats(db: Db, workspaceId: string, id: string) {
     remaining: states.active ?? 0,
     emailsSent: sent?.n ?? 0,
     states,
-    replyRate: enrolled ? Math.round(((states.replied ?? 0) / enrolled) * 1000) / 10 : 0,
+    /** People who answered this sequence, and their share of everyone in it. */
+    replied,
+    replyRate: enrolled ? Math.round((replied / enrolled) * 1000) / 10 : 0,
     steps: seq.steps.map((s) => ({
       position: s.position,
       sent: sentByStep.find((r) => r.step === s.position)?.n ?? 0,
