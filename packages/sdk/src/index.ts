@@ -93,6 +93,34 @@ export interface SearchResult {
 }
 
 export type EnrichField = "email" | "email_verification" | "phone";
+export interface EnrichInput {
+  fields?: EnrichField[];
+  filter?: Record<string, unknown>;
+  row_ids?: string[];
+  min_icp_score?: number;
+  limit?: number;
+  overwrite?: boolean;
+}
+
+/** What an enrichRows call would cost, before making it. Without credits (`enabled: false`) the prices are 0. */
+export interface EnrichCost {
+  enabled: boolean;
+  /** Leads the call would look something up for. */
+  leads: number;
+  /** Rows it would pass over, at no charge, because they lack what the lookup needs. */
+  missingInput: number;
+  /** Rows still waiting for a result, this call's included. */
+  remaining: number;
+  /** Credits per result found, for the fields asked for. Misses are free. */
+  prices: Partial<Record<EnrichField, number>>;
+  maxCredits: number;
+  balance?: number;
+  /** How many of `leads` the balance covers, if everything is found. */
+  leadsCovered?: number;
+  /** Where credits are bought: only on Meerko Cloud, when the balance is under `maxCredits`. */
+  buy_url?: string;
+}
+
 export interface EnrichResult {
   processed: number;
   found: Record<EnrichField, number>;
@@ -859,11 +887,13 @@ export class MeerkoClient {
   }
 
   /** Finds and/or verifies emails for rows that don't have them yet. Call again while `remaining > 0`. */
-  enrichRows(
-    tableId: string,
-    input: { fields?: EnrichField[]; filter?: Record<string, unknown>; row_ids?: string[]; min_icp_score?: number; limit?: number; overwrite?: boolean } = {},
-  ) {
+  enrichRows(tableId: string, input: EnrichInput = {}) {
     return this.request<EnrichResult>("POST", `/tables/${tableId}/enrich`, input);
+  }
+
+  /** Free: what `enrichRows` with the same input would cost. `limit` can be up to 10,000 here. */
+  enrichCost(tableId: string, input: EnrichInput = {}) {
+    return this.request<EnrichCost>("POST", `/tables/${tableId}/enrich/cost`, input);
   }
 
   /**
@@ -1153,8 +1183,12 @@ export class MeerkoClient {
    * Lead counts per stage, for one table or the whole workspace. `replied` is the people who replied, each once,
    * including leads since moved past the replied stage.
    */
-  pipeline(tableId?: string) {
-    const qs = tableId ? `?table_id=${encodeURIComponent(tableId)}` : "";
+  /** Lead counts per stage. With `search`, only the rows queryRows finds with it, so `total` is how many there are. */
+  pipeline(tableId?: string, opts: { search?: string } = {}) {
+    const params = new URLSearchParams();
+    if (tableId) params.set("table_id", tableId);
+    if (opts.search) params.set("search", opts.search);
+    const qs = params.size ? `?${params}` : "";
     return this.request<{ tableId: string | null; stages: Record<Stage, number>; total: number; replied: number }>("GET", `/pipeline${qs}`);
   }
 
@@ -1204,10 +1238,12 @@ export class MeerkoClient {
     return this.request<PendingCells>("GET", `/tables/${tableId}/columns/${encodeURIComponent(column)}/pending${qs}`);
   }
 
-  queryRows(tableId: string, opts: { filter?: Record<string, unknown>; stage?: Stage; limit?: number; offset?: number } = {}) {
+  /** `search`: part of a name, company, email or job title, ignoring capitals and accents. */
+  queryRows(tableId: string, opts: { filter?: Record<string, unknown>; stage?: Stage; search?: string; limit?: number; offset?: number } = {}) {
     const params = new URLSearchParams();
     if (opts.filter) params.set("filter", JSON.stringify(opts.filter));
     if (opts.stage) params.set("stage", opts.stage);
+    if (opts.search) params.set("search", opts.search);
     if (opts.limit !== undefined) params.set("limit", String(opts.limit));
     if (opts.offset !== undefined) params.set("offset", String(opts.offset));
     const qs = params.size ? `?${params}` : "";

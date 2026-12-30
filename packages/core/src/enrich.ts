@@ -75,6 +75,94 @@ export interface EnrichLookup {
   creditsSpent: number;
 }
 
+/** The rows a call is about: the ones picked, and with `needsOnly` just those still missing a field. */
+function selectionOf(tableId: string, input: Pick<EnrichRowsInput, "fields" | "filter" | "rowIds">, needsOnly: boolean) {
+  const conds: SQL[] = [eq(tableRows.tableId, tableId)];
+  if (input.filter && Object.keys(input.filter).length > 0) conds.push(sql`${tableRows.data} @> ${JSON.stringify(input.filter)}::jsonb`);
+  if (input.rowIds) conds.push(input.rowIds.length ? inArray(tableRows.id, input.rowIds) : sql`false`);
+  if (needsOnly) conds.push(sql`(${sql.join(input.fields.map((f) => sql`(${NEEDS[f]})`), sql` or `)})`);
+  return and(...conds);
+}
+
+/** What a call to enrichRows would cost, before making it. */
+export interface EnrichCost {
+  /** Whether credits are charged here at all (off on a self-hosted install). */
+  enabled: boolean;
+  /** Leads the call would look something up for, `limit` at most. */
+  leads: number;
+  /** Rows among those picked that it would pass over, free, because they lack what the lookup needs. */
+  missingInput: number;
+  /** Rows still waiting for a result, this call's included. */
+  remaining: number;
+  /** Credits for each result found, by field. 0 on the workspace's own key, or without credits. */
+  prices: Partial<Record<EnrichField, number>>;
+  /** The most the call can charge: everything found, and every email needing a check. Misses are free. */
+  maxCredits: number;
+  balance?: number;
+  /** How many of `leads` the balance covers, if everything is found. */
+  leadsCovered?: number;
+}
+
+/**
+ * Prices a call to enrichRows with the same input: the rows it would take, at the prices it charges. Looks nothing up
+ * and changes nothing. Keep it in step with `enrichRow`.
+ */
+export async function enrichCost(
+  db: Db,
+  workspaceId: string,
+  tableId: string,
+  providers: EnrichmentProvider[],
+  input: EnrichRowsInput,
+  policy: CreditPolicy,
+): Promise<EnrichCost> {
+  await getTable(db, workspaceId, tableId);
+  const where = selectionOf(tableId, input, !input.overwrite);
+  const [rows, [waiting], balance] = await Promise.all([
+    db.select({ data: tableRows.data }).from(tableRows).where(where).orderBy(tableRows.seq).limit(input.limit),
+    db.select({ n: sql<string>`count(*)` }).from(tableRows).where(where),
+    policy.enabled ? getBalance(db, workspaceId) : undefined,
+  ]);
+
+  const paid = (p: EnrichmentProvider) => policy.enabled && !p.ownKey;
+  const forField = (field: EnrichField) => providers.filter((p) => p.supports.includes(field));
+  const prices = Object.fromEntries(input.fields.map((f) => [f, forField(f).some(paid) ? CREDIT_PRICES[f] : 0]));
+
+  /** What one row can cost, field by field; null for a lookup that can't be made. */
+  const lookups = (data: Record<string, unknown>) => {
+    const able = (field: EnrichField, row = data) => forField(field).filter((p) => p.accepts?.(field, row) ?? true);
+    const wanted = (field: EnrichField) => input.fields.includes(field) && (input.overwrite || needs(field, data));
+    const price = (field: EnrichField, usable: EnrichmentProvider[]) => (usable.length === 0 ? null : { field, credits: usable.some(paid) ? CREDIT_PRICES[field] : 0 });
+    const found: (ReturnType<typeof price>)[] = [];
+    const emails = wanted("email") ? able("email") : [];
+    if (wanted("email")) found.push(price("email", emails));
+    if (emails.length && input.fields.includes("email_verification") && (input.overwrite || !data.email_verification)) {
+      // The email found may still need its check.
+      found.push(price("email_verification", forField("email_verification")));
+    } else if (data.email && wanted("email_verification") && (input.overwrite || !VERIFIED.has(String(data.email_certainty)))) {
+      found.push(price("email_verification", able("email_verification")));
+    }
+    if (wanted("phone")) found.push(price("phone", emails.length ? forField("phone") : able("phone")));
+    return found;
+  };
+
+  const cost: EnrichCost = { enabled: policy.enabled, leads: 0, missingInput: 0, remaining: Number(waiting?.n ?? 0), prices, maxCredits: 0 };
+  let covered = 0;
+  for (const { data } of rows) {
+    const all = lookups(data);
+    const made = all.filter((l) => l !== null);
+    if (made.length === 0) {
+      if (all.length) cost.missingInput += 1;
+      continue;
+    }
+    cost.leads += 1;
+    // Out of credits, a run goes on only for a field one of the workspace's own keys can find.
+    const first = made.find((l) => l.credits > 0 && !forField(l.field).some((p) => p.ownKey));
+    if (cost.maxCredits + (first?.credits ?? 0) <= (balance ?? 0) || !first) covered += 1;
+    cost.maxCredits += made.reduce((n, l) => n + l.credits, 0);
+  }
+  return balance === undefined ? cost : { ...cost, balance, leadsCovered: covered };
+}
+
 /**
  * Enriches rows one at a time through the provider waterfall, writing results back to the row.
  * Credits are charged only for successful results, in the same transaction as the row update.
@@ -93,13 +181,7 @@ export async function enrichRows(
   await getTable(db, workspaceId, tableId);
   for (const field of input.fields) for (const col of OUTPUT_COLUMNS[field]) await addColumn(db, workspaceId, tableId, col);
 
-  const selection = (needsOnly: boolean) => {
-    const conds: SQL[] = [eq(tableRows.tableId, tableId)];
-    if (input.filter && Object.keys(input.filter).length > 0) conds.push(sql`${tableRows.data} @> ${JSON.stringify(input.filter)}::jsonb`);
-    if (input.rowIds) conds.push(input.rowIds.length ? inArray(tableRows.id, input.rowIds) : sql`false`);
-    if (needsOnly) conds.push(sql`(${sql.join(input.fields.map((f) => sql`(${NEEDS[f]})`), sql` or `)})`);
-    return and(...conds);
-  };
+  const selection = (needsOnly: boolean) => selectionOf(tableId, input, needsOnly);
 
   const rows = await db
     .select({ id: tableRows.id })

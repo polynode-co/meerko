@@ -17,8 +17,21 @@ export interface EnrichmentProvider {
   supports: readonly EnrichField[];
   /** Runs on the workspace's own key, so what it finds costs no Meerko credits. */
   ownKey?: boolean;
+  /** Whether the row has what this provider needs to look `field` up. Without it, it's taken to have. */
+  accepts?(field: EnrichField, row: Record<string, unknown>): boolean;
   enrich(field: EnrichField, row: Record<string, unknown>): Promise<EnrichResult>;
 }
 
 /** Raised for inputs a provider can't use (e.g. no name or domain); the waterfall skips to the next provider. */
 export class MissingInputError extends Error {}
+
+/** `accepts`, from the function that reads a lookup's input and throws MissingInputError when it isn't there. */
+export function hasInput(read: () => unknown): boolean {
+  try {
+    read();
+    return true;
+  } catch (err) {
+    if (err instanceof MissingInputError) return false;
+    throw err;
+  }
+}

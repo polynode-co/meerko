@@ -71,13 +71,13 @@ export const V1: Operation[] = [
   { method: "delete", path: "/tables/:id", id: "deleteTable", tag: "tables", summary: "Delete a table, its rows and its sequences", access: "any", response: obj({ deleted: z.boolean(), rows: z.number(), sequences: z.number() }) },
   { method: "post", path: "/tables/:id/columns", id: "addColumn", tag: "tables", summary: "Add a column (with `prompt`, an AI column)", access: "any", body: s.columnInput, response: obj({ table: s.Table }) },
   { method: "get", path: "/tables/:id/columns/:column/pending", id: "getPendingCells", tag: "tables", summary: "Rows whose AI column is still empty, with the instruction for each", access: "any", query: s.queryInput, response: s.PendingCells },
-  { method: "get", path: "/tables/:id/rows", id: "queryRows", tag: "tables", summary: "Query rows", access: "any", query: s.queryInput, response: obj({ rows: z.array(s.Row) }) },
+  { method: "get", path: "/tables/:id/rows", id: "queryRows", tag: "tables", summary: "Query rows, or search them by name, company, email or job title", access: "any", query: s.rowsQuery, response: obj({ rows: z.array(s.Row) }) },
   { method: "post", path: "/tables/:id/rows", id: "insertRows", tag: "tables", summary: "Insert rows; unknown keys become new columns", access: "any", body: s.insertRowsInput, status: 201, response: obj({ inserted: z.number(), addedColumns: z.array(s.Column) }) },
   { method: "get", path: "/tables/:id/rows/:rowId", id: "getLead", tag: "tables", summary: "One lead: its row, the sequences it's in, and every email sent to it or received from it", access: "any", response: s.Lead },
   { method: "patch", path: "/tables/:id/rows", id: "updateRows", tag: "tables", summary: "Update row data", access: "any", body: s.updateRowsInput, response: obj({ updated: z.number(), addedColumns: z.array(s.Column) }) },
   { method: "post", path: "/tables/:id/rows/delete", id: "deleteRows", tag: "tables", summary: "Delete rows", description: "POST rather than DELETE with a body, which some HTTP clients drop.", access: "any", body: s.deleteRowsInput, response: obj({ deleted: z.number() }) },
   { method: "post", path: "/tables/:id/rows/stage", id: "moveStage", tag: "tables", summary: "Move rows to a pipeline stage", access: "any", body: s.moveStageInput, response: obj({ moved: z.number() }) },
-  { method: "get", path: "/pipeline", id: "getPipeline", tag: "tables", summary: "Rows per pipeline stage, for one table or all", access: "any", query: s.pipelineQuery, response: s.Pipeline },
+  { method: "get", path: "/pipeline", id: "getPipeline", tag: "tables", summary: "Rows per pipeline stage, for one table or all, or only the rows a search finds", access: "any", query: s.pipelineQuery, response: s.Pipeline },
 
   // --- leads ---
   { method: "post", path: "/search/people/count", id: "countPeople", tag: "leads", summary: "Count people matching a search (free)", access: "any", body: s.countInput, response: s.CountResult },
@@ -91,6 +91,8 @@ export const V1: Operation[] = [
   { method: "post", path: "/websites/read", id: "readWebsite", tag: "leads", summary: "Read a website's text, to work out who it sells to (free)", description: "Meerko fetches the home page and returns its text; your agent decides the ideal customer from it. Public sites only, up to 120 an hour per workspace; a 429 says how many more it can read and when.", access: "any", body: s.websiteInput, response: s.Website },
   { method: "post", path: "/search/companies", id: "searchCompanies", tag: "leads", summary: "Find companies and add them to a table (spends credits)", access: "any", body: s.searchInput, status: 201, response: s.SearchResult },
   { method: "post", path: "/tables/:id/enrich", id: "enrichRows", tag: "leads", summary: "Find and verify emails, or find phone numbers, for rows (spends credits)", access: "any", body: s.enrichInput, response: s.EnrichResult },
+
+  { method: "post", path: "/tables/:id/enrich/cost", id: "enrichCost", tag: "leads", summary: "What an enrich call would cost, before making it (free)", description: "Takes the same body as the enrich call. Nothing is looked up or charged.", access: "any", body: s.enrichCostInput, response: s.EnrichCost },
 
   // --- mailboxes ---
   { method: "get", path: "/mailboxes", id: "listMailboxes", tag: "mailboxes", summary: "List mailboxes", access: "any", response: obj({ mailboxes: z.array(s.Mailbox) }) },

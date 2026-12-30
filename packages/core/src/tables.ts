@@ -1,4 +1,4 @@
-import { and, dataTables, desc, enrollments, eq, getTableColumns, inArray, messages, sequences, sql, tableRows, type ColumnDef, type Db, type Stage } from "@meerko/db";
+import { and, dataTables, desc, enrollments, eq, getTableColumns, inArray, messages, sequences, sql, tableRows, type ColumnDef, type Db, type SQL, type Stage } from "@meerko/db";
 import { coerceRow, inferNewColumns, normalizeRow, toColumnKey } from "./columns.ts";
 import { renderTemplate } from "./template.ts";
 
@@ -137,16 +137,36 @@ export async function insertRows(db: Db, workspaceId: string, tableId: string, r
   return { inserted: rows.length, addedColumns };
 }
 
+/** Text without capitals or accents, so "garcia" finds "García". Plain ASCII, most of it, skips the slow part. */
+const folded = (text: SQL) =>
+  sql`lower(case when octet_length(${text}) = length(${text}) then ${text} else translate(regexp_replace(normalize(${text}, NFD), '[\\u0300-\\u036f]', '', 'g'), 'ØŁĐøłđðħı', 'oldolddhi') end)`;
+
+/**
+ * Rows with `search` as part of the lead's name, company, email or job title. It reads every row of the table: the
+ * columns are taken out of the JSON in one go, since reading them one by one unpacks a long row once for each.
+ */
+export function rowsMatching(search: string): SQL {
+  const wanted = search.replaceAll("\0", "").trim().replace(/\s+/g, " ");
+  return sql`exists (
+    select 1 from (
+      select concat_ws(chr(10), concat_ws(' ', first_name, last_name), name, full_name, company, company_name, email, title, job_title) as found
+      from jsonb_to_record(${tableRows.data}) as lead(first_name text, last_name text, name text, full_name text, company text, company_name text, email text, title text, job_title text)
+      offset 0
+    ) as lead where position(${folded(sql`${wanted}::text`)} in ${folded(sql`lead.found`)}) > 0
+  )`;
+}
+
 export async function queryRows(
   db: Db,
   workspaceId: string,
   tableId: string,
-  opts: { filter?: Record<string, unknown>; stage?: Stage; limit?: number; offset?: number } = {},
+  opts: { filter?: Record<string, unknown>; stage?: Stage; search?: string; limit?: number; offset?: number } = {},
 ) {
   await getTable(db, workspaceId, tableId);
   const conds = [eq(tableRows.tableId, tableId)];
   if (opts.filter && Object.keys(opts.filter).length > 0) conds.push(sql`${tableRows.data} @> ${JSON.stringify(opts.filter)}::jsonb`);
   if (opts.stage) conds.push(eq(tableRows.stage, opts.stage));
+  if (opts.search) conds.push(rowsMatching(opts.search));
   const where = and(...conds);
   return db
     .select({ id: tableRows.id, data: tableRows.data, stage: tableRows.stage, stageChangedAt: tableRows.stageChangedAt, createdAt: tableRows.createdAt, icpAdjust: tableRows.icpAdjust, icpNote: tableRows.icpNote })

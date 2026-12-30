@@ -1,5 +1,5 @@
 import { toDomain } from "./icypeas.ts";
-import { MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
+import { hasInput, MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
 
 // Alexandria runs third-party data tools through the scrape endpoint: https://docs.firecrawl.dev/features/alexandria
 const DEFAULT_BASE_URL = "https://api.firecrawl.dev/v2";
@@ -141,6 +141,26 @@ const pick = (row: Record<string, unknown>, ...keys: string[]) => {
   return null;
 };
 
+/** What the work email tool is asked with, or a MissingInputError naming what the lookup needs. */
+function workEmailOptions(row: Record<string, unknown>) {
+  const firstName = pick(row, "first_name", "firstname");
+  const lastName = pick(row, "last_name", "lastname");
+  const domain = toDomain(pick(row, "domain", "website", "company_domain"));
+  const company = pick(row, "company");
+  const linkedin = pick(row, "linkedin_url");
+  // A LinkedIn URL is enough on its own; otherwise the tool needs a full name and the employer.
+  if (!linkedin && (!(firstName && lastName) || !(domain || company))) {
+    throw new MissingInputError("email search needs a LinkedIn URL, or a first and last name plus a domain or company");
+  }
+  const options: Record<string, unknown> = {};
+  if (firstName) options.first_name = firstName;
+  if (lastName) options.last_name = lastName;
+  if (domain) options.domain = domain;
+  if (company) options.company_name = company;
+  if (linkedin) options.linkedin_url = linkedin;
+  return options;
+}
+
 /**
  * Email finding through Firecrawl Alexandria, on the workspace's own Firecrawl key. It runs after Icypeas in the
  * waterfall, and what it finds costs no Meerko credits.
@@ -150,24 +170,10 @@ export function firecrawlProvider(client: FirecrawlClient): EnrichmentProvider {
     name: "firecrawl",
     supports: ["email"] as const,
     ownKey: true,
+    accepts: (field, row) => field === "email" && hasInput(() => workEmailOptions(row)),
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
       if (field !== "email") throw new MissingInputError("Firecrawl only finds emails");
-      const firstName = pick(row, "first_name", "firstname");
-      const lastName = pick(row, "last_name", "lastname");
-      const domain = toDomain(pick(row, "domain", "website", "company_domain"));
-      const company = pick(row, "company");
-      const linkedin = pick(row, "linkedin_url");
-      // A LinkedIn URL is enough on its own; otherwise the tool needs a full name and the employer.
-      if (!linkedin && (!(firstName && lastName) || !(domain || company))) {
-        throw new MissingInputError("email search needs a LinkedIn URL, or a first and last name plus a domain or company");
-      }
-      const options: Record<string, unknown> = {};
-      if (firstName) options.first_name = firstName;
-      if (lastName) options.last_name = lastName;
-      if (domain) options.domain = domain;
-      if (company) options.company_name = company;
-      if (linkedin) options.linkedin_url = linkedin;
-
+      const options = workEmailOptions(row);
       const res = await client.alexandria(FIRECRAWL_WORK_EMAIL.provider, FIRECRAWL_WORK_EMAIL.capability, options);
       const best = pickWorkEmail(res.data);
       if (!best) return { value: null, providerCost: res.creditsCost, raw: res.data };

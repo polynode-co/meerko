@@ -1,5 +1,5 @@
 import { rowDomain } from "./icypeas.ts";
-import { MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
+import { hasInput, MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
 
 // REST contract: https://docs.generect.com/api-reference/introduction. Auth is `Token <key>`; every path needs its trailing slash.
 const DEFAULT_BASE_URL = "https://api.generect.com";
@@ -141,6 +141,7 @@ export function generectProvider(client: GenerectClient, opts: { ownKey?: boolea
     name: "generect",
     supports: ["email"] as const,
     ownKey: opts.ownKey ?? false,
+    accepts: (field, row) => field === "email" && hasInput(() => personFor(row)),
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
       if (field === "email") {
         const res = await client.findEmail(personFor(row));
