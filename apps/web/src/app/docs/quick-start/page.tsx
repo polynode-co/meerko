@@ -13,11 +13,11 @@ export default function Page() {
     <DocsShell
       slug="quick-start"
       h1="Quick start on Meerko Cloud"
-      lead={<p>From sign-in to your first lead list, run from your agent. Meerko Cloud hosts the API, the database, the MCP server and the sending for you.</p>}
+      lead={<p>From sign-in to your first lead list, run from your AI. Meerko Cloud hosts the API, the database, the MCP server and the sending for you.</p>}
       toc={[
         ["sign-in", "Sign in"],
         ["gmail", "Connect your mailbox"],
-        ["agent", "Connect your agent"],
+        ["agent", "Connect your AI"],
         ["first-list", "Build your first list"],
       ]}
     >
@@ -36,21 +36,21 @@ export default function Page() {
 
       <Step n={2} id="gmail" title="Connect your mailbox">
         <p>
-          In the dashboard, open <L href="/app/settings">Connections</L> and click <strong className={strong}>Connect mailbox</strong>.
+          In the dashboard, open <L href="/app/settings">Settings</L> and click <strong className={strong}>Connect mailbox</strong>.
           Pick your provider (Gmail, Zoho, Fastmail or any IMAP/SMTP server), create an app password for the inbox you send from and
           paste it in: the form links to each step, and <L href="/docs/mailboxes#connect">Mailboxes</L> explains them. New mailboxes start at 10 emails a day and ramp up to their
           limit (50 by default) over 21 days; <L href="/docs/mailboxes#ramp">Mailboxes</L> explains how to change that.
         </p>
       </Step>
 
-      <Step n={3} id="agent" title="Connect your agent">
+      <Step n={3} id="agent" title="Connect your AI">
         <p>Add Meerko to Claude Code with one command:</p>
         <CodeBlock title="bash" code={add} lines={[{ text: `$ ${add}` }]} />
         <p>
           Then run <C>/mcp</C> in Claude Code, pick <C>meerko</C> and sign in: your browser opens, you continue with Google and click{" "}
           <strong className={strong}>Allow</strong>. Working in Claude on the web or desktop instead?{" "}
           <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens, and you connect
-          it there (<L href="/docs/claude">the steps</L>). ChatGPT? See <L href="/docs/chatgpt">ChatGPT</L>. Another agent? See{" "}
+          it there (<L href="/docs/claude">the steps</L>). ChatGPT? See <L href="/docs/chatgpt">ChatGPT</L>. Another AI? See{" "}
           <L href="/docs/codex-cursor">Codex & Cursor</L> and{" "}
           <L href="/docs/mcp-clients">other clients</L>.
         </p>
@@ -58,7 +58,7 @@ export default function Page() {
 
       <Step n={4} id="first-list" title="Build your first list">
         <p>
-          Ask in plain language, or use a Meerko command. Searching and finding emails use credits; your agent checks the balance first
+          Ask in plain language, or use a Meerko command. Searching and finding emails use credits; your AI checks the balance first
           and asks before spending more than 500.
         </p>
         <AskAgent>/mcp__meerko__find-leads heads of growth at Series A fintechs in Spain</AskAgent>

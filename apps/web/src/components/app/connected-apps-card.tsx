@@ -8,14 +8,15 @@ import { band, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/set
 import { ListingLink } from "@/components/analytics/listing-link";
 import { formatWhen } from "@/components/app/ui";
 import { Button, buttonClass } from "@/components/ui/button";
-import { capsLabel, Card, headLink, IconTile } from "@/components/ui/card";
-import { CopyButton } from "@/components/ui/copy";
+import { Card, headLink, IconTile } from "@/components/ui/card";
+import { CopyField } from "@/components/ui/copy";
+import { Details } from "@/components/ui/details";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import type { ListedClient } from "@/lib/official-listings";
 
 const { disconnectApp } = actions;
 
-/** Connections → Your agent: agents and the CLI that signed in with OAuth. Disconnecting ends their access at once. */
+/** Settings → Your AI: AIs and the CLI that signed in with OAuth. Disconnecting ends their access at once. */
 export function ConnectedAppsCard({
   apps,
   canManage,
@@ -24,7 +25,7 @@ export function ConnectedAppsCard({
 }: {
   apps: ConnectedApp[];
   canManage: boolean;
-  /** This install's MCP address, shown under the list. */
+  /** This install's MCP address, under Details. */
   mcpUrl: string;
   /** Ways in: Meerko's listings in Claude's and ChatGPT's directories, or the steps for this install's own address. */
   connect?: { label: string; client: ListedClient }[];
@@ -34,13 +35,13 @@ export function ConnectedAppsCard({
   const [asking, setAsking] = useState<ConnectedApp>();
   return (
     <section id="agent" className="scroll-mt-6">
-      <SectionHead title="Your agent" note="signed in over MCP">
+      <SectionHead title="Your AI" note="works in Meerko when you ask it to">
         <a href="/docs/claude-code" className={headLink}>
           Setup guides →
         </a>
       </SectionHead>
       <Card>
-        {apps.length === 0 && <p className="border-b border-kit-line px-[18px] py-3.5 text-[15px] leading-[1.5] text-kit-muted last:border-0">No agent connected yet.</p>}
+        {apps.length === 0 && <p className="border-b border-kit-line px-[18px] py-3.5 text-[15px] leading-[1.5] text-kit-muted last:border-0">No AI connected yet. Connect the one you already use, sign in, and ask it to find leads or write your emails.</p>}
         {apps.map((a) => (
           <div key={a.id} className={`flex flex-wrap items-center gap-y-2 py-3 ${row}`}>
             <span className="flex min-w-0 items-center gap-3.5 max-sm:w-full sm:flex-1">
@@ -78,12 +79,11 @@ export function ConnectedAppsCard({
             ))}
           </div>
         )}
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 bg-kit-head first:border-0 ${band}`}>
-          <span className={`${capsLabel} max-sm:basis-full`}>MCP address</span>
-          <code tabIndex={0} className="min-w-0 flex-1 overflow-x-auto font-label text-[13px] whitespace-nowrap text-kit-text [scrollbar-width:thin]">
-            {mcpUrl}
-          </code>
-          <CopyButton text={mcpUrl} />
+        <div className={`bg-kit-head first:border-0 ${band}`}>
+          <Details>
+            <p>For an AI that asks for an address. It signs in through your browser, with no key to copy (Streamable HTTP, OAuth 2.1).</p>
+            <CopyField label="MCP address" value={mcpUrl} />
+          </Details>
         </div>
         {error && (
           <Outcome ok={false} className={band}>

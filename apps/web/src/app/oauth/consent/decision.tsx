@@ -40,7 +40,7 @@ export function Decision({ request, name, client, prompts, children }: { request
       <p className="text-[14px] leading-[1.55] text-kit-muted">
         Only allow apps you started connecting yourself. Disconnect any time in{" "}
         <a href="/app/settings#agent" className="font-medium text-kit-text underline underline-offset-4">
-          Connections → Your agent
+          Settings → Your AI
         </a>
         .
       </p>

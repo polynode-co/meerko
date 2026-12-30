@@ -57,7 +57,7 @@ export function Callout({ tone = "info", label, title, icon, children }: { tone?
   );
 }
 
-/** "Or ask your agent": something the person's AI can do from here, with the words to say to it. */
+/** "Or ask your AI": something the person's AI can do from here, with the words to say to it. */
 export function AgentHint({ children, command }: { children: ReactNode; command: string }) {
   return (
     <div className="flex items-start gap-3 rounded-kit border border-kit-line bg-white px-4 py-3 text-left text-[14px] leading-[1.45] text-kit-text">

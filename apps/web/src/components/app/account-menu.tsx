@@ -72,8 +72,8 @@ export function AccountMenu({
         {email ?? "Signed in with an API key"}
       </span>
       {plan && (
-        <MenuItem icon={<CreditCard aria-hidden />} href="/app/workspace#billing" onClick={onNavigate}>
-          Plan and credits
+        <MenuItem icon={<CreditCard aria-hidden />} href="/app/settings#billing" onClick={onNavigate}>
+          Plan &amp; credits
         </MenuItem>
       )}
       <MenuItem icon={<BookOpen aria-hidden />} href="/docs" onClick={onNavigate}>

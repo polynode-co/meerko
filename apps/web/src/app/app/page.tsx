@@ -174,7 +174,7 @@ export default drawnFor(async function OverviewPage() {
           </CardHead>
           {pipeline.total === 0 ? (
             <EmptyState icon={Waves} title="No leads yet">
-              Ask your agent to “find 50 social media agency founders in Spain” and they’ll land here.
+              Ask your AI to “find 50 social media agency founders in Spain” and they’ll land here.
             </EmptyState>
           ) : (
             <>
@@ -212,7 +212,7 @@ export default drawnFor(async function OverviewPage() {
         </CardHead>
         {list.length === 0 ? (
           <EmptyState icon={Mail} title="No sequences yet">
-            Ask your agent to “write a 3-step sequence for this table and show me a preview”.
+            Ask your AI to “write a 3-step sequence for this table and show me a preview”.
           </EmptyState>
         ) : (
           <>

@@ -4,7 +4,7 @@ import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { C, Callout, Cards, Fields, H2, L, Step, Tool } from "@/components/site/prose";
 import { publicApiUrl } from "@/lib/meerko";
 
-export const metadata = docsMetadata("wake-your-agent", "Autopilot: wake your AI agent on replies or a schedule | Meerko docs");
+export const metadata = docsMetadata("wake-your-agent", "Autopilot: wake your AI on replies or a schedule | Meerko docs");
 
 const code = (title: string, text: string, wrap = false) => <CodeBlock title={title} code={text} wrap={wrap} lines={text.split("\n").map((t) => ({ text: t }))} />;
 
@@ -67,7 +67,7 @@ export default function Page() {
   return (
     <DocsShell
       slug="wake-your-agent"
-      h1="Autopilot: wake your agent"
+      h1="Autopilot: wake your AI"
       lead={
         <p>
           Replies come in at night, and leads don&apos;t find themselves. Autopilot runs your own AI for you: when replies arrive, or on a
@@ -79,7 +79,7 @@ export default function Page() {
         ["how", "How it works"],
         ["routines", "Routines"],
         ["started-by", "What starts a run"],
-        ["safety", "What a woken agent can do"],
+        ["safety", "What a woken AI can do"],
         ["routine", "Set up a Claude Code routine"],
         ["chatgpt", "Start a ChatGPT task"],
         ["webhook", "Use a webhook"],
@@ -100,7 +100,7 @@ export default function Page() {
 
       <H2 id="routines">Routines</H2>
       <p>
-        Create routines in <L href="/app/autopilot">Autopilot</L>, or ask your agent: <Tool name="manage_routine" /> lists, creates, edits,
+        Create routines in <L href="/app/autopilot">Autopilot</L>, or ask your AI: <Tool name="manage_routine" /> lists, creates, edits,
         pauses, resumes, deletes and runs them, and <C>meerko routines</C> does the same from the terminal. A routine has:
       </p>
       <Fields
@@ -134,20 +134,20 @@ export default function Page() {
         ]}
       />
       <p>
-        Only a person signed in to the dashboard chooses what starts a routine, because that&apos;s where its token or URL goes. An agent can
+        Only a person signed in to the dashboard chooses what starts a routine, because that&apos;s where its token or URL goes. An AI can
         create and edit routines, but can&apos;t point one at a URL of its choosing.
       </p>
 
-      <H2 id="safety">What a woken agent can do</H2>
+      <H2 id="safety">What a woken AI can do</H2>
       <p>
-        A reply is text from someone outside your company, and the agent woken for it reads it with nobody watching. So for a replies routine,
+        A reply is text from someone outside your company, and the AI woken for it reads it with nobody watching. So for a replies routine,
         give it a credential that can only check in, read replies, label them and save drafts:
       </p>
       <Fields
         head={["Credential", "Where"]}
         rows={[
           [<C key="d">{drafterUrl}</C>, "The drafts-only MCP server, for a Claude Code routine's connector. It offers only the reply tools and start_routine_run."],
-          ["Drafts-only API key", <>Create one under <L href="/app/workspace#api-keys">Settings → API keys</L> for anything you call with a webhook.</>],
+          ["Drafts-only API key", <>Create one under <L href="/app/settings#api-keys">Settings → API keys</L> for anything you call with a webhook.</>],
         ]}
       />
       <p>
@@ -214,12 +214,12 @@ export default function Page() {
 
       <H2 id="webhook">Use a webhook</H2>
       <p>
-        Any agent that can be started by an HTTP request works: the Claude Agent SDK on your server, a CI job running <C>claude -p</C> or{" "}
+        Any AI that can be started by an HTTP request works: the Claude Agent SDK on your server, a CI job running <C>claude -p</C> or{" "}
         <C>codex exec</C>, or an n8n workflow. For a replies routine Meerko POSTs this JSON to your URL; a scheduled one sends{" "}
         <C>{'"type": "routine.due"'}</C> with <C>due_at</C> instead of <C>replies</C>.
       </p>
       {code("replies.waiting", payload)}
-      <p>The payload has no reply text. Your agent fetches it with a drafts-only key.</p>
+      <p>The payload has no reply text. Your AI fetches it with a drafts-only key.</p>
       <Fields
         head={["Header", "Value"]}
         rows={[
@@ -266,7 +266,7 @@ export default function Page() {
         head={["Rule", "Why"]}
         rows={[
           ["It waits until the oldest new reply is 2 minutes old.", "A burst of replies becomes one run."],
-          ["At most one start every 5 minutes.", "Keeps routines under their hourly limit and your agent's bill small."],
+          ["At most one start every 5 minutes.", "Keeps routines under their hourly limit and your AI's bill small."],
           ["Each reply is announced once, after your trigger answers with a 2xx.", "A failed start is retried later with the same replies."],
           ["Replies from before the routine was created are skipped.", "Turning it on doesn't replay your history."],
           ["Bounces, unsubscribes and out-of-office replies never start it.", "Meerko's rules handle those."],

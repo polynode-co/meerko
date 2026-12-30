@@ -12,6 +12,7 @@ import { Page } from "@/components/app/ui";
 import { Button, buttonClass, focusRing, linkClass } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { CopyButton, CopyField } from "@/components/ui/copy";
+import { Details } from "@/components/ui/details";
 import { TextInput } from "@/components/ui/field";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
@@ -23,7 +24,7 @@ export const metadata: Metadata = { title: "Your first customers — Meerko", ro
 
 // "WS3 · Welcome" (G6Hci2) in docs/design/meerko.pen, as a checklist of the three steps below.
 // "Your site in, your first customers out". Meerko runs no model of its own: it reads the site, and the person's own
-// agent (Claude, ChatGPT…) decides who they sell to and runs the searches, through read_website and the
+// AI (Claude, ChatGPT…) decides who they sell to and runs the searches, through read_website and the
 // first-customers prompt in packages/mcp. Reached from the landing hero's website field.
 
 const agents = [
@@ -114,7 +115,7 @@ export default drawnFor(async function WelcomePage({ searchParams }: { searchPar
                 <Bot aria-hidden className="mt-[3px] size-4 shrink-0 text-kit-accent-ink" />
                 <span className="min-w-0 break-words">“{prompt}”</span>
               </p>
-              <CopyButton text={prompt} label="Copy the request" done="Copied: paste it into your agent" className={buttonClass()} />
+              <CopyButton text={prompt} label="Copy the request" done="Copied: paste it into your AI" className={buttonClass()} />
             </div>
             <p className="text-[13px] leading-[1.5] text-kit-muted">It tells you who it thinks your customers are so you can correct it, then saves them to your tables.</p>
           </Step>
@@ -138,7 +139,10 @@ export default drawnFor(async function WelcomePage({ searchParams }: { searchPar
               ))}
             </div>
           </div>
-          <CopyField wrap label="MCP address" value={mcpUrl()} />
+          <Details>
+            <p>For an AI that asks for an address. It signs in through your browser, with no key to copy.</p>
+            <CopyField wrap label="MCP address" value={mcpUrl()} />
+          </Details>
         </aside>
       </div>
 

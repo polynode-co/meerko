@@ -8,7 +8,7 @@ import { capsLabel } from "@/components/ui/card";
 import { FitRing } from "@/components/ui/meters";
 
 // A lead's ICP fit as a small ring (ui/meters). Hovering (or focusing) it opens a card with the checks behind the score
-// and the agent's note (core/icp.ts).
+// and the AI's note (core/icp.ts).
 
 const LABEL: Record<IcpFit["checks"][number]["criterion"], string> = {
   industry: "Industry",
@@ -42,7 +42,7 @@ function FitCard({ fit, at }: { fit: IcpFit & { score: number }; at: { left: num
           <span className="min-w-0 break-words">
             {fit.note}
             <span className="mt-1 block text-[13px] text-kit-accent-ink">
-              Your agent: {fit.adjust && fit.adjust > 0 ? "+" : ""}
+              Your AI: {fit.adjust && fit.adjust > 0 ? "+" : ""}
               {fit.adjust} on the rules&apos; {fit.base}
             </span>
           </span>

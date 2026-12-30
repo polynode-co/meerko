@@ -118,9 +118,9 @@ export async function completeSlackInstall(
   try {
     state = JSON.parse(box.decrypt(input.state));
   } catch {
-    throw new SlackError("This Slack link is invalid. Start again from Connections.", "bad_state");
+    throw new SlackError("This Slack link is invalid. Start again from Settings.", "bad_state");
   }
-  if (state.exp < (deps.now ?? new Date()).getTime()) throw new SlackError("This Slack link expired. Start again from Connections.", "expired_state");
+  if (state.exp < (deps.now ?? new Date()).getTime()) throw new SlackError("This Slack link expired. Start again from Settings.", "expired_state");
 
   const res = await (deps.fetch ?? fetch)("https://slack.com/api/oauth.v2.access", {
     method: "POST",
@@ -151,7 +151,7 @@ export async function setSlackWebhook(db: Db, box: SecretBox | null, workspaceId
   if (!box) throw new EncryptionNotConfiguredError();
   const trimmed = url.trim();
   if (!WEBHOOK_URL.test(trimmed)) throw new SlackError("Paste a Slack incoming webhook URL: https://hooks.slack.com/services/…", "bad_webhook");
-  await postWebhook(deps.fetch ?? fetch, trimmed, { text: "Meerko is connected. New replies and your agent's drafts will show up here." });
+  await postWebhook(deps.fetch ?? fetch, trimmed, { text: "Meerko is connected. New replies and your AI's drafts will show up here." });
   await saveConnection(db, box, workspaceId, { kind: "webhook", secret: trimmed, teamId: null, teamName: null, channelId: null, channelName: null });
   return (await getSlackConnection(db, workspaceId))!;
 }
@@ -248,7 +248,7 @@ export function draftBlocks(d: DraftForSlack, opts: { appUrl?: string; interacti
     { type: "section", text: { type: "mrkdwn", text: `*Draft ready* · reply from ${esc(d.to)}${d.intent ? ` · _${esc(d.intent.replace(/_/g, " "))}_` : ""}` } },
     { type: "context", elements: [{ type: "mrkdwn", text: `*They wrote* (${esc(d.replySubject ?? "no subject")}):` }] },
     { type: "section", text: plain(replyExcerpt(d.replyBody), 1200) },
-    { type: "context", elements: [{ type: "mrkdwn", text: "*Your agent's draft:*" }] },
+    { type: "context", elements: [{ type: "mrkdwn", text: "*Your AI's draft:*" }] },
     { type: "section", text: plain(d.body, 2500) },
   ];
   const buttons: Block[] = [];
@@ -654,7 +654,7 @@ export async function handleSlackCommand(db: Db, deps: SlackDeps, form: { team_i
     : [];
   // A Slack workspace connected to several Meerko workspaces: the one posting to this channel wins.
   const conn = conns.find((c) => c.channelId === form.channel_id) ?? conns[0];
-  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Connections → Notifications.");
+  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Settings → Slack and digest.");
   const member = await memberFor(db, fetchFn, deps.box.decrypt(conn.secret), conn.workspaceId, form.user_id);
   if (!member) return ephemeral("Only members of the connected Meerko workspace can use /meerko. Your Slack email has to match your Meerko login.");
 

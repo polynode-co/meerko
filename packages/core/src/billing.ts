@@ -49,7 +49,7 @@ export interface BillingConfig {
   webhookSecret: string;
   /** `proAnnual` is optional, so a deployment without the annual price still sells monthly Pro. */
   prices: { pro: string; credits: string; proAnnual?: string };
-  /** The dashboard's URL; Checkout and the portal send the browser back to its Connections page. */
+  /** The dashboard's URL; Checkout and the portal send the browser back to its Settings page. */
   appUrl: string;
   /** A billing portal configuration (bpc_…); the account's default when unset. */
   portalConfiguration?: string;

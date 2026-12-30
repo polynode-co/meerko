@@ -62,7 +62,7 @@ export default function Page() {
       <H2 id="batches">Batches and cost</H2>
       <Facts
         items={[
-          ["Per call", "Up to 50 rows", "25 by default, about 3 seconds a row. It returns how many remain; your agent calls again until 0. The dashboard's Find & verify emails button runs one batch of 25 per click."],
+          ["Per call", "Up to 50 rows", "25 by default, about 3 seconds a row. It returns how many remain; your AI calls again until 0. The dashboard's Find & verify emails button runs one batch of 25 per click."],
           ["Email found", "5 credits", <>On Meerko Cloud. Misses are free. <L href="/docs/credits">Credits</L>.</>],
           ["Verification", "1 credit", "Only for emails that aren't verified already."],
           ["Phone found", "40 credits", <>Only when you ask for phones; Pro on Meerko Cloud. <L href="/docs/credits#phones">Phone numbers</L>.</>],
@@ -74,7 +74,7 @@ export default function Page() {
         again sooner, clear its cell first. A row that hit an error is left as it was and retried on the next call. The CLI loops until done with <C>pnpm meerko enrich &lt;tableId&gt; --all</C>.
       </p>
       <p>
-        On Pro or self-hosted, add your own Firecrawl key (in <L href="/app/workspace#provider-keys">Settings → Provider keys</L>, or <C>pnpm meerko keys set firecrawl &lt;key&gt;</C>) and email finding tries it when Icypeas misses, at no Meerko credits: see{" "}
+        On Pro or self-hosted, add your own Firecrawl key (in <L href="/app/settings#provider-keys">Settings → Provider keys</L>, or <C>pnpm meerko keys set firecrawl &lt;key&gt;</C>) and email finding tries it when Icypeas misses, at no Meerko credits: see{" "}
         <L href="/docs/credits#firecrawl">Find more emails with Firecrawl</L>. Emails both miss get a last try on Generect.
       </p>
       <p>

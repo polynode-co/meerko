@@ -16,24 +16,24 @@ export const metadata: Metadata = {
 };
 
 const paths = [
-  { title: "Meerko Cloud", body: "Sign in, connect your mailbox and add Meerko to your agent with one command. New workspaces start with 200 free credits.", cta: "Quick start", href: "/docs/quick-start", main: true },
+  { title: "Meerko Cloud", body: "Sign in, connect your mailbox and add Meerko to your AI with one command. New workspaces start with 200 free credits.", cta: "Quick start", href: "/docs/quick-start", main: true },
   { title: "Self-host", body: "Run the API, the worker, the web app and Postgres yourself, with your own provider keys. AGPL-3.0.", cta: "Self-hosting guide", href: "/docs/self-hosting" },
-  { title: "Connect your agent", body: "Add the hosted MCP server to Claude Code, Codex, Cursor or any MCP client, and sign in with your browser.", cta: "Connect Claude Code", href: "/docs/claude-code" },
+  { title: "Connect your AI", body: "Add the hosted MCP server to Claude Code, Codex, Cursor or another AI, and sign in with your browser.", cta: "Connect Claude Code", href: "/docs/claude-code" },
 ];
 
 const concepts = [
-  { title: "Tables", body: "Leads live in rows. AI columns are answered by your agent, row by row.", href: "/docs/tables" },
+  { title: "Tables", body: "Leads live in rows. AI columns are answered by your AI, row by row.", href: "/docs/tables" },
   { title: "Find leads", body: "Search people and companies straight into a table.", href: "/docs/finding-leads" },
   { title: "Emails", body: "Find work emails and verify them before you send.", href: "/docs/emails" },
   { title: "Sequences", body: "Send from your own Gmail or Outlook, in the same thread, inside a send window.", href: "/docs/sequences" },
-  { title: "Replies", body: "Sort replies by intent and approve the answers your agent drafts.", href: "/docs/replies" },
+  { title: "Replies", body: "Sort replies by intent and approve the answers your AI drafts.", href: "/docs/replies" },
   { title: "Pipeline", body: "Leads move to contacted and replied on their own; you mark meetings and wins.", href: "/docs/pipeline" },
 ];
 
 const terminal = [`pnpm meerko tables create "Fintech CTOs Spain"`, "pnpm meerko tables import <tableId> leads.csv", "pnpm meerko sequences preview <sequenceId>", "pnpm meerko replies ls", "pnpm meerko --json credits"];
 
 const more = [
-  { icon: KeyRound, title: "API keys", body: "For scripts and self-hosted servers without Google or email sign-in. Agents sign in with the browser.", href: "/docs/api-keys" },
+  { icon: KeyRound, title: "API keys", body: "For scripts and self-hosted servers without Google or email sign-in. Your AI signs in with the browser.", href: "/docs/api-keys" },
   { icon: FileText, title: "Edit these docs", body: "Every page is in the repo. Spot something wrong? Open a pull request.", href: `${site.githubUrl}/tree/main/apps/web/src/app/docs` },
   { icon: Mail, title: "Ask on GitHub", body: "Questions and bugs go to GitHub issues, where the answers stay findable.", href: `${site.githubUrl}/issues` },
 ];
@@ -69,7 +69,7 @@ export default function DocsHub() {
       <MarketingTop
         crumbs={[["Home", "/"], ["Docs", "/docs"]]}
         label="Docs"
-        title="Run Meerko from your agent"
+        title="Run Meerko from your AI"
         lead="Set it up, learn how tables, sequences and replies fit together, and look up every MCP tool and CLI command."
       >
         <div className="max-w-[720px]">
@@ -110,7 +110,7 @@ export default function DocsHub() {
             href="/docs/mcp-tools"
             title="MCP tools"
             count={`${mcp.tools.length} tools · ${mcp.prompts.length} commands`}
-            body="What your agent can call: tables and rows, lead search and enrichment, mailboxes, sequences, replies and drafts, pipeline and credits."
+            body="What your AI can call: tables and rows, lead search and enrichment, mailboxes, sequences, replies and drafts, pipeline and credits."
           >
             {toolGroups.slice(0, 5).map((g) => (
               <span key={g.id} className="flex flex-col border-t border-(--line) py-2.5">

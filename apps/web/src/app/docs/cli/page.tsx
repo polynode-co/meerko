@@ -43,7 +43,7 @@ export default function Page() {
 
       <H2 id="json">JSON output</H2>
       <p>
-        Add <C>--json</C> before the command for machine-readable output, handy for scripts and agents:{" "}
+        Add <C>--json</C> before the command for machine-readable output, handy for scripts and for your AI:{" "}
         <C>pnpm meerko --json tables ls</C>.
       </p>
 

@@ -30,6 +30,7 @@ import { Card, CardHead, headLink } from "@/components/ui/card";
 import { Chip, type ChipTone } from "@/components/ui/chip";
 import { RadioRow, Toggle } from "@/components/ui/choice";
 import { CopyButton, CopyField } from "@/components/ui/copy";
+import { Details } from "@/components/ui/details";
 import { ConfirmDialog, SidePanel } from "@/components/ui/dialog";
 import { labelClass, Textarea, TextInput } from "@/components/ui/field";
 import { Callout, Notice } from "@/components/ui/notice";
@@ -56,7 +57,7 @@ const STARTED_BY: Record<RoutineTrigger, string> = {
   own_scheduler: "your AI's own schedule",
   claude_routine: "Meerko, through a Claude routine",
   chatgpt_events: "Meerko, through ChatGPT",
-  webhook: "Meerko, through a webhook",
+  webhook: "Meerko, by calling your app",
 };
 
 /** The table's short form, with a mark. */
@@ -213,8 +214,8 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
     [
       ["own_scheduler", "My AI's own schedule", ""],
       ["claude_routine", "Claude routine", "started by Meerko"],
-      ["chatgpt_events", "ChatGPT task", "routine.due event"],
-      ["webhook", "Webhook", "signed POST"],
+      ["chatgpt_events", "ChatGPT task", "started by Meerko"],
+      ["webhook", "Your own app or script", "called by Meerko"],
     ] as const
   ).filter(([value]) => !(value === "own_scheduler" && routine.when === "replies"));
   const setup = routine.setup;
@@ -262,7 +263,18 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
         {kind === "claude_routine" && setup.setupPrompt && <CopyButton text={setup.setupPrompt} label="Copy setup prompt" className={`${headLink} inline-flex items-center gap-1.5`} />}
       </CardHead>
       <div className="flex flex-col gap-5 px-4 py-[18px] sm:px-[18px]">
-        <p className={note}>{setup.howItRuns}</p>
+        {routine.trigger === "webhook" ? (
+          <>
+            <p className={note}>
+              Meerko calls your app {routine.when === "replies" ? "when replies arrive" : "each time this is due"}, and your app has your AI follow the brief.
+            </p>
+            <Details>
+              <p>{setup.howItRuns}</p>
+            </Details>
+          </>
+        ) : (
+          <p className={note}>{setup.howItRuns}</p>
+        )}
 
         {canSetTrigger ? (
           <form onSubmit={keepFields(save)} className="flex flex-col gap-5">
@@ -314,28 +326,36 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
               </>
             )}
             {kind === "chatgpt_events" && changed && (
-              <p className={note}>
-                Save, then paste the prompt shown here into a ChatGPT chat with the Meerko app on. ChatGPT subscribes to this routine&apos;s{" "}
-                <span className="font-label text-[13px]">routine.due</span> event, and Meerko sends it each time the routine should run. Needs a ChatGPT plan with
-                event-triggered tasks.
-              </p>
+              <>
+                <p className={note}>
+                  Save, then paste the prompt shown here into a ChatGPT chat with the Meerko app on. From then on Meerko tells ChatGPT each time the routine should run.
+                </p>
+                <Details>
+                  <p>
+                    ChatGPT subscribes to this routine&apos;s <span className="font-label">routine.due</span> event. It needs a ChatGPT plan with event-triggered tasks.
+                  </p>
+                </Details>
+              </>
             )}
             {kind === "webhook" && (
               <>
-                <p className={note}>
-                  Meerko POSTs a signed <span className="font-label text-[13px]">{routine.when === "replies" ? "replies.waiting" : "routine.due"}</span> event with the
-                  routine and its brief. Point it at the Claude Agent SDK, a CI job or n8n; for replies, give that agent a drafts-only API key (Settings → API
-                  keys).
-                </p>
+                <p className={note}>Give Meerko your app&apos;s web address. Meerko calls it each time the routine should run and sends the brief along.</p>
                 <TextInput
                   key="webhook-url"
-                  label="Webhook URL"
+                  label="Your app's web address"
                   name="url"
                   type="url"
                   required
                   defaultValue={routine.trigger === "webhook" ? (routine.triggerUrl ?? "") : ""}
-                  placeholder="https://your-agent.example.com/meerko"
+                  placeholder="https://app.example.com/meerko"
                 />
+                <Details>
+                  <p>
+                    It&apos;s a webhook: Meerko POSTs a signed <span className="font-label">{routine.when === "replies" ? "replies.waiting" : "routine.due"}</span> event with
+                    the routine and its brief. Point it at the Claude Agent SDK, a CI job or n8n.
+                    {routine.when === "replies" && " Give that AI a drafts-only API key (Settings → API keys)."}
+                  </p>
+                </Details>
               </>
             )}
 
@@ -354,9 +374,14 @@ function HowItRuns({ routine, canSetTrigger }: { routine: Routine; canSetTrigger
         {saved?.ok && saved.secret && (
           <>
             <Callout label="Shown once" title="Signing secret">
-              Copy it now: it won&apos;t be shown again. Check the meerko-signature header with it.
+              Copy it now: it won&apos;t be shown again. Your app uses it to check that a call really comes from Meerko.
             </Callout>
             <CopyField value={saved.secret} />
+            <Details>
+              <p>
+                Check the <span className="font-label">meerko-signature</span> header with it.
+              </p>
+            </Details>
           </>
         )}
         {saved && <Notice tone={saved.ok ? "success" : "error"}>{saved.ok ? (saved.message ?? "Saved") : saved.error}</Notice>}

@@ -94,7 +94,7 @@ export const approvalFact: Fact = {
 
 export const sendingFaq = (name: string): [string, string] => [
   `Does ${name} send emails without asking?`,
-  `No. Meerko marks the ${emailToolCount} tools that send email, so ${name} asks before running them, and by default the workspace holds every sequence email and reply draft until you approve it. You can switch either to sending on its own later, in Connections.`,
+  `No. Meerko marks the ${emailToolCount} tools that send email, so ${name} asks before running them, and by default the workspace holds every sequence email and reply draft until you approve it. You can switch either to sending on its own later, in Settings.`,
 ];
 
 export const priceFaq = (name: string): [string, string] => [

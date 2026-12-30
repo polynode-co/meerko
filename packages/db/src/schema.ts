@@ -757,7 +757,7 @@ export const oauthCodes = pgTable("oauth_codes", {
 
 /**
  * One connection of an app to a workspace. A person can hold several for the same app (ChatGPT uses one client for
- * everyone); Connections → Your agent shows them as one. Tokens are stored hashed.
+ * everyone); Settings → Your AI shows them as one. Tokens are stored hashed.
  */
 export const oauthGrants = pgTable(
   "oauth_grants",

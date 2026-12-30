@@ -36,6 +36,7 @@ import { GitHubIcon } from "@/components/ui/brand";
 import { Button, buttonClass, ButtonLink, focusRing } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { CopyButton, CopyField } from "@/components/ui/copy";
+import { Details } from "@/components/ui/details";
 import { TextInput } from "@/components/ui/field";
 import { StepHeading } from "@/components/ui/heading";
 import { FitRing } from "@/components/ui/meters";
@@ -500,7 +501,7 @@ export function OnboardingFlow({
 
   return (
     <OnboardingShell
-      progress={FLOW.map((s) => doneOf[s] || s === step)}
+      progress={FLOW.slice(0, QUESTION_COUNT).map((s) => doneOf[s] || s === step)}
       onLeave={step === "done" ? undefined : leave}
       onBack={index > 0 && step !== "done" ? back : undefined}
       secondary={secondary}
@@ -713,7 +714,7 @@ function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: Head
           </IconBox>
           <div className="flex min-w-0 flex-col gap-1 break-words">
             <h2 className="font-head text-[20px] leading-[1.2] font-semibold tracking-[-0.4px] text-kit-text">{showsApp ? `Connected: ${appName}` : `Install in ${name}`}</h2>
-            <span className="font-label text-[12px] leading-[1.4] text-kit-muted">Streamable HTTP · OAuth 2.1 · no API key</span>
+            <span className="text-[13px] leading-[1.45] text-kit-muted">{showsApp ? "It can work in Meerko when you ask it to." : "You sign in once in your browser. No key or password to copy."}</span>
           </div>
         </div>
         <div className="flex flex-col gap-4 px-4 py-5 sm:px-5">
@@ -722,7 +723,14 @@ function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: Head
               {wasConnected ? "This step ticked itself. Nothing to do here." : "Meerko noticed the connection. You can continue."}
             </Callout>
           ) : (
-            <Install agent={agent} urls={urls} />
+            <>
+              <Install agent={agent} urls={urls} />
+              <Details>
+                <p>
+                  Meerko is a remote MCP server at <span className="font-label text-kit-text">{urls.mcp}</span> (Streamable HTTP, OAuth 2.1, no API key).
+                </p>
+              </Details>
+            </>
           )}
         </div>
         <Listening on={!connected} done={connected} href={DOCS[agent] ?? "/docs/mcp-clients"}>
@@ -755,7 +763,7 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } })
       <>
         <Num n={1}>
           <span>Add Meerko to {name} as a custom connector, with this address.</span>
-          <CopyField wrap label="Remote MCP server URL" value={urls.mcp} />
+          <CopyField wrap label="Meerko's address" value={urls.mcp} />
           <ButtonLink href={OWN_SERVER_STEPS[agent]} target="_blank" rel="noopener" onClick={() => capture("onboarding_install_clicked", { agent })} variant="accent" icon={<ArrowUpRight aria-hidden />}>
             Steps for {name}
           </ButtonLink>
@@ -836,12 +844,12 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } })
       return (
         <>
           <Num n={1}>
-            <span>Any app that speaks MCP: add Meerko by this address.</span>
-            <CopyField wrap label="Remote MCP server URL" value={urls.mcp} />
+            <span>In your AI&apos;s settings, add a connector and paste this address.</span>
+            <CopyField wrap label="Meerko's address" value={urls.mcp} />
           </Num>
           <Num n={2}>
             <span>
-              It asks you to sign in to Meerko. Setup for Gemini CLI and others is in the{" "}
+              It asks you to sign in to Meerko. Steps for Gemini CLI and others are in the{" "}
               <a href="/docs/mcp-clients" target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
                 docs
               </a>
@@ -921,14 +929,14 @@ function Mailbox({
   const sub: Record<MailboxChoice, string> = {
     gmail: connect.oauth ? "Sign in with Google. One click." : "With a Google app password, about two minutes.",
     outlook: "Sign in with Microsoft. One click.",
-    other: "IMAP and SMTP, with an app password.",
+    other: "Zoho, Fastmail or your company's own email, with its password.",
   };
   return (
     <>
       <StepHeading label={stepOf(6)} title="Send from your own inbox" sub="One pick. Meerko sends from a mailbox you already have, so replies land where you read them." headingRef={headingRef} />
       {connected ? (
         <Callout tone="success" label="Connected" title={`Meerko sends from ${justConnected ?? snap.mailbox ?? "your mailbox"}.`}>
-          Change it or add more any time in Connections.
+          Change it or add more any time in Settings.
         </Callout>
       ) : (
         <>
@@ -955,7 +963,7 @@ function Mailbox({
           </div>
           {!error && (
             <Callout label="Nothing sends without your OK" title="You approve the first emails on the next step.">
-              Every mailbox gets a daily limit and a send window. Disconnect any time from Connections.
+              Every mailbox gets a daily limit and a send window. Disconnect any time in Settings.
             </Callout>
           )}
         </>
@@ -1074,7 +1082,7 @@ function Done({ headingRef, snap, aiName, go }: { headingRef: HeadingRef; snap: 
   const m = snap.onboarding.milestones;
   const rows: { step: FlowStep; title: string; done: boolean; doneSub: string; todo: string; action: string }[] = [
     { step: "sells_to", title: "Who you sell to", done: m.icp_set, doneSub: "saved", todo: "Pick who you sell to, so leads are scored against it.", action: "Set it now" },
-    { step: "connect_ai", title: snap.app?.name ?? "Your AI", done: m.ai_client_connected, doneSub: "connected", todo: "Claude, ChatGPT, Cursor or any MCP client.", action: "Connect now" },
+    { step: "connect_ai", title: snap.app?.name ?? "Your AI", done: m.ai_client_connected, doneSub: "connected", todo: "Claude, ChatGPT, Cursor or another AI.", action: "Connect now" },
     {
       step: "find_leads",
       title: "First leads",
@@ -1083,7 +1091,7 @@ function Done({ headingRef, snap, aiName, go }: { headingRef: HeadingRef; snap: 
       todo: "Ask your AI for people who fit who you sell to.",
       action: "Find them now",
     },
-    { step: "connect_mailbox", title: "Connect a mailbox", done: m.mailbox_connected, doneSub: snap.mailbox ?? "connected", todo: "Skipped. Gmail, Outlook or any IMAP mailbox.", action: "Connect now" },
+    { step: "connect_mailbox", title: "Connect a mailbox", done: m.mailbox_connected, doneSub: snap.mailbox ?? "connected", todo: "Skipped. Gmail, Outlook or any other mailbox.", action: "Connect now" },
     {
       step: "approve_emails",
       title: "First emails",

@@ -29,7 +29,7 @@ export default function Page() {
         ["google", "Connect a mailbox"],
         ["search", "Turn on lead search"],
         ["env", "Environment variables"],
-        ["agent", "Connect your agent"],
+        ["agent", "Connect your AI"],
         ["docker", "Run it all with Docker"],
         ["production", "Running it in production"],
         ["telemetry", "Telemetry"],
@@ -41,7 +41,7 @@ export default function Page() {
         head={["Piece", "What it does"]}
         rows={[
           ["Postgres", <>All your data. <C>docker-compose.yml</C> runs Postgres 17 on port 54329.</>],
-          ["API · :8787", "Everything the CLI, agents and the dashboard call, including the MCP server at /mcp. Also signs apps in (OAuth) and serves unsubscribe links."],
+          ["API · :8787", "Everything the CLI, your AI and the dashboard call, including the MCP server at /mcp. Also signs apps in (OAuth) and serves unsubscribe links."],
           ["Worker", "Sends due emails every 30 seconds (at most one per mailbox per pass) and scans for replies every 2 minutes."],
           ["Web · :3000", "The dashboard: leads, sequences, the inbox and settings."],
         ]}
@@ -59,7 +59,7 @@ export default function Page() {
       <Step n={2} id="database" title="Start the database">
         {sh(["pnpm db:up        # Postgres on localhost:54329", "pnpm db:migrate", "pnpm db:seed      # prints your API key (mk_…)"])}
         <p>
-          The seed creates a workspace and an API key named &quot;seed&quot;, and prints the key once. Keep it: the CLI, your agent and the
+          The seed creates a workspace and an API key named &quot;seed&quot;, and prints the key once. Keep it: the CLI, your AI and the
           dashboard can all log in with it.
         </p>
       </Step>
@@ -86,7 +86,7 @@ export default function Page() {
         </p>
         {sh(["# generate with: openssl rand -base64 32", "MEERKO_ENCRYPTION_KEY=…"], ".env")}
         <p>
-          Restart <C>pnpm dev</C>, then connect a mailbox from Connections in the dashboard (pick your provider), or with{" "}
+          Restart <C>pnpm dev</C>, then connect a mailbox from Settings in the dashboard (pick your provider), or with{" "}
           <C>pnpm meerko mailboxes connect</C> (<C>--provider zoho</C>, <C>fastmail</C> or <C>other</C> with your IMAP and SMTP hosts).
           Both explain how to create the app password; <L href="/docs/mailboxes#connect">Mailboxes</L> has the details.
         </p>
@@ -101,7 +101,7 @@ export default function Page() {
           your own app. In Microsoft Entra (App registrations), register an app for &quot;any organizational directory and personal
           Microsoft accounts&quot;, with the redirect URI <C>http://localhost:8787/oauth/microsoft/callback</C> and the delegated Microsoft
           Graph permissions <C>Mail.Send</C>, <C>Mail.Read</C>, <C>User.Read</C> and <C>offline_access</C>. Create a client secret and put
-          both in <C>.env</C>; Connections then offers Outlook:
+          both in <C>.env</C>; Settings then offers Outlook:
         </p>
         {sh(["MICROSOFT_CLIENT_ID=…", "MICROSOFT_CLIENT_SECRET=…"], ".env")}
         <p>
@@ -138,7 +138,7 @@ export default function Page() {
       <Step n={5} id="search" title="Turn on lead search">
         <p>
           People and company search and email finding run on <L href={docsSources.icypeas.url}>Icypeas</L>. Put your Icypeas API key in{" "}
-          <C>ICYPEAS_API_KEY</C> for the whole server, or store one per workspace in <L href="/app/workspace#provider-keys">Settings</L> or with <C>pnpm meerko keys set icypeas &lt;key&gt;</C>{" "}
+          <C>ICYPEAS_API_KEY</C> for the whole server, or store one per workspace in <L href="/app/settings#provider-keys">Settings</L> or with <C>pnpm meerko keys set icypeas &lt;key&gt;</C>{" "}
           (needs <C>MEERKO_ENCRYPTION_KEY</C>). Without either, search and enrichment return an error; everything else works, including
           importing your own CSV.
         </p>
@@ -155,13 +155,13 @@ export default function Page() {
           ["DATABASE_URL", "Postgres connection string. Required."],
           ["PORT", "The API's port. Default 8787."],
           ["MEERKO_PUBLIC_URL", "The API's public URL: Google redirects, unsubscribe links, and the API and MCP addresses the dashboard shows. Default http://localhost:8787."],
-          ["MEERKO_APP_URL", "The dashboard's URL. After connecting Gmail or signing in, the browser comes back here, and apps are approved on its consent page. Required for Google sign-in, agent sign-in and billing; .env.example sets http://localhost:3000."],
+          ["MEERKO_APP_URL", "The dashboard's URL. After connecting Gmail or signing in, the browser comes back here, and apps are approved on its consent page. Required for Google sign-in, connecting your AI and billing; .env.example sets http://localhost:3000."],
           ["MEERKO_API_URL", "Where the dashboard's server, the CLI and the MCP server reach the API. Default http://localhost:8787."],
-          ["MEERKO_ENCRYPTION_KEY", "32 bytes, base64. Encrypts mailbox app passwords and tokens, provider keys and unsubscribe links. Required to send, to sign in with Google, for agent sign-in and to store provider keys."],
+          ["MEERKO_ENCRYPTION_KEY", "32 bytes, base64. Encrypts mailbox app passwords and tokens, provider keys and unsubscribe links. Required to send, to sign in with Google, for your AI to sign in and to store provider keys."],
           ["GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET", "Your OAuth client, for Sign in with Google, and for mailboxes connected through Google's consent page. Not needed to send with app passwords."],
           ["MEERKO_GMAIL_OAUTH", "1 offers Google's consent page (Gmail API) for connecting mailboxes, besides app passwords. Needs the OAuth client and the Gmail API. Off by default."],
           ["MICROSOFT_CLIENT_ID · MICROSOFT_CLIENT_SECRET", "Your app in Microsoft Entra, for connecting Outlook and Microsoft 365 mailboxes (step 4). Without them, Outlook isn't offered."],
-          ["SLACK_CLIENT_ID · SLACK_CLIENT_SECRET · SLACK_SIGNING_SECRET", <>Your Slack app, for replies and drafts in a channel with Approve buttons, and /meerko. Without them, Connections → Notifications takes a pasted incoming webhook instead, which only posts. Setup in <L href="/docs/slack">Slack</L>.</>],
+          ["SLACK_CLIENT_ID · SLACK_CLIENT_SECRET · SLACK_SIGNING_SECRET", <>Your Slack app, for replies and drafts in a channel with Approve buttons, and /meerko. Without them, Settings → Slack and digest takes a pasted incoming webhook instead, which only posts. Setup in <L href="/docs/slack">Slack</L>.</>],
           ["MEERKO_ALLOW_PRIVATE_HOOKS", "1 lets Autopilot webhooks call private addresses such as localhost or your LAN. Self-hosting only; off by default."],
           ["MEERKO_SIGNUP", "invite (default): only addresses added with pnpm db:invite can sign in. open: anyone can sign up, with Google or an email link."],
           ["MEERKO_SMTP_URL · MEERKO_MAIL_FROM", "Any SMTP server (smtp://user:password@host:587, smtps:// for 465) and the sender address, for sign-in links by email. Needs MEERKO_APP_URL. Without them, the login page offers Google (or an API key) only."],
@@ -169,8 +169,8 @@ export default function Page() {
           ["MEERKO_CREDITS", "off (default) when self-hosting. on meters search and enrichment in credits, as on Meerko Cloud. Setting up Stripe turns it on."],
           ["MEERKO_OPENAI_APPS_CHALLENGE", "The token served at /.well-known/openai-apps-challenge, which OpenAI reads to verify the domain behind a ChatGPT plugin. Leave it empty unless you list your own server as one."],
           ["MEERKO_GLAMA_CLAIM", "The claim served at /.well-known/glama.json, which Glama reads to verify who owns a hosted connector it lists. Leave it empty unless you claim your own server there."],
-          ["MEERKO_MCP_SKILLS", "1 also serves Meerko's workflows as skills over MCP, to AI clients that load skills from a server. Off by default."],
-          ["MEERKO_MCP_CONFIRM_FORM", "1 shows a confirmation form in AI clients that support forms (MCP elicitation) before a sequence starts, emails are approved, a test email goes to someone else, or data is deleted. Elsewhere the assistant asks in chat. Off by default."],
+          ["MEERKO_MCP_SKILLS", "1 also serves Meerko's workflows as skills over MCP, to AIs that load skills from a server. Off by default."],
+          ["MEERKO_MCP_CONFIRM_FORM", "1 shows a confirmation form in AIs that support forms (MCP elicitation) before a sequence starts, emails are approved, a test email goes to someone else, or data is deleted. Elsewhere the assistant asks in chat. Off by default."],
           ["MEERKO_TICK_SECRET","Meerko Cloud only, where a scheduler replaces the worker. Leave it empty."],
           ["STRIPE_*", "Billing, as on Meerko Cloud (see .env.example). Leave them empty: no billing and no plan limits."],
           ["POSTHOG_API_KEY · NEXT_PUBLIC_POSTHOG_KEY · POSTHOG_HOST", "Product analytics (POSTHOG_HOST defaults to PostHog's EU cloud). Leave the keys empty and nothing is sent anywhere."],
@@ -179,9 +179,9 @@ export default function Page() {
         ]}
       />
 
-      <H2 id="agent">Connect your agent</H2>
+      <H2 id="agent">Connect your AI</H2>
       <p>
-        The API serves the MCP server at <C>http://localhost:8787/mcp</C>. With Google or email sign-in on (step 4), agents and the CLI sign in with
+        The API serves the MCP server at <C>http://localhost:8787/mcp</C>. With Google or email sign-in on (step 4), your AI and the CLI sign in with
         the browser, as on Meerko Cloud:
       </p>
       {sh(["claude mcp add --transport http --scope user meerko http://localhost:8787/mcp", "pnpm meerko login"])}

@@ -139,7 +139,7 @@ export default drawnFor(async function TablePage({
         <Notice
           action={
             outOfCredits && (
-              <Link href="/app/workspace#billing" className={linkClass}>
+              <Link href="/app/settings#billing" className={linkClass}>
                 Buy more credits
               </Link>
             )
@@ -169,7 +169,7 @@ export default drawnFor(async function TablePage({
 
       {aiPending.length > 0 && (
         <AgentHint command={`fill the ${aiPending[0]!.name} column`}>
-          {aiPending.map((c) => `${c.n} ${c.name}`).join(", ")} {aiPending.length === 1 && aiPending[0]!.n === 1 ? "cell is" : "cells are"} waiting for your agent on this page.
+          {aiPending.map((c) => `${c.n} ${c.name}`).join(", ")} {aiPending.length === 1 && aiPending[0]!.n === 1 ? "cell is" : "cells are"} waiting for your AI on this page.
         </AgentHint>
       )}
       {pages > 1 && <Pagination page={page} pages={pages} prev={page > 1 ? pageHref(page - 1) : undefined} next={page * PAGE < total ? pageHref(page + 1) : undefined} />}

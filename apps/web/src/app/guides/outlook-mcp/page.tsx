@@ -168,7 +168,7 @@ export default function Page() {
         <li>
           <AddMeerko />
         </li>
-        <li>Connect your Outlook mailbox with Sign in with Microsoft, from the chat or in Connections.</li>
+        <li>Connect your Outlook mailbox with Sign in with Microsoft, from the chat or in Settings.</li>
         <li>Ask in plain language, as in the prompts below.</li>
       </ol>
       <Sample title="Server URL">{mcpUrl()}</Sample>

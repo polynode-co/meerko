@@ -37,7 +37,7 @@ pnpm db:seed        # prints an API key (mk_...)
 pnpm dev            # API on :8787, the worker, and the dashboard on http://localhost:3000
 ```
 
-Log in to the dashboard with the API key. To send email, set `MEERKO_ENCRYPTION_KEY` in `.env` (`openssl rand -base64 32`) and connect a mailbox from Connections: Gmail, Zoho, Fastmail or any IMAP/SMTP server with an app password, or Outlook with your own Microsoft Entra app. Google OAuth is only needed for "Sign in with Google"; to let people sign in with an emailed link instead, set `MEERKO_SMTP_URL` and `MEERKO_MAIL_FROM` (any SMTP server). The [self-hosting guide](https://meerko.ai/docs/self-hosting) walks through each, and through running everything in Docker instead (`docker-compose.selfhost.yml`).
+Log in to the dashboard with the API key. To send email, set `MEERKO_ENCRYPTION_KEY` in `.env` (`openssl rand -base64 32`) and connect a mailbox from Settings: Gmail, Zoho, Fastmail or any IMAP/SMTP server with an app password, or Outlook with your own Microsoft Entra app. Google OAuth is only needed for "Sign in with Google"; to let people sign in with an emailed link instead, set `MEERKO_SMTP_URL` and `MEERKO_MAIL_FROM` (any SMTP server). The [self-hosting guide](https://meerko.ai/docs/self-hosting) walks through each, and through running everything in Docker instead (`docker-compose.selfhost.yml`).
 
 ### CLI
 
@@ -51,7 +51,7 @@ pnpm meerko --json tables ls                       # machine-readable output for
 
 ### Use from Claude Code (MCP)
 
-The API serves the MCP server at `/mcp`, and agents sign in with OAuth (your browser opens; no API key):
+The API serves the MCP server at `/mcp`, and your AI signs in with OAuth (your browser opens; no API key):
 
 ```bash
 claude mcp add --transport http --scope user meerko http://localhost:8787/mcp
@@ -62,9 +62,9 @@ On Meerko Cloud the server is `https://api.meerko.ai/mcp`: nothing to build. Cla
 
 ChatGPT, Grok, Codex and Cursor connect the same way, by URL. Without Google or email sign-in configured, send an API key instead: `--header "Authorization: Bearer mk_..."`. The server also runs locally over stdio: `claude mcp add meerko -- npx tsx /absolute/path/to/meerko/packages/mcp/src/index.ts` (it uses the CLI's saved login).
 
-- **Tools:** workspaces, tables and rows, lead search, ICP and enrichment, mailboxes, sequences, replies and drafts, pipeline and CRM sync, credits and routines. Your agent lists them all; the [MCP tools reference](https://meerko.ai/docs/mcp-tools) describes each one and keeps the count.
+- **Tools:** workspaces, tables and rows, lead search, ICP and enrichment, mailboxes, sequences, replies and drafts, pipeline and CRM sync, credits and routines. Your AI lists them all; the [MCP tools reference](https://meerko.ai/docs/mcp-tools) describes each one and keeps the count.
 - **Commands (MCP prompts):** `find-leads`, `write-sequence`, `triage-replies`, `pipeline`. In Claude Code they appear as `/mcp__meerko__find-leads` and so on. Anything that emails someone waits for your OK.
-- **Slack:** Meerko posts new replies and your agent's drafts to a channel. With the Meerko Slack app each draft has Approve and Discard buttons (only workspace members can press them) and `/meerko` shows what's waiting; a pasted incoming webhook works too, posts only. See the [docs](https://meerko.ai/docs/slack).
+- **Slack:** Meerko posts new replies and your AI's drafts to a channel. With the Meerko Slack app each draft has Approve and Discard buttons (only workspace members can press them) and `/meerko` shows what's waiting; a pasted incoming webhook works too, posts only. See the [docs](https://meerko.ai/docs/slack).
 - **Autopilot:** routines your own AI runs, when replies arrive or on a schedule. Meerko starts each run through a Claude Code routine or any webhook (or checks your AI's own scheduler did), hands the AI its brief through `start_routine_run`, and shows every run, including the ones that didn't happen. An agent woken for replies connects to `/mcp/drafter` (or uses a drafts-only API key), which can read replies and save drafts but never send. See the [docs](https://meerko.ai/docs/wake-your-agent).
 
 ## Data sources, legal basis and opt-out

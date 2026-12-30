@@ -16,7 +16,9 @@ describe("plainError", () => {
     expect(said(icpInput, { summary: "x".repeat(501) })).toBe("The ideal customer line is too long: use up to 500 characters.");
     expect(said(testEmailInput, { to: "name@example" })).toBe("Enter a full email address, like name@company.com.");
     expect(said(createRoutineInput, { ...routine, name: " ", cadence: undefined })).toBe("The name can't be empty.");
-    expect(said(icpInput, { countries: ["Spain"] })).toBe("Countries are two-letter codes, like ES, US or GB.");
+    expect(said(icpInput, { countries: ["Spain", "Spian", "Atlantis"] })).toBe(
+      'Countries: Meerko doesn\'t know "Spian" (did you mean Spain?) or "Atlantis". Use a country\'s name or its code, like Spain or ES.',
+    );
   });
 
   it("keeps the field's name for whoever calls the API, and a schema's own message", () => {

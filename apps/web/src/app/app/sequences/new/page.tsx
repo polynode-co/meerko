@@ -34,12 +34,12 @@ export default drawnFor(async function NewSequencePage({ searchParams }: { searc
           <EmptyState
             title="Connect a mailbox first"
             actions={
-              <ButtonLink href="/app/settings" variant="primary" icon={<Plug aria-hidden />} marked>
-                Go to Connections
+              <ButtonLink href="/app/settings#mailboxes" variant="primary" icon={<Plug aria-hidden />} marked>
+                Go to Settings
               </ButtonLink>
             }
           >
-            Sequences send from your own inbox: Gmail, Outlook or any other mailbox with IMAP.
+            Sequences send from your own inbox: Gmail, Outlook or any other mailbox.
           </EmptyState>
         </Card>
       ) : tables.length === 0 ? (
@@ -54,7 +54,7 @@ export default drawnFor(async function NewSequencePage({ searchParams }: { searc
               </>
             }
           >
-            Import a CSV, add someone by hand (yourself, for a test), or ask your agent to find some.
+            Import a CSV, add someone by hand (yourself, for a test), or ask your AI to find some.
           </EmptyState>
         </Card>
       ) : (

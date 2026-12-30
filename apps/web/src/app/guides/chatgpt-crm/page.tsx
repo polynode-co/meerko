@@ -163,7 +163,7 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Add the HubSpot service key or Attio API key in Meerko&apos;s dashboard, under Connections, never in a chat. Meerko stores it
+          Add the HubSpot service key or Attio API key in Meerko&apos;s dashboard, under Settings, never in a chat. Meerko stores it
           encrypted, so it doesn&apos;t pass through ChatGPT.
         </p>
       </Callout>
@@ -179,7 +179,7 @@ export default function Page() {
         </li>
         <li>
           Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>) and, if you use one, HubSpot or
-          Attio in Connections → CRM.
+          Attio in Settings → CRM.
         </li>
         <li>Import a CSV of the people you already know, or ask ChatGPT to find leads, then ask for a sequence.</li>
       </ol>

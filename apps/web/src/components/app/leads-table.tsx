@@ -118,7 +118,7 @@ function Cell({ col, data, split }: { col: LeadColumn; data: Row["data"]; split:
     if (!value)
       return (
         <Chip tone="note" icon={Loader}>
-          agent pending
+          AI pending
         </Chip>
       );
     // A leading 1-5 score ("4 · social is 60% of revenue") renders as a badge plus the reason.

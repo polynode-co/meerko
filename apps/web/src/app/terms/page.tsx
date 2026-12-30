@@ -61,7 +61,7 @@ export default function TermsPage() {
           items={[
             "Sign in with a Google account or an email address you control, and keep it secure. Your first sign-in creates your workspace.",
             "You're responsible for what happens in your workspace, including what API keys and connected apps do. An agent you approve acts with your authority.",
-            "Disconnect apps and revoke keys you no longer use, from Connections.",
+            "Disconnect apps and revoke keys you no longer use, from Settings.",
           ]}
         />
       </Section>

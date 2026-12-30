@@ -49,7 +49,7 @@ export default function Page() {
         <p>
           ChatGPT sends you to Meerko&apos;s sign-in: continue with Google, check what ChatGPT will be able to do, and click{" "}
           <strong className={strong}>Allow</strong>. The connection then shows up under{" "}
-          <L href="/app/settings#agent">Connections → Your agent</L> in Meerko.
+          <L href="/app/settings#agent">Settings → Your AI</L> in Meerko.
         </p>
       </Step>
 
@@ -80,7 +80,7 @@ export default function Page() {
       <H2 id="manage">Disconnect</H2>
       <p>
         Remove Meerko in ChatGPT Plugins, or revoke ChatGPT&apos;s access in Meerko under{" "}
-        <L href="/app/settings#agent">Connections → Your agent</L>.
+        <L href="/app/settings#agent">Settings → Your AI</L>.
       </p>
     </DocsShell>
   );

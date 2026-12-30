@@ -19,7 +19,6 @@ const NAMES: Record<string, string> = {
 /** Sentences for a field whose limits don't read well as "at least 1". */
 const WHOLE: Record<string, string> = {
   "cadence.days": "Pick at least one day.",
-  countries: "Countries are two-letter codes, like ES, US or GB.",
 };
 
 type Issue = z.core.$ZodIssue;
@@ -38,7 +37,6 @@ function sentence(issue: Issue): string {
   if (issue.code === "custom") return issue.message.replace(/([^.!?])$/, "$1.");
   if (issue.code === "invalid_format" && issue.format === "email") return "Enter a full email address, like name@company.com.";
   if (issue.code === "too_small" && issue.origin === "array" && WHOLE[keys.join(".")]) return WHOLE[keys.join(".")]!;
-  if (issue.code === "invalid_format" && last === "countries") return WHOLE.countries!;
 
   switch (issue.code) {
     case "too_small": {

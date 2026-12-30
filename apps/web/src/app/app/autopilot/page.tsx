@@ -43,7 +43,7 @@ export default drawnFor(async function AutopilotPage() {
             title="No routines yet"
             actions={
               <div className="w-[640px] max-w-full">
-                <AgentHint command="create a Meerko routine that drafts answers to my new replies">Your agent can set it up too.</AgentHint>
+                <AgentHint command="create a Meerko routine that drafts answers to my new replies">Your AI can set it up too.</AgentHint>
               </div>
             }
           >

@@ -714,7 +714,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     if (r.when === "replies") {
       return {
         howItRuns:
-          "Your AI can't tell when replies arrive, so Meerko has to start this one: connect a Claude routine, ChatGPT or a webhook. Until then it doesn't run.",
+          "Your AI can't tell when replies arrive, so Meerko has to start this one: connect a Claude routine, ChatGPT, or your own app or script. Until then it doesn't run.",
         setupPrompt,
       };
     }
@@ -749,7 +749,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     };
   }
   return {
-    howItRuns: `Meerko POSTs a signed ${r.when === "replies" ? "replies.waiting" : "routine.due"} event to your URL ${r.when === "replies" ? "when replies arrive" : inSentence}, with the routine and its brief. Have your agent call start_routine_run (or POST /v1/routines/${r.id}/start) and follow the brief.`,
+    howItRuns: `Meerko POSTs a signed ${r.when === "replies" ? "replies.waiting" : "routine.due"} event to your URL ${r.when === "replies" ? "when replies arrive" : inSentence}, with the routine and its brief. Have your AI call start_routine_run (or POST /v1/routines/${r.id}/start) and follow the brief.`,
     setupPrompt,
   };
 }

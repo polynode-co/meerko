@@ -6,7 +6,7 @@
  * (web, CLI, MCP) reads responses through.
  */
 import { z } from "zod";
-import { AGENT_INTENTS, BYOK_PROVIDERS, KNOWN_APPS, MAX_CREDIT_PACKS } from "@meerko/core";
+import { AGENT_INTENTS, BYOK_PROVIDERS, KNOWN_APPS, MAX_CREDIT_PACKS, unknownCountries } from "@meerko/core";
 import { API_KEY_SCOPES, CRM_PROVIDERS, ROUTINE_RUN_OUTCOMES, ROUTINE_STATUSES, ROUTINE_TRIGGERS, ROUTINE_WHENS, STAGES } from "@meerko/db";
 
 // --- Requests ---
@@ -17,7 +17,7 @@ export const columnType = z.enum(["text", "number", "email", "url", "boolean", "
 export const columnInput = z.object({
   name: z.string().min(1),
   type: columnType.default("text"),
-  prompt: z.string().min(1).optional().describe("Makes it an AI column: an instruction filled in for each row by your agent"),
+  prompt: z.string().min(1).optional().describe("Makes it an AI column: an instruction filled in for each row by your AI"),
 });
 export const updateRowsInput = z.object({
   updates: z.array(z.object({ id: z.string(), data: jsonObject })).max(1000),
@@ -688,13 +688,21 @@ const icpList = z.array(z.string().trim().min(1).max(120)).max(50);
 export const icpInput = z.object({
   summary: z.string().trim().max(500).optional().describe("One line: who you sell to, e.g. 'Owner-run consumer brands that sell on Instagram'"),
   industries: icpList.optional().describe("LinkedIn industry names, e.g. 'Software Development'"),
-  countries: z.array(z.string().trim().regex(/^[A-Za-z]{2}$/)).max(50).optional().describe("Alpha-2 country codes, e.g. ES, US"),
+  countries: z
+    .array(z.string().trim().min(1).max(120))
+    .max(50)
+    .superRefine((values, ctx) => {
+      const message = unknownCountries(values);
+      if (message) ctx.addIssue({ code: "custom", message });
+    })
+    .optional()
+    .describe("Countries by name in any main language, or by alpha-2 code: 'Spain', 'España' and 'ES' are the same. Saved as codes"),
   headcount: z.object({ min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional() }).optional().describe("Company size range"),
   titles: icpList.optional().describe("Buyer job titles, in every language you sell in"),
   keywords: icpList.optional().describe("Words a good fit's description or title mentions"),
   exclude: icpList.optional().describe("Words that rule a lead out, e.g. 'agency', 'Intern'"),
 });
-export const Icp = icpInput;
+export const Icp = icpInput.extend({ countries: z.array(z.string()).optional().describe("Alpha-2 country codes, e.g. ES, US") });
 
 export const icpReviewInput = z.object({
   rows: z

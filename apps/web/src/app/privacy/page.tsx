@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       summary={[
         [MailCheck, "We only keep Gmail messages from your Meerko threads", "Replies to emails Meerko sent, and messages from people in your sequences. The rest of your inbox is never stored."],
         [Lock, "Your mailbox credentials are encrypted", "Mailbox app passwords and tokens are stored encrypted. We never see your Google account password."],
-        [Ban, "We don't sell data or train AI on it", "Meerko makes no AI calls. Your own agent does the thinking, on your side."],
+        [Ban, "We don't sell data or train AI on it", "Meerko makes no AI calls. Your own AI does the thinking, on your side."],
         [Cookie, "Product analytics with PostHog, no ads", "We measure how Meerko is used (in the EU) to improve it. No ads or tracking pixels."],
       ]}
     >

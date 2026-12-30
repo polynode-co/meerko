@@ -181,7 +181,7 @@ program
 
 /** Each getting-started step as the CLI says it, with the command that does it. */
 const ONBOARDING_LINES: Record<OnboardingStep, [string, string]> = {
-  connect_ai: ["Connect an AI client", "add Meerko to Claude, ChatGPT or Cursor, or `meerko login`"],
+  connect_ai: ["Connect your AI", "add Meerko to Claude, ChatGPT or Cursor, or `meerko login`"],
   find_leads: ["Find leads", "meerko find people -q '<json>'"],
   find_emails: ["Find their emails", "meerko enrich <tableId>"],
   connect_mailbox: ["Connect a mailbox", "meerko mailboxes connect"],
@@ -286,7 +286,7 @@ tables
   .command("add-column <tableId> <name>")
   .description("add a column")
   .option("-t, --type <type>", "text | number | email | url | boolean | json", "text")
-  .option("-p, --prompt <prompt>", "make it an AI column: an instruction your agent answers per row ({{column_key}} inserts values)")
+  .option("-p, --prompt <prompt>", "make it an AI column: an instruction your AI answers per row ({{column_key}} inserts values)")
   .action(async (tableId: string, name: string, { type, prompt }: { type: "text"; prompt?: string }) => {
     const table = await MeerkoClient.fromEnv().addColumn(tableId, { name, type, prompt });
     console.log(json() ? JSON.stringify(table, null, 2) : `Columns: ${table.columns.map((c) => c.key).join(", ")}`);
@@ -911,7 +911,7 @@ icp
 
 icp
   .command("set <json>")
-  .description('replace it, e.g. \'{"industries":["Software Development"],"countries":["ES"],"headcount":{"min":10,"max":200},"titles":["CTO"]}\'')
+  .description('replace it, e.g. \'{"industries":["Software Development"],"countries":["Spain"],"headcount":{"min":10,"max":200},"titles":["CTO"]}\'')
   .action(async (raw: string) => {
     const saved = await MeerkoClient.fromEnv().setIcp(JSON.parse(raw));
     console.log(json() ? JSON.stringify(saved, null, 2) : "Saved. Every lead is rescored against it.");

@@ -9,7 +9,7 @@ import { PER_PRESS, priceText, shortText } from "@/lib/enrich-cost";
 
 /** `inline`: in the middle of a sentence, where only the line under it says it's a link. */
 export const BuyCredits = ({ inline = false }: { inline?: boolean }) => (
-  <Link href="/app/workspace#billing" className={`${linkClass} ${inline ? "underline" : ""}`}>
+  <Link href="/app/settings#billing" className={`${linkClass} ${inline ? "underline" : ""}`}>
     Buy more credits
   </Link>
 );
