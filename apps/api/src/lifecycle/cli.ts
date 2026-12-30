@@ -6,7 +6,9 @@
  *   pnpm --filter @meerko/api posthog-emails --apply            # push what differs to prd, then publish
  *
  * `--apply --env prd` is the API deploy's `sync-lifecycle-emails` step (core-infrastructure apps/meerko/app/build.tf),
- * after the new revision serves traffic. It reads the committed artifact, `apps/api/posthog/email-templates.json`,
+ * after the new revision serves traffic. First it waits, up to 5 minutes, until meerko.ai serves every picture the emails
+ * use, since the web app deploys on its own; if one is still missing it writes nothing and exits 1 (email-pictures.ts).
+ * `--env dev` only warns: new pictures reach meerko.ai with the next prd release. It reads the committed artifact, `apps/api/posthog/email-templates.json`,
  * which the lifecycle test keeps equal to `src/lifecycle/`.
  *
  * Environment:
@@ -15,6 +17,7 @@
  *   POSTHOG_HOST               defaults to https://eu.posthog.com
  */
 import { readFileSync } from "node:fs";
+import { applyLifecycleEmails } from "./email-pictures.ts";
 import { syncEmails, type ArtifactEmail, type PostHogEnv } from "./index.ts";
 import { postHogApi, syncLifecycleEmails } from "./posthog-sync.ts";
 
@@ -40,7 +43,21 @@ if (!key) {
 
 const artifact = new URL("../../posthog/email-templates.json", import.meta.url);
 const { templates } = JSON.parse(readFileSync(artifact, "utf8")) as { templates: ArtifactEmail[] };
-const results = await syncLifecycleEmails(syncEmails(templates, env), postHogApi({ host, projectId, key }), { apply });
+const emails = syncEmails(templates, env);
+const api = postHogApi({ host, projectId, key });
+const { results, missing } = apply ? await applyLifecycleEmails(emails, api, env) : { results: await syncLifecycleEmails(emails, api, { apply }), missing: [] };
+
+if (missing.length) {
+  console.error(`${missing.length} email picture${missing.length === 1 ? "" : "s"} missing on meerko.ai:`);
+  for (const p of missing) console.error(`✖ ${p.url} (${p.why})`);
+}
+if (!results) {
+  console.error(
+    "\nNothing was written: PostHog keeps sending the emails it has. Check the web app's deploy. Once it's live, retry the API's build, or run: pnpm --filter @meerko/api posthog-emails --apply --env prd",
+  );
+  process.exit(1);
+}
+if (missing.length) console.error("Pushing to dev anyway: its emails show these once a prd release puts them on meerko.ai.\n");
 
 const MARK = { in_sync: "✔", updated: "↻", unpublished: "○", drifted: "✖", error: "✖" } as const;
 for (const r of results) console.log(`${MARK[r.status]} ${r.key}: ${r.status}${r.problems.length ? ` (${r.problems.join(", ")})` : ""}`);

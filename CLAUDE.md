@@ -67,9 +67,12 @@ lifecycle ones have: the banner, Iker's signature and the footer. The onboarding
 pick the user's next step at send from person properties the API sets once (`sequence.ts`).
 `pnpm --filter @meerko/api email-preview [dir]` renders every Meerko email in each state, with an `index.html` to look
 through them; `email-banners` redraws the banners in `apps/web/public/email/heroes/`. Emails already sent load their
-banner by name, so a redesign gets new file names and the old files stay, and `posthog-emails --apply` runs only once
-the web app that serves the new ones is live. Copy is public-facing: it needs Iker's OK before a prd workflow is enabled. Transactional mail (sign-in links, the digest, mailbox holds) stays
-in core's `SystemMailer`.
+banner by name, so a redesign gets new file names and the old files stay. The API deploy's last step runs
+`posthog-emails --apply --env prd`: it waits up to 5 minutes for the web app to serve every picture the emails use, and
+if one is still missing it writes nothing and PostHog keeps its current emails (`email-pictures.ts`). That doesn't turn
+the deploy red, so look in that step's log; the next API deploy tries again. Copy is
+public-facing: it needs Iker's OK before a prd workflow is enabled. Transactional mail (sign-in links, the digest,
+mailbox holds) stays in core's `SystemMailer`.
 
 ## This tree is shared
 
