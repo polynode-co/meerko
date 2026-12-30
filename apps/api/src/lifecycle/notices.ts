@@ -1,5 +1,5 @@
 import { liquidByStep, type NextStep } from "./sequence.ts";
-import { APP_URL, button, layout, p, prompt, SETTINGS_URL } from "./shell.ts";
+import { APP_URL, BILLING_URL, button, layout, p, prompt, SETTINGS_URL } from "./shell.ts";
 import { STEP_COPY } from "./steps.ts";
 import type { LifecycleEmail } from "./types.ts";
 
@@ -78,7 +78,7 @@ export const approvalWaiting: LifecycleEmail = {
       prompt("Show me the emails waiting for approval and approve the ones that look right."),
       button("Review the emails", `${APP_URL}/sequences/{{ event.properties.sequence_id }}`),
     ],
-    help: "Each follow-up waits for its own approval. To let Meerko send on its own, change it in Settings, under Sending.",
+    help: "Each follow-up waits for its own approval. To let Meerko send on its own, change it in Connections, under Sending.",
     reason: "You get this because you started a sequence that sends only what you approve.",
     unsubscribe: true,
   }),
@@ -162,7 +162,7 @@ export const creditsLow: LifecycleEmail = {
     blocks: [
       p("Your workspace has {{ event.properties.balance }} credits left. A found email costs 5, a verification 1 and each search result 1; misses are free."),
       p("When they run out, lead search and enrichment stop until you add more. Running sequences keep sending: sending uses no credits."),
-      button("Add credits", `${SETTINGS_URL}#billing`),
+      button("Add credits", BILLING_URL),
     ],
     help: "A credit pack tops you up once; Pro adds credits every month.",
     reason: "You get this because you own the Meerko workspace these credits belong to.",
@@ -194,7 +194,7 @@ export const paymentFailed: LifecycleEmail = {
     blocks: [
       p("We couldn't charge your card {{ event.properties.amount }} to renew Meerko Pro. Stripe will try it again {{ event.properties.next_attempt | default: \"in a few days\" }}."),
       p("Pro and its credits stay on while Stripe retries. If the last retry fails too, Pro ends and the workspace moves to Free: one mailbox, and Pro's monthly credits lapse. Credits you bought stay."),
-      button("Update your card", `${SETTINGS_URL}#billing`),
+      button("Update your card", BILLING_URL),
     ],
     help: "Think the charge is wrong? Reply to this email and I'll look into it.",
     reason: "You get this because you own the Meerko workspace that pays for Pro.",

@@ -1,6 +1,6 @@
 // The daily digest: one email a day to each workspace owner when people have replied ("3 replies waiting"), so
 // replies don't sit unseen when nobody has the dashboard, Slack or an agent hook open. On by default; every email
-// carries a one-click unsubscribe, and Settings turns it back on.
+// carries a one-click unsubscribe, and Connections turns it back on.
 import { and, desc, eq, isNotNull, mailboxes, memberships, messages, sql, users, workspaces, type Db } from "@meerko/db";
 import { emailBlock, emailBrand, emailDocument, emailHelp, escapeAttr } from "./mail/email-layout.ts";
 import type { SystemMail, SystemMailer } from "./mail/system-mail.ts";
@@ -149,10 +149,10 @@ export function digestMail(input: {
   unsubscribeUrl: string;
 }): SystemMail {
   const held = input.held ?? [];
-  const heldLine = (h: { email: string; detail: string | null }) => `${h.email} is paused${h.detail ? `: ${h.detail}` : ""}. Resume it in Settings once it's fixed.`;
+  const heldLine = (h: { email: string; detail: string | null }) => `${h.email} is paused${h.detail ? `: ${h.detail}` : ""}. Resume it in Connections once it's fixed.`;
   const { waiting, newCount, replies, workspaceName, unsubscribeUrl } = input;
   const inbox = input.appUrl ? new URL("/app/inbox", input.appUrl).toString() : null;
-  const settings = input.appUrl ? new URL("/app/settings", input.appUrl).toString() : null;
+  const notifications = input.appUrl ? new URL("/app/settings#notifications", input.appUrl).toString() : null;
   const headline = `${plural(waiting, "reply", "replies")} waiting`;
   const sub = newCount === waiting ? `in ${workspaceName}` : `in ${workspaceName}, ${newCount.toLocaleString("en")} of them new since the last email`;
   const line = (r: DigestReply) => `${r.from}${r.subject ? `: ${r.subject}` : ""}${r.intent ? ` (${r.intent.replace(/_/g, " ")})` : ""}`;
@@ -183,7 +183,7 @@ export function digestMail(input: {
       held.map((h) => emailBlock({ warning: heldLine(h) })).join("") +
       (inbox ? emailBlock({ button: "Open the inbox", href: inbox }) : ""),
     footer: emailHelp(
-      `You get this once a day, only when people have replied. ${link(unsubscribeUrl, "Stop these emails")}${settings ? `, or turn them back on in ${link(settings, "Settings")}` : ""}.`,
+      `You get this once a day, only when people have replied. ${link(unsubscribeUrl, "Stop these emails")}${notifications ? `, or turn them back on in ${link(notifications, "Connections")}` : ""}.`,
     ),
   });
 

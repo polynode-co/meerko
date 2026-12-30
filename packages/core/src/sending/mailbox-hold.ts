@@ -150,7 +150,7 @@ interface HoldNotice {
 const advice: Record<MailboxHoldReason, string> = {
   bounces: "Check the list it was sending to: verify the emails, or drop the rows that bounced. Then resume it.",
   rejections:
-    "Mail providers are treating it as spam. Check its domain's SPF, DKIM and DMARC (list_mailboxes with check_domains), lower its daily limit, and give it a few days before resuming.",
+    "Mail providers are treating it as spam. Check its domain's SPF, DKIM and DMARC (ask your AI to check them), lower its daily limit, and give it a few days before resuming.",
 };
 
 /** The Slack line and the email's first sentence. */
@@ -159,7 +159,7 @@ export function mailboxHoldText(n: HoldNotice) {
 }
 
 export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
-  const settings = n.appUrl ? new URL("/app/settings", n.appUrl).toString() : null;
+  const settings = n.appUrl ? new URL("/app/settings#mailboxes", n.appUrl).toString() : null;
   const text = [
     `Meerko paused sending from ${n.mailbox} in ${n.workspaceName}.`,
     "",
@@ -168,7 +168,7 @@ export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
     "",
     advice[n.reason],
     "",
-    settings ? `Resume it in Settings → Mailboxes: ${settings}` : "Resume it with `meerko mailboxes resume <id>` or from your agent (manage_mailbox).",
+    settings ? `Resume it in Connections → Mailboxes: ${settings}` : "Resume it with `meerko mailboxes resume <id>` or from your agent (manage_mailbox).",
     "It won't resume on its own.",
   ].join("\n");
   const html = emailDocument({
@@ -179,7 +179,7 @@ export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
       emailBlock({ p: `In ${n.workspaceName}. Why: ${n.detail}.` }) +
       emailBlock({ p: "Its queued emails wait; the workspace's other mailboxes keep sending." }) +
       emailBlock({ p: advice[n.reason] }) +
-      (settings ? emailBlock({ button: "Resume it in Settings → Mailboxes", href: settings }) : "") +
+      (settings ? emailBlock({ button: "Resume it in Connections → Mailboxes", href: settings }) : "") +
       emailHelp("It won't resume on its own."),
   });
   return { to: n.to, subject: `Paused: ${n.mailbox} stopped sending`, text, html };

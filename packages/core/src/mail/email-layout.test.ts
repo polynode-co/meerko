@@ -11,7 +11,7 @@ const mails: Record<string, { mail: SystemMail; button: string; broken: boolean 
   digest: { mail: digestMail({ to: "a@b.example", workspaceName: "Acme", waiting: 7, newCount: 1, replies: [reply], appUrl, unsubscribeUrl }), button: `${appUrl}/app/inbox`, broken: false },
   "paused mailbox": {
     mail: mailboxHoldMail({ to: "a@b.example", mailbox: "me@acme.example", workspaceName: "Acme", reason: "bounces", detail: "6 hard bounces", appUrl }),
-    button: `${appUrl}/app/settings`,
+    button: `${appUrl}/app/settings#mailboxes`,
     broken: true,
   },
 };
@@ -40,6 +40,24 @@ it("escapes what people wrote, and lists the rest as a count", () => {
   expect(html).toContain("(not now)");
   expect(html).toContain("and 6 more");
   expect(html).toContain(`href="https://api.example/digest/unsubscribe?t=a&amp;b=c"`);
+});
+
+it("names the page where a paused mailbox and the digest are changed today, and links to its section", () => {
+  const held = [{ email: "me@acme.example", detail: "6 hard bounces" }];
+  const digest = digestMail({ to: "a@b.example", workspaceName: "Acme", waiting: 1, newCount: 1, replies: [reply], held, appUrl, unsubscribeUrl });
+  for (const body of [digest.html, digest.text]) expect(body).toContain("Resume it in Connections once it's fixed.");
+  expect(digest.html).toMatch(/turn them back on in <a href="https:\/\/app\.example\/app\/settings#notifications"[^>]*>Connections<\/a>/);
+  const paused = mails["paused mailbox"]!.mail;
+  expect(paused.html).toContain("Resume it in Connections → Mailboxes");
+  expect(paused.text).toContain(`Resume it in Connections → Mailboxes: ${appUrl}/app/settings#mailboxes`);
+});
+
+it("tells a person what to do about spam refusals, without tool names", () => {
+  const mail = mailboxHoldMail({ to: "a@b.example", mailbox: "me@acme.example", workspaceName: "Acme", reason: "rejections", detail: "3 emails refused", appUrl });
+  for (const body of [mail.html, mail.text]) {
+    expect(body).toContain("Check its domain's SPF, DKIM and DMARC (ask your AI to check them), lower its daily limit");
+    expect(body).not.toMatch(/list_mailboxes|check_domains/);
+  }
 });
 
 it("shows the logo as text only when the install doesn't know its address", () => {
