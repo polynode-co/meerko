@@ -5,10 +5,11 @@ import Link from "next/link";
 import type { EnrichCost } from "@meerko/sdk";
 import { Button, linkClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { priceText, shortText } from "@/lib/enrich-cost";
+import { PER_PRESS, priceText, shortText } from "@/lib/enrich-cost";
 
-export const BuyCredits = () => (
-  <Link href="/app/workspace#billing" className={linkClass}>
+/** `inline`: in the middle of a sentence, where only the line under it says it's a link. */
+export const BuyCredits = ({ inline = false }: { inline?: boolean }) => (
+  <Link href="/app/workspace#billing" className={`${linkClass} ${inline ? "underline" : ""}`}>
     Buy more credits
   </Link>
 );
@@ -42,12 +43,12 @@ export function SpendQuestion({ kind, cost, onConfirm, onCancel }: { kind: "emai
         {priceText(cost)}{" "}
         {short && (
           <>
-            <span className="font-semibold">{short}</span> {cost.buy_url && <BuyCredits />}{" "}
+            <span className="font-semibold">{short}</span> {cost.buy_url && <BuyCredits inline />}{" "}
           </>
         )}
         <span className="text-kit-muted">
           {missingInput > 0 && `${missingInput.toLocaleString("en")} more ${missingInput === 1 ? "has" : "have"} no ${kind === "emails" ? "name or company" : "LinkedIn profile or email"} to search with, so ${missingInput === 1 ? "it's" : "they're"} skipped. `}
-          {remaining > leads + missingInput && `${remaining.toLocaleString("en")} are waiting in this table, and each press takes the next few.`}
+          {remaining > leads + missingInput && `${remaining.toLocaleString("en")} are waiting in this table, and each press takes ${PER_PRESS} at most.`}
         </span>
       </Notice>
     </div>
