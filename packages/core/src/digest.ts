@@ -1,7 +1,8 @@
 // The daily digest: one email a day to each workspace owner when people have replied ("3 replies waiting"), so
 // replies don't sit unseen when nobody has the dashboard, Slack or an agent hook open. On by default; every email
-// carries a one-click unsubscribe, and Settings turns it back on.
+// carries a one-click unsubscribe, and Connections turns it back on.
 import { and, desc, eq, isNotNull, mailboxes, memberships, messages, sql, users, workspaces, type Db } from "@meerko/db";
+import { emailBlock, emailBrand, emailDocument, emailHelp, escapeAttr } from "./mail/email-layout.ts";
 import type { SystemMail, SystemMailer } from "./mail/system-mail.ts";
 import type { SecretBox } from "./provider-keys.ts";
 import { humanReply } from "./slack.ts";
@@ -133,7 +134,6 @@ export async function runDigestTick(db: Db, deps: DigestDeps): Promise<DigestRes
   return result;
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
 
 /** The digest email. Plain text first, like the sign-in link, with List-Unsubscribe for the mail app's own button. */
@@ -149,10 +149,10 @@ export function digestMail(input: {
   unsubscribeUrl: string;
 }): SystemMail {
   const held = input.held ?? [];
-  const heldLine = (h: { email: string; detail: string | null }) => `${h.email} is paused${h.detail ? `: ${h.detail}` : ""}. Resume it in Settings once it's fixed.`;
+  const heldLine = (h: { email: string; detail: string | null }) => `${h.email} is paused${h.detail ? `: ${h.detail}` : ""}. Resume it in Connections once it's fixed.`;
   const { waiting, newCount, replies, workspaceName, unsubscribeUrl } = input;
   const inbox = input.appUrl ? new URL("/app/inbox", input.appUrl).toString() : null;
-  const settings = input.appUrl ? new URL("/app/settings", input.appUrl).toString() : null;
+  const notifications = input.appUrl ? new URL("/app/settings#notifications", input.appUrl).toString() : null;
   const headline = `${plural(waiting, "reply", "replies")} waiting`;
   const sub = newCount === waiting ? `in ${workspaceName}` : `in ${workspaceName}, ${newCount.toLocaleString("en")} of them new since the last email`;
   const line = (r: DigestReply) => `${r.from}${r.subject ? `: ${r.subject}` : ""}${r.intent ? ` (${r.intent.replace(/_/g, " ")})` : ""}`;
@@ -170,22 +170,22 @@ export function digestMail(input: {
     `Stop these emails: ${unsubscribeUrl}`,
   ].join("\n");
 
-  const rows = replies
-    .map(
-      (r) =>
-        `<li style="margin:0 0 8px"><strong>${escapeHtml(r.from)}</strong>${r.subject ? ` <span style="color:#6b6b63">${escapeHtml(r.subject)}</span>` : ""}${r.intent ? ` <span style="font-size:12px;color:#6b6b63">(${escapeHtml(r.intent.replace(/_/g, " "))})</span>` : ""}</li>`,
-    )
-    .join("");
-  const html = `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f6f6f3;font-family:system-ui,-apple-system,sans-serif;color:#0b0b0c">
-<div style="max-width:520px;margin:0 auto;background:#fff;padding:32px;border:1px solid #e3e3dc">
-<p style="margin:0 0 20px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#6b6b63">Meerko</p>
-<h1 style="margin:0 0 8px;font-size:22px;line-height:1.25">${escapeHtml(headline)}</h1>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#6b6b63">${escapeHtml(sub)}</p>
-<ul style="margin:0 0 24px;padding-left:18px;font-size:15px;line-height:1.5">${rows}${more > 0 ? `<li style="color:#6b6b63">and ${escapeHtml(plural(more, "more", "more"))}</li>` : ""}</ul>
-${held.map((h) => `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#b5462a">${escapeHtml(heldLine(h))}</p>`).join("")}
-${inbox ? `<p style="margin:0 0 24px"><a href="${escapeHtml(inbox)}" style="display:inline-block;background:#0b0b0c;color:#a8f326;padding:13px 20px;font-size:14px;font-weight:600;text-decoration:none">Open the inbox</a></p>` : ""}
-<p style="margin:0;font-size:13px;line-height:1.6;color:#6b6b63">You get this once a day, only when people have replied. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#6b6b63">Stop these emails</a>${settings ? `, or turn them back on in <a href="${escapeHtml(settings)}" style="color:#6b6b63">Settings</a>` : ""}.</p>
-</div></body></html>`;
+  const link = (href: string, label: string) => `<a href="${escapeAttr(href)}" style="color:inherit;text-decoration:underline;">${label}</a>`;
+  const html = emailDocument({
+    ...emailBrand(input.appUrl),
+    headline,
+    body:
+      emailBlock({ p: sub }) +
+      emailBlock({
+        rows: replies.map((r) => ({ title: r.from, text: r.subject ?? undefined, note: r.intent ? `(${r.intent.replace(/_/g, " ")})` : undefined })),
+        more: more > 0 ? `and ${plural(more, "more", "more")}` : undefined,
+      }) +
+      held.map((h) => emailBlock({ warning: heldLine(h) })).join("") +
+      (inbox ? emailBlock({ button: "Open the inbox", href: inbox }) : ""),
+    footer: emailHelp(
+      `You get this once a day, only when people have replied. ${link(unsubscribeUrl, "Stop these emails")}${notifications ? `, or turn them back on in ${link(notifications, "Connections")}` : ""}.`,
+    ),
+  });
 
   return {
     to: input.to,
