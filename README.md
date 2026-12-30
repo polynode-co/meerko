@@ -1,10 +1,10 @@
-<p align="center"><a href="https://meerko.ai"><img src="docs/readme-banner.jpg" alt="Meerko, the open-source GTM agent: the outbound engine for your AI agent. Works in Claude and ChatGPT, sends from your own inbox, MCP, CLI and API, open source under AGPL-3.0."></a></p>
+<p align="center"><a href="https://meerko.ai"><img src="docs/readme-banner.png" alt="Meerko: find your first 10 customers, starting from your website. Open source, works in Claude and ChatGPT."></a></p>
 
 <h1 align="center">Meerko</h1>
-<p align="center"><b>The open-source GTM agent.</b> Always on the lookout for your next customer.</p>
+<p align="center">Meerko finds leads, checks their work emails, writes to them from your own mailbox and catches the replies.</p>
 <p align="center"><a href="https://glama.ai/mcp/connectors/ai.meerko/meerko"><img src="https://glama.ai/mcp/connectors/ai.meerko/meerko/badges/score.svg" alt="Meerko MCP connector on Glama"></a> <a href="https://glama.ai/mcp/servers/polynode-co/meerko"><img src="https://glama.ai/mcp/servers/polynode-co/meerko/badges/score.svg" alt="Meerko MCP server on Glama"></a> <a href="https://mcpservers.org/servers/polynode-co/meerko"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a></p>
 
-Meerko is an agent-native outbound engine for GTM engineers. You drive it from your terminal or from your coding agent (Claude Code, Cursor, Codex) over MCP:
+Ask for it in Claude or ChatGPT, or drive it from your terminal or your coding agent (Claude Code, Cursor, Codex) over MCP:
 
 > *"Create a table of Series A fintech CTOs in Spain, enrich their emails, write a 3-step sequence and start it."*
 
