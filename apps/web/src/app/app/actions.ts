@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { parse as parseCsv } from "csv-parse/sync";
+import { parseLeadsCsv } from "@/lib/csv-import";
 import {
   MAIL_PROVIDERS,
   MeerkoApiError,
@@ -24,6 +24,7 @@ import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
+export type CsvImportResult = ActionResult | { ok: false; error: string; columns: string[] };
 
 // Every action re-reads the key from the cookie (actions are plain POST endpoints) and
 // turns API errors into a message the UI can show, instead of an error page.
@@ -529,13 +530,22 @@ const MAX_CSV_BYTES = 10 * 1024 * 1024;
 const MAX_CSV_ROWS = 10_000;
 
 /** A CSV with a header row becomes a new leads table; the browser then opens it. */
-export async function importCsv(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+export async function importCsv(_: CsvImportResult | null, form: FormData): Promise<CsvImportResult> {
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a CSV file" };
   if (file.size > MAX_CSV_BYTES) return { ok: false, error: "That file is over 10 MB. Split it, or import it with the CLI." };
+  const emailColumn = String(form.get("emailColumn") ?? "").trim() || undefined;
   let rows: Record<string, string>[];
   try {
-    rows = parseCsv(await file.text(), { columns: true, skip_empty_lines: true, trim: true, bom: true, relax_column_count: true });
+    const parsed = parseLeadsCsv(new Uint8Array(await file.arrayBuffer()), emailColumn);
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: "We couldn't recognise an email column. Choose which column holds email addresses and import again.",
+        columns: parsed.headers,
+      };
+    }
+    rows = parsed.rows;
   } catch (err) {
     return { ok: false, error: `That doesn't read as a CSV: ${(err as Error).message}` };
   }

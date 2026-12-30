@@ -46,6 +46,26 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
             </p>
           </div>
           <TextInput name="name" label="Table name" placeholder="Defaults to the file name" />
+          {state && !state.ok && "columns" in state && state.columns.length > 0 && (
+            <label className="flex flex-col gap-1.5 text-[13px]">
+              <span className="font-medium">Email column</span>
+              <select
+                name="emailColumn"
+                required
+                defaultValue=""
+                className="h-9 rounded-[6px] border border-kit-border bg-kit-surface px-2.5 text-[13px] text-kit-ink outline-none focus:border-kit-ink"
+              >
+                <option value="" disabled>
+                  Choose the column with email addresses…
+                </option>
+                {state.columns.map((col) => (
+                  <option key={col} value={col}>
+                    {col}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {state && !state.ok && !pending && <Outcome>{state.error}</Outcome>}
         </DialogBody>
         <DialogFoot>
