@@ -1,4 +1,4 @@
-import { Bell, Bot, Building2, CircleCheck, CreditCard, Database, KeyRound, Mail, Pause, Send, Target, Wrench } from "lucide-react";
+import { Bell, Bot, Building2, CreditCard, Database, KeyRound, Mail, Pause, Send, Target, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { ApiKeysCard } from "@/components/app/api-keys-card";
 import { BillingCard } from "@/components/app/billing-card";
@@ -18,15 +18,14 @@ import { TestEmail } from "@/components/app/test-email";
 import { Page } from "@/components/app/ui";
 import { WorkspaceCard } from "@/components/app/workspace-card";
 import { ButtonLink } from "@/components/ui/button";
-import { capsLabel, Card, IconTile } from "@/components/ui/card";
-import { Chip, StatusChip } from "@/components/ui/chip";
+import { capsLabel, IconTile } from "@/components/ui/card";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
 import { connectCtas } from "@/lib/assistant-pages";
 import { mailLogo } from "@/lib/connection-logos";
 import { countryName } from "@/lib/country-name";
 import { load, mcpUrl, publicApiUrl } from "@/lib/meerko";
-import { headBand, row, rowSub, rowTitle, SectionHead } from "./parts";
+import { columnNames, divider, rowSub, rows, rowTitle, Section, StatusWord } from "./parts";
 
 // Settings, all of it on one page: what Meerko is connected to, then everything else. Its `#` sections are linked from
 // emails already sent, the docs and the MCP tools, so they keep their ids. /app/workspace, where half of them used to
@@ -122,108 +121,106 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
         <SectionNav label="Settings" groups={groups} />
 
         {/* On a phone the bar and the row of links stay on top, so a link to a part stops below them (on top of the page's own scroll padding). */}
-        <div className="flex min-w-0 flex-col gap-12 max-lg:[&_[id]]:scroll-mt-11">
+        <div className="flex min-w-0 flex-col gap-16 max-lg:[&_[id]]:scroll-mt-11">
           <Part label="Connections">
-            <section id="mailboxes" className="scroll-mt-6">
-              <SectionHead title="Mailboxes" note={mailboxes.length ? `${sending.length} sending · ${today.toLocaleString("en")}/day today` : undefined} />
-              {/* A table's columns when the card is wide enough for them; otherwise each mailbox stacks. */}
-              <Card className="@container">
-                {mailboxes.length === 0 ? (
-                  <p className="px-[18px] py-[18px] text-[15px] leading-[1.55] text-kit-muted">
-                    Connect the inbox you send from: Gmail, Google Workspace, Outlook, Microsoft 365, Zoho, Fastmail or any other email provider.
-                  </p>
-                ) : (
-                  <div className={`hidden @[740px]:flex ${headBand}`}>
+            <Section id="mailboxes" title="Mailboxes" note={mailboxes.length ? `${sending.length} sending · ${today.toLocaleString("en")}/day today` : undefined}>
+              {mailboxes.length === 0 ? (
+                <p className="text-[15px] leading-[1.55] text-kit-muted">
+                  Connect the inbox you send from: Gmail, Google Workspace, Outlook, Microsoft 365, Zoho, Fastmail or any other email provider.
+                </p>
+              ) : (
+                <div className={rows}>
+                  {/* Columns when there's room for them; otherwise each mailbox stacks. */}
+                  <div className={`!-mb-1.5 hidden gap-x-4 @min-[600px]:flex ${columnNames} !pb-0`}>
                     <span className="flex-1">Mailbox</span>
-                    <span className="w-[164px]">Status</span>
-                    <span className="w-[152px]">Sending today</span>
-                    <span className="w-[164px]" />
+                    <span className="w-[110px]">Status</span>
+                    <span className="w-24">Sending today</span>
+                    <span className="w-32" />
                   </div>
-                )}
-                {mailboxes.map((m) => {
-                  const limit = m.rampDay ? `${m.effectiveLimit}/day` : `${m.dailyLimit}/day`;
-                  // What's wrong with it takes the place of these.
-                  const about = m.heldAt || m.lastError ? "" : [m.displayName, m.servers && `via ${m.servers.imap.host}`, m.login && `signs in as ${m.login}`].filter(Boolean).join(" · ");
-                  return (
-                    <div key={m.id} className={`flex min-h-[70px] flex-wrap items-center gap-y-2.5 py-3.5 ${row}`}>
-                      <span className="flex w-full min-w-0 items-start gap-3.5 @[740px]:w-auto @[740px]:flex-1 @[740px]:items-center">
-                        <IconTile icon={Mail} {...mailLogo(m, `${m.email} ${about}`)} />
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                          <span className={`break-words ${rowTitle}`}>{m.email}</span>
-                          {m.heldAt ? (
-                            <span className="text-[13px] leading-[1.45] break-words text-kit-danger">
-                              Paused by Meerko: {m.holdDetail}. Its queued emails wait; your other mailboxes keep sending. Fix the cause, then resume it.
-                            </span>
-                          ) : m.lastError ? (
-                            <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{m.lastError}</span>
+                  {mailboxes.map((m) => {
+                    const limit = m.rampDay ? `${m.effectiveLimit}/day` : `${m.dailyLimit}/day`;
+                    // What's wrong with it takes the place of these.
+                    const about = m.heldAt || m.lastError ? "" : [m.displayName, m.servers && `via ${m.servers.imap.host}`, m.login && `signs in as ${m.login}`].filter(Boolean).join(" · ");
+                    return (
+                      <div key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 @max-[600px]:nth-2:border-0 @max-[600px]:nth-2:pt-0">
+                        <span className="flex w-full min-w-0 items-start gap-3.5 has-[>*+*>:only-child]:items-center @min-[600px]:w-auto @min-[600px]:flex-1">
+                          <IconTile icon={Mail} size={36} {...mailLogo(m, `${m.email} ${about}`)} />
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className={`break-words ${rowTitle}`}>{m.email}</span>
+                            {m.heldAt ? (
+                              <span className="text-[13px] leading-[1.45] break-words text-kit-danger">
+                                Paused by Meerko: {m.holdDetail}. Its queued emails wait; your other mailboxes keep sending. Fix the cause, then resume it.
+                              </span>
+                            ) : m.lastError ? (
+                              <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{m.lastError}</span>
+                            ) : (
+                              about && <span className={`break-words ${rowSub}`}>{about}</span>
+                            )}
+                          </span>
+                        </span>
+                        <span className="@min-[600px]:w-[110px]">
+                          {m.status !== "active" ? (
+                            <StatusWord tone="bad">needs reconnecting</StatusWord>
                           ) : (
-                            about && <span className={`break-words ${rowSub}`}>{about}</span>
+                            <StatusWord tone={m.heldAt ? "quiet" : "good"} icon={m.heldAt ? Pause : undefined}>
+                              {m.heldAt ? "paused" : "connected"}
+                            </StatusWord>
                           )}
                         </span>
-                      </span>
-                      <span className="w-full @[740px]:w-[164px]">
-                        {m.status !== "active" ? (
-                          <StatusChip status="needs reconnecting" />
-                        ) : (
-                          <Chip tone={m.heldAt ? "note" : "success"} icon={m.heldAt ? Pause : CircleCheck}>
-                            {m.heldAt ? "paused" : "connected"}
-                          </Chip>
-                        )}
-                      </span>
-                      <span className="flex flex-1 flex-col gap-0.5 @[740px]:w-[152px] @[740px]:flex-none">
-                        <span className={rowTitle}>{m.status !== "active" ? "—" : limit}</span>
-                        {m.status === "active" && m.rampDay && (
-                          <>
-                            <span className={`whitespace-nowrap ${rowSub}`}>
-                              ramp day {m.rampDay}/21 → {m.dailyLimit}
-                            </span>
-                            <span aria-hidden className="mt-1 block h-1 w-full max-w-[150px] overflow-hidden rounded-full bg-kit-soft">
-                              <span className="block h-full bg-kit-ink" style={{ width: `${Math.min(100, (m.rampDay / 21) * 100)}%` }} />
-                            </span>
-                          </>
-                        )}
-                      </span>
-                      <TestEmail
-                        mailboxId={m.id}
-                        defaultTo={me.user?.email}
-                        canSend={m.status === "active"}
-                        className="@[740px]:w-[164px]"
-                        before={
-                          <>
-                            {m.heldAt && <ResumeMailbox mailboxId={m.id} email={m.email} />}
-                            {m.status === "error" && (
-                              <ButtonLink href={`/app/settings?connect=gmail&email=${encodeURIComponent(m.email)}`} size="sm">
-                                Reconnect
-                              </ButtonLink>
-                            )}
-                          </>
-                        }
-                        after={<DisconnectMailbox mailbox={{ id: m.id, email: m.email, provider: m.provider, servers: m.servers }} limit={limit} />}
-                      />
-                    </div>
-                  );
-                })}
-              </Card>
-            </section>
+                        <span className="flex flex-1 flex-col gap-0.5 @min-[600px]:w-24 @min-[600px]:flex-none">
+                          <span className="text-[14px] leading-[1.45] font-semibold text-kit-text">{m.status !== "active" ? "—" : limit}</span>
+                          {m.status === "active" && m.rampDay && (
+                            <>
+                              <span className={rowSub}>
+                                ramp day {m.rampDay}/21 → {m.dailyLimit}
+                              </span>
+                              <span aria-hidden className="mt-1 block h-1 w-full max-w-[150px] overflow-hidden rounded-full bg-kit-fill">
+                                <span className="block h-full bg-kit-ink" style={{ width: `${Math.min(100, (m.rampDay / 21) * 100)}%` }} />
+                              </span>
+                            </>
+                          )}
+                        </span>
+                        <TestEmail
+                          mailboxId={m.id}
+                          defaultTo={me.user?.email}
+                          canSend={m.status === "active"}
+                          className="@min-[600px]:w-32"
+                          before={
+                            <>
+                              {m.heldAt && <ResumeMailbox mailboxId={m.id} email={m.email} />}
+                              {m.status === "error" && (
+                                <ButtonLink href={`/app/settings?connect=gmail&email=${encodeURIComponent(m.email)}`} size="sm" variant="primary">
+                                  Reconnect
+                                </ButtonLink>
+                              )}
+                            </>
+                          }
+                          after={<DisconnectMailbox mailbox={{ id: m.id, email: m.email, provider: m.provider, servers: m.servers }} limit={limit} />}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Section>
 
             {/* The arrow in the public pages' label is an icon here. */}
             <ConnectedAppsCard apps={apps} canManage={!!me.user} mcpUrl={mcpUrl()} connect={connectCtas.map((c) => ({ ...c, label: c.label.replace(/ →$/, "") }))} />
 
-            <div className="grid gap-9 xl:grid-cols-2 xl:gap-5">
-              <section id="notifications" className="min-w-0 scroll-mt-6">
-                <SectionHead title="Slack and digest" />
-                <Card>
-                  <SlackCard connection={slackState.connection} appAvailable={slackState.app_available} canManage={!!me.user} notice={slack ? slackNotice[slack] : undefined} />
-                  {digest?.eligible && <DigestCard enabled={digest.enabled} lastSentAt={digest.last_sent_at} />}
-                </Card>
-              </section>
+            <Section id="notifications" title="Slack and digest">
+              <SlackCard connection={slackState.connection} appAvailable={slackState.app_available} canManage={!!me.user} notice={slack ? slackNotice[slack] : undefined} />
+              {digest?.eligible && (
+                <div className={divider}>
+                  <DigestCard enabled={digest.enabled} lastSentAt={digest.last_sent_at} />
+                </div>
+              )}
+            </Section>
 
-              <CrmCard connection={crm} canManage={!!me.user} />
-            </div>
+            <CrmCard connection={crm} canManage={!!me.user} />
           </Part>
 
           <Part label="General">
-            <IcpCard icp={icp} countries={(icp?.countries ?? []).map(countryName).join(", ")} />
+            <IcpCard icp={icp} countries={(icp?.countries ?? []).map(countryName)} />
 
             <SendingModeCard mode={sendingMode} canManage={!!me.user} />
 
@@ -264,8 +261,8 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
 /** A group of Settings' sections under its name, the same as in the links beside them. */
 function Part({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-9">
-      <span aria-hidden className={`-mb-5 border-b border-kit-line pb-2 ${capsLabel}`}>
+    <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-[52px]">
+      <span aria-hidden className={`-mb-9 ${capsLabel}`}>
         {label}
       </span>
       {children}

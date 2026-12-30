@@ -232,7 +232,7 @@ export function ConnectForm({
                 {alias ? (
                   <TextInput label={gmail ? "Google account you sign in with" : "User name, if it isn't the address"} {...bind("login")} placeholder={gmail ? "you@main-domain.com" : ""} autoFocus />
                 ) : (
-                  <button type="button" onClick={() => setAlias(true)} className={`self-end justify-self-start text-left text-[14px] sm:mb-2.5 ${quietLink}`}>
+                  <button type="button" onClick={() => setAlias(true)} className={`self-end justify-self-start text-left text-[14px] sm:mb-3 ${quietLink}`}>
                     {gmail ? "Alias of another Google account?" : "Sign in with a different user name?"}
                   </button>
                 )}

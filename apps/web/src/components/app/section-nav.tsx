@@ -31,10 +31,7 @@ export function SectionNav({ label, groups }: { label: string; groups: NavGroup[
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && window.scrollY > 0;
       const asked = found.find((el) => el.id === window.location.hash.slice(1));
       const top = (el: HTMLElement) => el.getBoundingClientRect().top;
-      const last = found.filter((el) => top(el) <= READING_LINE).at(-1);
-      // Slack and CRM sit side by side on a wide screen: the one in the address wins, else the first.
-      const beside = last && found.filter((el) => Math.abs(top(el) - top(last)) < 2);
-      const passed = beside && (beside.find((el) => el === asked) ?? beside[0]);
+      const passed = found.filter((el) => top(el) <= READING_LINE).at(-1);
       const next = atEnd ? (asked && asked.getBoundingClientRect().top >= 0 ? asked : found.at(-1)) : (passed ?? found[0]);
       setCurrent(next?.id);
       setStuck((nav.current?.getBoundingClientRect().top ?? 100) <= 57);
@@ -75,9 +72,9 @@ export function SectionNav({ label, groups }: { label: string; groups: NavGroup[
                   <a
                     href={`#${id}`}
                     aria-current={current === id ? "true" : undefined}
-                    className={`flex h-9 items-center gap-2.5 rounded-kit-sm px-2.5 text-[14px] whitespace-nowrap transition-colors focus-visible:!outline-offset-[-2px] ${focusRing} ${current === id ? "bg-kit-ink/5 font-semibold text-kit-text" : "text-kit-muted hover:bg-kit-ink/5 hover:text-kit-text"}`}
+                    className={`flex h-9 items-center gap-2.5 rounded-kit-sm pr-2.5 pl-1 text-[14px] whitespace-nowrap transition-colors focus-visible:!outline-offset-[-2px] ${focusRing} ${current === id ? "font-semibold text-kit-text" : "text-kit-muted hover:bg-kit-ink/5 hover:text-kit-text"}`}
                   >
-                    <span className="shrink-0 [&>svg]:size-4">{icon}</span>
+                    <span className={`grid size-6 shrink-0 place-items-center rounded-kit-sm [&>svg]:size-4 ${current === id ? "bg-kit-accent text-kit-ink" : ""}`}>{icon}</span>
                     <span className="flex-1">{name}</span>
                     {!!count && <span className="font-label text-[12px] font-normal">{count}</span>}
                   </a>

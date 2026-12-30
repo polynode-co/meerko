@@ -85,7 +85,7 @@ export function TableRowActions({ tableId, name, rowCount, sequences }: { tableI
           });
         }}
       >
-        <TextInput value={value} onChange={(e) => setValue(e.target.value)} autoFocus required maxLength={120} aria-label="New name" aria-invalid={error ? true : undefined} wrapClassName="!w-[200px] max-xl:grow" />
+        <TextInput value={value} onChange={(e) => setValue(e.target.value)} autoFocus required maxLength={120} aria-label="New name" aria-invalid={error ? true : undefined} wrapClassName="!w-[200px] max-xl:grow" className="!min-h-9 !px-2.5 !py-1" />
         <Button type="submit" variant="primary" size="sm" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>

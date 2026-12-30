@@ -4,11 +4,11 @@ import { ArrowUpRight, Bot } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { ConnectedApp } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
-import { band, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
+import { actionLink, Outcome, rowSub, rows, rowTitle, Section } from "@/app/app/settings/parts";
 import { ListingLink } from "@/components/analytics/listing-link";
 import { formatWhen } from "@/components/app/ui";
-import { Button, buttonClass } from "@/components/ui/button";
-import { Card, headLink, IconTile } from "@/components/ui/card";
+import { Button, buttonClass, focusRing } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/card";
 import { CopyField } from "@/components/ui/copy";
 import { Details } from "@/components/ui/details";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -35,18 +35,22 @@ export function ConnectedAppsCard({
   const [error, setError] = useState<string>();
   const [asking, setAsking] = useState<ConnectedApp>();
   return (
-    <section id="agent" className="scroll-mt-6">
-      <SectionHead title="Your AI" note="works in Meerko when you ask it to">
-        <a href="/docs/claude-code" className={headLink}>
+    <Section
+      id="agent"
+      title="Your AI"
+      note="Works in Meerko when you ask it to"
+      actions={
+        <a href="/docs/claude-code" className={`${actionLink} ${focusRing}`}>
           Setup guides →
         </a>
-      </SectionHead>
-      <Card>
-        {apps.length === 0 && <p className="border-b border-kit-line px-[18px] py-3.5 text-[15px] leading-[1.5] text-kit-muted last:border-0">No AI connected yet. Connect the one you already use, sign in, and ask it to find leads or write your emails.</p>}
+      }
+    >
+      <div className={rows}>
+        {apps.length === 0 && <p className="text-[15px] leading-[1.5] text-kit-muted">No AI connected yet. Connect the one you already use, sign in, and ask it to find leads or write your emails.</p>}
         {apps.map((a) => (
-          <div key={a.id} className={`flex flex-wrap items-center gap-y-2 py-3 ${row}`}>
-            <span className="flex min-w-0 items-center gap-3.5 max-sm:w-full sm:flex-1">
-              <IconTile icon={Bot} brand={knownAi(a.name)?.brand} />
+          <div key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="flex min-w-0 items-center gap-3.5 @max-[540px]:w-full @min-[540px]:flex-1">
+              <IconTile icon={Bot} size={36} brand={knownAi(a.name)?.brand} />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className={rowTitle}>{a.name}</span>
                 <span className={`break-words ${rowSub}`}>
@@ -54,8 +58,8 @@ export function ConnectedAppsCard({
                 </span>
               </span>
             </span>
-            <span className="flex items-center gap-2 text-[13px] text-kit-muted max-sm:flex-1 max-sm:pl-12">
-              {a.lastUsedAt && <span aria-hidden className="size-[7px] rounded-full bg-kit-success" />}
+            <span className="flex items-center gap-2 text-[13px] text-kit-muted @max-[540px]:flex-1">
+              {a.lastUsedAt && <span aria-hidden className="size-2 rounded-full bg-kit-success" />}
               {a.lastUsedAt ? `used ${formatWhen(a.lastUsedAt)}` : "never used"}
             </span>
             {canManage && (
@@ -71,27 +75,21 @@ export function ConnectedAppsCard({
             )}
           </div>
         ))}
-        {connect.length > 0 && (
-          <div className={`flex flex-wrap gap-2 first:border-0 ${band}`}>
-            {connect.map((c) => (
-              <ListingLink key={c.client} client={c.client} mcpUrl={mcpUrl} location="settings" className={buttonClass(c.client === "claude" && apps.length === 0 ? "accent" : "outline", "sm")}>
-                <ArrowUpRight aria-hidden /> {c.label}
-              </ListingLink>
-            ))}
-          </div>
-        )}
-        <div className={`bg-kit-head first:border-0 ${band}`}>
-          <Details>
-            <p>For an AI that asks for an address. It signs in through your browser, with no key to copy (Streamable HTTP, OAuth 2.1).</p>
-            <CopyField label="MCP address" value={mcpUrl} />
-          </Details>
+      </div>
+      {connect.length > 0 && (
+        <div className="flex flex-wrap gap-2.5">
+          {connect.map((c) => (
+            <ListingLink key={c.client} client={c.client} mcpUrl={mcpUrl} location="settings" className={`${buttonClass(c.client === "claude" && apps.length === 0 ? "accent" : "filled", "lg")} @max-[480px]:w-full`}>
+              <ArrowUpRight aria-hidden /> {c.label}
+            </ListingLink>
+          ))}
         </div>
-        {error && (
-          <Outcome ok={false} className={band}>
-            {error}
-          </Outcome>
-        )}
-      </Card>
+      )}
+      <Details>
+        <p>For an AI that asks for an address. It signs in through your browser, with no key to copy (Streamable HTTP, OAuth 2.1).</p>
+        <CopyField label="MCP address" value={mcpUrl} />
+      </Details>
+      {error && <Outcome ok={false}>{error}</Outcome>}
       {asking && (
         <ConfirmDialog
           title={`Disconnect ${asking.name}?`}
@@ -107,6 +105,6 @@ export function ConnectedAppsCard({
           It loses access to this workspace right away.
         </ConfirmDialog>
       )}
-    </section>
+    </Section>
   );
 }

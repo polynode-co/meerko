@@ -1,30 +1,59 @@
+import type { LucideIcon } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 export { Outcome } from "@/components/ui/notice";
 
-// Pieces shared by the Settings page and its cards.
+// Pieces shared by the Settings page and its sections.
 
-/** A section's title with a short note, beside it or under it on a phone, and actions on the right. */
-export function SectionHead({ title, note, children }: { title: ReactNode; note?: ReactNode; children?: ReactNode }) {
+/**
+ * One section: a dark line, then its title and explanation on the left and its fields and rows on the right, with no
+ * box around them. Where that leaves too little for the fields, the title goes above them. `actions` are under the
+ * explanation, or beside the title when it's above. What's inside can ask for the width of the right side with `@`.
+ */
+export function Section({ id, title, note, actions, children }: { id: string; title: ReactNode; note?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mb-2.5 flex min-h-8 items-start justify-between gap-4">
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
-        <h2 className="font-head text-[20px] leading-[1.3] font-semibold tracking-[-0.4px] text-kit-text">{title}</h2>
-        {note && <p className="text-[13px] leading-[1.45] text-kit-muted max-sm:basis-full">{note}</p>}
+    <section id={id} className="@container min-w-0 scroll-mt-6">
+      <div className="flex flex-col gap-5 border-t-2 border-kit-text pt-5 @min-[640px]:grid @min-[640px]:grid-cols-[216px_minmax(0,1fr)] @min-[640px]:gap-11 @min-[640px]:pt-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start items-start gap-x-4 gap-y-1.5 @min-[640px]:grid-cols-1">
+          <h2 className="font-head text-[24px] leading-[1.25] font-semibold tracking-[-0.6px] text-kit-text">{title}</h2>
+          {note && <div className="col-span-full text-[14px] leading-[1.45] text-kit-muted">{note}</div>}
+          {actions && <div className="flex min-h-[30px] items-center gap-2 @max-[640px]:col-start-2 @max-[640px]:row-start-1 @min-[640px]:mt-1.5">{actions}</div>}
+        </div>
+        <div className="@container flex min-w-0 flex-col gap-5">{children}</div>
       </div>
-      {children && <div className="flex min-h-8 shrink-0 items-center gap-2">{children}</div>}
-    </div>
+    </section>
   );
 }
 
-/** The sentence between a section's title and its card. */
-export const sectionText = "-mt-1 mb-2.5 text-[14px] leading-[1.55] text-kit-muted";
+/** A quiet link among a section's actions ("Setup guides →"). */
+export const actionLink = "rounded-sm text-[13px] leading-[1.45] font-medium text-kit-text underline-offset-4 hover:underline";
 
-/** The heading band and the rows of a card's list. Each list sets its own columns. */
-export const headBand = "h-10 items-center gap-x-3.5 border-b border-kit-line bg-kit-head px-[18px] text-[13px] font-medium text-kit-muted";
-export const row = "gap-x-3.5 border-b border-kit-line px-[18px] last:border-0";
+/** Rows with a thin line between them. Each list sets its own columns. */
+export const rows = "flex flex-col gap-3.5 [&>*+*]:border-t [&>*+*]:border-kit-rule [&>*+*]:pt-3.5";
+/** The names of a list's columns, over its rows. */
+export const columnNames = "pb-2 text-[13px] leading-[1.45] font-medium text-kit-muted";
 /** A row's name and the quieter line under it. */
-export const rowTitle = "text-[14px] leading-[1.45] font-medium text-kit-text";
+export const rowTitle = "text-[15px] leading-[1.45] font-semibold text-kit-text";
 export const rowSub = "text-[13px] leading-[1.45] text-kit-muted";
-/** A band across the bottom of a card. Its line lies over the one under the last row, so there's never two. */
-export const band = "-mt-px border-t border-kit-line px-[18px] py-3";
+/** A thin line between two parts of a section. */
+export const divider = "border-t border-kit-rule pt-5";
+
+const tones = {
+  good: ["text-kit-success", CircleCheck],
+  neutral: ["text-kit-text", undefined],
+  quiet: ["text-kit-muted", undefined],
+  bad: ["text-kit-danger", TriangleAlert],
+} as const;
+
+/** How something is doing: an icon and a word, with no pill around them, which would look like a tag or a button. */
+export function StatusWord({ tone, icon, children }: { tone: keyof typeof tones; icon?: LucideIcon; children: ReactNode }) {
+  const [ink, usual] = tones[tone];
+  const Icon = icon ?? usual;
+  return (
+    <span className={`inline-flex min-w-0 items-start gap-1.5 text-[14px] leading-[1.45] font-medium ${ink}`}>
+      {Icon && <Icon aria-hidden className="mt-[3px] size-[15px] shrink-0" />}
+      {children}
+    </span>
+  );
+}

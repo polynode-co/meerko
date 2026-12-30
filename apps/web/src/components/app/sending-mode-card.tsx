@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ApprovalMode, SendingMode } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
-import { Outcome, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
+import { Outcome, rowSub, rows, rowTitle, Section } from "@/app/app/settings/parts";
 import { Segmented } from "@/components/ui/tabs";
 
 const { setSendingMode } = actions;
@@ -27,24 +27,25 @@ export function SendingModeCard({ mode, canManage }: { mode: SendingMode; canMan
   const modes = new Set(CHOICES.map((c) => current[c.key]));
 
   return (
-    <section id="sending-mode" className="scroll-mt-6">
-      <SectionHead
-        title="Sending"
-        note={
-          modes.size > 1
-            ? current.sequence_emails === "approve"
-              ? "you approve sequence emails · answers send on their own"
-              : "sequence emails send on their own · you approve answers"
-            : modes.has("approve")
-              ? "you approve every email"
-              : "sends on its own"
-        }
-      />
-      <div className="border-y border-kit-line">
+    <Section
+      id="sending-mode"
+      title="Sending"
+      note={
+        modes.size > 1
+          ? current.sequence_emails === "approve"
+            ? "You approve sequence emails · answers send on their own"
+            : "Sequence emails send on their own · you approve answers"
+          : modes.has("approve")
+            ? "You approve every email"
+            : "Sends on its own"
+      }
+    >
+      <div className={rows}>
         {CHOICES.map((c) => (
-          <div key={c.key} className="flex flex-col justify-between gap-x-4 gap-y-2 border-b border-kit-line py-[11px] last:border-0 sm:flex-row sm:items-center">
+          <div key={c.key} className="flex flex-col justify-between gap-x-4 gap-y-2 @min-[540px]:flex-row @min-[540px]:items-center">
             <span className={rowTitle}>{c.label}</span>
             <Segmented
+              stack
               name={c.key}
               label={c.label}
               disabled={!canManage || pending}
@@ -58,12 +59,8 @@ export function SendingModeCard({ mode, canManage }: { mode: SendingMode; canMan
           </div>
         ))}
       </div>
-      {!canManage && <p className={`pt-2 ${rowSub}`}>Sign in to the dashboard to change this.</p>}
-      {error && (
-        <Outcome ok={false} className="pt-2">
-          {error}
-        </Outcome>
-      )}
-    </section>
+      {!canManage && <p className={rowSub}>Sign in to the dashboard to change this.</p>}
+      {error && <Outcome ok={false}>{error}</Outcome>}
+    </Section>
   );
 }

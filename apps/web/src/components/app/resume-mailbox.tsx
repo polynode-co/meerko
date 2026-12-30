@@ -17,7 +17,7 @@ export function ResumeMailbox({ mailboxId, email }: { mailboxId: string; email: 
 
   return (
     <>
-      <Button size="sm" onClick={() => setConfirming(true)}>
+      <Button size="sm" variant="filled" onClick={() => setConfirming(true)}>
         Resume sending
       </Button>
       {confirming && (

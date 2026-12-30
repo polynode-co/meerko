@@ -75,7 +75,7 @@ export default drawnFor(async function WelcomePage({ searchParams }: { searchPar
           <Step n={1} done={done} title="Your website" sub={done ? `${host ?? site} · read` : "Meerko reads it; your AI uses it to work out who you sell to"}>
             <form method="get" className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <TextInput label="Website" name="site" defaultValue={site} required inputMode="url" placeholder="yourcompany.com" wrapClassName="sm:max-w-[360px]" />
-              <Button type="submit" variant={site ? "secondary" : "primary"} icon={site ? <RefreshCw aria-hidden /> : <Globe aria-hidden />}>
+              <Button type="submit" size="lg" variant={site ? "secondary" : "primary"} icon={site ? <RefreshCw aria-hidden /> : <Globe aria-hidden />}>
                 {site ? "Read again" : "Read my site"}
               </Button>
             </form>

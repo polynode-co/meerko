@@ -25,7 +25,8 @@ import {
 import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
 import { apiUrl, meerko, safeNext, session, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
 import { PER_PRESS } from "@/lib/enrich-cost";
-import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
+import { sentEntries } from "@/lib/entries";
+import { buildLeadQuery, defaultTableName, leadForm } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -494,13 +495,7 @@ export async function findPhones(tableId: string, limit = PER_PRESS): Promise<Ac
   return { ...res, ...stopped };
 }
 
-// --- Ideal customer profile (Settings). Lists are comma- or newline-separated in the form.
-
-const icpList = (v: FormDataEntryValue | null) =>
-  String(v ?? "")
-    .split(/[,\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+// --- Ideal customer profile (Settings). Each list comes as one form value per entry.
 
 export async function saveIcp(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   const n = (k: string) => {
@@ -515,14 +510,15 @@ export async function saveIcp(_: ActionResult | null, form: FormData): Promise<A
     (c) =>
       c
         .setIcp({
-          summary: String(form.get("summary") ?? "").trim() || undefined,
-          industries: icpList(form.get("industries")),
+          // A form sends a line break as two characters.
+          summary: String(form.get("summary") ?? "").replaceAll("\r\n", "\n").trim() || undefined,
+          industries: sentEntries(form, "industries"),
           // Names or codes: the API reads both, and says which one it doesn't know.
-          countries: icpList(form.get("countries")),
+          countries: sentEntries(form, "countries"),
           headcount: min !== undefined || max !== undefined ? { min, max } : undefined,
-          titles: icpList(form.get("titles")),
-          keywords: icpList(form.get("keywords")),
-          exclude: icpList(form.get("exclude")),
+          titles: sentEntries(form, "titles"),
+          keywords: sentEntries(form, "keywords"),
+          exclude: sentEntries(form, "exclude"),
         })
         .then(() => "Saved. Every lead is rescored."),
     ["/app/settings", "/app/leads", "/app"],
@@ -822,7 +818,8 @@ export type FindLeadsResult = ActionResult & { kind?: LeadKind; total?: number; 
  */
 export async function findLeads(_: FindLeadsResult | null, form: FormData): Promise<FindLeadsResult> {
   const kind = form.get("kind") === "companies" ? "companies" : "people";
-  const built = buildLeadQuery(kind, Object.fromEntries(form.entries()));
+  const search = leadForm(form);
+  const built = buildLeadQuery(kind, search);
   if ("error" in built) return { ok: false, error: built.error };
 
   if (form.get("intent") === "count") {
@@ -839,7 +836,7 @@ export async function findLeads(_: FindLeadsResult | null, form: FormData): Prom
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) return { ok: false, error: "Add between 1 and 1,000 at a time" };
   const tableId = String(form.get("tableId") ?? "") || undefined;
   // An empty name is easy to miss (the placeholder looks filled in), so name the table after the search instead.
-  const tableName = tableId ? undefined : String(form.get("tableName") ?? "").trim() || defaultTableName(kind, Object.fromEntries(form.entries()));
+  const tableName = tableId ? undefined : String(form.get("tableName") ?? "").trim() || defaultTableName(kind, search);
 
   let result;
   try {

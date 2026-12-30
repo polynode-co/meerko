@@ -186,7 +186,8 @@ export function DraftPanel({
   }
 
   return (
-    <section aria-label="Draft waiting for approval" className="flex min-h-0 flex-col gap-3 *:shrink-0">
+    // The panel is yellow, where a grey field looks dirty: its fields are white.
+    <section aria-label="Draft waiting for approval" className="flex min-h-0 flex-col gap-3 *:shrink-0 [&_select:not(:disabled)]:!bg-white [&_textarea:not(:disabled)]:!bg-white">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="[&>span]:bg-white">
           <StatusChip status="waiting for approval" />

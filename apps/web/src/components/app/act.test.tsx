@@ -64,7 +64,13 @@ const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>
 const text = () => document.body.textContent;
 const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === label)!;
 const click = (el: HTMLElement) => act(async () => el.click());
-const type = (selector: string, value: string) => ($<HTMLInputElement>(selector).value = value);
+/** As the browser types it: React only hears of a value set from outside through the input event. */
+const type = (selector: string, value: string) =>
+  act(async () => {
+    const field = $<HTMLInputElement>(selector);
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")!.set!.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 
 /** A page as the server draws it now, inside a sidebar drawn for `around`. */
 async function show(ui: ReactNode, around = api.session.id) {
@@ -83,7 +89,7 @@ async function show(ui: ReactNode, around = api.session.id) {
 }
 const icpCard = async () => {
   const { IcpCard } = await import("./icp-card");
-  return <IcpCard icp={null} countries="" />;
+  return <IcpCard icp={null} countries={[]} />;
 };
 const otherTabMovesTo = (id: string) => void (api.session = { id, name: NAMES[id]! });
 
@@ -109,7 +115,7 @@ afterEach(async () => {
 describe("a page whose workspace isn't the session's any more", () => {
   it("saves nothing, says so, and saves in the right one after going back", async () => {
     await show(await icpCard());
-    type("[name=titles]", "Head of Tides");
+    await type("[name=titles]", "Head of Tides");
     otherTabMovesTo("harbor");
     await click($("form button[type=submit]"));
     expect(api.calls).toEqual([]);
@@ -127,7 +133,7 @@ describe("a page whose workspace isn't the session's any more", () => {
     const { NewTable } = await import("./table-actions");
     await show(<NewTable />);
     await click(button("New table"));
-    type("dialog [name=name]", "Tide tables");
+    await type("dialog [name=name]", "Tide tables");
     otherTabMovesTo("harbor");
     await click($("dialog button[type=submit]"));
     expect(api.calls).toEqual([]);
@@ -167,7 +173,7 @@ describe("a lost connection", () => {
   it.each(["the browser is offline", "the API is down"])("keeps the page and what's typed, and tries only once: %s", async (why) => {
     const { SlackCard } = await import("./slack-card");
     await show(<SlackCard connection={null} appAvailable={false} canManage />);
-    type("[name=url]", "https://hooks.slack.example/T1");
+    await type("[name=url]", "https://hooks.slack.example/T1");
     offline.on = why.includes("offline");
     api.down = !offline.on;
     await click($("form button[type=submit]"));
@@ -206,7 +212,7 @@ describe("a page opened before a release (#341)", () => {
   it("offers a reload, keeps what's typed and sends nothing", async () => {
     const { SlackCard } = await import("./slack-card");
     await show(<SlackCard connection={null} appAvailable={false} canManage />);
-    type("[name=url]", "https://hooks.slack.example/T1");
+    await type("[name=url]", "https://hooks.slack.example/T1");
     release.since = true;
     await click($("form button[type=submit]"));
     expect(text()).toContain(UPDATED);
@@ -220,7 +226,7 @@ describe("a page opened before a release (#341)", () => {
     const { EmailLinkConfirm } = await import("./email-link-confirm");
     release.since = true;
     await act(async () => root.render(<LoginForm googleUrl={null} emailLinks inviteOnly={false} />));
-    type("[name=email]", "ada@example.com");
+    await type("[name=email]", "ada@example.com");
     await act(async () => $<HTMLFormElement>("form").requestSubmit());
     expect(text()).toContain(UPDATED);
     expect(button("Reload")).toBeTruthy();

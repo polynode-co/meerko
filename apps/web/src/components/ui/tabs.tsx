@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { focusRing } from "./button";
@@ -42,7 +43,11 @@ export function Tabs({ items, value, onChange, label, className = "" }: { items:
   );
 }
 
-/** One of a few options, as radio inputs called `name`. Controlled with value + onChange, or on its own with defaultValue. */
+/**
+ * One of a few options, as radio inputs called `name`: the field's look, with the option in use in yellow with a
+ * check. Controlled with value + onChange, or on its own with defaultValue. `stack` puts the options under each other
+ * where the container is narrow.
+ */
 export function Segmented({
   name,
   options,
@@ -51,6 +56,7 @@ export function Segmented({
   onChange,
   label,
   disabled,
+  stack = false,
 }: {
   name: string;
   options: { value: string; label: ReactNode }[];
@@ -59,13 +65,18 @@ export function Segmented({
   onChange?: (value: string) => void;
   label: string;
   disabled?: boolean;
+  stack?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={`${frame} ${disabled ? "opacity-50" : ""}`}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-t-kit-sm border-b-2 border-kit-edge bg-kit-field p-1 pb-0.5 [scrollbar-width:none] ${stack ? "@max-md:w-full @max-md:flex-col" : ""} ${disabled ? "opacity-50" : "hover:border-kit-ink"}`}
+    >
       {options.map((o) => (
         <label
           key={o.value}
-          className={`${tab} relative cursor-pointer text-kit-muted hover:text-kit-text has-checked:bg-kit-soft has-checked:font-semibold has-checked:text-kit-text has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-kit-ink`}
+          className="relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-kit-sm px-3 text-[14px] whitespace-nowrap text-kit-muted transition-colors hover:text-kit-text has-checked:bg-kit-accent has-checked:font-semibold has-checked:text-kit-ink has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-kit-ink has-checked:[&>svg]:block"
         >
           <input
             type="radio"
@@ -75,6 +86,7 @@ export function Segmented({
             {...(value !== undefined ? { checked: value === o.value, onChange: () => onChange?.(o.value) } : { defaultChecked: defaultValue === o.value, onChange: () => onChange?.(o.value) })}
             className="absolute inset-0 cursor-[inherit] opacity-0"
           />
+          <Check aria-hidden className="hidden size-3.5 shrink-0" />
           {o.label}
         </label>
       ))}

@@ -16,6 +16,15 @@
   --color-kit-line-soft: #0a0a0a14;
   /* Corner marks. */
   --color-kit-mark: #0a0a0aa6;
+  /* Fields: a grey fill over a line that marks where they are (3:1 on white and on the fill), and their example text. */
+  --color-kit-field: #f1efe9;
+  --color-kit-field-hover: #e9e6de;
+  --color-kit-edge: #857f75;
+  --color-kit-placeholder: #6b665f;
+  /* A filled button or icon tile on white, and the rows' lines in Settings. */
+  --color-kit-fill: #ece9e2;
+  --color-kit-fill-hover: #dfdbd1;
+  --color-kit-rule: #ddd9cf;
   --color-kit-surface: #faf8f3;
   --color-kit-soft: #f5f4f3;
   --color-kit-head: #fbfaf6;

@@ -1,13 +1,7 @@
 // The dashboard's "Find leads" form, turned into the Icypeas filters that /v1/search takes (the same query an agent
 // passes to find_leads). Only the common filters are fields here; agents can use the rest.
 import type { LeadKind, LeadQuery } from "@meerko/sdk";
-
-/** Comma- or newline-separated → trimmed, non-empty values. */
-export const list = (v: unknown) =>
-  String(v ?? "")
-    .split(/[,\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+import { sentEntries } from "./entries";
 
 const num = (v: unknown) => {
   const s = String(v ?? "").trim();
@@ -22,31 +16,31 @@ const FIELDS: Record<LeadKind, { titles?: string; industry: string; location: st
   companies: { industry: "industry", location: "location", headcount: "headcount", keyword: "keyword", name: "name" },
 };
 
-export interface LeadForm {
-  titles?: unknown;
-  excludeTitles?: unknown;
-  location?: unknown;
-  industry?: unknown;
-  keywords?: unknown;
-  names?: unknown;
-  minHeadcount?: unknown;
-  maxHeadcount?: unknown;
-}
+const LISTS = ["titles", "excludeTitles", "location", "industry", "keywords", "names"] as const;
+
+export type LeadForm = Partial<Record<(typeof LISTS)[number], string[]>> & { minHeadcount?: unknown; maxHeadcount?: unknown };
+
+/** The filters as the form sent them. Each list comes as one value per entry, so a comma can be part of a name. */
+export const leadForm = (form: FormData): LeadForm => ({
+  ...Object.fromEntries(LISTS.map((k) => [k, sentEntries(form, k)])),
+  minHeadcount: form.get("minHeadcount"),
+  maxHeadcount: form.get("maxHeadcount"),
+});
 
 /** The filters for a search, or an error to show when there isn't one to run. */
 export function buildLeadQuery(kind: LeadKind, form: LeadForm): { query: LeadQuery } | { error: string } {
   const f = FIELDS[kind];
   const query: LeadQuery = {};
-  const include = (field: string | undefined, values: string[], exclude: string[] = []) => {
+  const include = (field: string | undefined, values: string[] = [], exclude: string[] = []) => {
     if (!field || (values.length === 0 && exclude.length === 0)) return;
     query[field] = { ...(values.length ? { include: values } : {}), ...(exclude.length ? { exclude } : {}) };
   };
-  if (kind === "people") include(f.titles, list(form.titles), list(form.excludeTitles));
-  if (kind === "companies") include(f.name, list(form.names));
+  if (kind === "people") include(f.titles, form.titles, form.excludeTitles);
+  if (kind === "companies") include(f.name, form.names);
   // Country codes are what Icypeas matches on; "es" and "ES" mean the same.
-  include(f.location, list(form.location).map((l) => (/^[a-z]{2}$/i.test(l) ? l.toUpperCase() : l)));
-  include(f.industry, list(form.industry));
-  include(f.keyword, list(form.keywords));
+  include(f.location, form.location?.map((l) => (/^[a-z]{2}$/i.test(l) ? l.toUpperCase() : l)));
+  include(f.industry, form.industry);
+  include(f.keyword, form.keywords);
 
   const min = num(form.minHeadcount);
   const max = num(form.maxHeadcount);
@@ -62,13 +56,10 @@ export function buildLeadQuery(kind: LeadKind, form: LeadForm): { query: LeadQue
  * Falls back to the kind and today's date, so "Find and add" never stops on a missing name.
  */
 export function defaultTableName(kind: LeadKind, form: LeadForm, today = new Date()) {
-  const short = (v: unknown, n = 2) => {
-    const items = list(v);
-    return items.length ? items.slice(0, n).join(", ") + (items.length > n ? "…" : "") : "";
-  };
+  const short = (items: string[] = [], n = 2) => items.slice(0, n).join(", ") + (items.length > n ? "…" : "");
   const what = kind === "people" ? short(form.titles) || short(form.keywords) || short(form.industry, 1) : short(form.names) || short(form.industry, 1) || short(form.keywords);
   // "es" reads as ES, but "Spain" stays Spain.
-  const where = short(list(form.location).map((l) => (/^[a-z]{2}$/i.test(l) ? l.toUpperCase() : l)), 3);
+  const where = short(form.location?.map((l) => (/^[a-z]{2}$/i.test(l) ? l.toUpperCase() : l)), 3);
   const name = [what, where].filter(Boolean).join(" · ");
   if (name) return name.slice(0, 80);
   return `${kind === "people" ? "People" : "Companies"} · ${today.toISOString().slice(0, 10)}`;
