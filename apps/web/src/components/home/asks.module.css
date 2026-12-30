@@ -1,0 +1,117 @@
+/*
+ * "What you can ask it". Each result builds up once, when it is first seen (`data-view`, from in-view.tsx): a yellow
+ * sweep and a hairline per line, then its tag and tick. Only the decoration moves or waits. The words are there from
+ * the start, and without JS or with prefers-reduced-motion so is everything else.
+ */
+.mark {
+  padding: 1px 3px;
+  background: color-mix(in srgb, var(--accent) 27%, transparent);
+  color: inherit;
+  white-space: nowrap;
+}
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.good {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.line::before,
+.line + .line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: left;
+}
+.line::before {
+  inset-inline: -14px;
+  background: color-mix(in srgb, var(--accent) 30%, white);
+  opacity: 0;
+}
+.line + .line::after {
+  bottom: auto;
+  height: 1px;
+  background: rgb(0 0 0 / 0.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-view="ready"] .line + .line::after {
+    transform: scaleX(0);
+  }
+  [data-view="ready"] .check {
+    transform: scale(0);
+  }
+  [data-view="ready"] .arrow {
+    transform: translateX(-10px);
+  }
+  [data-view="ready"] .thread {
+    transform: scaleY(0);
+  }
+  .thread {
+    transform-origin: top;
+  }
+
+  :is([data-view="on"], [data-view="off"]) .arrow {
+    animation: arrive 0.6s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  }
+  :is([data-view="on"], [data-view="off"]) .line::before {
+    animation: sweep 0.9s cubic-bezier(0.3, 0, 0.2, 1) calc(0.2s + var(--i) * 0.22s) backwards;
+  }
+  :is([data-view="on"], [data-view="off"]) .line + .line::after {
+    animation: rule 0.5s cubic-bezier(0.3, 0, 0.2, 1) calc(0.2s + var(--i) * 0.22s) backwards;
+  }
+  :is([data-view="on"], [data-view="off"]) .tag {
+    animation: pop 0.45s ease-out calc(0.45s + var(--i) * 0.22s) backwards;
+  }
+  :is([data-view="on"], [data-view="off"]) .check {
+    animation: tick 0.4s cubic-bezier(0.3, 0, 0.3, 1.6) calc(0.6s + var(--i) * 0.22s) backwards;
+  }
+  :is([data-view="on"], [data-view="off"]) .thread {
+    animation: thread 0.8s cubic-bezier(0.3, 0, 0.2, 1) 0.5s backwards;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateX(-10px);
+  }
+}
+@keyframes sweep {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  55% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.12);
+  }
+}
+@keyframes tick {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes thread {
+  from {
+    transform: scaleY(0);
+  }
+}

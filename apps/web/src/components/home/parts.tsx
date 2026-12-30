@@ -54,16 +54,5 @@ export function Badge({ icon, children }: { icon: React.ReactNode; children: Rea
   );
 }
 
-/** "LEADS", "SENDING": a small label between two ticks. */
-export function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="relative inline-flex h-11 w-fit items-center gap-2.5 py-3 pr-3.5 pl-2.5 text-[17px] leading-[1.18] tracking-[-0.1px] uppercase">
-      <Ticks pair />
-      <Dot size={10} />
-      {children}
-    </span>
-  );
-}
-
 export const blackButton =
   "inline-flex h-[46px] items-center justify-center rounded-[12px] bg-[#141414] pr-[23px] pl-4 text-[14px] leading-[1.57] tracking-[-0.1px] whitespace-nowrap text-[#fafafa] transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--accent-line)";
