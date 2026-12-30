@@ -37,6 +37,7 @@ const statuses = {
   sent: ["info", Send],
   replied: ["success", Reply],
   "needs reconnecting": ["danger", TriangleAlert],
+  "mailbox paused": ["danger", TriangleAlert],
 } as const satisfies Record<string, readonly [ChipTone, LucideIcon]>;
 export type Status = keyof typeof statuses;
 

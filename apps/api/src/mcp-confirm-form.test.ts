@@ -25,7 +25,7 @@ function workspace(over: Record<string, unknown> = {}) {
     sequenceStats: { id: "s1", name: "Fintech CTOs", status: "paused", enrolled: 30, remaining: 25, emailsSent: 0 },
     sequencePool: { mailboxes: [{ email: "sales@brand.test", status: "active", held: false }] },
     getSendingMode: { sequence_emails: "auto", reply_drafts: "approve" },
-    listPendingEmails: pending,
+    pendingEmails: { emails: pending, total: pending.length, as_of: "2026-10-05T08:30:00.123456+00:00" },
     listDrafts: [{ id: "d1", to: "ana@acme.test", body: "Thursday works." }],
     getTable: { id: "t1", name: "Leads" },
     pipeline: { total: 1200 },
@@ -81,8 +81,9 @@ const answered = (asked: any, action: string) => ({ requestState: asked.requestS
 /** Every guarded call, what its form says and what it does once approved. */
 const GUARDED: [string, Record<string, unknown>, RegExp, unknown[]][] = [
   ["start_sequence", { sequence_id: "s1" }, /^Start sequence "Fintech CTOs": 25 people, first emails \S+ 9:00-11:00 \(Europe\/Madrid\) at the earliest, from sales@brand\.test\?$/, ["startSequence", "s1"]],
-  ["approve_emails", { sequence_id: "s1" }, /^Approve the next email to 2 people in sequence "Fintech CTOs"\?\nTo: ana@acme\.test, bo@acme\.test\./, ["approveEmails", { enrollmentIds: undefined, sequenceId: "s1" }]],
-  ["approve_emails", { enrollment_ids: ["e2"] }, /^Approve the next email to 1 person in sequence "Fintech CTOs"\?\nTo: bo@acme\.test\./, ["approveEmails", { enrollmentIds: ["e2"], sequenceId: undefined }]],
+  ["approve_emails", { sequence_id: "s1" }, /^Approve the next email to 2 people in sequence "Fintech CTOs"\?\nTo: ana@acme\.test, bo@acme\.test\./, ["approveEmails", { enrollmentIds: undefined, sequenceId: "s1", asOf: undefined, total: undefined }]],
+  ["approve_emails", { enrollment_ids: ["e2"] }, /^Approve the next email to 1 person in sequence "Fintech CTOs"\?\nTo: bo@acme\.test\./, ["approveEmails", { enrollmentIds: ["e2"], sequenceId: undefined, asOf: undefined, total: undefined }]],
+  ["approve_emails", { sequence_id: "s1", as_of: "2026-10-05T08:30:00.123456+00:00", total: 2 }, /^Approve the next email to 2 people/, ["approveEmails", { enrollmentIds: undefined, sequenceId: "s1", asOf: "2026-10-05T08:30:00.123456+00:00", total: 2 }]],
   ["approve_emails", { draft_id: "d1" }, /^Send this reply to ana@acme\.test now\?\n"Thursday works\."$/, ["approveDraft", "d1", undefined]],
   ["approve_emails", { draft_id: "d1", body: "Friday instead." }, /"Friday instead\."$/, ["approveDraft", "d1", "Friday instead."]],
   ["send_test_email", { mailbox_id: "m1", to: "someone@else.test" }, /^Send a test email to someone@else\.test now, from sales@brand\.test\?$/, ["sendTestEmail", "m1", "someone@else.test"]],
@@ -195,10 +196,16 @@ describe("what the form says", () => {
   });
 
   it("gives the most it can be when the emails can't all be listed", async () => {
-    const paused = await ask({ listPendingEmails: [] }, "approve_emails", { sequence_id: "s1" });
+    const paused = await ask({ pendingEmails: { emails: [], total: 0, as_of: null } }, "approve_emails", { sequence_id: "s1" });
     expect(question(paused.result)).toMatch(/^Approve the next email to up to 25 people in sequence "Fintech CTOs"\?/);
     const some = await ask({}, "approve_emails", { enrollment_ids: ["e1", "e8", "e9"] });
     expect(question(some.result)).toMatch(/^Approve the next email to up to 3 people .*\nTo: ana@acme\.test and others\./);
+  });
+
+  it("gives the real number when more are waiting than it can list (#298)", async () => {
+    const one = { enrollment_id: "e1", sequence_name: "Fintech CTOs", to: "ana@acme.test", step: 1, subject: "Hi", body: "Hello" };
+    const { result } = await ask({ pendingEmails: { emails: Array(200).fill(one), total: 5000, as_of: null } }, "approve_emails", { sequence_id: "s1" });
+    expect(question(result)).toMatch(/^Approve the next email to 5,000 people in sequence/);
   });
 
   it("a lead's text can't pass for the form's own lines", async () => {

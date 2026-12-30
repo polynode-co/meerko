@@ -12,15 +12,18 @@ import { AgentHint } from "@/components/ui/notice";
 import { rowClass, thText } from "@/components/ui/table";
 import { load } from "@/lib/meerko";
 
-const cols = "grid grid-cols-[minmax(160px,1fr)_126px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
+const cols = "grid grid-cols-[minmax(160px,1fr)_150px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
 
 export default drawnFor(async function SequencesPage() {
   const [sequences, onboarding] = await load((c) => Promise.all([c.listSequences(), c.getOnboarding()]));
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
-  const count = (status: string) => stats.filter((s) => s.status === status).length;
+  const activity = (s: (typeof stats)[number]) => s.activity ?? (s.status === "active" ? "sending" : s.status);
+  const count = (...is: string[]) => stats.filter((s) => is.includes(activity(s))).length;
   const meta = [
     `${stats.length} ${stats.length === 1 ? "sequence" : "sequences"}`,
-    count("active") && `${count("active")} sending`,
+    count("sending") && `${count("sending")} sending`,
+    count("waiting_approval") && `${count("waiting_approval")} ${count("waiting_approval") === 1 ? "needs" : "need"} approval`,
+    count("mailbox_paused", "mailbox_lost") && `${count("mailbox_paused", "mailbox_lost")} stopped`,
     count("paused") && `${count("paused")} paused`,
     count("draft") && `${count("draft")} ${count("draft") === 1 ? "draft" : "drafts"}`,
   ]
@@ -82,7 +85,7 @@ export default drawnFor(async function SequencesPage() {
                   {s.name}
                 </span>
                 <span className="px-2">
-                  <SequenceStatusChip status={s.status} />
+                  <SequenceStatusChip status={activity(s)} />
                 </span>
                 <span className="px-2 tabular-nums">{n(s.enrolled)}</span>
                 <span className="px-2 tabular-nums">{n(s.emailsSent)}</span>
@@ -110,7 +113,7 @@ export default drawnFor(async function SequencesPage() {
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="text-[15px] font-semibold break-words text-kit-text">{s.name}</span>
                     <span className="flex flex-wrap items-center gap-2.5">
-                      <SequenceStatusChip status={s.status} />
+                      <SequenceStatusChip status={activity(s)} />
                       {s.emailsSent > 0 && `${s.replyRate}% reply rate`}
                     </span>
                     <span className="text-[13px]">

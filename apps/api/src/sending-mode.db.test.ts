@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApiKey, createSession, SecretBox } from "@meerko/core";
-import { createDb, eq, memberships, messages, users, workspaces, type Db } from "@meerko/db";
+import { createApiKey, createSequence, createSession, createTable, insertRows, SecretBox } from "@meerko/core";
+import { createDb, eq, mailboxes, memberships, messages, users, workspaces, type Db } from "@meerko/db";
 import { createApp } from "./app.ts";
 
 describe.skipIf(!process.env.DATABASE_URL)("sending mode: approval before sending (db)", () => {
@@ -49,7 +49,34 @@ describe.skipIf(!process.env.DATABASE_URL)("sending mode: approval before sendin
   });
 
   it("lists no pending emails when there's nothing waiting, and refuses an empty approval", async () => {
-    expect(await (await call("/v1/pending-emails", key)).json()).toEqual({ emails: [] });
+    expect(await (await call("/v1/pending-emails", key)).json()).toEqual({ emails: [], total: 0, as_of: expect.any(String) });
     expect((await call("/v1/pending-emails/approve", key, { method: "POST", body: JSON.stringify({}) })).status).toBe(400);
+  });
+
+  it("approves what the list said and nothing that came later, and still takes the older requests (#298)", async () => {
+    const [mb] = await db.insert(mailboxes).values({ workspaceId: ws, provider: "gmail", email: "me@x.example", encryptedRefreshToken: "x" }).returning();
+    const table = await createTable(db, ws, { name: "leads" });
+    const add = async (names: string[]) => {
+      await insertRows(db, ws, table.id, names.map((n) => ({ email: `${n}@example.com` })));
+      return (await (await call(`/v1/sequences/${seq.id}/enroll`, key, { method: "POST", body: "{}" })).json()) as { enrolled: number; left: number; skipped: Record<string, number>; notices: Record<string, number> };
+    };
+    const approve = async (body: object) => (await call("/v1/pending-emails/approve", key, { method: "POST", body: JSON.stringify(body) })).json();
+    const list = async () => (await (await call(`/v1/pending-emails?sequence_id=${seq.id}&limit=1`, key)).json()) as { emails: { enrollment_id: string; step: number }[]; total: number; as_of: string };
+    const seq = await createSequence(db, ws, { tableId: table.id, mailboxIds: [mb!.id], name: "S", steps: [{ subject: "Hi", body: "Hello" }] });
+    expect(await add(["a", "b", "A"])).toMatchObject({ enrolled: 2, left: 0, skipped: { duplicate: 1 }, notices: { in_other_sequence: 0, answered_before: 0 } });
+    await call(`/v1/sequences/${seq.id}/start`, key, { method: "POST" });
+    const seen = await list();
+    expect(seen).toMatchObject({ emails: [{ step: 1 }], total: 2 });
+    expect(await (await call(`/v1/sequences/${seq.id}/stats`, key)).json()).toMatchObject({ activity: "waiting_approval", waitingApproval: 2 });
+
+    await add(["c", "d"]);
+    expect(await approve({ emails: [{ enrollment_id: seen.emails[0]!.enrollment_id, step: 2 }] })).toEqual({ approved: 0 });
+    expect(await approve({ sequence_id: seq.id, as_of: seen.as_of, total: seen.total })).toEqual({ approved: 2 });
+    // As clients from before this send it.
+    const next = await list();
+    expect(next.total).toBe(2);
+    expect(await approve({ enrollment_ids: [next.emails[0]!.enrollment_id] })).toEqual({ approved: 1 });
+    expect(await approve({ sequence_id: seq.id })).toEqual({ approved: 1 });
+    expect((await call("/v1/pending-emails/approve", key, { method: "POST", body: JSON.stringify({ sequence_id: seq.id, as_of: "yesterday" }) })).status).toBe(400);
   });
 });

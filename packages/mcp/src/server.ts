@@ -485,7 +485,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
 - list (the default without sequence_id): every sequence with status and enrollment counts.
 - stats (the default with sequence_id): activity (whether it's really sending, or what it waits for: approval, a mailbox that is paused or lost), its enrollment states (active, completed, replied, unsubscribed, failed...), emails sent, reply rate, and its mailbox pool: each mailbox's sends today against its limit, ramp day and number of leads.
 - preview (sequence_id, optional row_id): every step rendered for one row (the first row by default), exactly as it will be sent, plus any template variables that row is missing.
-- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving. total counts all of them, also past limit; as_of goes back to approve_emails.`,
+- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving. Returns the emails, the total waiting (also past limit) and as_of, the time of the list, which an approval of the whole sequence takes back.`,
       inputSchema: {
         view: z.enum(["list", "stats", "preview", "pending"]).optional(),
         sequence_id: z.string().optional(),
@@ -550,7 +550,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     "enroll_rows",
     {
       description:
-        "Enroll rows from the sequence's table. Skips (and counts) rows with no email, an undeliverable email, an unsubscribed address, a missing template variable, already enrolled, or an address already in it on another row (duplicate). Adds up to limit people (default 1000): while left isn't 0, call again for the rest. Tell the user about notices: people added who are still in another sequence or answered one before. Enrolling doesn't send anything until the sequence is started.",
+        "Enroll rows from the sequence's table. Skips (and counts) rows with no email, an undeliverable email, an unsubscribed address, a missing template variable, already enrolled, or an address already in it on another row (duplicate). Adds up to limit people (default 1000) and returns how many are left; another call goes on with those. notices, for the user to know, counts people added who are still in another sequence or answered one before. Enrolling doesn't send anything until the sequence is started.",
       inputSchema: {
         sequence_id: z.string(),
         row_ids: z.array(z.string()).optional(),
@@ -575,7 +575,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     "approve_emails",
     {
       description: `Approve emails waiting for the user, so they go. Real emails to real people: confirm with the user, who has read them, before approving.
-- Sequence emails: enrollment_ids approves those leads' next email; sequence_id approves every lead waiting in that sequence: pass the as_of and total that list_sequences (view pending) gave, and tell the user the total, so nothing that came later is approved. Each goes when it's due, inside the send window and the mailbox's limits.
+- Sequence emails: enrollment_ids approves those leads' next email; sequence_id approves every lead waiting in that sequence; with the as_of and total of the pending list the user saw, only those on it, and nothing that came later. Each goes when it's due, inside the send window and the mailbox's limits.
 - A reply draft: draft_id sends it at once, as a reply in the same email thread, from the user's mailbox. \`body\` replaces the draft's text, for when the user edited it.`,
       inputSchema: {
         enrollment_ids: z.array(z.string()).optional(),
