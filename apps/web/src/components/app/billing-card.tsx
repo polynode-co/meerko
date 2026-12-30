@@ -1,12 +1,16 @@
+"use client";
+
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import type { Billing } from "@meerko/sdk";
-import { buyCredits, manageBilling, upgradeToPro } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, rowSub, SectionHead } from "@/app/app/settings/parts";
 import { Button } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Select } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+
+const { buyCredits, manageBilling, upgradeToPro } = actions;
 
 // Credits are always $1 = 100. Pro's prices come from the API (core/billing.ts PRO_PRICES, as in stripe.tf).
 const PACK_OPTIONS = [1, 5, 10, 25];

@@ -3,7 +3,7 @@
 import { ArrowUpRight, Bot } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { ConnectedApp } from "@meerko/sdk";
-import { disconnectApp } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
 import { ListingLink } from "@/components/analytics/listing-link";
 import { formatWhen } from "@/components/app/ui";
@@ -12,6 +12,8 @@ import { capsLabel, Card, headLink, IconTile } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import type { ListedClient } from "@/lib/official-listings";
+
+const { disconnectApp } = actions;
 
 /** Connections → Your agent: agents and the CLI that signed in with OAuth. Disconnecting ends their access at once. */
 export function ConnectedAppsCard({

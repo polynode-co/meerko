@@ -26,11 +26,11 @@ import {
   connectGmailAppPassword,
   connectImapMailbox,
   connectOutlook,
-  listReplies,
+  listRepliesPage,
   ReplyError,
   approveEmails,
   getSendingMode,
-  listPendingEmails,
+  pendingEmails,
   setSendingMode,
   createSequence,
   enrollRows as enrollSequenceRows,
@@ -264,6 +264,7 @@ import {
   switchWorkspaceInput,
   workspaceNameInput,
 } from "./v1/schemas.ts";
+import { plainError } from "./v1/plain-errors.ts";
 import { iconRoutes } from "./icons.ts";
 import { enrichmentSummary } from "./enrichment-events.ts";
 import { clientName, requestChannel } from "./request-channel.ts";
@@ -308,8 +309,26 @@ const MUSE_CHALLENGES: ReadonlySet<string> = new Set([
 
 async function parse<T extends z.ZodType>(schema: T, data: unknown): Promise<z.infer<T>> {
   const result = await schema.safeParseAsync(data);
-  if (!result.success) throw new HTTPException(400, { message: z.prettifyError(result.error) });
+  if (!result.success) throw new HTTPException(400, { message: plainError(result.error) });
   return result.data;
+}
+
+/** A provider's own words, codes included, are for the logs. The person reads what happened and what to do. */
+function mailboxSignInError(provider: "Google" | "Microsoft", error: string, description?: string) {
+  const mailbox = provider === "Google" ? "Gmail" : "Outlook";
+  if (error === "access_denied" || error === "consent_required") {
+    const admin = provider === "Microsoft" ? " On a work account, your IT admin may need to approve Meerko first." : "";
+    return `Meerko didn't get permission to use this ${mailbox} mailbox. Try again and accept what ${provider} asks.${admin}`;
+  }
+  console.warn(`${provider} mailbox sign-in refused: ${error} ${(description ?? "").split("\r\n")[0]}`);
+  return `${provider} couldn't finish the sign-in. Try connecting ${mailbox} again.`;
+}
+
+/** Why a mailbox wasn't connected after the sign-in. Errors written for people pass; a provider's or our own bug don't. */
+function mailboxConnectError(provider: "Google" | "Microsoft", err: unknown) {
+  const message = (err as Error).message;
+  const known = (err instanceof GmailError && !/^(Microsoft sign-in failed|Microsoft rejected|Microsoft Graph|Google OAuth failed|Gmail API) ?/.test(message)) || err instanceof OAuthStateError || err instanceof PlanLimitError;
+  return known ? message : mailboxSignInError(provider, "failed", message);
 }
 
 export interface AppDeps {
@@ -588,7 +607,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   const unsubscribeForm = (token: string) =>
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Stop the daily digest</title>
 <body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;line-height:1.5">
-<h1 style="font-size:1.4rem">Stop the daily digest?</h1><p>You won't get the daily email of replies waiting for this workspace. You can turn it back on in Settings.</p>
+<h1 style="font-size:1.4rem">Stop the daily digest?</h1><p>You won't get the daily email of replies waiting for this workspace. You can turn it back on in Connections, under Notifications.</p>
 <form method="post"><input type="hidden" name="t" value="${escapeHtml(token)}"><button style="font:inherit;padding:.6rem 1rem;background:#0b0b0c;color:#fff;border:0;cursor:pointer">Stop these emails</button></form></body>`;
 
   app.get("/digest/unsubscribe", (c) => {
@@ -603,7 +622,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (!box || !token || !(await unsubscribeDigest(db, box, token))) return c.html(resultPage("Link not valid", "This unsubscribe link isn't one of ours, or it's incomplete."), 400);
     const [userId, workspaceId] = token.split(".");
     await analytics.capture({ distinctId: userId!, event: EVENTS.digestToggled, workspaceId, properties: { enabled: false, via: "unsubscribe_link" } });
-    return c.html(resultPage("Unsubscribed", "You won't get the daily digest for this workspace any more. Turn it back on any time in Settings."));
+    return c.html(resultPage("Unsubscribed", "You won't get the daily digest for this workspace any more. Turn it back on any time in Connections, under Notifications."));
   });
 
   // --- Slack: the app's install callback, button clicks and /meerko. Clicks and commands are signed by Slack. ---
@@ -722,8 +741,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     // Only a genuine state carries a return URL, and it's re-checked against the dashboard origin.
     const returnTo = appReturnUrl(state ? readOAuthReturnTo(box, state) : undefined);
     const fail = (message: string) =>
-      returnTo ? c.redirect(backToApp(returnTo, { gmail_error: message })) : c.html(resultPage("Gmail not connected", message), 400);
-    if (error) return fail(`Google said: ${error}. Try connecting again.`);
+      returnTo ? c.redirect(backToApp(returnTo, { gmail_error: message, provider: "gmail" })) : c.html(resultPage("Gmail not connected", message), 400);
+    if (error) return fail(mailboxSignInError("Google", error));
     if (!code || !state) return fail("This link is missing its sign-in code.");
     try {
       const mailbox = await connectGmail(db, box, googleOAuth(), state, code, deps.gmailFetch, { enforcePlan: !!deps.billing });
@@ -732,7 +751,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       return c.html(resultPage("Gmail connected", `Meerko can now send from ${mailbox.email}. You can close this tab.`));
     } catch (err) {
       if (!(err instanceof GmailError) && !(err instanceof OAuthStateError) && !(err instanceof PlanLimitError)) console.error(err);
-      return fail((err as Error).message);
+      return fail(mailboxConnectError("Google", err));
     }
   });
 
@@ -741,8 +760,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     const { code, state, error, error_description } = c.req.query();
     const returnTo = appReturnUrl(state ? readOAuthReturnTo(box, state) : undefined);
     const fail = (message: string) =>
-      returnTo ? c.redirect(backToApp(returnTo, { gmail_error: message })) : c.html(resultPage("Outlook not connected", message), 400);
-    if (error) return fail(`Microsoft said: ${(error_description ?? error).split("\r\n")[0]}. Try connecting again.`);
+      returnTo ? c.redirect(backToApp(returnTo, { gmail_error: message, provider: "outlook" })) : c.html(resultPage("Outlook not connected", message), 400);
+    if (error) return fail(mailboxSignInError("Microsoft", error, error_description));
     if (!code || !state) return fail("This link is missing its sign-in code.");
     if (!deps.microsoftOAuth) return fail("Outlook isn't configured on this server.");
     try {
@@ -752,7 +771,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       return c.html(resultPage("Outlook connected", `Meerko can now send from ${mailbox.email}. You can close this tab.`));
     } catch (err) {
       if (!(err instanceof GmailError) && !(err instanceof OAuthStateError) && !(err instanceof PlanLimitError)) console.error(err);
-      return fail((err as Error).message);
+      return fail(mailboxConnectError("Microsoft", err));
     }
   });
 
@@ -763,7 +782,8 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   const NONCE_COOKIE = "meerko_signin_nonce";
   const SIGN_IN_TTL_MS = 10 * 60_000;
   const signInEnabled = () => !!(deps.googleSignIn && deps.appUrl && box);
-  const toLogin = (error: string) => backToApp(new URL("/login", deps.appUrl).toString(), { error });
+  /** Back to the sign-in page with the reason as a code: the page has its own sentence for each (apps/web lib/sign-in-errors.ts). */
+  const toLogin = (error: "cancelled" | "failed" | "link_expired" | "not_verified" | "not_invited") => backToApp(new URL("/login", deps.appUrl).toString(), { error });
 
   const emailSignInEnabled = () => !!(deps.mailer && deps.appUrl);
   // Across all addresses, per instance: a cap on how much mail strangers can make this server send.
@@ -864,7 +884,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     const { code, state, error } = c.req.query();
     const nonce = getCookie(c, NONCE_COOKIE);
     deleteCookie(c, NONCE_COOKIE, { path: "/auth/google" });
-    if (error) return c.redirect(toLogin(error === "access_denied" ? "Sign-in was cancelled." : `Google said: ${error}`));
+    if (error) return c.redirect(toLogin(error === "access_denied" ? "cancelled" : "failed"));
     let payload: { n?: string; exp?: number; s?: Record<string, string> } = {};
     try {
       payload = JSON.parse(box!.decrypt(Buffer.from(state ?? "", "base64url").toString("base64")));
@@ -872,7 +892,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       // Falls through to the checks below.
     }
     if (!code || !nonce || payload.n !== nonce || !payload.exp || payload.exp < Date.now()) {
-      return c.redirect(toLogin("That sign-in link expired or came from another browser. Try again."));
+      return c.redirect(toLogin("link_expired"));
     }
     try {
       const profile = await deps.googleSignIn!.signInProfile(code);
@@ -885,9 +905,9 @@ export function createApp(db: Db, deps: AppDeps = {}) {
       const authCode = await createAuthCode(db, userId, workspaceId);
       return c.redirect(backToApp(new URL("/auth/callback", deps.appUrl).toString(), { code: authCode, ...(newUser ? { new: "1" } : {}) }));
     } catch (err) {
-      if (err instanceof SignInError) return c.redirect(toLogin(err.message));
+      if (err instanceof SignInError) return c.redirect(toLogin(err.code));
       console.error(err);
-      return c.redirect(toLogin("Sign-in failed. Try again."));
+      return c.redirect(toLogin("failed"));
     }
   });
 
@@ -1218,6 +1238,12 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   v1.use(async (c, next) => {
     const auth = await authenticate(bearer(c));
     if (!auth) throw new HTTPException(401, { message: "Missing or invalid API key" });
+    // The dashboard names the workspace its page was drawn for. When the session has moved since (another tab), nothing
+    // runs. It only ever refuses: the workspace acted on is always the credential's own.
+    const expected = c.req.header("x-meerko-workspace");
+    if (expected !== undefined && expected !== auth.workspaceId) {
+      return c.json({ error: "This session is now in another workspace, so nothing was done", code: "workspace_changed", workspace: { id: auth.workspaceId, name: auth.workspaceName } }, 409);
+    }
     const scope: ApiKeyScope = c.req.header(SCOPE_HEADER) === "replies" ? "replies" : auth.scope;
     if (scope === "replies") {
       const path = new URL(c.req.url).pathname;
@@ -1898,15 +1924,17 @@ export function createApp(db: Db, deps: AppDeps = {}) {
 
   v1.get("/replies", async (c) => {
     const q = await parse(listRepliesQuery, c.req.query());
-    const replies = await listReplies(db, c.var.workspaceId, {
+    const page = await listRepliesPage(db, c.var.workspaceId, {
       sequenceId: q.sequence_id,
       intent: q.intent,
       unclassified: q.unclassified ? q.unclassified === "true" : undefined,
       includeAutomatic: q.include_automatic === "true",
       needsYou: q.needs_you === "true",
+      automatic: q.automatic === "true",
+      before: q.before,
       limit: q.limit,
     });
-    return c.json({ replies });
+    return c.json(page);
   });
 
   v1.post("/replies/:id/classify", async (c) => {
@@ -1944,13 +1972,19 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   v1.get("/pending-emails", async (c) => {
-    const { sequence_id, limit } = await parse(pendingEmailsQuery, c.req.query());
-    return c.json({ emails: await listPendingEmails(db, c.var.workspaceId, { sequenceId: sequence_id, limit }) });
+    const { sequence_id, limit, as_of } = await parse(pendingEmailsQuery, c.req.query());
+    return c.json(await pendingEmails(db, c.var.workspaceId, { sequenceId: sequence_id, limit, asOf: as_of }));
   });
 
   v1.post("/pending-emails/approve", async (c) => {
-    const { enrollment_ids, sequence_id } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
-    const res = await approveEmails(db, c.var.workspaceId, { enrollmentIds: enrollment_ids, sequenceId: sequence_id });
+    const { emails, enrollment_ids, sequence_id, as_of, total } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
+    const res = await approveEmails(db, c.var.workspaceId, {
+      emails: emails?.map((e) => ({ enrollmentId: e.enrollment_id, step: e.step })),
+      enrollmentIds: enrollment_ids,
+      sequenceId: sequence_id,
+      asOf: as_of,
+      total,
+    });
     await analytics.capture({ distinctId: actor(c), event: EVENTS.emailsApproved, workspaceId: c.var.workspaceId, properties: { count: res.approved, whole_sequence: !!sequence_id } });
     return c.json(res);
   });

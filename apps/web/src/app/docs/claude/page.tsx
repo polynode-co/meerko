@@ -51,7 +51,7 @@ export default function Page() {
         <p>
           Claude sends you to Meerko&apos;s sign-in: continue with Google, check what Claude will be able to do, and click{" "}
           <strong className={strong}>Allow</strong>. Claude keeps the sign-in and renews it on its own. The connection then shows up under{" "}
-          <L href="/app/settings">Connections → Connected apps</L> in Meerko.
+          <L href="/app/settings#agent">Connections → Your agent</L> in Meerko.
         </p>
       </Step>
 
@@ -84,7 +84,7 @@ export default function Page() {
       <p>
         Turn Meerko off for one chat from the <strong className={strong}>+ → Connectors</strong> menu, remove it under{" "}
         <strong className={strong}>Customize → Connectors</strong>, or revoke Claude&apos;s access in Meerko under{" "}
-        <L href="/app/settings">Connections → Connected apps</L>. Using Claude Code instead? See <L href="/docs/claude-code">Claude Code</L>.
+        <L href="/app/settings#agent">Connections → Your agent</L>. Using Claude Code instead? See <L href="/docs/claude-code">Claude Code</L>.
       </p>
 
       <H2 id="claude-code-plugin">Claude Code plugin</H2>

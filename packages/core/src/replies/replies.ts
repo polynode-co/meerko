@@ -7,6 +7,7 @@ import {
   eq,
   isNotNull,
   isNull,
+  lte,
   mailboxes,
   messages,
   replyDrafts,
@@ -466,26 +467,65 @@ export interface ListRepliesOptions {
   unclassified?: boolean;
   /** Include out-of-office, bounces and unsubscribes (hidden by default). */
   includeAutomatic?: boolean;
-  /**
-   * What waits on the person: replies nobody has handled yet that are unclassified or have a draft to approve (an
-   * agent that labels a reply and drafts an answer hasn't finished with it until someone sends or discards the
-   * draft). A reply answered from Meerko is handled, labelled or not.
-   */
+  /** Only out-of-office, bounces and unsubscribes. */
+  automatic?: boolean;
+  /** What waits on the person: replies from people, labelled or not, until they're answered or marked as done. */
   needsYou?: boolean;
+  /** A reply's id: only replies older than it, to page back. */
+  before?: string;
   limit?: number;
 }
 
-/** Inbound replies with the conversation so far and the prospect's row, for the agent to read and classify. */
-export async function listReplies(db: Db, workspaceId: string, opts: ListRepliesOptions = {}) {
+/** What the rules handle on their own: these never wait on anyone. */
+const AUTOMATIC = sql`('bounce', 'out_of_office', 'unsubscribe')`;
+
+/** An inbound message nobody has dealt with: not marked as done, and no answer written since in its conversation. */
+export const unanswered = () =>
+  sql`${messages.handledAt} is null and not exists (
+    select 1 from ${messages} answer
+    where answer.direction = 'out' and answer.step is null and answer.workspace_id = ${messages.workspaceId} and answer.sent_at > ${messages.sentAt}
+      and (answer.enrollment_id = ${messages.enrollmentId}
+        or (${messages.enrollmentId} is null and answer.gmail_thread_id = ${messages.gmailThreadId} and answer.mailbox_id = ${messages.mailboxId})))`;
+
+function repliesWhere(workspaceId: string, opts: ListRepliesOptions) {
   const conds: SQL[] = [eq(messages.workspaceId, workspaceId), eq(messages.direction, "in")];
   if (opts.sequenceId) conds.push(eq(enrollments.sequenceId, opts.sequenceId));
   if (opts.intent) conds.push(eq(messages.intent, opts.intent));
   else if (opts.needsYou) {
     conds.push(
-      sql`${messages.handledAt} is null and (${messages.intent} is null or exists (select 1 from ${replyDrafts} where ${replyDrafts.replyId} = ${messages.id} and ${replyDrafts.status} = 'pending'))`,
+      sql`(${unanswered()} or (${messages.handledAt} is null and exists (select 1 from ${replyDrafts} where ${replyDrafts.replyId} = ${messages.id} and ${replyDrafts.status} = 'pending')))`,
     );
-  } else if (opts.unclassified ?? true) conds.push(sql`${messages.intent} is null`);
-  if (!opts.includeAutomatic && !opts.intent) conds.push(sql`coalesce(${messages.intent}, '') not in ('bounce', 'out_of_office', 'unsubscribe')`);
+  } else if (opts.automatic) conds.push(sql`${messages.intent} in ${AUTOMATIC}`);
+  else if (opts.unclassified ?? true) conds.push(sql`${messages.intent} is null`);
+  if (!opts.includeAutomatic && !opts.automatic && !opts.intent) conds.push(sql`coalesce(${messages.intent}, '') not in ${AUTOMATIC}`);
+  return conds;
+}
+
+/** One page of replies, the id to pass as `before` for the next one, and how many conversations match in all. */
+export async function listRepliesPage(db: Db, workspaceId: string, opts: ListRepliesOptions = {}) {
+  const limit = Math.min(opts.limit ?? 25, 100);
+  const [found, [total]] = await Promise.all([
+    listReplies(db, workspaceId, { ...opts, limit }, 1),
+    db
+      .select({
+        n: sql<number>`count(distinct coalesce(${messages.enrollmentId}::text, ${messages.mailboxId}::text || ' ' || ${messages.gmailThreadId}, ${messages.id}::text))`.mapWith(Number),
+      })
+      .from(messages)
+      .leftJoin(enrollments, eq(messages.enrollmentId, enrollments.id))
+      .where(and(...repliesWhere(workspaceId, opts))),
+  ]);
+  const replies = found.slice(0, limit);
+  return { replies, next: found.length > limit ? replies.at(-1)!.id : null, conversations: total!.n };
+}
+
+/** Inbound replies with the conversation so far and the prospect's row, for the agent to read and classify. */
+export async function listReplies(db: Db, workspaceId: string, opts: ListRepliesOptions = {}, extra = 0) {
+  const conds = repliesWhere(workspaceId, opts);
+  if (opts.before) {
+    conds.push(
+      sql`(${messages.sentAt}, ${messages.id}) < (select cursor.sent_at, cursor.id from ${messages} cursor where cursor.workspace_id = ${workspaceId} and cursor.id = ${opts.before})`,
+    );
+  }
 
   const found = await db
     .select({
@@ -509,8 +549,8 @@ export async function listReplies(db: Db, workspaceId: string, opts: ListReplies
     .leftJoin(sequences, eq(enrollments.sequenceId, sequences.id))
     .leftJoin(tableRows, eq(enrollments.rowId, tableRows.id))
     .where(and(...conds))
-    .orderBy(desc(messages.sentAt))
-    .limit(Math.min(opts.limit ?? 25, 100));
+    .orderBy(desc(messages.sentAt), desc(messages.id))
+    .limit(Math.min(opts.limit ?? 25, 100) + extra);
 
   const historyCols = {
     enrollmentId: messages.enrollmentId,
@@ -552,14 +592,28 @@ export async function listReplies(db: Db, workspaceId: string, opts: ListReplies
 
 export class ReplyError extends Error {}
 
-/** The user's agent sets a reply's intent; `handled` also takes it out of the inbox. */
+/**
+ * Sets a reply's intent. `handled` marks it as done, with the earlier replies in its conversation: they stop waiting
+ * on the person.
+ */
 export async function classifyReply(db: Db, workspaceId: string, messageId: string, intent: AgentIntent, handled = false) {
   if (!AGENT_INTENTS.includes(intent)) throw new ReplyError(`intent must be one of: ${AGENT_INTENTS.join(", ")}`);
   const [row] = await db
     .update(messages)
     .set({ intent, ...(handled ? { handledAt: new Date() } : {}) })
     .where(and(eq(messages.workspaceId, workspaceId), eq(messages.id, messageId), eq(messages.direction, "in")))
-    .returning({ id: messages.id, intent: messages.intent, handledAt: messages.handledAt });
+    .returning();
   if (!row) throw new NotFoundError(`Reply ${messageId} not found`);
-  return row;
+  const conversation = row.enrollmentId
+    ? eq(messages.enrollmentId, row.enrollmentId)
+    : row.gmailThreadId && row.mailboxId
+      ? and(isNull(messages.enrollmentId), eq(messages.gmailThreadId, row.gmailThreadId), eq(messages.mailboxId, row.mailboxId))
+      : undefined;
+  if (handled && conversation) {
+    await db
+      .update(messages)
+      .set({ handledAt: row.handledAt })
+      .where(and(eq(messages.workspaceId, workspaceId), eq(messages.direction, "in"), isNull(messages.handledAt), lte(messages.sentAt, row.sentAt), conversation));
+  }
+  return { id: row.id, intent: row.intent, handledAt: row.handledAt };
 }

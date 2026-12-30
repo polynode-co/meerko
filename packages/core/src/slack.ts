@@ -19,7 +19,7 @@ import {
 } from "@meerko/db";
 import { EncryptionNotConfiguredError, type SecretBox } from "./provider-keys.ts";
 import { approveDraft, discardDraft, type ApproveDeps } from "./replies/drafts.ts";
-import { ReplyError } from "./replies/replies.ts";
+import { ReplyError, unanswered } from "./replies/replies.ts";
 import { NotFoundError } from "./tables.ts";
 
 /**
@@ -398,10 +398,9 @@ export interface SlackNotifyResult {
   failed: number;
 }
 
-/** A human reply that nobody has dealt with yet: not a bounce, out-of-office or unsubscribe. */
 /** Inbound replies from a person (not a bounce, auto-reply or unsubscribe) that nobody has dealt with yet. */
 export const humanReply = () =>
-  and(eq(messages.direction, "in"), sql`${messages.handledAt} is null`, sql`(${messages.intent} is null or ${messages.intent} not in ${RULE_INTENTS})`)!;
+  and(eq(messages.direction, "in"), unanswered(), sql`(${messages.intent} is null or ${messages.intent} not in ${RULE_INTENTS})`)!;
 
 /**
  * One pass over every enabled Slack connection. Pending drafts are posted one message each (with buttons on the app);
@@ -655,7 +654,7 @@ export async function handleSlackCommand(db: Db, deps: SlackDeps, form: { team_i
     : [];
   // A Slack workspace connected to several Meerko workspaces: the one posting to this channel wins.
   const conn = conns.find((c) => c.channelId === form.channel_id) ?? conns[0];
-  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Connections → Slack.");
+  if (!conn || !form.user_id) return ephemeral("This Slack workspace isn't connected to Meerko. Connect it under Connections → Notifications.");
   const member = await memberFor(db, fetchFn, deps.box.decrypt(conn.secret), conn.workspaceId, form.user_id);
   if (!member) return ephemeral("Only members of the connected Meerko workspace can use /meerko. Your Slack email has to match your Meerko login.");
 

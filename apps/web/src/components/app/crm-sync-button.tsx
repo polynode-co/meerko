@@ -2,9 +2,11 @@
 
 import { CloudUpload } from "lucide-react";
 import { useState } from "react";
-import { syncCrmBatch } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import type { Run } from "./leads-notes";
+
+const { syncCrmBatch } = actions;
 
 export type CrmProvider = "hubspot" | "attio";
 export const CRM_NAMES: Record<CrmProvider, string> = { hubspot: "HubSpot", attio: "Attio" };

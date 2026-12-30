@@ -1,42 +1,72 @@
 "use client";
 
 import { CheckCheck, Send, Sparkles } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useState, useTransition } from "react";
 import { REPLY_INTENTS } from "@meerko/sdk/constants";
-import { approveDraft, classifyReply, discardDraft, sendReply, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
 import { labelClass, Select, Textarea } from "@/components/ui/field";
-import { Outcome } from "@/components/ui/notice";
+import { Notice, Outcome } from "@/components/ui/notice";
+import { editedText, keepReplyText, readReplyText, shownText, type ReplyText } from "@/lib/reply-text";
 import { label } from "./ui";
+
+const { approveDraft, classifyReply, discardDraft, sendReply } = actions;
 
 /**
  * Docked under the conversation: the agent's draft answer (edit, set intent, approve or discard), or, with no draft,
  * a box to write the reply yourself. Either way it's sent from the user's mailbox in the same thread.
+ * What the person writes is kept in the browser per `conversation` until it's sent or cleared, and is never shown as the
+ * agent's: a draft that arrives while they write is offered next to it.
  * `answered`: the user's email is already the latest in the thread.
+ * `waiting`: the reply still needs an answer, so it can be marked as done instead.
  * `blocked`: the mailbox it would go from needs reconnecting, so sending is off. The server refuses it too.
  */
 export function DraftPanel({
+  conversation,
   replyId,
   intent,
   draft,
   answered,
+  waiting,
   blocked = false,
 }: {
+  conversation: string;
   replyId: string;
   intent: string | null;
   draft: { id: string; body: string } | null;
   answered: boolean;
+  waiting: boolean;
   blocked?: boolean;
 }) {
-  const [body, setBody] = useState(draft?.body ?? "");
+  const [text, setText] = useState<ReplyText | null>(null);
+  // After the first render, which has to match the server's.
+  useEffect(() => setText(readReplyText(conversation)), [conversation]);
+  const shown = shownText(text, draft?.body ?? null);
+  const { body } = shown;
+  const keep = (next: ReplyText | null) => {
+    setText(next);
+    keepReplyText(conversation, next);
+  };
+  const edit = (value: string) => keep(editedText(value, shown, draft?.body ?? null));
   const [composing, setComposing] = useState(false);
-  const [current, setCurrent] = useState(intent);
+  const [current, setCurrent] = useOptimistic(intent);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   const intentId = useId();
   const fromId = useId();
   const act = (fn: () => Promise<ActionResult>) => start(async () => setResult(await fn()));
+  // The text goes once it's dealt with, and stays if that fails.
+  const finish = (fn: () => Promise<ActionResult>) =>
+    act(async () => {
+      const res = await fn();
+      if (res.ok) {
+        keep(null);
+        setComposing(false);
+      }
+      return res;
+    });
 
   const options = REPLY_INTENTS.filter((i) => i !== "other");
   const known = !!current && (options as readonly string[]).includes(current);
@@ -52,8 +82,10 @@ export function DraftPanel({
         wrapClassName="sm:w-[170px]"
         onChange={(e) => {
           const i = e.target.value;
-          setCurrent(i);
-          act(() => classifyReply(replyId, i));
+          act(() => {
+            setCurrent(i);
+            return classifyReply(replyId, i);
+          });
         }}
       >
         {!known && (
@@ -81,10 +113,10 @@ export function DraftPanel({
     <Outcome ok={result.ok}>{result.ok ? (result.message ?? "Saved") : result.error}</Outcome>
   );
 
-  if (!draft) {
+  if (!draft || shown.mine) {
     return (
       <div className="flex flex-col gap-3">
-        {answered && !composing ? (
+        {answered && !composing && !draft && !body ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-kit border border-kit-line bg-kit-surface px-4 py-2.5 text-[14px] text-kit-text">
               <span className="flex items-center gap-2">
@@ -98,10 +130,23 @@ export function DraftPanel({
           </>
         ) : (
           <section className="flex flex-col gap-3">
+            {draft && (
+              <Notice
+                title="Your agent drafted an answer"
+                icon={Sparkles}
+                action={
+                  <Button size="sm" disabled={pending} onClick={() => keep(null)}>
+                    Use this draft instead
+                  </Button>
+                }
+              >
+                <span className="mt-1 block max-h-28 overflow-y-auto whitespace-pre-line">{draft.body}</span>
+              </Notice>
+            )}
             <Textarea
               label="Your reply"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => edit(e.target.value)}
               rows={Math.min(8, Math.max(3, body.split("\n").length + 1))}
               placeholder="Write your reply…"
               className="resize-y"
@@ -111,7 +156,12 @@ export function DraftPanel({
                 {intents}
                 {from}
               </span>
-              <span className="w-full sm:w-auto">
+              <span className="flex items-center gap-2 max-sm:w-full max-sm:flex-col-reverse sm:ml-auto">
+                {waiting && !draft && (
+                  <Button disabled={pending} onClick={() => act(() => classifyReply(replyId, current ?? "other", true))} className="max-sm:w-full">
+                    Mark as done
+                  </Button>
+                )}
                 <Button
                   variant="primary"
                   icon={<Send aria-hidden />}
@@ -120,16 +170,8 @@ export function DraftPanel({
                   loading={pending}
                   disabled={blocked || !body.trim()}
                   aria-describedby={fromId}
-                  onClick={() =>
-                    act(async () => {
-                      const res = await sendReply(replyId, body);
-                      if (res.ok) {
-                        setBody("");
-                        setComposing(false);
-                      }
-                      return res;
-                    })
-                  }
+                  // With a draft waiting, their own words go in its place, so it isn't left behind.
+                  onClick={() => finish(() => (draft ? approveDraft(draft.id, body) : sendReply(replyId, body)))}
                 >
                   {pending ? "Sending…" : "Send reply"}
                 </Button>
@@ -156,7 +198,7 @@ export function DraftPanel({
       </div>
       <Textarea
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => edit(e.target.value)}
         rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
         aria-label="Draft reply"
         wrapClassName="min-h-[76px] !shrink"
@@ -168,7 +210,7 @@ export function DraftPanel({
           {from}
         </span>
         <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col-reverse sm:ml-auto">
-          <Button disabled={pending} onClick={() => act(() => discardDraft(draft.id))} className="max-sm:w-full">
+          <Button disabled={pending} onClick={() => finish(() => discardDraft(draft.id))} className="max-sm:w-full">
             Discard
           </Button>
           <span className="w-full sm:w-auto">
@@ -180,7 +222,7 @@ export function DraftPanel({
               loading={pending}
               disabled={blocked || !body.trim()}
               aria-describedby={fromId}
-              onClick={() => act(() => approveDraft(draft.id, body))}
+              onClick={() => finish(() => approveDraft(draft.id, body))}
             >
               {pending ? "Sending…" : "Approve & send"}
             </Button>

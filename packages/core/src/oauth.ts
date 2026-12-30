@@ -223,7 +223,7 @@ const tokenResponse = ({ access, refresh }: TokenPair, accessExpiresAt: Date) =>
   scope: OAUTH_SCOPE,
 });
 
-/** One app's grants for one person in one workspace: a single row in Connected apps. */
+/** One app's grants for one person in one workspace: a single row in Connections → Your agent. */
 const sameApp = (g: { clientId: string; userId: string; workspaceId: string }) =>
   and(eq(oauthGrants.clientId, g.clientId), eq(oauthGrants.userId, g.userId), eq(oauthGrants.workspaceId, g.workspaceId));
 
@@ -321,7 +321,7 @@ export async function revokeOAuthToken(db: Db, anyToken: string) {
 }
 
 /**
- * Apps with access to the workspace, for Connections → Connected apps. One row per app and person, however many
+ * Apps with access to the workspace, for Connections → Your agent. One row per app and person, however many
  * connections they have: `id` and `createdAt` are the newest one's, `lastUsedAt` the latest use of any.
  */
 export async function listConnectedApps(db: Db, workspaceId: string) {

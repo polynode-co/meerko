@@ -44,6 +44,8 @@ import {
   AGENT_CHOICES,
   agentLabel,
   DRAFT_SEQUENCE_PROMPT,
+  FIND_EMAILS_PER_PRESS,
+  findEmailsCost,
   agentOf,
   FLOW,
   FOUND_VIA_CHOICES,
@@ -60,7 +62,10 @@ import {
   type Persona,
 } from "@/lib/onboarding-flow";
 import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
-import { approveAndStart, connectGmailHere, connectOutlookHere, saveAnswers, saveSellsTo, snapshot, type Snapshot } from "./actions";
+import { snapshot, type Snapshot } from "./actions";
+import { actions } from "@/components/app/act";
+
+const { approveAndStart, connectGmailHere, connectOutlookHere, enrichEmailsBatch, saveAnswers, saveSellsTo } = actions;
 
 /**
  * The full-page onboarding after sign-up: eight pages, one at a time, over nothing else. Built on Antwork's onboarding
@@ -173,7 +178,7 @@ export function OnboardingFlow({
     connect_ai: m.ai_client_connected,
     find_leads: m.leads_found,
     connect_mailbox: m.mailbox_connected,
-    approve_emails: m.sequence_started,
+    approve_emails: snap.started,
     done: step === "done",
   };
 
@@ -264,10 +269,47 @@ export function OnboardingFlow({
     setError(null);
     const res = await approveAndStart(snap.sequence.id);
     setBusy(false);
-    if (!res.ok) return setError(res.error);
+    if (!res.ok) {
+      setError(res.error);
+      return refresh();
+    }
     await refresh();
     complete({ approved: res.approved });
   }, [snap.sequence, refresh, complete]);
+
+  // Nobody can get the emails yet: look their addresses up, a few at a time so the page can count up.
+  const [finding, setFinding] = useState<string | null>(null);
+  const findEmails = useCallback(async () => {
+    const seq = snap.sequence;
+    if (!seq?.nobody) return;
+    const total = Math.min(FIND_EMAILS_PER_PRESS, seq.nobody.findable);
+    let done = 0;
+    let found = 0;
+    setBusy(true);
+    setError(null);
+    setFinding("Finding emails…");
+    try {
+      while (done < total) {
+        const r = await enrichEmailsBatch(seq.tableId, undefined, Math.min(5, total - done));
+        if (!r.ok) {
+          setError(r.error);
+          break;
+        }
+        done += r.processed;
+        found += r.found;
+        setFinding(`${done} of ${total} checked · ${found} found`);
+        if (r.outOfCredits) setError(`You ran out of credits. ${found} ${found === 1 ? "email" : "emails"} found. Add credits in Settings to look for more.`);
+        else if (r.errors) setError("Some lookups failed, at no cost. Try again in a minute.");
+        else if (!r.processed && r.inProgress) setError("Another search is already finding emails for these leads. They show up here as they're found.");
+        if (r.outOfCredits || r.errors || !r.processed || !r.remaining) break;
+      }
+      capture("onboarding_emails_found", { checked: done, found });
+      await refresh();
+    } finally {
+      setFinding(null);
+      setBusy(false);
+    }
+  }, [snap.sequence, refresh]);
 
   // `short`: the label on a phone, where the footer has one line.
   const primary: { label: string; short?: string; icon: "arrow" | "check"; disabled: boolean; run: () => void } = (() => {
@@ -317,14 +359,15 @@ export function OnboardingFlow({
         return m.mailbox_connected
           ? { label: "Continue", icon: "arrow", disabled: false, run: () => complete() }
           : {
-              label: `${mailboxError ? "Try " : "Connect "}${mailboxPick === "gmail" ? "Gmail" : mailboxPick === "outlook" ? "Outlook" : "mailbox"}${mailboxError ? " again" : ""}`,
+              label: `${mailboxError?.provider === mailboxPick ? "Try " : "Connect "}${mailboxPick === "gmail" ? "Gmail" : mailboxPick === "outlook" ? "Outlook" : "mailbox"}${mailboxError?.provider === mailboxPick ? " again" : ""}`,
               icon: "arrow",
               disabled: false,
               run: startMailbox,
             };
       case "approve_emails":
-        if (m.sequence_started) return { label: "Continue", icon: "arrow", disabled: false, run: () => complete() };
-        return { label: "Approve and start", short: "Approve", icon: "check", disabled: busy || !snap.sequence || !snap.sequence.hasMailbox || !snap.sequence.steps.length, run: approve };
+        if (snap.started) return { label: "Continue", icon: "arrow", disabled: false, run: () => complete() };
+        if (snap.sequence?.nobody?.findable) return { label: finding ?? "Find their emails", short: finding ? "Finding…" : "Find emails", icon: "arrow", disabled: busy, run: findEmails };
+        return { label: "Approve and start", short: "Approve", icon: "check", disabled: busy || !snap.sequence || !!snap.sequence.nobody || !snap.sequence.hasMailbox || !snap.sequence.steps.length, run: approve };
       case "done":
         return { label: "Open Meerko", icon: "check", disabled: false, run: finish };
     }
@@ -338,7 +381,10 @@ export function OnboardingFlow({
       case "connect_mailbox":
         return m.mailbox_connected ? null : { label: "Skip, I'll connect later", short: "Later", run: () => skip("skip_step") };
       case "approve_emails":
-        return m.sequence_started ? null : { label: snap.sequence ? "Save as draft" : "Skip this step", short: snap.sequence ? "Draft" : "Skip", run: () => skip(snap.sequence ? "save_as_draft" : "skip_step") };
+        if (snap.started) return null;
+        return snap.sequence?.status === "draft"
+          ? { label: "Save as draft", short: "Draft", run: () => skip("save_as_draft") }
+          : { label: "Skip this step", short: "Skip", run: () => skip("skip_step") };
       default:
         return null;
     }
@@ -468,6 +514,7 @@ export function OnboardingFlow({
         <ConnectForm
           oauth={false}
           outlook={false}
+          outlookIsBehind={connect.outlook}
           initialProvider={mailboxDialog}
           onCancel={() => setMailboxDialog(null)}
           onDone={() => {
@@ -884,9 +931,7 @@ function Mailbox({
       ) : (
         <>
           {error && (
-            <Callout tone="error" label={error.provider === "outlook" ? "Microsoft said no" : "Google said no"} title="Meerko didn't get permission to send.">
-              {error.message}
-            </Callout>
+            <Callout tone="error" label={error.provider === "outlook" ? "Outlook not connected" : "Gmail not connected"} title={error.message} />
           )}
           <div role="radiogroup" aria-label="Your mailbox" className="flex flex-col gap-2.5">
             {mailboxChoices(connect.outlook).map((c, i) => (
@@ -922,7 +967,7 @@ function Mailbox({
 function Approve({ headingRef, snap, aiName }: { headingRef: HeadingRef; snap: Snapshot; aiName: string }) {
   const seq = snap.sequence;
   const [tab, setTab] = useState(0);
-  const started = snap.onboarding.milestones.sequence_started;
+  const { started } = snap;
 
   if (!seq || !seq.steps.length) {
     return (
@@ -955,6 +1000,13 @@ function Approve({ headingRef, snap, aiName }: { headingRef: HeadingRef; snap: S
         }
         headingRef={headingRef}
       />
+      {seq.nobody && !started && (
+        <Callout label="No email yet" title={seq.nobody.findable ? "These leads have no email address yet, so nobody can get this." : "Meerko has no working email address for these leads."}>
+          {seq.nobody.findable
+            ? `Meerko can search for ${seq.nobody.findable > FIND_EMAILS_PER_PRESS ? `the first ${FIND_EMAILS_PER_PRESS}` : seq.nobody.findable === 1 ? "it" : "them"} now. ${findEmailsCost(Math.min(seq.nobody.findable, FIND_EMAILS_PER_PRESS), seq.nobody.credits)} If you skip this, nothing is sent.`
+            : `Ask ${aiName} to find other leads. Nothing is sent until someone can get it.`}
+        </Callout>
+      )}
       {/* Phones show the first email only, as in the design's phone frame; the full sequence is a tap on Edit. */}
       <div role="tablist" aria-label="The emails" className="hidden gap-2.5 sm:grid" style={{ gridTemplateColumns: `repeat(${Math.min(seq.steps.length, 4)}, minmax(0, 1fr))` }}>
         {seq.steps.slice(0, 4).map((st, i) => (
@@ -1000,7 +1052,7 @@ function Approve({ headingRef, snap, aiName }: { headingRef: HeadingRef; snap: S
           </span>
         </div>
       </Card>
-      {!seq.hasMailbox && !started && (
+      {!seq.hasMailbox && !seq.nobody && !started && (
         <Callout label="No mailbox yet" title="Save it as a draft for now.">
           Your emails go out once a mailbox is connected and you approve them.
         </Callout>
@@ -1034,13 +1086,13 @@ function Done({ headingRef, snap, aiName, go }: { headingRef: HeadingRef; snap: 
       step: "approve_emails",
       title: "First emails",
       // A draft waiting only for a mailbox counts as written: the mailbox is what's left.
-      done: m.sequence_started || (!!snap.sequence && !m.mailbox_connected),
-      doneSub: m.sequence_started ? "approved and started" : `${snap.sequence?.steps.length ?? 0} steps, saved as a draft`,
-      todo: snap.sequence ? "Written and saved as a draft: read them and approve." : "Ask your AI to write them, then approve them.",
-      action: snap.sequence ? "Approve now" : "Write them now",
+      done: snap.started || (!!snap.sequence && !snap.sequence.nobody && !m.mailbox_connected),
+      doneSub: snap.started ? "approved and started" : `${snap.sequence?.steps.length ?? 0} steps, saved as a draft`,
+      todo: snap.sequence?.nobody ? "Written, but these leads have no email address yet." : snap.sequence ? "Written and saved as a draft: read them and approve." : "Ask your AI to write them, then approve them.",
+      action: snap.sequence?.nobody?.findable ? "Find their emails" : snap.sequence?.nobody ? "See the emails" : snap.sequence ? "Approve now" : "Write them now",
     },
   ];
-  const allDone = rows.every((r) => r.done) && m.sequence_started;
+  const allDone = rows.every((r) => r.done) && snap.started;
 
   if (allDone) {
     return (

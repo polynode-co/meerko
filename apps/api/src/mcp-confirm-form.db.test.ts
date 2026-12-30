@@ -77,8 +77,9 @@ describe.skipIf(!process.env.DATABASE_URL)("hosted MCP confirmation form (db)", 
 
     expect((await modern(on(), "tools/call", { ...start, ...answer(asked.requestState, "accept") })).body.result.isError).toBeFalsy();
     expect(await status()).toBe("active");
-    const pending = (await modern(on(), "tools/call", { name: "list_sequences", arguments: { view: "pending" } })).body.result.content[0].text;
-    expect(JSON.parse(pending)).toHaveLength(1);
+    const pending = (await modern(on(), "tools/call", { name: "list_sequences", arguments: { view: "pending" } })).body.result.content;
+    expect(JSON.parse(pending[0].text)).toHaveLength(1);
+    expect(JSON.parse(pending[1].text)).toEqual({ total: 1, as_of: expect.any(String) });
   });
 
   it("deletes a table only once the form is approved", async () => {

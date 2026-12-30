@@ -10,6 +10,7 @@ import {
   MeerkoClient,
   REPLY_INTENTS,
   STAGES,
+  type ApproveEmails,
   type Lead,
   type LeadKind,
   type LocationCheck,
@@ -19,7 +20,8 @@ import {
   type SequenceStep,
   type Stage,
 } from "@meerko/sdk";
-import { apiUrl, meerko, safeNext, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
+import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
+import { apiUrl, meerko, safeNext, session, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
 import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
@@ -27,9 +29,11 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; error: 
 
 // Every action re-reads the key from the cookie (actions are plain POST endpoints) and
 // turns API errors into a message the UI can show, instead of an error page.
-async function run(fn: (c: MeerkoClient) => Promise<string | void>, paths: string[]): Promise<ActionResult> {
+// Components call them through components/app/act.ts. `meerko()` only works in the workspace the page was drawn for;
+// `session()` is for the actions that move between workspaces.
+async function run(fn: (c: MeerkoClient) => Promise<string | void>, paths: string[], client: () => Promise<MeerkoClient> = meerko): Promise<ActionResult> {
   try {
-    const message = await fn(await meerko());
+    const message = await fn(await client());
     for (const p of paths) revalidatePath(p, p === "/app" ? "layout" : "page");
     return { ok: true, message: message || undefined };
   } catch (err) {
@@ -65,10 +69,15 @@ export async function logout() {
 
 export async function switchWorkspace(form: FormData) {
   const id = String(form.get("workspace_id") ?? "");
-  const res = await run((c) => c.switchWorkspace(id).then(() => {}), []);
+  const res = await run((c) => c.switchWorkspace(id).then(() => {}), [], session);
   if (!res.ok) redirect(`/app?workspace_error=${encodeURIComponent(res.error)}`);
   revalidatePath("/app", "layout");
   redirect("/app");
+}
+
+/** Back to the workspace a page was drawn for, after another tab moved the session. The page stays, with what's typed in it. */
+export async function returnToWorkspace(id: string): Promise<ActionResult> {
+  return run((c) => c.switchWorkspace(id).then(() => {}), [], session);
 }
 
 export async function createWorkspace(_: unknown, form: FormData): Promise<ActionResult> {
@@ -77,7 +86,7 @@ export async function createWorkspace(_: unknown, form: FormData): Promise<Actio
   const res = await run(async (c) => {
     const ws = await c.createWorkspace(name);
     await c.switchWorkspace(ws.id);
-  }, []);
+  }, [], session);
   if (!res.ok) return res;
   revalidatePath("/app", "layout");
   redirect("/app");
@@ -169,8 +178,8 @@ export async function setRoutineTrigger(_: unknown, form: FormData): Promise<Act
   }
 }
 
-export async function approveEmails(input: { enrollmentIds?: string[]; sequenceId?: string }) {
-  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
+export async function approveEmails(input: ApproveEmails) {
+  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
 }
 
 export async function setSendingMode(mode: { sequence_emails?: "approve" | "auto"; reply_drafts?: "approve" | "auto" }) {
@@ -294,9 +303,19 @@ export async function approveDraft(draftId: string, body: string) {
 export async function sendReply(replyId: string, body: string) {
   if (!body.trim()) return { ok: false, error: "Write a reply first" } as const;
   return run(async (c) => {
+    // A draft the agent saved in the meantime: send the person's words in its place.
+    const waiting = (await c.listDrafts()).find((d) => d.replyId === replyId);
+    if (waiting) return `Sent to ${(await c.approveDraft(waiting.id, body)).to}`;
     const draft = await c.draftReply(replyId, body);
-    const res = await c.approveDraft(draft.id);
-    return `Sent to ${res.to}`;
+    // A workspace that sends reply drafts on its own has already sent it.
+    if (draft.sent) return `Sent to ${draft.sent.to}`;
+    try {
+      return `Sent to ${(await c.approveDraft(draft.id)).to}`;
+    } catch (err) {
+      // It stays in the person's reply box. Left as a draft, it would show up as the agent's.
+      await c.discardDraft(draft.id).catch(() => {});
+      throw err;
+    }
   }, ["/app/inbox", "/app"]);
 }
 
@@ -304,9 +323,10 @@ export async function discardDraft(draftId: string) {
   return run((c) => c.discardDraft(draftId).then(() => "Draft discarded"), ["/app/inbox"]);
 }
 
-export async function classifyReply(replyId: string, intent: string) {
+/** `done`: it needs no answer, so it stops waiting on the person. */
+export async function classifyReply(replyId: string, intent: string, done = false) {
   if (!REPLY_INTENTS.includes(intent as ReplyIntent)) return { ok: false, error: "Unknown intent" } as const;
-  return run((c) => c.classifyReply(replyId, intent as ReplyIntent).then(() => undefined), ["/app/inbox", "/app"]);
+  return run((c) => c.classifyReply(replyId, intent as ReplyIntent, done || undefined).then(() => (done ? "Marked as done" : undefined)), ["/app/inbox", "/app"]);
 }
 
 export async function moveStage(tableId: string, rowIds: string[], stage: string) {
@@ -384,7 +404,7 @@ export async function setSequenceRunning(sequenceId: string, running: boolean) {
 }
 
 export type EnrichBatchResult =
-  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; remaining: number; outOfCredits: boolean }
+  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; errors: number; remaining: number; outOfCredits: boolean }
   | { ok: false; error: string };
 
 /**
@@ -395,7 +415,7 @@ export async function enrichEmailsBatch(tableId: string, minScore?: number, limi
   try {
     const r = await (await meerko()).enrichRows(tableId, { limit, ...(minScore !== undefined ? { min_icp_score: minScore } : {}) });
     revalidatePath(`/app/leads/${tableId}`);
-    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
+    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, errors: r.errors, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
   } catch (err) {
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;
@@ -528,19 +548,43 @@ export async function manageBilling() {
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
 const MAX_CSV_ROWS = 10_000;
 
-/** A CSV with a header row becomes a new leads table; the browser then opens it. */
-export async function importCsv(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+/** `columns` when the file has no column we know as the email: the person picks it, and `guess` is the likely one. */
+export type ImportCsvResult = ActionResult & { columns?: string[]; guess?: number };
+
+/**
+ * A CSV with a header row becomes a new leads table; the browser then opens it. Without an email column nothing is
+ * saved until the form comes back with `emailColumn`: that column's position, or "none".
+ */
+export async function importCsv(_: ImportCsvResult | null, form: FormData): Promise<ImportCsvResult> {
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a CSV file" };
+  // A form with no file picked sends one with no name.
+  if (!(file instanceof File) || !file.name) return { ok: false, error: "Choose a CSV file" };
+  if (file.size === 0) return { ok: false, error: "That file is empty. Export it again, with a header row and one lead per row." };
   if (file.size > MAX_CSV_BYTES) return { ok: false, error: "That file is over 10 MB. Split it, or import it with the CLI." };
   let rows: Record<string, string>[];
+  let headers: string[] = [];
+  let columns: string[] = [];
+  const picked = String(form.get("emailColumn") ?? "");
   try {
-    rows = parseCsv(await file.text(), { columns: true, skip_empty_lines: true, trim: true, bom: true, relax_column_count: true });
+    const text = decodeText(new Uint8Array(await file.arrayBuffer()));
+    if (text.includes("\0")) return { ok: false, error: "That doesn't read as a CSV. Save the sheet as CSV and choose that file." };
+    let fullName = false;
+    const named = (found: string[]) => {
+      headers = found;
+      ({ columns, fullName } = mapColumns(found, [], /^\d+$/.test(picked) ? found[Number(picked)] : undefined));
+      return columns;
+    };
+    rows = parseCsv(text, { columns: named, delimiter: detectDelimiter(text), skip_empty_lines: true, trim: true, relax_column_count: true });
+    rows = splitNames(rows, fullName);
   } catch (err) {
     return { ok: false, error: `That doesn't read as a CSV: ${(err as Error).message}` };
   }
   if (rows.length === 0) return { ok: false, error: "The file has a header row but no rows under it" };
   if (rows.length > MAX_CSV_ROWS) return { ok: false, error: `That's ${rows.length.toLocaleString("en")} rows; import up to ${MAX_CSV_ROWS.toLocaleString("en")} at a time` };
+  if (!columns.includes("email") && picked !== "none") {
+    const guess = columns.findIndex((c) => rows.some((r) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r[c] ?? "")));
+    return { ok: false, error: "We couldn't tell which column has the emails. Nothing is saved yet.", columns: headers, guess: Math.max(0, guess) };
+  }
   const name = String(form.get("name") ?? "").trim() || file.name.replace(/\.csv$/i, "") || "Imported leads";
 
   let tableId: string;
@@ -600,16 +644,39 @@ const SKIP_LABELS: Record<string, string> = {
   suppressed: "who unsubscribed or bounced before",
   missing_vars: "missing a placeholder value",
   already_enrolled: "already in it",
+  duplicate: "with an address already in it",
 };
+
+/** One press adds up to this many people, 5,000 at a time. A bigger table takes another press. */
+const ENROLL_BATCHES = 10;
 
 /** Adds everyone in the sequence's table who can be emailed. Nothing sends until the sequence is started. */
 export async function enrollTable(sequenceId: string) {
   return run(async (c) => {
-    const r = await c.enrollRows(sequenceId, { limit: 5000 });
-    const skipped = Object.entries(r.skipped)
-      .filter(([, n]) => n > 0)
-      .map(([why, n]) => `${n} ${SKIP_LABELS[why] ?? why}`);
-    return `Added ${r.enrolled} ${r.enrolled === 1 ? "person" : "people"}${skipped.length ? ` · skipped ${skipped.join(", ")}` : ""}`;
+    const n = (x: number) => x.toLocaleString("en");
+    const count = (x: number) => `${n(x)} ${x === 1 ? "person" : "people"}`;
+    let r = await c.enrollRows(sequenceId, { limit: 5000 });
+    // Each answer counts the whole table, so the last one has the totals. Only these add up, or count who was in it before.
+    const already = r.skipped.already_enrolled ?? 0;
+    let added = r.enrolled;
+    const notices = { ...r.notices };
+    for (let i = 1; r.left > 0 && r.enrolled > 0 && i < ENROLL_BATCHES; i++) {
+      r = await c.enrollRows(sequenceId, { limit: 5000 });
+      added += r.enrolled;
+      for (const [k, v] of Object.entries(r.notices)) notices[k] = (notices[k] ?? 0) + v;
+    }
+    const skipped = Object.entries({ ...r.skipped, already_enrolled: already })
+      .filter(([, x]) => x > 0)
+      .map(([why, x]) => `${n(x)} ${SKIP_LABELS[why] ?? why}`);
+    const { in_other_sequence: other = 0, answered_before: answered = 0 } = notices;
+    return [
+      `Added ${count(added)}${skipped.length ? ` · skipped ${skipped.join(", ")}` : ""}.`,
+      r.left ? `${count(r.left)} left out: press again to add them.` : "",
+      other ? `${n(other)} of them ${other === 1 ? "is" : "are"} still in another sequence.` : "",
+      answered ? `${n(answered)} of them answered another sequence before.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }, [`/app/sequences/${sequenceId}`, "/app/sequences"]);
 }
 
@@ -689,7 +756,9 @@ export async function findLeads(_: FindLeadsResult | null, form: FormData): Prom
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;
   }
+  if (!result.tableId || result.inserted === 0) return { ok: false, error: "Nothing matched this search, so no leads were added. Try fewer filters." };
   revalidatePath("/app/leads");
   revalidatePath("/app", "layout");
-  redirect(`/app/leads/${result.tableId}`);
+  const why = new URLSearchParams({ asked: String(limit), added: String(result.inserted), ...(result.cappedByCredits ? { short: "credits" } : {}) });
+  redirect(`/app/leads/${result.tableId}${result.inserted < limit ? `?${why}` : ""}`);
 }

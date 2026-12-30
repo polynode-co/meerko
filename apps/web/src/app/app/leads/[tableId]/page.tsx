@@ -1,15 +1,16 @@
 import { ArrowDownWideNarrow } from "lucide-react";
 import Link from "next/link";
 import { STAGES, type Stage } from "@meerko/sdk";
+import { drawnFor } from "@/components/app/drawn-for";
 import { LeadsTable, type LeadColumn } from "@/components/app/leads-table";
 import { StageTabs } from "@/components/app/stage-tabs";
 import { TableHeader } from "@/components/app/table-header";
 import { Page } from "@/components/app/ui";
-import { focusRing } from "@/components/ui/button";
+import { focusRing, linkClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { AgentHint } from "@/components/ui/notice";
+import { AgentHint, Notice } from "@/components/ui/notice";
 import { Pagination } from "@/components/ui/table";
-import { load } from "@/lib/meerko";
+import { loadOrGone } from "@/lib/meerko";
 
 const PAGE = 50;
 // Shown inside the Name/Company/Email/Phone cells instead of as their own columns.
@@ -17,24 +18,27 @@ const MERGED = new Set(["first_name", "last_name", "title", "company", "domain",
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
 const INTERNAL = /(^|_)(urn|uuid)$/;
 
-export default async function TablePage({
+const counted = (n: number, thing: string) => `${n.toLocaleString("en")} ${thing}${n === 1 ? "" : "s"}`;
+
+export default drawnFor(async function TablePage({
   params,
   searchParams,
 }: {
   params: Promise<{ tableId: string }>;
-  searchParams: Promise<{ stage?: string; page?: string; sort?: string }>;
+  searchParams: Promise<{ stage?: string; page?: string; sort?: string; asked?: string; added?: string; short?: string }>;
 }) {
   const { tableId } = await params;
   const sp = await searchParams;
   const stage = STAGES.includes(sp.stage as Stage) ? (sp.stage as Stage) : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const [table, rows, pipeline, crm] = await load((c) =>
+  const [table, rows, pipeline, crm, sequences] = await loadOrGone((c) =>
     Promise.all([
       c.getTable(tableId),
       c.queryRows(tableId, { stage, limit: PAGE, offset: (page - 1) * PAGE }),
       c.pipeline(tableId),
       c.getCrm(),
+      c.listSequences(),
     ]),
   );
 
@@ -67,6 +71,10 @@ export default async function TablePage({
   const pageHref = (n: number) => `?${new URLSearchParams({ ...(stage ? { stage } : {}), ...(byFit ? { sort: "fit" } : {}), page: String(n) })}`;
   const sortHref = `?${new URLSearchParams({ ...(stage ? { stage } : {}), ...(byFit ? {} : { sort: "fit" }), page: String(page) })}`;
   const range = total ? `${(page - 1) * PAGE + 1}–${Math.min(page * PAGE, total)} of ${total.toLocaleString("en")}` : "No rows";
+  // A search that added fewer leads than asked for (`findLeads`) says so here, until the person moves on.
+  const [asked, added] = [Number(sp.asked), Number(sp.added)];
+  const fewer = added > 0 && added < asked;
+  const outOfCredits = sp.short === "credits";
   // Beside the tabs, or under the list on a phone.
   const summary = (className: string) => (
     <div className={`items-center gap-4 ${className}`}>
@@ -88,14 +96,28 @@ export default async function TablePage({
       <TableHeader
         tableId={tableId}
         name={table.name}
-        meta={`${table.rowCount.toLocaleString("en")} rows · ${table.columns.length} columns`}
+        meta={`${counted(table.rowCount, "row")} · ${counted(table.columns.length, "column")}`}
         rowCount={table.rowCount}
+        sequences={sequences.filter((s) => s.tableId === tableId).map((s) => s.name)}
         scored={scored}
         canFindEmails={keys.has("first_name") || keys.has("email")}
         canFindPhones={keys.has("linkedin_url") || keys.has("email")}
         crm={crm && keys.has("email") ? crm.provider : undefined}
         extraColumns={table.columns.filter((c) => !MERGED.has(c.key) && !c.prompt).map((c) => ({ key: c.key, name: c.name }))}
       />
+      {fewer && (
+        <Notice
+          action={
+            outOfCredits && (
+              <Link href="/app/workspace#billing" className={linkClass}>
+                Buy more credits
+              </Link>
+            )
+          }
+        >
+          {`Added ${added.toLocaleString("en")} of the ${asked.toLocaleString("en")} leads you asked for${outOfCredits ? ", because your credits ran out." : ". The search found no more."}`}
+        </Notice>
+      )}
       <div className="flex min-w-0 flex-col md:gap-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-md:block">
           <StageTabs
@@ -108,7 +130,8 @@ export default async function TablePage({
           {summary("hidden md:flex")}
         </div>
         <Card className="max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:border-t-0">
-          <LeadsTable tableId={tableId} columns={columns} rows={rows} fields={table.columns.map((c) => ({ key: c.key, name: c.name }))} />
+          {/* A new list starts with nothing selected, so nothing out of sight can be deleted. */}
+          <LeadsTable key={`${stage}/${page}/${byFit}`} tableId={tableId} columns={columns} rows={rows} fields={table.columns.map((c) => ({ key: c.key, name: c.name }))} />
         </Card>
         {summary("flex justify-between pt-3 md:hidden")}
       </div>
@@ -121,4 +144,4 @@ export default async function TablePage({
       {pages > 1 && <Pagination page={page} pages={pages} prev={page > 1 ? pageHref(page - 1) : undefined} next={page * PAGE < total ? pageHref(page + 1) : undefined} />}
     </Page>
   );
-}
+});

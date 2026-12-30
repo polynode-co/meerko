@@ -4,7 +4,8 @@ import { ChevronRight, Loader, Sparkles, Trash2 } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import type { Row } from "@meerko/sdk";
 import { isPlatformHost, siteHost, STAGES } from "@meerko/sdk/constants";
-import { deleteRows, moveStage, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, focusRing } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import { Chip, StageChip, StatusChip, type Status } from "@/components/ui/chip";
@@ -13,6 +14,8 @@ import { Toast } from "@/components/ui/toast";
 import { LeadPanel, type LeadField } from "./lead-panel";
 import { Outcome } from "@/components/ui/notice";
 import { ScoreRing } from "./score-ring";
+
+const { deleteRows, moveStage } = actions;
 
 export interface LeadColumn {
   key: string;
@@ -38,7 +41,9 @@ const none = <span className="text-kit-dim">—</span>;
 /** What's known about a lead's email: a chip, why it was skipped, or null when nothing has looked yet. */
 function emailStatus(data: Row["data"]): ReactNode {
   if (data.email_certainty === "missing_input") return <span className="text-[13px] text-kit-muted">no name or domain · skipped</span>;
-  const status = statusOf[str(data.email_verification) || str(data.email_certainty)] ?? (data.email ? "unverified" : undefined);
+  const known = statusOf[str(data.email_verification) || str(data.email_certainty)];
+  // With an address there, "not found" means nobody could check it.
+  const status = data.email && (!known || known === "not found") ? "unverified" : known;
   return status ? <StatusChip status={status} /> : null;
 }
 
@@ -218,7 +223,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
             end={
               confirming ? (
                 <>
-                  <span className="text-[13px] max-md:basis-full">Delete {selected.size} for good? Their sequences stop.</span>
+                  <span className="text-[13px] max-md:basis-full">Delete {selected.size.toLocaleString("en")} {selected.size === 1 ? "lead" : "leads"} for good? Their sequences stop.</span>
                   <Button variant="danger" size="sm" loading={pending} icon={<Trash2 aria-hidden />} onClick={() => act(() => deleteRows(tableId, [...selected]))}>
                     Delete
                   </Button>

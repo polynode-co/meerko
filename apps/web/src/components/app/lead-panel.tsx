@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Lead, Row } from "@meerko/sdk";
-import { getLead } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { focusRing } from "@/components/ui/button";
 import { capsLabel } from "@/components/ui/card";
 import { StageChip } from "@/components/ui/chip";
@@ -12,6 +12,8 @@ import { SidePanel } from "@/components/ui/dialog";
 import { Outcome } from "@/components/ui/notice";
 import { ScoreRing } from "./score-ring";
 import { Thread } from "./thread";
+
+const { getLead } = actions;
 
 export type LeadField = { key: string; name: string };
 

@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Command } from "commander";
 import { parse as parseCsv } from "csv-parse/sync";
+import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
 import {
   CONFIG_PATH,
   DEFAULT_API_URL,
@@ -244,6 +245,23 @@ workspaces
     console.log(json() ? JSON.stringify(ws, null, 2) : `Renamed to ${ws.name}.`);
   });
 
+/** A CSV's rows, read the way the dashboard's import does (@meerko/sdk/csv). `existing`: the table's column keys. */
+function readCsv(bytes: Uint8Array, existing: string[], opts: { emailColumn?: string; email: boolean }): Record<string, unknown>[] {
+  const text = decodeText(bytes);
+  let fullName = false;
+  const columns = (headers: string[]) => {
+    const list = headers.map((h) => `"${h}"`).join(", ");
+    if (opts.emailColumn !== undefined && !headers.includes(opts.emailColumn)) throw new Error(`No column "${opts.emailColumn}" in the file. It has: ${list}.`);
+    const mapped = mapColumns(headers, existing, opts.emailColumn);
+    if (opts.email && !mapped.columns.includes("email"))
+      throw new Error(`No email column found, so nothing was imported. The file has: ${list}. Say which one with --email-column, or use --no-email if it has none.`);
+    fullName = mapped.fullName;
+    return mapped.columns;
+  };
+  const rows: Record<string, unknown>[] = parseCsv(text, { columns, delimiter: detectDelimiter(text), skip_empty_lines: true, trim: true });
+  return splitNames(rows, fullName);
+}
+
 const tables = program.command("tables").description("manage prospect tables");
 
 tables
@@ -277,12 +295,13 @@ tables
 tables
   .command("import <tableId> <file>")
   .description("import rows from a CSV (with header row) or a JSON array file")
-  .action(async (tableId: string, file: string) => {
-    const content = readFileSync(file, "utf8");
-    const rows: Record<string, unknown>[] = file.toLowerCase().endsWith(".json")
-      ? JSON.parse(content)
-      : parseCsv(content, { columns: true, skip_empty_lines: true, trim: true, bom: true });
+  .option("-e, --email-column <column>", "the CSV column with the emails, when its name isn't a usual one")
+  .option("--no-email", "import a CSV that has no emails")
+  .action(async (tableId: string, file: string, opts: { emailColumn?: string; email: boolean }) => {
     const client = MeerkoClient.fromEnv();
+    const rows: Record<string, unknown>[] = file.toLowerCase().endsWith(".json")
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : readCsv(readFileSync(file), (await client.getTable(tableId)).columns.map((c) => c.key), opts);
     let inserted = 0;
     const added = new Set<string>();
     for (let i = 0; i < rows.length; i += 5000) {
@@ -354,8 +373,10 @@ tables
   .action(async (tableId: string, opts: { yes?: boolean }) => {
     const client = MeerkoClient.fromEnv();
     if (!opts.yes) {
-      const table = await client.getTable(tableId);
-      const answer = await ask(`Delete "${table.name}" and all its rows? Type the table name to confirm: `);
+      const [table, all] = await Promise.all([client.getTable(tableId), client.listSequences()]);
+      const names = all.filter((s) => s.tableId === tableId).map((s) => `"${s.name}"`);
+      const also = names.length ? ` and its ${names.length === 1 ? "sequence" : "sequences"} ${names.join(", ")}` : "";
+      const answer = await ask(`Delete "${table.name}" with all its rows${also}? Type the table name to confirm: `);
       if (answer !== table.name) throw new Error("Not deleted: the name didn't match.");
     }
     const res = await client.deleteTable(tableId);
@@ -428,6 +449,7 @@ program
     const res = await client.searchLeads(kind, { query, limit: Number(opts.limit), tableId: opts.table, tableName: opts.name });
     if (json()) return console.log(JSON.stringify(res, null, 2));
     locations(res.locations ?? []);
+    if (!res.tableId) return console.log(`No ${kind} match, so no table was made.`);
     console.log(
       `Saved ${res.inserted} of ${res.total} matching ${kind} to "${res.tableName}" (${res.tableId}).` +
         (res.creditsSpent ? ` ${res.creditsSpent} credits.` : "") +
@@ -658,7 +680,7 @@ seqs
   .command("enroll <sequenceId>")
   .description("enroll rows from the sequence's table (rows that are unsafe to email are skipped)")
   .option("-f, --filter <json>", "only rows matching this exact-match filter")
-  .option("-l, --limit <n>", "max rows")
+  .option("-l, --limit <n>", "how many people to add (default 1000, at most 5000)")
   .action(async (id: string, opts: { filter?: string; limit?: string }) => {
     const res = await MeerkoClient.fromEnv().enrollRows(id, {
       filter: opts.filter ? JSON.parse(opts.filter) : undefined,
@@ -667,6 +689,10 @@ seqs
     if (json()) return console.log(JSON.stringify(res));
     const skipped = Object.entries(res.skipped).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`);
     console.log(`Enrolled ${res.enrolled}.` + (skipped.length ? ` Skipped: ${skipped.join(", ")}.` : ""));
+    const { in_other_sequence: other = 0, answered_before: answered = 0 } = res.notices ?? {};
+    if (other) console.log(`Note: ${other} of them ${other === 1 ? "is" : "are"} still in another sequence.`);
+    if (answered) console.log(`Note: ${answered} of them answered another sequence before.`);
+    if (res.left) console.log(`${res.left} more can be added. Run it again to continue.`);
   });
 
 seqs
@@ -685,7 +711,7 @@ seqs
   .option("-n, --limit <n>", "how many", "20")
   .action(async (id: string | undefined, opts: { limit: string }) => {
     const client = MeerkoClient.fromEnv();
-    const list = await client.listPendingEmails({ sequenceId: id, limit: Number(opts.limit) });
+    const { emails: list, total, as_of } = await client.pendingEmails({ sequenceId: id, limit: Number(opts.limit) });
     if (json()) return console.log(JSON.stringify(list, null, 2));
     if (list.length === 0) {
       const mode = await client.getSendingMode();
@@ -696,15 +722,18 @@ seqs
       console.log(`  Subject: ${e.subject}`);
       console.log(e.body.split("\n").map((l) => `    ${l}`).join("\n"));
     }
+    console.log(`\n${list.length} of ${total} waiting.${id && as_of ? ` Approve all ${total}: \`meerko seq approve ${id} --as-of ${as_of} --total ${total}\`` : ""}`);
   });
 
 seqs
   .command("approve [sequenceId]")
   .description("approve the next email of every lead waiting in a sequence, or of the leads given with --lead")
   .option("-l, --lead <enrollmentId...>", "only these leads (ids from `meerko seq pending`)")
-  .action(async (id: string | undefined, opts: { lead?: string[] }) => {
+  .option("--as-of <time>", "only what was already waiting then (`meerko seq pending` prints it)")
+  .option("--total <n>", "approve at most this many")
+  .action(async (id: string | undefined, opts: { lead?: string[]; asOf?: string; total?: string }) => {
     if (!id && !opts.lead?.length) throw new Error("Pass a sequence id, or --lead <enrollmentId...>");
-    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead });
+    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead, asOf: opts.asOf, total: opts.total === undefined ? undefined : Number(opts.total) });
     console.log(`Approved ${res.approved} ${res.approved === 1 ? "email" : "emails"}. Each goes when it's due.`);
   });
 
@@ -747,7 +776,7 @@ seqs
   .action(async (id: string) => {
     const s = await MeerkoClient.fromEnv().sequenceStats(id);
     if (json()) return console.log(JSON.stringify(s, null, 2));
-    console.log(`${s.name} (${s.status}): ${s.enrolled} enrolled, ${s.emailsSent} emails sent, ${s.replyRate}% replied`);
+    console.log(`${s.name} (${(s.activity ?? s.status).replaceAll("_", " ")}): ${s.enrolled} enrolled, ${s.emailsSent} emails sent${s.emailsSent ? `, ${s.replyRate}% replied` : ""}`);
     console.table(s.states);
   });
 
@@ -761,7 +790,7 @@ seqs
     console.table(
       p.mailboxes.map((m) => ({
         email: m.email,
-        status: m.status === "active" ? (m.rampDay ? `ramping, day ${m.rampDay}/21` : "ready") : "reconnect",
+        status: m.status === "active" ? (m.held ? "paused by Meerko" : m.rampDay ? `ramping, day ${m.rampDay}/21` : "ready") : "reconnect",
         today: `${m.sentToday}/${m.effectiveLimit}`,
         leads: m.leads,
       })),
@@ -776,13 +805,17 @@ replies
   .option("-s, --sequence <id>", "only this sequence")
   .option("-i, --intent <intent>", `only this intent (${REPLY_INTENTS.join(", ")})`)
   .option("-a, --all", "include classified replies, out-of-office, bounces and unsubscribes")
+  .option("-n, --needs-you", "what waits on you: classified or not, until it's answered or marked handled")
+  .option("-b, --before <replyId>", "only replies older than this one, to page back")
   .option("-l, --limit <n>", "max replies", "25")
-  .action(async (opts: { sequence?: string; intent?: string; all?: boolean; limit: string }) => {
+  .action(async (opts: { sequence?: string; intent?: string; all?: boolean; needsYou?: boolean; before?: string; limit: string }) => {
     const list = await MeerkoClient.fromEnv().listReplies({
       sequenceId: opts.sequence,
       intent: opts.intent,
       unclassified: opts.all ? false : undefined,
       includeAutomatic: opts.all,
+      needsYou: opts.needsYou,
+      before: opts.before,
       limit: Number(opts.limit),
     });
     if (json()) return console.log(JSON.stringify(list, null, 2));
@@ -796,7 +829,7 @@ replies
 replies
   .command("classify <replyId> <intent>")
   .description(`set a reply's intent: ${REPLY_INTENTS.join(" | ")}`)
-  .option("--done", "also mark it handled")
+  .option("--done", "also mark it handled: it needs no answer")
   .action(async (id: string, intent: string, opts: { done?: boolean }) => {
     if (!REPLY_INTENTS.includes(intent as ReplyIntent)) throw new Error(`intent must be one of: ${REPLY_INTENTS.join(", ")}`);
     const r = await MeerkoClient.fromEnv().classifyReply(id, intent as ReplyIntent, opts.done);

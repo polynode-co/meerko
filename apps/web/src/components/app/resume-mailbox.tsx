@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { resumeMailbox } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/notice";
+
+const { resumeMailbox } = actions;
 
 /** Lifts the hold Meerko put on a mailbox (too many bounces or spam rejections), after a confirmation dialog. */
 export function ResumeMailbox({ mailboxId, email }: { mailboxId: string; email: string }) {

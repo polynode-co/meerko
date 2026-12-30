@@ -21,6 +21,7 @@ export function TableHeader({
   name,
   meta,
   rowCount,
+  sequences,
   scored,
   canFindEmails,
   canFindPhones,
@@ -31,6 +32,8 @@ export function TableHeader({
   name: string;
   meta: string;
   rowCount: number;
+  /** The names of the sequences that go with the table. */
+  sequences: string[];
   scored: boolean;
   canFindEmails: boolean;
   canFindPhones: boolean;
@@ -57,7 +60,7 @@ export function TableHeader({
     menu.current?.querySelector("button")?.focus();
   };
   const confirm = deleting === "ask" && (
-    <DeleteTable tableId={tableId} rowCount={rowCount} refused={!!refused} onError={setRefused} onCancel={cancel} />
+    <DeleteTable tableId={tableId} rowCount={rowCount} sequences={sequences} refused={!!refused} onError={setRefused} onCancel={cancel} />
   );
   const newSequence = (className = "") => (
     <ButtonLink href={`/app/sequences/new?table=${tableId}`} variant="primary" marked full={!!className} icon={<Send aria-hidden />} className={className}>

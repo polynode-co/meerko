@@ -92,7 +92,7 @@ export const CAPABILITIES: Capability[] = [
     id: "switch-workspace",
     summary: "Move a session or app connection to another of your workspaces",
     routes: ["switchWorkspace"],
-    web: yes(action("switchWorkspace")),
+    web: yes(action("switchWorkspace"), action("returnToWorkspace")),
     mcp: yes("manage_workspace"),
     cli: yes("workspaces use"),
     api: KEY,

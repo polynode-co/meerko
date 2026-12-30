@@ -42,6 +42,7 @@ export * from "./sending/ramp.ts";
 export * from "./sending/mailbox-hold.ts";
 export * from "./mail/domain-health.ts";
 export * from "./mail/system-mail.ts";
+export * as emailLayout from "./mail/email-layout.ts";
 export * from "./billing.ts";
 export * from "./routines/cadence.ts";
 export * from "./routines/http.ts";

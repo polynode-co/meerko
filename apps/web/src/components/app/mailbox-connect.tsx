@@ -3,7 +3,7 @@
 import { Mail, Plus } from "lucide-react";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { MAIL_PROVIDERS, type MailProviderId } from "@meerko/sdk/constants";
-import { connectGmail, connectMailbox, connectOutlook } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, focusRing } from "@/components/ui/button";
 import { IconTile } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
@@ -11,6 +11,8 @@ import { hintClass, Select, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Toast } from "@/components/ui/toast";
 import { site } from "@/lib/site";
+
+const { connectGmail, connectMailbox, connectOutlook } = actions;
 
 const link = `rounded-sm font-medium text-kit-text underline-offset-2 hover:underline ${focusRing}`;
 const quietLink = `rounded-sm text-kit-muted underline-offset-2 hover:text-kit-text hover:underline ${focusRing}`;
@@ -75,7 +77,6 @@ const providerSteps: Record<Exclude<MailProviderId, "gmail" | "outlook">, React.
   other: [
     <>Use your provider&apos;s IMAP and SMTP servers. TLS only: IMAP on 993, SMTP on 465 or 587</>,
     <>Make sure IMAP is on, and use an app password if your provider offers them</>,
-    <>Outlook and Microsoft 365 sign in with Microsoft instead: pick Outlook above</>,
   ],
 };
 
@@ -102,6 +103,7 @@ export function ConnectForm({
   oauth,
   outlook,
   initialEmail,
+  outlookIsBehind = false,
   initialProvider = "gmail",
   onCancel,
   onDone,
@@ -109,6 +111,8 @@ export function ConnectForm({
   oauth: boolean;
   outlook: boolean;
   initialEmail?: string;
+  /** Outlook is an option on the page this opened over, not a tab here. */
+  outlookIsBehind?: boolean;
   initialProvider?: MailProviderId;
   onCancel: () => void;
   onDone: (message?: string) => void;
@@ -187,7 +191,16 @@ export function ConnectForm({
                       <>Copy the 16-letter password (spaces don&apos;t matter)</>,
                       <>Paste it below. Google emails you a security alert: that&apos;s expected</>,
                     ]
-                  : providerSteps[provider]}
+                  : [
+                      ...providerSteps[provider],
+                      ...(provider !== "other"
+                        ? []
+                        : outlook
+                          ? [<>Outlook and Microsoft 365 sign in with Microsoft instead: pick Outlook above</>]
+                          : outlookIsBehind
+                            ? [<>Outlook and Microsoft 365 sign in with Microsoft instead: press Cancel, then pick Outlook</>]
+                            : []),
+                    ]}
               </Steps>
 
               <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2">

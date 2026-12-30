@@ -2,12 +2,14 @@
 
 import { UserPlus } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { addLead } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { capsLabel } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { Outcome } from "@/components/ui/notice";
+
+const { addLead } = actions;
 
 interface Target {
   /** Without it, the lead goes into a new "My leads" table. */

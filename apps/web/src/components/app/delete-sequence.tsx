@@ -2,8 +2,10 @@
 
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { deleteSequence } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, IconButton } from "@/components/ui/button";
+
+const { deleteSequence } = actions;
 
 /**
  * Deletes the sequence after an inline confirmation (no browser dialog). Refused while it is sending.

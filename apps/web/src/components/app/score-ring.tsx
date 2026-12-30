@@ -66,7 +66,7 @@ export function ScoreRing({ fit, size = 32 }: { fit: IcpFit | undefined; size?: 
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   if (!fit || fit.score === null)
     return (
-      <span className="grid place-items-center font-label text-[13px] text-kit-dim" style={{ width: size, height: size }} title="Set an ideal customer in Connections to score leads">
+      <span className="grid place-items-center font-label text-[13px] text-kit-dim" style={{ width: size, height: size }} title="Set an ideal customer in Settings to score leads">
         –
       </span>
     );

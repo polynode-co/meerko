@@ -110,12 +110,14 @@ async function approveEmails(c: MeerkoClient, args: Args): Promise<Form | null> 
     return { lines: [`Send this reply to ${short(draft.to)} now?`, `"${short(body, 300)}"`], facts: [draftId, draft.to, body] };
   }
   if (!ids.length && !sequenceId) return null;
-  const [listed, stats] = await Promise.all([c.listPendingEmails({ sequenceId, limit: PENDING_LIMIT }), sequenceId ? c.sequenceStats(sequenceId) : null]);
+  const [page, stats] = await Promise.all([c.pendingEmails({ sequenceId, limit: PENDING_LIMIT, asOf: str(args.as_of) }), sequenceId ? c.sequenceStats(sequenceId) : null]);
+  const listed = page.emails;
   const emails = ids.length ? listed.filter((e) => ids.includes(e.enrollment_id)) : listed;
-  // The list stops at 200, and leaves out paused sequences and workspaces that send on their own, whose emails can be
-  // approved all the same. Then the form says the most it can be.
-  const exact = ids.length ? emails.length === ids.length : listed.length > 0 && listed.length < PENDING_LIMIT;
-  const most = exact ? emails.length : Math.min(ids.length || Infinity, stats?.remaining ?? Infinity);
+  // The list stops at 200 (its total doesn't), and leaves out paused sequences and workspaces that send on their own,
+  // whose emails can be approved all the same. Then the form says the most it can be.
+  const exact = ids.length ? emails.length === ids.length : page.total > 0;
+  const cap = typeof args.total === "number" ? args.total : Infinity;
+  const most = exact ? (ids.length ? emails.length : Math.min(page.total, cap)) : Math.min(ids.length || Infinity, stats?.remaining ?? Infinity);
   if (most === 0) return null;
   const names = stats ? [stats.name] : [...new Set(emails.map((e) => e.sequence_name))];
   return {
@@ -149,7 +151,7 @@ async function deleteData(c: MeerkoClient, args: Args): Promise<Form | null> {
   const [tableId, sequenceId, draftId] = [str(args.table_id), str(args.sequence_id), str(args.draft_id)];
   const stillSending = (names: string[]) => new Error(`Pause ${names.map((n) => `"${n}"`).join(", ")} first: still sending.`);
   if (args.kind === "table" && tableId) {
-    // The table's own rowCount doesn't go down when rows are deleted; the pipeline counts the rows there are.
+    // The pipeline counts the rows there are now, whatever the API's version.
     const [table, { total }, all] = await Promise.all([c.getTable(tableId), c.pipeline(tableId), c.listSequences()]);
     const sequences = all.filter((s) => s.tableId === tableId);
     const active = sequences.filter((s) => s.status === "active");

@@ -98,13 +98,14 @@ export async function searchLeads(
       : await icypeas.findCompanies(query, limit).then((r) => ({ total: r.total, rows: r.leads.map(companyToRow) }));
 
   const deadDomains = checkDomain ? await setAsideDeadDomains(rows.rows, checkDomain) : 0;
-  const table = existing ?? (await createTable(db, workspaceId, { name: input.tableName ?? `${input.kind} search` }));
-  const { inserted, addedColumns } = await insertRows(db, workspaceId, table.id, rows.rows);
+  // A search that found nobody has nothing to put in a new table, so it makes none.
+  const table = existing ?? (rows.rows.length ? await createTable(db, workspaceId, { name: input.tableName ?? `${input.kind} search` }) : null);
+  const { inserted, addedColumns } = table ? await insertRows(db, workspaceId, table.id, rows.rows) : { inserted: 0, addedColumns: [] };
   const creditsSpent = policy.enabled ? inserted * SEARCH_RESULT_CREDITS : 0;
-  if (creditsSpent > 0) await db.transaction((tx) => chargeCredits(tx, workspaceId, creditsSpent, `search:${input.kind}`, table.id));
+  if (table && creditsSpent > 0) await db.transaction((tx) => chargeCredits(tx, workspaceId, creditsSpent, `search:${input.kind}`, table.id));
   return {
-    tableId: table.id,
-    tableName: table.name,
+    tableId: table?.id ?? null,
+    tableName: table?.name ?? null,
     total: rows.total,
     /** Leads the provider sent back, before they were saved. */
     returned: rows.rows.length,

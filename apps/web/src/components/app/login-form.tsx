@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowRight, Gift, Mail, MailCheck, Ticket, TriangleAlert } from "lucide-react";
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { login } from "@/app/app/actions";
 import { requestEmailLink } from "@/app/login/actions";
+import { orLost } from "@/components/app/act";
 import { AuthSplit } from "@/components/app/auth-shell";
 import { SiteChip } from "@/components/app/site-badge";
 import { BrandLogo } from "@/components/ui/brand";
@@ -13,9 +14,19 @@ import { StepHeading } from "@/components/ui/heading";
 import { Callout } from "@/components/ui/notice";
 import { siteName } from "@/lib/site-hint";
 
+const askForLink = orLost(requestEmailLink);
+const signIn = orLost(login);
+
+/** A form's `action` empties its fields after every answer, a refusal too. Sent this way, what was typed stays. */
+const keepFields = (send: (data: FormData) => void) => (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  const data = new FormData(e.currentTarget);
+  startTransition(() => send(data));
+};
+
 /** "Email me a link", then "check your inbox". The API sends the link (MEERKO_SMTP_URL). */
 function EmailLinkForm({ primary, next, attribution }: { primary: boolean; next?: string | null; attribution: Record<string, string> }) {
-  const [state, action, pending] = useActionState(requestEmailLink, null);
+  const [state, action, pending] = useActionState(askForLink, null);
   if (state && "sent" in state) {
     return (
       <div role="status">
@@ -26,7 +37,7 @@ function EmailLinkForm({ primary, next, attribution }: { primary: boolean; next?
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onSubmit={keepFields(action)} className="flex flex-col gap-3">
       {next && <input type="hidden" name="next" value={next} />}
       {Object.entries(attribution).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
@@ -61,9 +72,9 @@ export function LoginForm({
   /** The website typed into the landing hero: the page greets them with its name and icon. */
   site?: string | null;
 }) {
-  const [state, action, pending] = useActionState(login, null);
+  const [state, action, pending] = useActionState(signIn, null);
   const error = state && !state.ok ? state.error : notice;
-  const signIn = !!googleUrl || emailLinks;
+  const canSignIn = !!googleUrl || emailLinks;
 
   return (
     <AuthSplit
@@ -104,7 +115,7 @@ export function LoginForm({
         </p>
       )}
 
-      {signIn ? (
+      {canSignIn ? (
         <>
           {googleUrl && (
             // A full navigation, not a client-side Link: the API redirects on to Google.
@@ -132,7 +143,7 @@ export function LoginForm({
           )}
         </>
       ) : (
-        <form action={action} className="flex flex-col gap-3">
+        <form action={action} onSubmit={keepFields(action)} className="flex flex-col gap-3">
           {next && <input type="hidden" name="next" value={next} />}
           <TextInput label="API key" name="key" type="password" autoComplete="off" required placeholder="mk_…" />
           <Button type="submit" variant="primary" marked full loading={pending} trailing={<ArrowRight aria-hidden />}>

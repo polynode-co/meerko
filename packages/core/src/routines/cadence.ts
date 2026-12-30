@@ -93,10 +93,22 @@ export function nextDueAfter(cadence: RoutineCadence, now: number): number | nul
   return dueInstants(cadence, now, now + 8 * DAY_MS)[0] ?? null;
 }
 
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const daysKey = (cadence: RoutineCadence) => cadence.days.join(",");
+const atTime = (cadence: RoutineCadence) => `at ${cadence.time} (${cadence.timezone})`;
+
 /** "Weekdays at 09:00 (Europe/Madrid)", for lists and the AI. */
 export function describeCadence(cadence: RoutineCadence): string {
-  const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const key = cadence.days.join(",");
-  const days = key === "1,2,3,4,5,6,7" ? "Every day" : key === "1,2,3,4,5" ? "Weekdays" : cadence.days.map((d) => names[d - 1]).join(", ");
-  return `${days} at ${cadence.time} (${cadence.timezone})`;
+  const key = daysKey(cadence);
+  const days = key === "1,2,3,4,5,6,7" ? "Every day" : key === "1,2,3,4,5" ? "Weekdays" : cadence.days.map((d) => DAY_NAMES[d - 1]).join(", ");
+  return `${days} ${atTime(cadence)}`;
+}
+
+/** The same in the middle of a sentence: "on Mon and Tue at 09:00 (Europe/Madrid)". */
+export function describeCadenceInSentence(cadence: RoutineCadence): string {
+  const key = daysKey(cadence);
+  const names = cadence.days.map((d) => DAY_NAMES[d - 1]);
+  const days =
+    key === "1,2,3,4,5,6,7" ? "every day" : key === "1,2,3,4,5" ? "on weekdays" : `on ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}`;
+  return `${days} ${atTime(cadence)}`;
 }

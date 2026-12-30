@@ -2,11 +2,14 @@
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState, useTransition } from "react";
-import { createTable, deleteTable, renameTable } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, IconButton, type ButtonVariant } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { errorClass, TextInput } from "@/components/ui/field";
 import { Outcome } from "@/components/ui/notice";
+import { deleteQuestion } from "@/lib/delete-question";
+
+const { createTable, deleteTable, renameTable } = actions;
 
 /** "New table": a name, then the browser opens the empty table to add leads to. */
 export function NewTable({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {
@@ -50,10 +53,10 @@ function NewTableDialog({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * Rename and delete for one table in the list. Both ask inline (no browser dialog); delete says how many leads go
- * with it, and is refused while a sequence is sending to the table. `data-editing` tells the row to make room.
+ * Rename and delete for one table in the list. Both ask inline (no browser dialog); delete says which leads and
+ * sequences go with it, and is refused while a sequence is sending to the table. `data-editing` tells the row to make room.
  */
-export function TableRowActions({ tableId, name, rowCount }: { tableId: string; name: string; rowCount: number }) {
+export function TableRowActions({ tableId, name, rowCount, sequences }: { tableId: string; name: string; rowCount: number; sequences: string[] }) {
   const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
   // Which question was just closed: its button gets the focus back.
   const [closed, setClosed] = useState<"rename" | "delete">();
@@ -100,8 +103,8 @@ export function TableRowActions({ tableId, name, rowCount }: { tableId: string; 
   if (mode === "delete") {
     return (
       <span data-editing onKeyDown={onKeyDown} className="flex flex-wrap items-center justify-end gap-2">
-        <span role={error ? "alert" : undefined} className={error ? errorClass : "text-[13px] text-kit-muted"}>
-          {error ?? `Delete it and its ${rowCount.toLocaleString("en")} ${rowCount === 1 ? "lead" : "leads"}?`}
+        <span role={error ? "alert" : undefined} className={`min-w-0 break-words ${error ? errorClass : "text-[13px] text-kit-muted"}`}>
+          {error ?? deleteQuestion("it", rowCount, sequences)}
         </span>
         <Button
           variant="danger"

@@ -3,6 +3,6 @@
   "tasks": {
     "dev": { "cache": false, "persistent": true },
     "typecheck": {},
-    "test": {}
+    "test": { "cache": false, "env": ["DATABASE_URL"] }
   }
 }

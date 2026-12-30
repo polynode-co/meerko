@@ -2,10 +2,12 @@
 
 import { Mail, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
-import { disconnectMailbox } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/notice";
+
+const { disconnectMailbox } = actions;
 
 /** Removes a mailbox after a confirmation dialog. Refused while it's a sequence's only sender. */
 export function DisconnectMailbox({ mailboxId, email, limit }: { mailboxId: string; email: string; /** Shown beside the address, e.g. "40/day". */ limit?: string }) {

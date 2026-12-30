@@ -1,5 +1,6 @@
 import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { NextStep } from "@/components/app/next-step";
 import { SequenceStatusChip } from "@/components/app/outreach-chips";
 import { Page } from "@/components/app/ui";
@@ -11,20 +12,25 @@ import { AgentHint } from "@/components/ui/notice";
 import { rowClass, thText } from "@/components/ui/table";
 import { load } from "@/lib/meerko";
 
-const cols = "grid grid-cols-[minmax(160px,1fr)_126px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
+const cols = "grid grid-cols-[minmax(160px,1fr)_150px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
 
-export default async function SequencesPage() {
+export default drawnFor(async function SequencesPage() {
   const [sequences, onboarding] = await load((c) => Promise.all([c.listSequences(), c.getOnboarding()]));
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
-  const count = (status: string) => stats.filter((s) => s.status === status).length;
+  const activity = (s: (typeof stats)[number]) => s.activity ?? (s.status === "active" ? "sending" : s.status);
+  const count = (...is: string[]) => stats.filter((s) => is.includes(activity(s))).length;
   const meta = [
     `${stats.length} ${stats.length === 1 ? "sequence" : "sequences"}`,
-    count("active") && `${count("active")} sending`,
+    count("sending") && `${count("sending")} sending`,
+    count("waiting_approval") && `${count("waiting_approval")} ${count("waiting_approval") === 1 ? "needs" : "need"} approval`,
+    count("mailbox_paused", "mailbox_lost") && `${count("mailbox_paused", "mailbox_lost")} stopped`,
     count("paused") && `${count("paused")} paused`,
     count("draft") && `${count("draft")} ${count("draft") === 1 ? "draft" : "drafts"}`,
   ]
     .filter(Boolean)
     .join(" · ");
+  // An API from before `replied` only has the state, which also counts answers to other sequences.
+  const replied = (s: (typeof stats)[number]) => s.replied ?? s.states.replied ?? 0;
   const n = (x: number) => x.toLocaleString("en");
   return (
     <Page>
@@ -79,16 +85,20 @@ export default async function SequencesPage() {
                   {s.name}
                 </span>
                 <span className="px-2">
-                  <SequenceStatusChip status={s.status} />
+                  <SequenceStatusChip status={activity(s)} />
                 </span>
                 <span className="px-2 tabular-nums">{n(s.enrolled)}</span>
                 <span className="px-2 tabular-nums">{n(s.emailsSent)}</span>
-                <span className="px-2 tabular-nums">{n(s.states.replied ?? 0)}</span>
+                <span className="px-2 tabular-nums">{n(replied(s))}</span>
                 <span className="flex items-center gap-3 px-2">
-                  <span className={`w-11 tabular-nums ${s.replyRate ? "font-semibold" : "text-kit-muted"}`}>{s.replyRate}%</span>
-                  <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-kit-soft">
-                    <span className="block h-full rounded-full bg-kit-black" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
-                  </span>
+                  {s.emailsSent > 0 && (
+                    <>
+                      <span className={`w-11 tabular-nums ${s.replyRate ? "font-semibold" : "text-kit-muted"}`}>{s.replyRate}%</span>
+                      <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-kit-soft">
+                        <span className="block h-full rounded-full bg-kit-black" style={{ width: `${Math.min(100, s.replyRate * 6)}%` }} />
+                      </span>
+                    </>
+                  )}
                 </span>
               </Link>
             ))}
@@ -103,11 +113,11 @@ export default async function SequencesPage() {
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="text-[15px] font-semibold break-words text-kit-text">{s.name}</span>
                     <span className="flex flex-wrap items-center gap-2.5">
-                      <SequenceStatusChip status={s.status} />
-                      {s.replyRate}% reply rate
+                      <SequenceStatusChip status={activity(s)} />
+                      {s.emailsSent > 0 && `${s.replyRate}% reply rate`}
                     </span>
                     <span className="text-[13px]">
-                      {n(s.enrolled)} enrolled · {n(s.emailsSent)} sent · {n(s.states.replied ?? 0)} replied
+                      {n(s.enrolled)} enrolled · {n(s.emailsSent)} sent · {n(replied(s))} replied
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 shrink-0" />
@@ -119,4 +129,4 @@ export default async function SequencesPage() {
       )}
     </Page>
   );
-}
+});

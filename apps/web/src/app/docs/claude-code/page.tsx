@@ -77,7 +77,7 @@ export default function Page() {
           the sign-in and renews it on its own.
         </p>
         <p>
-          The app then shows up under <L href="/app/settings">Connections → Connected apps</L>, where you can disconnect it at any time.
+          The app then shows up under <L href="/app/settings#agent">Connections → Your agent</L>, where you can disconnect it at any time.
         </p>
       </Step>
 
@@ -115,7 +115,7 @@ export default function Page() {
         </li>
         <li>
           To sign out, choose <strong className={strong}>Clear authentication</strong> for <C>meerko</C> in <C>/mcp</C>, or disconnect
-          Claude Code in Connections.
+          Claude Code in Connections, under Your agent.
         </li>
         <li>
           To remove it: <C>claude mcp remove meerko</C>, or <C>claude plugin uninstall {CLAUDE_PLUGIN_ID}</C> for the plugin.

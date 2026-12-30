@@ -1,5 +1,6 @@
 import { Plug } from "lucide-react";
 import Link from "next/link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { AddLead } from "@/components/app/add-lead";
 import { ImportCsv } from "@/components/app/import-csv";
 import { SequenceForm } from "@/components/app/sequence-form";
@@ -12,7 +13,7 @@ import { load } from "@/lib/meerko";
 
 // The form renders its own header, since its save button sits there.
 
-export default async function NewSequencePage({ searchParams }: { searchParams: Promise<{ table?: string }> }) {
+export default drawnFor(async function NewSequencePage({ searchParams }: { searchParams: Promise<{ table?: string }> }) {
   const { table } = await searchParams;
   const [tables, mailboxes] = await load((c) => Promise.all([c.listTables(), c.listMailboxes()]));
   return (
@@ -38,7 +39,7 @@ export default async function NewSequencePage({ searchParams }: { searchParams: 
               </ButtonLink>
             }
           >
-            Sequences send from your own Gmail or Google Workspace inbox.
+            Sequences send from your own inbox: Gmail, Outlook or any other mailbox with IMAP.
           </EmptyState>
         </Card>
       ) : tables.length === 0 ? (
@@ -65,4 +66,4 @@ export default async function NewSequencePage({ searchParams }: { searchParams: 
       )}
     </Page>
   );
-}
+});

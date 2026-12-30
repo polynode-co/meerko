@@ -16,6 +16,8 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "m
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, replace() {}, refresh() {} }), usePathname: () => "/", redirect: vi.fn() }));
 vi.mock("@/app/app/actions", () => ({}));
 vi.mock("@/app/onboarding/actions", () => ({ snapshot: vi.fn(), saveAnswers: vi.fn(), saveSellsTo: vi.fn(), approveAndStart: vi.fn(), connectGmailHere: vi.fn(), connectOutlookHere: vi.fn() }));
+// Reads the signed-in workspace from the API.
+vi.mock("@/components/app/drawn-for", () => ({ drawnFor: <T,>(page: T) => page }));
 // Async, which a client render can't do. Its one listing link is ListingLink, like the rest.
 vi.mock("@/components/site/header", () => ({ SiteHeader: () => null }));
 
@@ -27,7 +29,7 @@ const onboarding = {
   done_count: 0,
   milestones: { icp_set: true, ai_client_connected: false, leads_found: false, mailbox_connected: false, sequence_started: false },
 } as unknown as Onboarding;
-const snap: Snapshot = { onboarding, app: null, leads: null, sequence: null, mailbox: null };
+const snap: Snapshot = { onboarding, app: null, leads: null, sequence: null, started: false, mailbox: null };
 
 let root: Root;
 const hrefs = () => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")!);

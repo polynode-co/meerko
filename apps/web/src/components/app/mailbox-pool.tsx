@@ -3,7 +3,7 @@
 import { Check, CircleCheck, CirclePause, Globe, Mail, RefreshCw, Settings2, TrendingUp, TriangleAlert, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { DomainHealth, Mailbox, MailboxAssignment, SequencePool } from "@meerko/sdk";
-import { updatePool } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { BrandLogo } from "@/components/ui/brand";
 import { Button, focusRing } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { checkClass } from "@/components/ui/choice";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { labelClass } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+
+const { updatePool } = actions;
 
 const domainOf = (email: string) => email.split("@")[1]!;
 
@@ -25,7 +27,7 @@ function MailboxChip({ status, rampDay, held }: { status: "active" | "error"; ra
   if (held)
     return (
       <Chip tone="danger" icon={CirclePause}>
-        paused · see Settings
+        paused · see Connections
       </Chip>
     );
   if (rampDay)

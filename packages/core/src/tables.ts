@@ -1,16 +1,22 @@
-import { and, dataTables, desc, enrollments, eq, inArray, messages, sequences, sql, tableRows, type ColumnDef, type Db, type Stage } from "@meerko/db";
+import { and, dataTables, desc, enrollments, eq, getTableColumns, inArray, messages, sequences, sql, tableRows, type ColumnDef, type Db, type Stage } from "@meerko/db";
 import { coerceRow, inferNewColumns, normalizeRow, toColumnKey } from "./columns.ts";
 import { renderTemplate } from "./template.ts";
 
 export class NotFoundError extends Error {}
 
+/** A table as every surface shows it: `rowCount` is the rows it has now (the stored one only ever grows). */
+const tableFields = {
+  ...getTableColumns(dataTables),
+  rowCount: sql<number>`(select count(*)::int from table_rows r where r.table_id = "data_tables"."id")`,
+};
+
 export async function listTables(db: Db, workspaceId: string) {
-  return db.select().from(dataTables).where(eq(dataTables.workspaceId, workspaceId)).orderBy(desc(dataTables.createdAt));
+  return db.select(tableFields).from(dataTables).where(eq(dataTables.workspaceId, workspaceId)).orderBy(desc(dataTables.createdAt));
 }
 
 export async function getTable(db: Db, workspaceId: string, tableId: string) {
   const [table] = await db
-    .select()
+    .select(tableFields)
     .from(dataTables)
     .where(and(eq(dataTables.workspaceId, workspaceId), eq(dataTables.id, tableId)));
   if (!table) throw new NotFoundError(`Table ${tableId} not found`);
@@ -32,7 +38,7 @@ export async function renameTable(db: Db, workspaceId: string, tableId: string, 
     .update(dataTables)
     .set({ name: name.trim() })
     .where(and(eq(dataTables.workspaceId, workspaceId), eq(dataTables.id, tableId)))
-    .returning();
+    .returning(tableFields);
   if (!table) throw new NotFoundError(`Table ${tableId} not found`);
   return table;
 }
@@ -101,7 +107,7 @@ export async function addColumn(db: Db, workspaceId: string, tableId: string, co
     .update(dataTables)
     .set({ columns })
     .where(eq(dataTables.id, tableId))
-    .returning();
+    .returning(tableFields);
   return updated!;
 }
 

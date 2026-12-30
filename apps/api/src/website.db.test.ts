@@ -45,15 +45,19 @@ describe.skipIf(!process.env.DATABASE_URL)("reading a website for the first-cust
 
   // Last to read: it uses up the workspace's hour.
   it("lets a first session's burst through, then says how many more reads and when", async () => {
-    const burst = await Promise.all(Array.from({ length: 125 }, (_, i) => read(`lead-${i}.example`)));
-    expect(burst.slice(0, 80).every((r) => r.status === 200)).toBe(true);
-    const refused = burst.filter((r) => r.status === 429);
-    expect(refused.length).toBeGreaterThan(0);
-    expect(burst.length - refused.length).toBeLessThanOrEqual(120);
-    expect(((await refused[0]!.json()) as { error: string }).error).toMatch(/0 are left now\. It can read \d+ more websites in \d+ minutes/);
-    expect(Number(refused[0]!.headers.get("retry-after"))).toBeGreaterThan(0);
-    // A site read earlier this hour still answers.
-    expect((await read("lead-0.example")).status).toBe(200);
+    const burst = await Promise.all(Array.from({ length: 125 }, async (_, i) => ({ url: `lead-${i}.example`, res: await read(`lead-${i}.example`) })));
+    // Each request signs in against the database first, so they reach the limit in any order: count who got through,
+    // don't expect the first ones sent.
+    const served = burst.filter((r) => r.res.status === 200);
+    const refused = burst.filter((r) => r.res.status === 429);
+    expect(served.length + refused.length).toBe(125);
+    expect(served.length).toBeGreaterThanOrEqual(80);
+    expect(served.length).toBeLessThanOrEqual(120);
+    expect(((await refused[0]!.res.json()) as { error: string }).error).toMatch(/0 are left now\. It can read \d+ more websites in \d+ minutes/);
+    expect(Number(refused[0]!.res.headers.get("retry-after"))).toBeGreaterThan(0);
+    // A site read earlier this hour still answers, and one that was refused is still refused.
+    expect((await read(served[0]!.url)).status).toBe(200);
+    expect((await read(refused[0]!.url)).status).toBe(429);
   });
 
   it("needs a credential", async () => {

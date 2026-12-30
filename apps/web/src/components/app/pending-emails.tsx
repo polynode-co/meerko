@@ -2,23 +2,30 @@
 
 import { Check, CheckCheck } from "lucide-react";
 import { useState, useTransition } from "react";
-import type { PendingEmail } from "@meerko/sdk";
-import { approveEmails } from "@/app/app/actions";
+import type { ApproveEmails, PendingEmail } from "@meerko/sdk";
+import { actions } from "@/components/app/act";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Outcome } from "@/components/ui/notice";
+
+const { approveEmails } = actions;
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
  * Sequence emails waiting for the person's approval, each as the lead will get it. Approving one lets it go when due.
+ * `total` and `asOf` come from the same answer as `emails`: "Approve all" covers what was waiting then, nothing later.
  * `names`: the lead's name by enrollment. `quiet`: another button is the screen's main action.
  */
-export function PendingEmails({ sequenceId, emails, total, names = {}, quiet = false }: { sequenceId: string; emails: PendingEmail[]; total: number; names?: Record<string, string>; quiet?: boolean }) {
+export function PendingEmails({ sequenceId, emails, total, asOf, names = {}, quiet = false }: { sequenceId: string; emails: PendingEmail[]; total: number; asOf: string | null; names?: Record<string, string>; quiet?: boolean }) {
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
-  const act = (input: { enrollmentIds?: string[]; sequenceId?: string }) =>
+  const [asking, setAsking] = useState(false);
+  const n = (x: number) => x.toLocaleString("en");
+  const only = (list: PendingEmail[]) => ({ emails: list.map(({ enrollment_id, step }) => ({ enrollment_id, step })) });
+  const act = (input: ApproveEmails) =>
     start(async () => {
       const res = await approveEmails(input);
       setResult(res.ok ? { ok: true, text: res.message ?? "Approved" } : { ok: false, text: res.error });
@@ -32,16 +39,28 @@ export function PendingEmails({ sequenceId, emails, total, names = {}, quiet = f
         </span>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-0.5">
           <h2 id="approval-title" className="font-head text-[17px] leading-snug font-semibold text-kit-text">
-            Waiting for your approval · {total}
+            Waiting for your approval · {n(total)}
           </h2>
           <p className="text-[14px] leading-5 text-kit-text">Nothing is sent until you approve. Approved emails go when due; each follow-up waits again.</p>
         </div>
         <span className="w-full sm:w-auto">
-          <Button variant={quiet ? "outline" : "primary"} marked={!quiet} full icon={<CheckCheck aria-hidden />} loading={pending} onClick={() => act({ sequenceId })}>
-            {pending ? "Approving…" : `Approve all ${total}`}
+          <Button variant={quiet ? "outline" : "primary"} marked={!quiet} full icon={<CheckCheck aria-hidden />} loading={pending} onClick={() => (total > emails.length ? setAsking(true) : act(only(emails)))}>
+            {pending ? "Approving…" : `Approve all ${n(total)}`}
           </Button>
         </span>
       </div>
+      {asking && (
+        <ConfirmDialog
+          title={`Approve all ${n(total)}?`}
+          confirm={`Approve all ${n(total)}`}
+          variant="primary"
+          onClose={() => setAsking(false)}
+          // Without a time to go by, only what is on the screen.
+          onConfirm={() => act(asOf ? { sequenceId, asOf, total } : only(emails))}
+        >
+          You have seen {n(emails.length)} of them. Emails that start waiting after you opened this page are not included.
+        </ConfirmDialog>
+      )}
       {result && (
         <Outcome ok={result.ok} className="border-b border-kit-line px-4 py-2.5">
           {result.text}
@@ -76,7 +95,7 @@ export function PendingEmails({ sequenceId, emails, total, names = {}, quiet = f
               <span className="text-[14px] font-semibold break-words text-kit-text">{e.subject}</span>
               <span className="text-[14px] leading-[1.5] break-words whitespace-pre-line text-kit-muted">{e.body}</span>
             </span>
-            <Button size="sm" icon={<Check aria-hidden />} disabled={pending} aria-label={`Approve the email to ${name || e.to}`} onClick={() => act({ enrollmentIds: [e.enrollment_id] })} className="max-md:!h-10 max-md:w-full md:self-start">
+            <Button size="sm" icon={<Check aria-hidden />} disabled={pending} aria-label={`Approve the email to ${name || e.to}`} onClick={() => act(only([e]))} className="max-md:!h-10 max-md:w-full md:self-start">
               Approve
             </Button>
           </div>
@@ -84,7 +103,7 @@ export function PendingEmails({ sequenceId, emails, total, names = {}, quiet = f
       })}
       {total > emails.length && (
         <p className="bg-kit-head px-4 py-2.5 text-[13px] text-kit-muted">
-          Showing the next {emails.length} of {total} · Approve all covers every one
+          Showing the next {n(emails.length)} of {n(total)} · Approve all covers every one
         </p>
       )}
     </section>

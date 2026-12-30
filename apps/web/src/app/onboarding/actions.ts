@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { MeerkoApiError, type FoundVia, type MeerkoClient, type Onboarding, type SignupAgent } from "@meerko/sdk";
-import { meerko } from "@/lib/meerko";
-import { icpFromPersonas, PERSONAS, type Persona } from "@/lib/onboarding-flow";
+import { meerko, session } from "@/lib/meerko";
+import { emailReach, icpFromPersonas, PERSONAS, type Persona } from "@/lib/onboarding-flow";
 import { site } from "@/lib/site";
 
 // The onboarding's server side (app/onboarding). Everything it shows as done is read back from the API
@@ -21,9 +21,12 @@ export interface LeadPreview {
 export interface SequencePreview {
   id: string;
   name: string;
+  tableId: string;
   status: "draft" | "active" | "paused";
   enrolled: number;
   hasMailbox: boolean;
+  /** Set when nobody is in it and none of its leads can get an email: how many can still be looked up, and the credits. */
+  nobody: { findable: number; credits: { enabled: boolean; balance: number | null } } | null;
   to: { name: string; sub: string; email: string | null } | null;
   steps: { day: number; subject: string; body: string }[];
 }
@@ -34,6 +37,8 @@ export interface Snapshot {
   app: { name: string; at: string } | null;
   leads: { table: string; count: number; rows: LeadPreview[] } | null;
   sequence: SequencePreview | null;
+  /** A sequence was started and has people in it. Started with nobody in it, no email can ever go out. */
+  started: boolean;
   mailbox: string | null;
 }
 
@@ -58,8 +63,10 @@ async function readLeads(c: MeerkoClient): Promise<Snapshot["leads"]> {
   };
 }
 
-async function readSequence(c: MeerkoClient, mailboxes: number): Promise<SequencePreview | null> {
-  const all = await c.listSequences();
+/** The first leads a sequence would take: as many as enrolling takes in one go. */
+const ENROLLS = 1000;
+
+async function readSequence(c: MeerkoClient, all: Awaited<ReturnType<MeerkoClient["listSequences"]>>, mailboxes: number): Promise<SequencePreview | null> {
   // The draft waiting for an OK first, else the newest one: it's the one this page is about.
   const pick = all.find((s) => s.status === "draft") ?? all.at(-1);
   if (!pick) return null;
@@ -80,23 +87,32 @@ async function readSequence(c: MeerkoClient, mailboxes: number): Promise<Sequenc
     const p = preview?.steps[i];
     return { day, subject: p?.subject ?? s.subject ?? "", body: p?.body ?? s.body };
   });
-  return { id: seq.id, name: seq.name, status: seq.status, enrolled: pick.enrolled, hasMailbox: mailboxes > 0, to, steps };
+  let nobody: SequencePreview["nobody"] = null;
+  if (!pick.enrolled) {
+    const { reachable, findable } = emailReach(await c.queryRows(seq.tableId, { limit: ENROLLS }));
+    if (!reachable) {
+      const { enabled, balance } = await c.getCredits();
+      nobody = { findable, credits: { enabled, balance } };
+    }
+  }
+  return { id: seq.id, name: seq.name, tableId: seq.tableId, status: seq.status, enrolled: pick.enrolled, hasMailbox: mailboxes > 0, nobody, to, steps };
 }
 
 /** Where the workspace is now: what the onboarding polls while it waits for the person's AI. */
 export async function snapshot(): Promise<Snapshot> {
-  const c = await meerko();
-  const [onboarding, apps, mailboxes] = await Promise.all([c.getOnboarding(), c.listConnectedApps(), c.listMailboxes()]);
+  const c = await session();
+  const [onboarding, apps, mailboxes, sequences] = await Promise.all([c.getOnboarding(), c.listConnectedApps(), c.listMailboxes(), c.listSequences()]);
   const app = [...apps].sort((a, b) => (b.lastUsedAt ?? b.createdAt).localeCompare(a.lastUsedAt ?? a.createdAt))[0];
   const [leads, sequence] = await Promise.all([
     onboarding.milestones.leads_found ? readLeads(c) : null,
-    readSequence(c, mailboxes.length),
+    readSequence(c, sequences, mailboxes.length),
   ]);
   return {
     onboarding,
     app: app ? { name: app.name, at: app.createdAt } : null,
     leads,
     sequence,
+    started: sequences.some((s) => s.status !== "draft" && s.enrolled > 0),
     mailbox: mailboxes[0]?.email ?? null,
   };
 }
@@ -151,10 +167,19 @@ export async function connectOutlookHere() {
   redirect(url);
 }
 
+/** Why none of a sequence's leads could be added to it, and what to do. */
+function whyNobody(skipped: Record<string, number>) {
+  if (skipped.missing_vars) return "Nobody was added: the emails use details these leads don't have. Press Edit to change them.";
+  if (skipped.no_email) return "None of these leads has an email address yet, so there's nobody to send to. Find their emails first.";
+  if (skipped.undeliverable || skipped.suppressed) return "None of these leads can be emailed: their addresses don't work, or they asked not to get emails. Find other leads first.";
+  return "There are no leads to send to yet. Find some first.";
+}
+
 /**
  * Page 7, "Approve and start": the person read the first email, so their leads get it. The sequence sends from the
  * workspace's mailboxes when it has none of its own, enrolls its table when nobody is in it yet, starts, and the
- * first email to each lead is approved. Follow-ups still wait for an OK in the Inbox.
+ * first email to each lead is approved. Follow-ups still wait for an OK in the Inbox. With nobody to write to it isn't
+ * started: it stays a draft.
  */
 export async function approveAndStart(sequenceId: string): Promise<{ ok: true; approved: number } | { ok: false; error: string }> {
   try {
@@ -163,7 +188,10 @@ export async function approveAndStart(sequenceId: string): Promise<{ ok: true; a
     const usable = mailboxes.filter((m) => m.status !== "error").map((m) => m.id);
     if (!usable.length) return { ok: false, error: "Connect a mailbox first: the emails go out from it." };
     if (!seq.mailboxIds.length) await c.updateSequence(seq.id, { mailbox_ids: usable });
-    if (!(list.find((s) => s.id === seq.id)?.enrolled ?? 0)) await c.enrollRows(seq.id);
+    if (!(list.find((s) => s.id === seq.id)?.enrolled ?? 0)) {
+      const { enrolled, skipped } = await c.enrollRows(seq.id);
+      if (!enrolled) return { ok: false, error: whyNobody(skipped) };
+    }
     if (seq.status !== "active") await c.startSequence(seq.id);
     const { approved } = await c.approveEmails({ sequenceId: seq.id });
     return { ok: true, approved };

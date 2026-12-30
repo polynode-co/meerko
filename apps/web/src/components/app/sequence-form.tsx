@@ -3,7 +3,7 @@
 import { Hourglass, Info, Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { createSequence } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button, ButtonLink, focusRing, IconButton } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/choice";
 import { fieldClass, hintClass, labelClass, Select, Textarea, TextInput } from "@/components/ui/field";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
+
+const { createSequence } = actions;
 
 type Step = { subject: string; body: string; delay_days: number };
 export type FormTable = { id: string; name: string; rowCount: number; columns: { key: string; name: string }[] };
@@ -24,6 +26,27 @@ const NOT_PLACEHOLDERS = /^(email_certainty|email_verification|phone_type|phone_
 const VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 const varsIn = (text: string) => [...new Set([...text.matchAll(VAR_RE)].map((m) => m[1]!))];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
+
+/** Days, 1 to 60. It can be empty while someone types; left empty, it goes back to the last number. */
+function DaysInput({ value, onChange, label }: { value: number; onChange: (days: number) => void; label: string }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      min={1}
+      max={60}
+      value={typed ?? value}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        const days = Math.round(Number(e.target.value));
+        if (e.target.value && days >= 1) onChange(Math.min(60, days));
+      }}
+      onBlur={() => setTyped(null)}
+      aria-label={label}
+      className={`${fieldClass} !min-h-9 !w-[62px] shrink-0 !px-2 !py-1 text-center`}
+    />
+  );
+}
 
 /**
  * Writes a draft sequence: who it goes to (a table), who it comes from (a mailbox pool) and the emails.
@@ -218,15 +241,7 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
                   <div className="flex items-center gap-2.5 border-b border-kit-line bg-kit-head px-4 py-2 text-[14px] text-kit-text sm:px-[18px]">
                     <Hourglass aria-hidden className="size-4 shrink-0 text-kit-muted" />
                     If no reply after
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      value={s.delay_days}
-                      onChange={(e) => update(i, { delay_days: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })}
-                      aria-label={`Days before email ${i + 1}`}
-                      className={`${fieldClass} !min-h-9 !w-[62px] shrink-0 !px-2 !py-1 text-center`}
-                    />
+                    <DaysInput value={s.delay_days} onChange={(delay_days) => update(i, { delay_days })} label={`Days before email ${i + 1}`} />
                     days
                     <IconButton label={`Remove email ${i + 1}`} icon={<Trash2 aria-hidden />} onClick={() => setSteps((all) => all.filter((_, j) => j !== i))} className="ml-auto" />
                   </div>

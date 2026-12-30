@@ -70,7 +70,7 @@ describe.skipIf(!process.env.DATABASE_URL)("mailbox auto-hold (db)", () => {
     expect((await get(fine)).heldAt).toBeNull();
     expect(mine()).toHaveLength(1);
     expect(mine()[0]!.subject).toContain("bad-");
-    expect(mine()[0]!.text).toContain("https://app.example/app/settings");
+    expect(mine()[0]!.text).toContain("https://app.example/app/settings#mailboxes");
 
     await tick(new Date(now.getTime() + 60_000));
     expect(mine()).toHaveLength(1);

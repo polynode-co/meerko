@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import type { ApprovalMode, SendingMode } from "@meerko/sdk";
-import { setSendingMode } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Outcome, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
 import { Segmented } from "@/components/ui/tabs";
+
+const { setSendingMode } = actions;
 
 const CHOICES: { key: keyof SendingMode; label: string; approve: string; auto: string }[] = [
   { key: "sequence_emails", label: "Sequence emails", approve: "Approve each one", auto: "Send on schedule" },

@@ -3,11 +3,13 @@
 import { ChevronsUpDown, Plus, TriangleAlert } from "lucide-react";
 import { startTransition, useActionState, useEffect, useState, useTransition } from "react";
 import type { Workspace } from "@meerko/sdk";
-import { createWorkspace, switchWorkspace } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { Menu, MenuDivider, MenuGroup, MenuItem } from "@/components/ui/menu";
+
+const { createWorkspace, switchWorkspace } = actions;
 
 /** The workspace's initial on yellow; `quiet` for the ones that aren't open. */
 export function WorkspaceAvatar({ name, size = 28, quiet = false }: { name: string; size?: number; quiet?: boolean }) {

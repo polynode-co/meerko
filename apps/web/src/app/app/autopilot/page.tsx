@@ -1,3 +1,4 @@
+import { drawnFor } from "@/components/app/drawn-for";
 import { NewRoutine, Routines } from "@/components/app/autopilot";
 import { Page } from "@/components/app/ui";
 import { Card } from "@/components/ui/card";
@@ -6,7 +7,7 @@ import { PageHeading } from "@/components/ui/heading";
 import { AgentHint } from "@/components/ui/notice";
 import { load } from "@/lib/meerko";
 
-export default async function AutopilotPage() {
+export default drawnFor(async function AutopilotPage() {
   const [routines, me] = await load((c) => Promise.all([c.listRoutines(), c.me()]));
   const hasReplies = routines.some((r) => r.when === "replies");
   const on = routines.filter((r) => r.status === "active");
@@ -54,4 +55,4 @@ export default async function AutopilotPage() {
       )}
     </Page>
   );
-}
+});
