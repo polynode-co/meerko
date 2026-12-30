@@ -2,8 +2,8 @@ import Image from "next/image";
 import css from "./figures.module.css";
 import { InView } from "./in-view";
 
-// The figures of the three outcome cards, as small looping scenes: people are checked and the good ones take a place on
-// the shelf, emails wait for a yes or go by themselves until someone answers, and money piles up next to the same one
+// The figures of the three outcome cards, as small looping scenes: people are checked and the ones who fit get a face and a
+// place on the shelf, emails wait for a yes or go by themselves until someone answers, and money piles up next to the same one
 // person. One isometric style on a 545×491 sheet, drawn here; the faces in public/landing are generated, of nobody real.
 // What moves is a layer of its own (`Sprite`), so its CSS only touches transform and opacity. The drawn positions are
 // the still picture people see with reduced motion; figures.module.css has the timelines.
@@ -99,8 +99,8 @@ const Tick = ({ x = 0, y = 0 }: { x?: number; y?: number }) => (
 
 type Name = "amara" | "tomas" | "mei" | "ravi" | "ingrid" | "diego" | "leila" | "kofi" | "nora";
 
-/** Someone standing on the ground, facing you: a round picture, `r` wide, with its centre at (x, y). */
-function Person({ who, x, y, r = 46, lit, className, style, children }: { who: Name; x: number; y: number; r?: number; lit?: boolean; className?: string; style?: Vars; children?: React.ReactNode }) {
+/** A round picture standing on the ground, facing you: `r` is its radius and (x, y) its centre. */
+function Standing({ x, y, r = 46, className, style, children }: { x: number; y: number; r?: number; className?: string; style?: Vars; children: React.ReactNode }) {
   return (
     <div className={`absolute ${className ?? ""}`} style={{ left: u(x - r), top: u(y - r), width: u(2 * r), height: u(2 * r), ...style }}>
       <svg viewBox="-46 -46 92 92" className="absolute inset-0 size-full overflow-visible">
@@ -108,32 +108,57 @@ function Person({ who, x, y, r = 46, lit, className, style, children }: { who: N
         <ellipse cy={55} rx={27} ry={14} fill={ink.top} stroke={ink.edge} strokeWidth={1.4} />
       </svg>
       <span className={`${css.disc} bg-[#ececec]`} />
-      <span className={`${css.disc} ${css.lit} bg-(--accent)`} style={lit ? { opacity: 1 } : undefined} />
-      <Image src={`/landing/face-${who}.webp`} alt="" width={208} height={208} unoptimized loading="lazy" className={css.face} />
-      <span className={`${css.disc} ${css.rim}`} />
       {children}
     </div>
   );
 }
 
+const Face = ({ who, className = "", style }: { who: Name; className?: string; style?: Vars }) => (
+  <Image src={`/landing/face-${who}.webp`} alt="" width={208} height={208} unoptimized loading="lazy" className={`${css.disc} object-cover ${className}`} style={style} />
+);
+
+function Person({ who, lit, ...place }: { who: Name; x: number; y: number; r?: number; lit?: boolean; className?: string }) {
+  return (
+    <Standing {...place}>
+      <span className={`${css.disc} ${css.lit} bg-(--accent)`} style={lit ? { opacity: 1 } : undefined} />
+      <Face who={who} />
+      <span className={`${css.disc} ${css.rim}`} />
+    </Standing>
+  );
+}
+
 // ---- 1/3
 
-// Eight people, one every two seconds, a good fit every other time. `--at` is where in the 16 s loop each one starts.
+// Everybody comes in as a grey silhouette, one every 2.5 s, and only the ones who fit, every other one, get a face.
+// Each of the four good places in the 20 s loop has two faces that take turns, so eight people come by.
 // In the still picture: three on the shelf, one being checked, one waiting and one on the way out.
-const good: { who: Name; still: Vars }[] = [
-  { who: "amara", still: { ...shift(235, -92), "--fit": 1 } },
-  { who: "tomas", still: { ...shift(135, -150), "--fit": 1 } },
-  { who: "mei", still: { ...shift(35, -208), "--fit": 1 } },
-  { who: "ravi", still: { ...shift(0, 0), "--checked": 1, "--half": "150deg" } },
+const good: { who: [Name, Name]; still: Vars }[] = [
+  { who: ["ravi", "mei"], still: { ...shift(235, -92), "--fit": 1 } },
+  { who: ["ingrid", "nora"], still: { ...shift(135, -150), "--fit": 1 } },
+  { who: ["tomas", "diego"], still: { ...shift(35, -208), "--fit": 1 } },
+  { who: ["amara", "leila"], still: { "--checked": 1, "--half": "150deg" } },
 ];
-const poor: { who: Name; still: Vars }[] = [
-  { who: "nora", still: { ...shift(125, 72.2), "--gone": 1 } },
-  { who: "diego", still: { ...shift(-125, -72.2) } },
-  { who: "ingrid", still: { "--hide": 0 } },
-  { who: "leila", still: { "--hide": 0 } },
-];
+const poor: Vars[] = [{ ...shift(125, 72.2), "--gone": 1 }, shift(-125, -72.2), { "--hide": 0 }, { "--hide": 0 }];
 
-/** The ring that fills up around a face as it is checked: each half is a half circle turning into view. */
+/** A plain head and shoulders. The outlines differ a little and say nothing about who it is. */
+const outlines = [
+  { head: [15, 18], shoulders: 32 },
+  { head: [16, 17.5], shoulders: 34 },
+  { head: [14.5, 18.5], shoulders: 30 },
+  { head: [15.5, 17], shoulders: 31 },
+] as const;
+
+function Silhouette({ outline }: { outline: number }) {
+  const { head, shoulders: s } = outlines[outline % outlines.length]!;
+  return (
+    <svg viewBox="-46 -46 92 92" className={`${css.disc} ${css.grey} overflow-hidden`} fill="#9b9b9b">
+      <ellipse cy={-9} rx={head[0]} ry={head[1]} />
+      <path d={`M${-s} 48C${-s} 24 -17 16 0 16S${s} 24 ${s} 48Z`} />
+    </svg>
+  );
+}
+
+/** The ring that fills up around someone as they are checked: each half is a half circle turning into view. */
 function FitRing() {
   return (
     <span className={css.ring}>
@@ -149,11 +174,11 @@ function FitRing() {
   );
 }
 
-/** People come in on a belt, each is checked, and the good ones go up to the shelf. */
+/** Silhouettes come in on a belt and each is checked. The ones who fit turn into a person and go up to the shelf. */
 export function ScoresFigure() {
   const shelf = "translate(234.7 115.1)";
   return (
-    <Figure label="Example: people come in one by one and each is checked. A yellow ring fills up around the good fits and they take a place on the shelf. The others turn grey and move on.">
+    <Figure label="Example: grey silhouettes come in one by one and each is checked. When the yellow ring fills up all the way, the silhouette turns into a person, who takes a place on the shelf. The others stay grey silhouettes and leave.">
       <Scene>
         <g transform={shelf}>
           <Block w={346} d={80} h={16} />
@@ -177,16 +202,32 @@ export function ScoresFigure() {
           <polygon points={flat({ x: -37, z: 12, w: 74, d: 74 })} fill="var(--accent)" fillOpacity={0.9} stroke="#1c1d20" strokeWidth={1.4} />
         </g>
       </Scene>
-      {[good, poor].map((people, kind) =>
-        people.map(({ who, still }, i) => (
-          <Person key={who} who={who} x={215} y={300} className={`${css.lead} ${kind ? css.poor : css.good}`} style={{ "--at": seconds(-8 - i * 4 - kind * 2), ...still }}>
+      {poor.map((still, i) => (
+        <Standing key={i} x={215} y={300} className={`${css.lead} ${css.poor}`} style={{ "--at": seconds(-12.5 - i * 5), ...still }}>
+          <Silhouette outline={i + 2} />
+          <span className={`${css.disc} ${css.rim}`} />
+          <FitRing />
+        </Standing>
+      ))}
+      {good.map(({ who, still }, i) => {
+        const start = -10 - i * 5;
+        return (
+          <Standing key={i} x={215} y={300} className={`${css.lead} ${css.good}`} style={{ "--at": seconds(start), ...still }}>
+            <span className={css.burst} />
+            <Silhouette outline={i} />
+            <span className={`${css.disc} ${css.lit} bg-(--accent)`} />
+            <span className={`${css.disc} ${css.appears}`}>
+              <Face who={who[0]} className={css.turn} style={{ "--at": seconds(start) }} />
+              <Face who={who[1]} className={`${css.turn} ${css.next}`} style={{ "--at": seconds(start - 20) }} />
+            </span>
+            <span className={`${css.disc} ${css.rim}`} />
             <FitRing />
             <Sprite x={82} y={12} box={[-18, -18, 36, 36]} className={css.fits}>
               <Tick />
             </Sprite>
-          </Person>
-        )),
-      )}
+          </Standing>
+        );
+      })}
     </Figure>
   );
 }

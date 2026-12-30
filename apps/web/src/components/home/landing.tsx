@@ -1,4 +1,4 @@
-import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, SlidersHorizontal, UserSearch } from "lucide-react";
+import { CornerDownLeft, Layers } from "lucide-react";
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import { toolCount } from "@/lib/assistant-kit";
@@ -14,7 +14,7 @@ import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeroDemo } from "./hero-demo";
 import css from "./home.module.css";
-import { Badge, Cubes, Head, LuciaPhoto, Rule, Tag, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
+import { Badge, Cubes, Head, LuciaPhoto, Rule, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
 import { Plans } from "./plans";
 import { SiteForm } from "./site-form";
 import { StepMenu } from "./step-menu";
@@ -328,43 +328,12 @@ function Steps() {
   );
 }
 
-// ------------------------------------------------------------------ card strip
-
-const jobs = [
-  { tag: "Leads", text: "People and companies, by search", Icon: UserSearch, place: "right-[-70px] top-[-20px]" },
-  { tag: "Sending", text: "From your Gmail or Outlook", Icon: Send, place: "right-[-60px] top-[-10px]" },
-  { tag: "Approval", text: "You see each email before it's sent", Icon: SlidersHorizontal, place: "right-[-50px] top-[-40px]" },
-  { tag: "Answers", text: "Sorted by your AI, reply drafted", Icon: MessageCircle, place: "left-[-50px] top-[-50px]" },
-];
-
-function Jobs() {
-  return (
-    <section aria-labelledby="jobs-title" className={`${section} overflow-hidden`}>
-      <Rule />
-      <Head id="jobs-title" title="What Meerko takes off your plate">
-        It finds the leads, sends the emails and catches the replies. You approve.
-      </Head>
-      <div tabIndex={0} role="group" aria-label="What Meerko does" className={`${css.strip} w-full snap-x overflow-x-auto pt-6 pb-10 lg:pt-[60px]`}>
-        <ul className="flex w-max gap-4 lg:gap-[26px]">
-          {jobs.map(({ tag, text, Icon, place }) => (
-            <li key={tag} className="relative flex h-[380px] w-[300px] snap-start flex-col justify-end gap-6 overflow-hidden border border-black/12 bg-white p-6 sm:w-[444px] lg:h-[459px] lg:p-10">
-              <Icon aria-hidden className={`absolute ${place} size-[340px] text-[#f2f2f2]`} strokeWidth={2} />
-              <Tag>{tag}</Tag>
-              <p className={`${h3} relative`}>{text}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 // ------------------------------------------------------------------ four circles
 
 function OnePlace() {
   return (
     <section aria-labelledby="one-title" className="relative mx-auto w-full max-w-[1400px] overflow-hidden">
-      <Cubes id="cubes-faint" faint />
+      <Cubes id="cubes-faint" faint className="[mask-image:linear-gradient(transparent,#000_200px)]" />
       <div className={`${section} relative`}>
         <Rule />
         <Head id="one-title" title="Where your AI meets your mailbox">
@@ -511,7 +480,6 @@ export function HomeLanding() {
         <Showcase />
         <Features />
         <Steps />
-        <Jobs />
         <OnePlace />
         <Numbers />
         <Pricing />
