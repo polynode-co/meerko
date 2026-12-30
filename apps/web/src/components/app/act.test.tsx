@@ -62,7 +62,7 @@ async function show(ui: ReactNode, around = api.session.id) {
   const { drawnFor } = await import("./drawn-for");
   const { AroundWorkspace } = await import("./page-workspace");
   const { ActionNotice } = await import("./action-notice");
-  const page = await drawnFor(async () => ui)({});
+  const page = await drawnFor(async () => ui)();
   await act(async () =>
     root.render(
       <>
@@ -173,6 +173,14 @@ describe("a lost connection", () => {
     expect(api.calls).toHaveLength(1);
     expect(text()).not.toContain("The connection was lost");
     expect($<HTMLInputElement>("[name=url]").value).toBe("");
+  });
+
+  it("keeps what a form was already asking", async () => {
+    const { actions } = await import("./act");
+    await show(null);
+    offline.on = true;
+    const asked = { ok: false as const, error: "Which column has the emails?", columns: ["Mail", "Name"], guess: 0 };
+    await act(async () => expect(await actions.importCsv(asked, new FormData())).toEqual({ ...asked, error: "The connection was lost. Try again." }));
   });
 
   it("still lets redirects and the server's own errors through", async () => {

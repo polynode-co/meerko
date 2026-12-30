@@ -13,7 +13,7 @@ export type Stopped = { ok: false; error: string };
 export type PageWorkspace = { id: string; name: string };
 export type ActionNotice = { kind: "lost"; offline: boolean } | { kind: "moved"; from: PageWorkspace; to: PageWorkspace };
 
-type Called<F> = F extends (...args: infer A) => Promise<infer R> ? (...args: A) => Promise<[R] extends [void] ? void : R | Stopped> : never;
+type Called<F> = F extends (...args: infer A) => Promise<infer R> ? (...args: A) => Promise<[R] extends [void] ? void : Stopped extends R ? R : R | Stopped> : never;
 type Actions = typeof app & typeof onboarding & typeof consent;
 
 let page: PageWorkspace = { id: "", name: "" };
@@ -66,16 +66,19 @@ export const orLost =
 
 async function send(name: string, args: unknown[]): Promise<unknown> {
   const from = page;
+  // A form that was already asking something (its last answer is the first argument) goes on asking it.
+  const last = args[0] as { ok?: boolean } | null | undefined;
+  const asked = typeof last === "object" && last?.ok === false ? last : {};
   if (notice) noticeStore.set(null);
   const res: Performed | "lost" = await once(() => perform(from.id, name, args));
   if (res !== "lost" && "result" in res) return res.result;
   keepForms = true;
   if (res !== "lost" && res.stopped === "moved") {
     noticeStore.set({ kind: "moved", from, to: res.to });
-    return { ok: false, error: "Nothing was saved." } satisfies Stopped;
+    return { ...asked, ok: false, error: "Nothing was saved." } satisfies Stopped;
   }
   noticeStore.set({ kind: "lost", offline: !navigator.onLine });
-  return LOST;
+  return { ...asked, ...LOST };
 }
 
 /** All the server actions, by name: `const { saveIcp } = actions`. A new one needs nothing here. */
