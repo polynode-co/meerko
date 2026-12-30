@@ -24,6 +24,7 @@ import {
 } from "@meerko/db";
 import { onlyForAddress } from "./sending/copies.ts";
 import { rampState } from "./sending/ramp.ts";
+import { changedPositions } from "./sending/text.ts";
 import { isValidTimezone } from "./sending/window.ts";
 import { getTable, NotFoundError } from "./tables.ts";
 import { renderTemplate, templateVars } from "./template.ts";
@@ -149,27 +150,49 @@ export function listSequences(db: Db, workspaceId: string) {
     .orderBy(sequences.createdAt);
 }
 
-/** Edits a sequence. Steps can't change while it's active, so in-flight emails stay consistent. */
+/**
+ * Edits a sequence. Steps can't change while it's active, so in-flight emails stay consistent. An approval is for the
+ * text that was read: leads whose next email changes wait again, and `waitingAgain` counts them.
+ */
 export async function updateSequence(db: Db, workspaceId: string, id: string, input: Partial<Omit<SequenceInput, "tableId">>) {
   const seq = await getSequence(db, workspaceId, id);
   validate({ ...input, windowStartHour: input.windowStartHour ?? seq.windowStartHour, windowEndHour: input.windowEndHour ?? seq.windowEndHour });
-  if (input.steps && seq.status === "active") throw new SequenceError("Pause the sequence before changing its steps");
   const pool = input.mailboxIds ? await assertMailboxes(db, workspaceId, input.mailboxIds) : null;
-  await db.transaction(async (tx) => {
+  const waitingAgain = await db.transaction(async (tx) => {
     const { steps, mailboxIds: _, ...fields } = input;
+    // Starting and approving wait for this lock, so neither slips in between the old text and the new one.
+    const [locked] = await tx.select({ status: sequences.status }).from(sequences).where(eq(sequences.id, id)).for("no key update");
+    if (!locked) throw new NotFoundError(`Sequence ${id} not found`);
+    if (steps && locked.status === "active") throw new SequenceError("Pause the sequence before changing its steps");
+    let waiting = 0;
     if (Object.keys(fields).length) await tx.update(sequences).set(fields).where(eq(sequences.id, id));
     if (steps) {
+      const before = await tx.select().from(sequenceSteps).where(eq(sequenceSteps.sequenceId, id)).orderBy(asc(sequenceSteps.position));
+      const after = stepRows(id, steps);
       await tx.delete(sequenceSteps).where(eq(sequenceSteps.sequenceId, id));
-      await tx.insert(sequenceSteps).values(stepRows(id, steps));
+      await tx.insert(sequenceSteps).values(after);
+      const changed = changedPositions(before, after);
+      if (changed.length) {
+        // An email on its way out holds its lead's row: this waits for it, and the lead has moved on by then. Also in a
+        // workspace that sends on its own, so no old approval is left if it goes back to approving.
+        const takenBack = await tx
+          .update(enrollments)
+          .set({ approvedStep: null })
+          .where(and(eq(enrollments.sequenceId, id), eq(enrollments.approvedStep, enrollments.nextStep), inArray(enrollments.nextStep, changed)))
+          .returning({ state: enrollments.state, nextStep: enrollments.nextStep });
+        const [ws] = await tx.select({ approves: workspaces.approveSequenceEmails }).from(workspaces).where(eq(workspaces.id, workspaceId));
+        if (ws?.approves) waiting = takenBack.filter((e) => e.state === "active" && e.nextStep < after.length).length;
+      }
     }
     if (pool) {
       await tx.delete(sequenceMailboxes).where(eq(sequenceMailboxes.sequenceId, id));
       await tx.insert(sequenceMailboxes).values(pool.map((mailboxId) => ({ sequenceId: id, mailboxId })));
     }
+    return waiting;
   });
   // Leads not emailed yet move off mailboxes that left the pool; leads mid-thread stay on theirs.
   if (pool) await reassignUnsent(db, workspaceId, id);
-  return getSequence(db, workspaceId, id);
+  return { ...(await getSequence(db, workspaceId, id)), waitingAgain };
 }
 
 /**

@@ -211,6 +211,7 @@ export const sendingModeInput = z
   .refine((v) => v.sequence_emails || v.reply_drafts, { message: "Set sequence_emails, reply_drafts or both" });
 export const SendingMode = z.object({ sequence_emails: approvalMode, reply_drafts: approvalMode });
 const asOf = z.iso.datetime({ offset: true });
+const readVersion = z.string().max(100).optional();
 export const pendingEmailsQuery = z.object({
   sequence_id: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
@@ -219,7 +220,7 @@ export const pendingEmailsQuery = z.object({
 export const approveEmailsInput = z
   .object({
     emails: z
-      .array(z.object({ enrollment_id: z.string(), step: z.number().int().min(1) }))
+      .array(z.object({ enrollment_id: z.string(), step: z.number().int().min(1), text_version: readVersion.describe("The email's text_version in that list: if the sequence's text changed since, the email keeps waiting") }))
       .max(1000)
       .optional()
       .describe("Approve exactly these emails, as GET /pending-emails lists them. A lead who has moved on to another step is left alone"),
@@ -227,6 +228,7 @@ export const approveEmailsInput = z
     sequence_id: z.string().optional().describe("Approve the next email of every lead waiting in this sequence"),
     as_of: asOf.optional().describe("With sequence_id: only what was already waiting when GET /pending-emails answered with this as_of"),
     total: z.number().int().min(0).optional().describe("With sequence_id: approve at most this many, the total of that same answer"),
+    text_version: readVersion.describe("With sequence_id or enrollment_ids: the text_version of the emails that were read. If the sequence's text changed since, nothing of it is approved and text_changed says so"),
   })
   .refine((v) => v.emails?.length || v.enrollment_ids?.length || v.sequence_id, { message: "Pass emails, enrollment_ids or sequence_id" });
 export const PendingEmail = z.object({
@@ -238,6 +240,11 @@ export const PendingEmail = z.object({
   subject: z.string(),
   body: z.string(),
   send_at: z.string().nullable(),
+  text_version: z.string().describe("Names the sequence's text as it was read here. Send it back to approve this text and no other"),
+});
+export const ApprovedEmails = z.object({
+  approved: z.number(),
+  text_changed: z.literal(true).optional().describe("There when emails were left waiting because their sequence's text changed after it was read: read them again"),
 });
 export const PendingEmailsPage = z.object({
   emails: z.array(PendingEmail),
@@ -507,6 +514,9 @@ export const Sequence = z.object({
   windowStartHour: z.number(),
   windowEndHour: z.number(),
   steps: z.array(z.object({ position: z.number(), delayDays: z.number(), subject: z.string().nullable(), body: z.string() })),
+});
+export const UpdatedSequence = Sequence.extend({
+  waitingAgain: z.number().describe("How many approved emails wait for approval again, because this change gave them another text. 0 when the workspace sends on its own"),
 });
 export const SequenceSummary = Sequence.omit({ steps: true, timezone: true, windowStartHour: true, windowEndHour: true }).extend({ enrolled: z.number() });
 export const SequencePreview = z.object({
