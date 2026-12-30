@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   const client = {
     getOnboarding: async () => ({
       steps: [], next_step: null, done_count: 0, credits_low: false,
-      milestones: { icp_set: true, ai_client_connected: true, leads_found: true, emails_found: false, mailbox_connected: true, sequence_started: s.status !== "draft" },
+      milestones: { icp_set: true, ai_client_connected: true, leads_found: s.rows.length > 0, emails_found: false, mailbox_connected: true, sequence_started: s.status !== "draft" },
     }),
     listConnectedApps: async () => [],
     listMailboxes: async () => [{ id: "m1", email: "me@north.example", status: "active" }],
