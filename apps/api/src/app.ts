@@ -14,6 +14,7 @@ import {
   addColumn,
   countLeads,
   createTable,
+  enrichCost,
   enrichRows,
   moveStage,
   pipelineSummary,
@@ -236,6 +237,7 @@ import {
   sendingModeInput,
   pendingEmailsQuery,
   approveEmailsInput,
+  enrichCostInput,
   enrichInput,
   enrollInput,
   gmailAppPasswordInput,
@@ -251,6 +253,7 @@ import {
   previewQuery,
   providerKeyInput,
   queryInput,
+  rowsQuery,
   searchInput,
   slackWebhookInput,
   crmConnectInput,
@@ -1559,7 +1562,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   v1.get("/tables/:id/rows", async (c) => {
-    const opts = await parse(queryInput, c.req.query());
+    const opts = await parse(rowsQuery, c.req.query());
     const [rows, icp] = await Promise.all([queryRows(db, c.var.workspaceId, c.req.param("id"), opts), getIcp(db, c.var.workspaceId)]);
     return c.json({ rows: rows.map(({ icpAdjust, icpNote, ...row }) => ({ ...row, icp: scoreRow(icp, row.data, { adjust: icpAdjust, note: icpNote }) })) });
   });
@@ -1616,29 +1619,41 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     return c.json({ url: await openPortal(db, cfg, c.var.workspaceId) });
   });
 
-  v1.post("/tables/:id/enrich", async (c) => {
-    const startedAt = performance.now();
-    const lookups: EnrichLookup[] = [];
-    const input = await parse(enrichInput, await c.req.json());
-    const enrichment = await enrichmentFor(c.var.workspaceId);
+  /** Who looks up what for an enrich call, and the rows it's limited to: the same for the call and for its price. */
+  const enrichPlan = async (workspaceId: string, tableId: string, input: z.output<typeof enrichCostInput>) => {
+    const enrichment = await enrichmentFor(workspaceId);
     // Phones are a Pro feature on Meerko Cloud, on Meerko's keys or the workspace's own (own keys are Pro too).
     if (input.fields.includes("phone")) {
       if (!enrichment.providers.some((p) => p.supports.includes("phone"))) {
         throw new HTTPException(503, { message: "No phone provider: add your Icypeas key with `meerko keys set icypeas <key>`, or set ICYPEAS_API_KEY on the server" });
       }
-      if (deps.billing) await assertPhonesAllowed(db, c.var.workspaceId);
+      if (deps.billing) await assertPhonesAllowed(db, workspaceId);
     }
     // "Only good fits": score the table's rows against the ICP and enrich the ones at or above the bar.
     let rowIds = input.row_ids;
     if (input.min_icp_score !== undefined) {
-      const icp = await getIcp(db, c.var.workspaceId);
+      const icp = await getIcp(db, workspaceId);
       if (!icp) throw new HTTPException(400, { message: "Set an ICP first (set_icp), so rows have a score to filter on" });
-      const candidates = await queryRows(db, c.var.workspaceId, c.req.param("id"), { filter: input.filter, limit: 1000 });
+      const candidates = await queryRows(db, workspaceId, tableId, { filter: input.filter, limit: 1000 });
       const fits = rowsAtLeast(icp, candidates, input.min_icp_score);
       rowIds = rowIds ? fits.filter((id) => rowIds!.includes(id)) : fits;
     }
+    return { ...enrichment, input: { ...input, rowIds } };
+  };
+
+  v1.post("/tables/:id/enrich/cost", async (c) => {
+    const tableId = c.req.param("id");
+    const plan = await enrichPlan(c.var.workspaceId, tableId, await parse(enrichCostInput, await c.req.json().catch(() => ({}))));
+    const cost = await enrichCost(db, c.var.workspaceId, tableId, plan.providers, plan.input, plan.credits);
+    return c.json(buyUrl && cost.balance !== undefined && cost.balance < cost.maxCredits ? { ...cost, buy_url: buyUrl } : cost);
+  });
+
+  v1.post("/tables/:id/enrich", async (c) => {
+    const startedAt = performance.now();
+    const lookups: EnrichLookup[] = [];
+    const { input, ...enrichment } = await enrichPlan(c.var.workspaceId, c.req.param("id"), await parse(enrichInput, await c.req.json()));
     const before = await balanceBefore(c.var.workspaceId, enrichment.credits);
-    const result = await enrichRows(db, c.var.workspaceId, c.req.param("id"), enrichment.providers, { ...input, rowIds }, enrichment.credits, (l) => lookups.push(l));
+    const result = await enrichRows(db, c.var.workspaceId, c.req.param("id"), enrichment.providers, input, enrichment.credits, (l) => lookups.push(l));
     const { totals, providers } = enrichmentSummary(lookups);
     // `table_id` ties these to the search that filled the table, so found rates split by its filters.
     const shared = { table_id: c.req.param("id"), ...c.var.channel };
@@ -2021,7 +2036,10 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     return c.json(await moveStage(db, c.var.workspaceId, c.req.param("id"), row_ids, stage));
   });
 
-  v1.get("/pipeline", async (c) => c.json(await pipelineSummary(db, c.var.workspaceId, (await parse(pipelineQuery, c.req.query())).table_id || undefined)));
+  v1.get("/pipeline", async (c) => {
+    const { table_id, search } = await parse(pipelineQuery, c.req.query());
+    return c.json(await pipelineSummary(db, c.var.workspaceId, table_id || undefined, search));
+  });
 
   v1.get("/provider-keys", async (c) => c.json({ keys: await listProviderKeys(db, c.var.workspaceId) }));
 

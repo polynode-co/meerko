@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** A workspace held in memory: leads, one draft sequence and a mailbox, behind the calls the onboarding makes. */
 const api = vi.hoisted(() => {
   type Data = Record<string, unknown>;
-  const s = { rows: [] as { id: string; data: Data; icp: null }[], status: "draft", enrolled: 0, started: 0, misses: false };
+  const s = { rows: [] as { id: string; data: Data; icp: null }[], status: "draft", enrolled: 0, started: 0, misses: false, balance: 200 };
   const reachable = (d: Data) => !!d.email && d.email_verification !== "undeliverable";
   const seq = () => ({ id: "s1", name: "First", status: s.status, tableId: "t1", mailboxIds: ["m1"], steps: [{ subject: "Hi", body: "Hello", delayDays: 0 }], enrolled: s.enrolled });
   const client = {
@@ -21,7 +21,11 @@ const api = vi.hoisted(() => {
     listSequences: async () => [seq()],
     getSequence: async () => seq(),
     previewSequence: async () => ({ rowId: "r0", to: (s.rows[0]!.data.email as string) ?? null, missingVars: [], steps: [{ subject: "Hi", body: "Hello" }] }),
-    getCredits: async () => ({ enabled: true, balance: 200 }),
+    enrichCost: async (_: string, o: { limit: number }) => {
+      const remaining = s.rows.filter((r) => !r.data.email && !r.data.email_certainty).length;
+      const leads = Math.min(o.limit, remaining);
+      return { enabled: true, leads, missingInput: 0, remaining, prices: { email: 5, email_verification: 1 }, maxCredits: leads * 6, balance: s.balance, leadsCovered: Math.min(leads, Math.floor((s.balance + 1) / 6)) };
+    },
     updateSequence: async () => seq(),
     enrollRows: async () => {
       const enrolled = s.rows.filter((r) => reachable(r.data)).length;
@@ -64,7 +68,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("scrollTo", () => {});
   localStorage.clear();
-  Object.assign(api.s, { status: "draft", enrolled: 0, started: 0, misses: false });
+  Object.assign(api.s, { status: "draft", enrolled: 0, started: 0, misses: false, balance: 200 });
   api.s.rows = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, data: { first_name: `Ana ${i}` }, icp: null }));
   document.body.innerHTML = "<div id=root></div>";
   root = createRoot(document.querySelector("#root")!);
@@ -87,12 +91,19 @@ describe("the last onboarding step, when no lead has an email", () => {
     expect(text()).toMatch(/5 credits for each email found/);
     expect(text()).toContain("36 credits at most");
     expect(text()).toContain("You have 200");
+    expect(text()).not.toContain("enough for");
     expect(button("Approve and start")).toBeUndefined();
 
     await click("Find their emails");
     expect(text()).not.toContain("no email address yet");
     await click("Approve and start");
     expect(api.s).toMatchObject({ status: "active", enrolled: 6 });
+  });
+
+  it("says how many leads the credits cover when they don't cover them all", async () => {
+    api.s.balance = 12;
+    await open("approve_emails");
+    expect(text()).toContain("You have 12. That is enough for 2 of these 6 leads");
   });
 
   it("stays a draft when it's skipped, and the last page doesn't say it started", async () => {

@@ -315,16 +315,18 @@ tables
 
 tables
   .command("rows <tableId>")
-  .description("list rows, optionally filtered")
+  .description("list rows, optionally filtered or searched")
   .option("-f, --filter <json>", `exact-match filter, e.g. '{"country":"Spain"}'`)
   .option("-l, --limit <n>", "max rows", "50")
   .option("-o, --offset <n>", "rows to skip", "0")
   .option("-s, --stage <stage>", `only rows at this pipeline stage (${STAGES.join(", ")})`)
-  .action(async (tableId: string, opts: { filter?: string; limit: string; offset: string; stage?: Stage }) => {
+  .option("-q, --search <text>", "only rows with this in the name, company, email or job title, ignoring capitals and accents")
+  .action(async (tableId: string, opts: { filter?: string; limit: string; offset: string; stage?: Stage; search?: string }) => {
     const client = MeerkoClient.fromEnv();
     const rows: Row[] = await client.queryRows(tableId, {
       filter: opts.filter ? JSON.parse(opts.filter) : undefined,
       stage: opts.stage,
+      search: opts.search,
       limit: Number(opts.limit),
       offset: Number(opts.offset),
     });
@@ -413,8 +415,9 @@ program
   .command("pipeline")
   .description("lead counts per stage")
   .option("-t, --table <tableId>", "only this table")
-  .action(async (opts: { table?: string }) => {
-    const p = await MeerkoClient.fromEnv().pipeline(opts.table);
+  .option("-q, --search <text>", "count only the rows `tables rows --search` finds")
+  .action(async (opts: { table?: string; search?: string }) => {
+    const p = await MeerkoClient.fromEnv().pipeline(opts.table, { search: opts.search });
     if (json()) return console.log(JSON.stringify(p, null, 2));
     console.log(STAGES.map((s) => `${s} ${p.stages[s]}`).join("  ·  ") + `   (${p.total} leads, ${p.replied} replied)`);
   });
@@ -476,7 +479,8 @@ program
   .option("--all", "keep going in batches until no rows remain")
   .option("--overwrite", "re-run rows that already have a result")
   .option("--min-score <n>", "only rows whose ICP fit is at least n (0-100)")
-  .action(async (tableId: string, opts: { fields: string; filter?: string; limit: string; all?: boolean; overwrite?: boolean; minScore?: string }) => {
+  .option("--cost", "only say what it would cost (with --all, for up to 10,000 rows); free, nothing is looked up")
+  .action(async (tableId: string, opts: { fields: string; filter?: string; limit: string; all?: boolean; overwrite?: boolean; minScore?: string; cost?: boolean }) => {
     const client = MeerkoClient.fromEnv();
     const input = {
       fields: opts.fields.split(",").map((f) => f.trim()) as ("email" | "email_verification" | "phone")[],
@@ -485,6 +489,18 @@ program
       overwrite: opts.overwrite,
       min_icp_score: opts.minScore !== undefined ? Number(opts.minScore) : undefined,
     };
+    if (opts.cost) {
+      const cost = await client.enrichCost(tableId, opts.all ? { ...input, limit: 10_000 } : input);
+      if (json()) return console.log(JSON.stringify(cost, null, 2));
+      const skipped = cost.missingInput ? ` ${cost.missingInput} would be skipped: the row lacks what the lookup needs.` : "";
+      if (!cost.enabled) return console.log(`${cost.leads} leads to look up, at no credits.${skipped}`);
+      const each = Object.entries(cost.prices).map(([field, n]) => `${n} per ${{ email: "email found", email_verification: "check", phone: "phone found" }[field]}`);
+      console.log(
+        `${cost.leads} leads to look up: ${cost.maxCredits} credits at most (${each.join(", ")}; misses are free). Balance ${cost.balance}.${skipped}` +
+          ((cost.leadsCovered ?? cost.leads) < cost.leads ? ` That covers ${cost.leadsCovered} of them if everything is found.${cost.buy_url ? ` Buy more: ${cost.buy_url}` : ""}` : ""),
+      );
+      return;
+    }
     while (true) {
       const res = await client.enrichRows(tableId, input);
       if (json()) console.log(JSON.stringify(res));

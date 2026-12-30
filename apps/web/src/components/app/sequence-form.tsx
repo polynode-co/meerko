@@ -4,6 +4,8 @@ import { Hourglass, Info, Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { actions } from "@/components/app/act";
+import { useFindEmails } from "@/components/app/enrich-button";
+import { RunLine } from "@/components/app/leads-notes";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button, ButtonLink, focusRing, IconButton } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -26,6 +28,36 @@ const NOT_PLACEHOLDERS = /^(email_certainty|email_verification|phone_type|phone_
 const VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 const varsIn = (text: string) => [...new Set([...text.matchAll(VAR_RE)].map((m) => m[1]!))];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
+
+/**
+ * For a table nobody has looked up emails for: finds them from here, so what's written in the form stays. The notice
+ * goes once the table has an email column; what came of the search stays.
+ */
+function NoEmails({ table, people }: { table: FormTable; people: boolean }) {
+  const emails = useFindEmails(table.id, false);
+  const missing = !table.columns.some((c) => c.key === "email");
+  const action = `rounded-sm font-semibold underline underline-offset-2 disabled:opacity-50 ${focusRing}`;
+  return (
+    <>
+      {missing && (
+        <Notice icon={TriangleAlert}>
+          <span className="font-semibold">Nobody to email yet.</span> {table.name} has no email column, so starting this sequence would send nothing.{" "}
+          {people ? (
+            <button type="button" disabled={emails.running} onClick={emails.ask} className={action}>
+              Find their emails
+            </button>
+          ) : (
+            <Link href="/app/leads/find" className={action}>
+              Find people at these companies
+            </Link>
+          )}
+        </Notice>
+      )}
+      {emails.question}
+      <RunLine run={emails.run && { ...emails.run, phoneOnly: false }} />
+    </>
+  );
+}
 
 /** Days, 1 to 60. It can be empty while someone types; left empty, it goes back to the last number. */
 function DaysInput({ value, onChange, label }: { value: number; onChange: (days: number) => void; label: string }) {
@@ -68,8 +100,6 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
   const table = tables.find((t) => t.id === tableId);
   const placeholders = useMemo(() => table?.columns.map((c) => c.key).filter((k) => !NOT_PLACEHOLDERS.test(k)) ?? [], [table]);
   const columnKeys = useMemo(() => new Set(table?.columns.map((c) => c.key)), [table]);
-  // A table without an email column has nobody to send to yet.
-  const noEmail = !!table && !columnKeys.has("email");
   const people = !!table && (columnKeys.has("first_name") || columnKeys.has("last_name"));
   const unknownIn = (text: string) => varsIn(text).filter((v) => !columnKeys.has(v));
   // Switching tables swaps an untouched greeting for the new table's.
@@ -151,20 +181,7 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
                 </option>
               ))}
             </Select>
-            {noEmail && (
-              <Notice icon={TriangleAlert}>
-                <span className="font-semibold">Nobody to email yet.</span> {table!.name} has no email column, so starting this sequence would send nothing.{" "}
-                {people ? (
-                  <Link href={`/app/leads/${table!.id}`} className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}>
-                    Find their emails
-                  </Link>
-                ) : (
-                  <Link href="/app/leads/find" className={`rounded-sm font-semibold underline underline-offset-2 ${focusRing}`}>
-                    Find people at these companies
-                  </Link>
-                )}
-              </Notice>
-            )}
+            {table && <NoEmails key={table.id} table={table} people={people} />}
             {/* min-w-0: a fieldset is as wide as its content by default, so a long address would spill out of the card. */}
             <fieldset className="flex min-w-0 flex-col gap-2.5">
               <legend className={`${labelClass} pb-2`}>Send from</legend>

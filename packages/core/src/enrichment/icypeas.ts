@@ -1,4 +1,4 @@
-import { MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
+import { hasInput, MissingInputError, type EnrichField, type EnrichmentProvider, type EnrichResult } from "./types.ts";
 
 // REST contract: https://api-doc.icypeas.com. Every endpoint is POST + JSON, auth is the raw key.
 const DEFAULT_BASE_URL = "https://app.icypeas.com/api";
@@ -322,6 +322,26 @@ function phoneTarget(row: Record<string, unknown>): { profileUrl: string } | { e
   throw new MissingInputError("phone search needs a LinkedIn profile URL or an email");
 }
 
+/** Who an email search looks up. */
+function emailTarget(row: Record<string, unknown>) {
+  const firstname = pick(row, "first_name", "firstname");
+  const lastname = pick(row, "last_name", "lastname");
+  const { domain, platformOnly } = rowDomain(row);
+  if (platformOnly) throw new MissingInputError("the company's only site is a social or marketplace page, where nobody has a work email");
+  const domainOrCompany = domain ?? pick(row, "company");
+  if (!(firstname || lastname) || !domainOrCompany) {
+    throw new MissingInputError("email search needs a first or last name plus a domain or company");
+  }
+  return { firstname: firstname ?? "", lastname: lastname ?? "", domainOrCompany };
+}
+
+/** The address a verification checks. */
+function emailToVerify(row: Record<string, unknown>) {
+  const email = pick(row, "email");
+  if (!email) throw new MissingInputError("email verification needs an email");
+  return email;
+}
+
 /** Icypeas refusing the person it was given (not a profile URL, a malformed email): that row's input, not an outage. */
 const refusedTarget = (err: unknown) =>
   err instanceof IcypeasError &&
@@ -333,6 +353,7 @@ export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean 
     name: "icypeas",
     supports: ["email", "email_verification", "phone"] as const,
     ownKey: opts.ownKey ?? false,
+    accepts: (field, row) => hasInput(() => (field === "phone" ? phoneTarget(row) : field === "email" ? emailTarget(row) : emailToVerify(row))),
     async enrich(field: EnrichField, row): Promise<EnrichResult> {
       if (field === "phone") {
         const target = phoneTarget(row);
@@ -346,22 +367,12 @@ export function icypeasProvider(client: IcypeasClient, opts: { ownKey?: boolean 
         return { value: best, providerCost: ICYPEAS_COST.phoneFound, raw: res };
       }
       if (field === "email") {
-        const firstname = pick(row, "first_name", "firstname");
-        const lastname = pick(row, "last_name", "lastname");
-        const { domain, platformOnly } = rowDomain(row);
-        if (platformOnly) throw new MissingInputError("the company's only site is a social or marketplace page, where nobody has a work email");
-        const domainOrCompany = domain ?? pick(row, "company");
-        if (!(firstname || lastname) || !domainOrCompany) {
-          throw new MissingInputError("email search needs a first or last name plus a domain or company");
-        }
-        const res = await client.emailSearch({ firstname: firstname ?? "", lastname: lastname ?? "", domainOrCompany });
+        const res = await client.emailSearch(emailTarget(row));
         const best = res.emails[0];
         if (!best) return { value: null, providerCost: 0, raw: res };
         return { value: best.email, confidence: best.certainty, providerCost: ICYPEAS_COST.emailFound, raw: res };
       }
-      const email = pick(row, "email");
-      if (!email) throw new MissingInputError("email verification needs an email");
-      const res = await client.verifyEmail(email);
+      const res = await client.verifyEmail(emailToVerify(row));
       // The verdict is the certainty; `not_found` means existence couldn't be determined.
       const certainty = res.emails[0]?.certainty ?? "not_found";
       return { value: certainty, confidence: certainty, providerCost: ICYPEAS_COST.verification, raw: res };

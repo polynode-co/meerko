@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, Gift, Mail, MailCheck, Ticket, TriangleAlert } from "lucide-react";
-import { startTransition, useActionState, type FormEvent } from "react";
+import { ArrowRight, Gift, Mail, MailCheck, RotateCw, Ticket, TriangleAlert } from "lucide-react";
+import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
 import { login } from "@/app/app/actions";
-import { requestEmailLink } from "@/app/login/actions";
+import { requestEmailLink, type EmailLinkState } from "@/app/login/actions";
 import { orLost } from "@/components/app/act";
 import { AuthSplit } from "@/components/app/auth-shell";
 import { SiteChip } from "@/components/app/site-badge";
@@ -11,7 +11,7 @@ import { BrandLogo } from "@/components/ui/brand";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
 import { StepHeading } from "@/components/ui/heading";
-import { Callout } from "@/components/ui/notice";
+import { Callout, Outcome } from "@/components/ui/notice";
 import { siteName } from "@/lib/site-hint";
 
 const askForLink = orLost(requestEmailLink);
@@ -24,25 +24,79 @@ const keepFields = (send: (data: FormData) => void) => (e: FormEvent<HTMLFormEle
   startTransition(() => send(data));
 };
 
-/** "Email me a link", then "check your inbox". The API sends the link (MEERKO_SMTP_URL). */
-function EmailLinkForm({ primary, next, attribution }: { primary: boolean; next?: string | null; attribution: Record<string, string> }) {
-  const [state, action, pending] = useActionState(askForLink, null);
-  if (state && "sent" in state) {
-    return (
+/** Seconds between two presses of "Send it again". The API has its own limits on top. */
+const AGAIN_AFTER = 30;
+
+/** After a link was asked for. It says the same whether or not the address has an account. */
+function CheckInbox({ email, send, onWrong }: { email: string; send: () => Promise<EmailLinkState | { ok: false; error: string }>; onWrong: () => void }) {
+  const [wait, setWait] = useState(AGAIN_AFTER);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (wait === 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  const again = async () => {
+    setSending(true);
+    setResult(null);
+    const res = await send();
+    setResult(res && "error" in res ? { ok: false, text: res.error } : { ok: true, text: "Sent again. It can take a minute to arrive." });
+    setWait(AGAIN_AFTER);
+    setSending(false);
+  };
+  return (
+    <div className="flex flex-col gap-3">
       <div role="status">
         <Callout icon={MailCheck} title="Check your inbox">
-          We sent a sign-in link to <span className="text-kit-text">{state.sent}</span>. It works once and expires in 15 minutes.
+          We sent a sign-in link to <span className="[overflow-wrap:anywhere] text-kit-text">{email}</span>. It works once and expires in 15 minutes. Can&apos;t find it? Look in your spam folder.
         </Callout>
       </div>
-    );
-  }
+      <div className="flex flex-wrap items-center gap-2">
+        <Button loading={sending} disabled={wait > 0} icon={<RotateCw aria-hidden />} onClick={again}>
+          {sending ? "Sending…" : wait > 0 ? `Send it again in ${wait} s` : "Send it again"}
+        </Button>
+        <Button variant="ghost" disabled={sending} onClick={onWrong}>
+          Wrong address?
+        </Button>
+      </div>
+      {result && <Outcome ok={result.ok}>{result.text}</Outcome>}
+    </div>
+  );
+}
+
+/** "Email me a link", then "check your inbox". The API sends the link (MEERKO_SMTP_URL). */
+function EmailLinkForm({ primary, next, attribution }: { primary: boolean; next?: string | null; attribution: Record<string, string> }) {
+  // The last form that got a link sent: "Send it again" sends the same one.
+  const [asked, setAsked] = useState<FormData | null>(null);
+  const [inbox, setInbox] = useState(false);
+  const [state, action, pending] = useActionState(async (before: EmailLinkState, form: FormData) => {
+    const res = await askForLink(before, form);
+    if (res && "sent" in res) {
+      setAsked(form);
+      setInbox(true);
+    }
+    return res;
+  }, null);
+  const email = String(asked?.get("email") ?? "").trim();
+  if (asked && inbox) return <CheckInbox email={email} send={() => askForLink(null, asked)} onWrong={() => setInbox(false)} />;
   return (
     <form action={action} onSubmit={keepFields(action)} className="flex flex-col gap-3">
       {next && <input type="hidden" name="next" value={next} />}
       {Object.entries(attribution).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <TextInput label="Email address" name="email" type="email" autoComplete="email" required placeholder="you@company.com" error={state && "error" in state ? state.error : undefined} />
+      <TextInput
+        label="Email address"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        placeholder="you@company.com"
+        defaultValue={email}
+        autoFocus={!!asked}
+        error={state && "error" in state ? state.error : undefined}
+      />
       <Button type="submit" variant={primary ? "primary" : "outline"} marked={primary} full loading={pending} icon={<Mail aria-hidden />}>
         {pending ? "Sending…" : "Email me a sign-in link"}
       </Button>

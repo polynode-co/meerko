@@ -184,8 +184,11 @@ function PhoneRow({ row, scored, hasEmail, checked, onCheck, onOpen, selected }:
   );
 }
 
-export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string; columns: LeadColumn[]; rows: Row[]; fields: LeadField[] }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+/** `empty`: what to say when there are no rows, if not that the stage has none. */
+export function LeadsTable({ tableId, columns, rows, fields, empty = "No rows at this stage." }: { tableId: string; columns: LeadColumn[]; rows: Row[]; fields: LeadField[]; empty?: ReactNode }) {
+  const [picked, setSelected] = useState<Set<string>>(new Set());
+  // Only ever leads on screen: an edit can take one out of the search or the stage while it's selected.
+  const selected = new Set(rows.map((r) => r.id).filter((id) => picked.has(id)));
   // The lead open in the side panel.
   const [openId, setOpenId] = useState<string | null>(null);
   const open = rows.find((r) => r.id === openId);
@@ -283,7 +286,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
           <Th>Stage</Th>
         </TableHead>
         <tbody>
-          {rows.length === 0 && <TableEmpty colSpan={columns.length + (scored ? 3 : 2)}>No rows at this stage.</TableEmpty>}
+          {rows.length === 0 && <TableEmpty colSpan={columns.length + (scored ? 3 : 2)}>{empty}</TableEmpty>}
           {rows.map((r) => (
             <Tr key={r.id} selected={selected.has(r.id) || openId === r.id} onOpen={() => setOpenId(r.id)}>
               {/* The checkbox cell selects; anywhere else on the row opens the lead. */}
@@ -310,7 +313,7 @@ export function LeadsTable({ tableId, columns, rows, fields }: { tableId: string
 
       <div className={`md:hidden ${selected.size > 0 ? "pb-40" : ""}`}>
         {rows.length === 0 ? (
-          <p className="px-4 py-16 text-center text-[15px] text-kit-muted">No rows at this stage.</p>
+          <div className="px-4 py-16 text-center text-[15px] text-kit-muted">{empty}</div>
         ) : (
           <>
             <div className="border-b border-kit-line bg-kit-head px-4 py-2.5">

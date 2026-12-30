@@ -11,6 +11,7 @@ import {
   REPLY_INTENTS,
   STAGES,
   type ApproveEmails,
+  type EnrichCost,
   type Lead,
   type LeadKind,
   type LocationCheck,
@@ -22,6 +23,7 @@ import {
 } from "@meerko/sdk";
 import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
 import { apiUrl, meerko, safeNext, session, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
+import { PER_PRESS } from "@/lib/enrich-cost";
 import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
@@ -411,8 +413,23 @@ export async function setSequenceRunning(sequenceId: string, running: boolean) {
   );
 }
 
+/** What a press would cost, asked before anything is spent. */
+export async function enrichCost(tableId: string, opts: { phones?: boolean; minScore?: number } = {}): Promise<{ ok: true; cost: EnrichCost } | { ok: false; error: string }> {
+  try {
+    const cost = await (await meerko()).enrichCost(tableId, {
+      limit: PER_PRESS,
+      ...(opts.phones ? { fields: ["phone"] } : {}),
+      ...(opts.minScore !== undefined ? { min_icp_score: opts.minScore } : {}),
+    });
+    return { ok: true, cost };
+  } catch (err) {
+    if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
+    throw err;
+  }
+}
+
 export type EnrichBatchResult =
-  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; errors: number; remaining: number; outOfCredits: boolean }
+  | { ok: true; processed: number; found: number; notFound: number; inProgress: number; errors: number; remaining: number; outOfCredits: boolean; canBuy: boolean }
   | { ok: false; error: string };
 
 /**
@@ -423,23 +440,28 @@ export async function enrichEmailsBatch(tableId: string, minScore?: number, limi
   try {
     const r = await (await meerko()).enrichRows(tableId, { limit, ...(minScore !== undefined ? { min_icp_score: minScore } : {}) });
     revalidatePath(`/app/leads/${tableId}`);
-    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, errors: r.errors, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits" };
+    return { ok: true, processed: r.processed, found: r.found.email, notFound: r.notFound, inProgress: r.inProgress ?? 0, errors: r.errors, remaining: r.remaining, outOfCredits: r.stoppedReason === "insufficient_credits", canBuy: !!r.buy_url };
   } catch (err) {
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
     throw err;
   }
 }
 
-export async function findPhones(tableId: string) {
-  return run(async (c) => {
-    const r = await c.enrichRows(tableId, { fields: ["phone"], limit: 25 });
+export async function findPhones(tableId: string, limit = PER_PRESS): Promise<ActionResult & { outOfCredits?: boolean; canBuy?: boolean }> {
+  let stopped = {};
+  const res = await run(async (c) => {
+    const r = await c.enrichRows(tableId, { fields: ["phone"], limit });
     const parts = [`${r.found.phone} phone ${r.found.phone === 1 ? "number" : "numbers"} found`, `${r.notFound} not found`];
     if (r.missingInput) parts.push(`${r.missingInput} skipped (no LinkedIn profile or email)`);
     if (r.errors) parts.push(`${r.errors} failed, free to retry (${r.firstError ?? "provider error"})`);
     if (r.inProgress) parts.push(`${r.inProgress} already being looked up`);
-    if (r.stoppedReason === "insufficient_credits") return `Out of credits: ${parts.join(", ")}`;
+    if (r.stoppedReason === "insufficient_credits") {
+      stopped = { outOfCredits: true, canBuy: !!r.buy_url };
+      return `Out of credits: ${parts.join(", ")}`;
+    }
     return `${parts.join(", ")} · ${r.remaining} ${r.remaining === 1 ? "row" : "rows"} left`;
   }, [`/app/leads/${tableId}`, "/app"]);
+  return { ...res, ...stopped };
 }
 
 // --- Ideal customer profile (Settings). Lists are comma- or newline-separated in the form.

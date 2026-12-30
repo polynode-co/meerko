@@ -82,7 +82,7 @@ export function TableHeader({
           <>
             <div className="hidden flex-wrap items-center gap-2 md:flex">
               {canFindEmails && <EnrichButton emails={emails} />}
-              {canFindPhones && <PhoneButton running={phones.running} onClick={phones.start} />}
+              {canFindPhones && <PhoneButton running={phones.running} finding={phones.run?.state === "running"} onClick={phones.ask} />}
               {crm && <CrmSyncButton provider={crm} running={sync.running} onClick={sync.start} />}
               <AddLead variant="secondary" tableId={tableId} extraColumns={extraColumns} />
               {newSequence()}
@@ -94,7 +94,7 @@ export function TableHeader({
                 <Menu trigger={<Ellipsis aria-hidden />} label="Table actions">
                   {canFindEmails && (
                     <>
-                      <MenuItem icon={<Sparkles aria-hidden />} disabled={emails.running} onClick={fromMenu(emails.start)}>
+                      <MenuItem icon={<Sparkles aria-hidden />} disabled={emails.running} onClick={fromMenu(emails.ask)}>
                         Find & verify emails
                       </MenuItem>
                       {scored && (
@@ -121,7 +121,7 @@ export function TableHeader({
                   )}
                   {canFindPhones && (
                     <div role="none" title={PHONE_TITLE}>
-                      <MenuItem icon={<Phone aria-hidden />} disabled={phones.running} onClick={fromMenu(phones.start)}>
+                      <MenuItem icon={<Phone aria-hidden />} disabled={phones.running} onClick={fromMenu(phones.ask)}>
                         Find phones
                       </MenuItem>
                     </div>
@@ -146,6 +146,8 @@ export function TableHeader({
         }
       />
       {adding && <AddLeadDialog tableId={tableId} extraColumns={extraColumns} onClose={() => setAdding(false)} />}
+      {emails.question}
+      {phones.question}
       <RunLine run={emails.run} />
       <RunLine run={phones.run} />
       <RunLine run={sync.run} />

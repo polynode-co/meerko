@@ -45,6 +45,13 @@ export const queryInput = z.object({
   offset: z.coerce.number().int().min(0).optional(),
   stage: z.enum(STAGES).optional(),
 });
+const rowSearch = z
+  .string()
+  .max(200)
+  .optional()
+  .transform((s) => s?.trim() || undefined)
+  .describe('Part of a lead\'s name, company, email or job title, ignoring capitals and accents, e.g. garcia finds "García"');
+export const rowsQuery = queryInput.extend({ search: rowSearch });
 // Filters are passed through to Icypeas, which validates field names and shapes itself.
 const leadQuery = z
   .record(z.string(), z.record(z.string(), z.unknown()))
@@ -111,6 +118,8 @@ export const enrichInput = z.object({
   limit: z.number().int().min(1).max(50).default(25),
   overwrite: z.boolean().default(false),
 });
+/** The same call, priced. Nothing is looked up, so it can be about more rows than one call takes. */
+export const enrichCostInput = enrichInput.extend({ limit: z.number().int().min(1).max(10_000).default(25) });
 export const workspaceNameInput = z.object({ name: z.string().trim().min(1).max(80).describe("What the workspace (a brand) is called") });
 export const switchWorkspaceInput = z.object({ workspace_id: z.string().describe("One of the ids from GET /workspaces") });
 export const oauthRequestInput = z.object({ request: z.string().min(1) });
@@ -255,7 +264,7 @@ export const PendingEmailsPage = z.object({
 export const draftInput = z.object({ body: z.string().min(1).max(20_000) });
 export const listDraftsQuery = z.object({ status: z.enum(["pending", "sent", "discarded"]).optional() });
 export const approveDraftInput = z.object({ body: z.string().min(1).max(20_000).optional().describe("Send this instead of the saved draft") });
-export const pipelineQuery = z.object({ table_id: z.string().optional() });
+export const pipelineQuery = z.object({ table_id: z.string().optional(), search: rowSearch });
 export const byokProvider = z.enum(BYOK_PROVIDERS);
 export const providerKeyInput = z.object({ key: z.string().min(8) });
 export const crmConnectInput = z.object({
@@ -357,6 +366,18 @@ export const EnrichResult = z.object({
   stoppedReason: z.literal("insufficient_credits").optional(),
   balance: z.number().optional(),
   buy_url: z.string().optional().describe("Where a person buys credits: only on Meerko Cloud, when it stopped for credits"),
+});
+const credits = z.number().optional();
+export const EnrichCost = z.object({
+  enabled: z.boolean().describe("Whether credits are charged here; false on a self-hosted install, where nothing below costs credits"),
+  leads: z.number().describe("Leads the call would look something up for, `limit` at most"),
+  missingInput: z.number().describe("Rows it would pass over, at no charge, because they lack what the lookup needs"),
+  remaining: z.number().describe("Rows still waiting for a result, this call's included"),
+  prices: z.object({ email: credits, email_verification: credits, phone: credits }).describe("Credits per result found, for the fields asked for; misses are free. 0 on the workspace's own key"),
+  maxCredits: z.number().describe("The most the call can charge, if everything is found and every email needs a check"),
+  balance: z.number().optional(),
+  leadsCovered: z.number().optional().describe("How many of `leads` the balance covers, if everything is found"),
+  buy_url: z.string().optional().describe("Where a person buys credits: only on Meerko Cloud, when the balance is under maxCredits"),
 });
 export const Me = z.object({
   user: z.object({ id: z.string(), email: z.string(), name: z.string().nullable(), role: z.string() }).nullable(),

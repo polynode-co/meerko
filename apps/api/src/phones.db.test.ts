@@ -182,4 +182,23 @@ describe.skipIf(!process.env.DATABASE_URL)("Phone numbers on Icypeas (db)", () =
     expect((await res.json()).error).toContain("add your Icypeas key");
     expect(generectCalls).toBe(0);
   });
+
+  it("says what a call would cost first, by the same rules, without looking anything up", async () => {
+    const table = await newTable();
+    await insertRows(db, ws, table, [{ first_name: "Nobody" }]);
+    const post = (app: typeof cloud, path: string, body: unknown = { fields: ["phone"] }) =>
+      app.request(`/v1/tables/${table}/enrich${path}`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const balance = await getBalance(db, ws);
+    const cost = await post(cloud, "/cost");
+    expect(cost.status).toBe(200);
+    expect(await cost.json()).toMatchObject({ enabled: true, leads: 1, missingInput: 1, remaining: 2, prices: { phone: 40 }, maxCredits: 40, balance });
+    expect(sent).toEqual([]);
+    expect(await getBalance(db, ws)).toBe(balance);
+
+    // Refused before the question, like the call itself.
+    await setPlan(db, ws, "free");
+    expect((await post(cloud, "/cost")).status).toBe((await post(cloud, "")).status);
+    expect((await post(selfHosted, "/cost")).status).toBe(503);
+    expect((await post(cloud, "/cost", { min_icp_score: 70 })).status).toBe(400);
+  });
 });

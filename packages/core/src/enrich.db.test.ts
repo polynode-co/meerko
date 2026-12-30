@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createDb, creditLedger, enrichmentClaims, enrichmentRuns, eq, tableRows, workspaces, type Db } from "@meerko/db";
 import { getBalance, grantCredits } from "./credits.ts";
-import { enrichRows } from "./enrich.ts";
+import { enrichCost, enrichRows } from "./enrich.ts";
 import type { EnrichmentProvider } from "./enrichment/types.ts";
 import { createTable, insertRows, queryRows } from "./tables.ts";
 
@@ -217,5 +217,41 @@ describe.skipIf(!process.env.DATABASE_URL)("enrichRows (db)", () => {
     expect(res.balance).toBeUndefined();
     const runs = await db.select().from(enrichmentRuns);
     expect(runs.filter((r) => r.provider === "fake" && r.outcome === "found").length).toBeGreaterThanOrEqual(2);
+  });
+
+  describe("the cost before spending", () => {
+    const input = { fields: ["email" as const, "email_verification" as const], limit: 25 };
+    const cost = (over: Partial<Parameters<typeof enrichCost>[4]> = {}, providers = [provider], enabled = true) => enrichCost(db, workspaceId, tableId, providers, { ...input, ...over }, { enabled });
+
+    it("is the most the call can charge, at the prices it charges, and changes nothing", async () => {
+      await grantCredits(db, workspaceId, 100, "test");
+      const before = await queryRows(db, workspaceId, tableId);
+      expect(await cost()).toEqual({ enabled: true, leads: 3, missingInput: 0, remaining: 3, prices: { email: 5, email_verification: 1 }, maxCredits: 18, balance: 100, leadsCovered: 3 });
+      expect(await cost({ limit: 2 })).toMatchObject({ leads: 2, remaining: 3, maxCredits: 12 });
+      expect(await cost({ fields: ["email"] })).toMatchObject({ prices: { email: 5 }, maxCredits: 15 });
+      expect(calls).toEqual([]);
+      expect(await queryRows(db, workspaceId, tableId)).toEqual(before);
+      const res = await enrichRows(db, workspaceId, tableId, [provider], input, { enabled: true });
+      expect(res.creditsSpent).toBeLessThanOrEqual(18);
+      expect(await cost()).toMatchObject({ leads: 0, maxCredits: 0 });
+    });
+
+    it.each([[4, 0], [5, 1], [10, 1], [11, 2], [18, 3]])("with %i credits, covers the %i leads the call gets to when everything is found", async (credits, covered) => {
+      await db.delete(tableRows).where(eq(tableRows.tableId, tableId));
+      await insertRows(db, workspaceId, tableId, ["Paula", "Ada", "Bo"].map((first_name) => ({ first_name, last_name: "X", domain: "x.example" })));
+      await grantCredits(db, workspaceId, credits, "test");
+      expect(await cost()).toMatchObject({ leads: 3, balance: credits, leadsCovered: covered });
+      const res = await enrichRows(db, workspaceId, tableId, [provider], input, { enabled: true });
+      expect(res.found.email).toBe(covered);
+    });
+
+    it("leaves out rows a lookup can't be made for, and what is free", async () => {
+      const picky: EnrichmentProvider = { ...provider, accepts: (_, row) => row.first_name !== "Pia" };
+      expect(await cost({}, [picky])).toMatchObject({ leads: 2, missingInput: 1, remaining: 3, maxCredits: 12 });
+      expect(await cost({}, [{ ...provider, ownKey: true }])).toMatchObject({ leads: 3, prices: { email: 0, email_verification: 0 }, maxCredits: 0, leadsCovered: 3 });
+      const free = await cost({}, [provider], false);
+      expect(free).toMatchObject({ enabled: false, leads: 3, maxCredits: 0 });
+      expect(free).not.toHaveProperty("balance");
+    });
   });
 });

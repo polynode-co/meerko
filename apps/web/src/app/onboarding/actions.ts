@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { MeerkoApiError, type FoundVia, type MeerkoClient, type Onboarding, type SignupAgent } from "@meerko/sdk";
+import { MeerkoApiError, type EnrichCost, type FoundVia, type MeerkoClient, type Onboarding, type SignupAgent } from "@meerko/sdk";
 import { meerko, session } from "@/lib/meerko";
-import { emailReach, icpFromPersonas, PERSONAS, type Persona } from "@/lib/onboarding-flow";
+import { emailReach, FIND_EMAILS_PER_PRESS, icpFromPersonas, PERSONAS, type Persona } from "@/lib/onboarding-flow";
 import { site } from "@/lib/site";
 
 // The onboarding's server side (app/onboarding). Everything it shows as done is read back from the API
@@ -25,8 +25,8 @@ export interface SequencePreview {
   status: "draft" | "active" | "paused";
   enrolled: number;
   hasMailbox: boolean;
-  /** Set when nobody is in it and none of its leads can get an email: how many can still be looked up, and the credits. */
-  nobody: { findable: number; credits: { enabled: boolean; balance: number | null } } | null;
+  /** Set when nobody is in it and none of its leads can get an email: how many can still be looked up, and what a press costs. */
+  nobody: { findable: number; cost: EnrichCost | null } | null;
   to: { name: string; sub: string; email: string | null } | null;
   steps: { day: number; subject: string; body: string }[];
 }
@@ -91,8 +91,9 @@ async function readSequence(c: MeerkoClient, all: Awaited<ReturnType<MeerkoClien
   if (!pick.enrolled) {
     const { reachable, findable } = emailReach(await c.queryRows(seq.tableId, { limit: ENROLLS }));
     if (!reachable) {
-      const { enabled, balance } = await c.getCredits();
-      nobody = { findable, credits: { enabled, balance } };
+      // Without a price (no provider key, say) the page still shows; the search itself says what's wrong.
+      const cost = findable ? await c.enrichCost(seq.tableId, { limit: FIND_EMAILS_PER_PRESS }).catch((err) => (err instanceof MeerkoApiError ? null : Promise.reject(err))) : null;
+      nobody = { findable, cost };
     }
   }
   return { id: seq.id, name: seq.name, tableId: seq.tableId, status: seq.status, enrolled: pick.enrolled, hasMailbox: mailboxes > 0, nobody, to, steps };
