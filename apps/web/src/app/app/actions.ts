@@ -12,6 +12,7 @@ import {
   STAGES,
   type ApproveEmails,
   type EnrichCost,
+  type EditEmail,
   type Lead,
   type LeadKind,
   type LocationCheck,
@@ -182,14 +183,43 @@ export async function setRoutineTrigger(_: unknown, form: FormData): Promise<Act
 
 export async function approveEmails(input: ApproveEmails) {
   let changed = false;
+  let approved = 0;
   const res = await run(async (c) => {
     const r = await c.approveEmails(input);
     changed = !!r.text_changed;
     // Without a refresh then: a paused sequence shows no waiting emails, so the answer would go away with them.
-    if (!changed) revalidatePath("/app", "layout");
-    return `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`;
+    if (!changed || r.approved) revalidatePath("/app", "layout");
+    approved = r.approved;
+    return `Approved ${approved.toLocaleString("en")} ${approved === 1 ? "email" : "emails"}`;
   }, []);
-  return res.ok && changed ? { ok: false as const, error: "The text of these emails changed after you opened this page, so they were not approved. Reload the page and read them again." } : res;
+  if (!res.ok || !changed) return res;
+  if (approved) return { ok: false as const, error: `${res.message}. The others changed after you opened this page, so they still wait. Reload the page and read them again.` };
+  return { ok: false as const, error: "The text of these emails changed after you opened this page, so they were not approved. Reload the page and read them again." };
+}
+
+/** Saves one person's email as it was edited. It then waits for approval, unless the same press approves the saved text. */
+export async function editEmail(enrollmentId: string, input: EditEmail, approve: boolean): Promise<ActionResult> {
+  let saved = false;
+  const res = await run(async (c) => {
+    const email = await c.editEmail(enrollmentId, input);
+    saved = true;
+    if (!approve) return "Saved. It waits for your approval.";
+    const { approved } = await c.approveEmails({ emails: [{ enrollment_id: enrollmentId, step: email.step, text_version: email.text_version }] });
+    return approved ? "Saved and approved" : "Saved, but not approved: the email changed again. Read it once more.";
+  }, []);
+  // A refused edit leaves the page as it is, with what was typed.
+  if (saved) revalidatePath("/app", "layout");
+  return res.ok || !saved ? res : { ok: false, error: `Saved, but not approved: ${res.error}` };
+}
+
+/** "Don't send": one person gets no more emails from this sequence. */
+export async function refuseEmail(enrollmentId: string, step: number): Promise<ActionResult> {
+  return run((c) => c.refuseEmail(enrollmentId, step).then(() => undefined), ["/app"]);
+}
+
+/** Undoes it. The email waits for approval again; nothing is sent by this. */
+export async function restoreEmail(enrollmentId: string): Promise<ActionResult> {
+  return run((c) => c.restoreEmail(enrollmentId).then((r) => `${r.to} is back. Their email waits for your approval.`), ["/app"]);
 }
 
 export async function setSendingMode(mode: { sequence_emails?: "approve" | "auto"; reply_drafts?: "approve" | "auto" }) {
@@ -641,20 +671,53 @@ export interface NewSequence {
   windowEndHour: number;
 }
 
-/** Saves a draft sequence (nothing sends until it's started) and opens it. */
-export async function createSequence(input: NewSequence): Promise<ActionResult> {
+function whatIsMissing(steps: SequenceStep[]) {
+  if (!steps.length || steps.some((s) => !s.body.trim())) return "Every email needs a body";
+  if (!steps[0]!.subject?.trim()) return "The first email needs a subject";
+  return null;
+}
+// Follow-ups have no subject of their own: they're sent as replies in the first email's thread.
+const asSteps = (steps: SequenceStep[]) => steps.map((s, i) => ({ subject: i === 0 ? s.subject!.trim() : null, body: s.body, delay_days: i === 0 ? 0 : s.delay_days }));
+
+/** What saving the emails of a sequence answers. `changed`: someone changed them after the page was drawn, so nothing was saved. */
+export type SavedEmails = { ok: true; waitingAgain: number } | { ok: false; error: string; changed?: true };
+
+async function onEmails(steps: SequenceStep[], save: (c: MeerkoClient) => Promise<{ waitingAgain?: number }>): Promise<SavedEmails> {
+  const missing = whatIsMissing(steps);
+  if (missing) return { ok: false, error: missing };
+  try {
+    return { ok: true, waitingAgain: (await save(await meerko())).waitingAgain ?? 0 };
+  } catch (err) {
+    if (err instanceof MeerkoApiError) return { ok: false, error: err.message, ...(err.status === 409 ? { changed: true as const } : {}) };
+    throw err;
+  }
+}
+
+/** How many approved emails would wait for approval again if these were saved. It saves nothing. */
+export async function checkSequenceEmails(id: string, steps: SequenceStep[], version: string | undefined) {
+  return onEmails(steps, (c) => c.checkSequenceUpdate(id, { steps: asSteps(steps), steps_version: version }));
+}
+
+/** Saves the emails of a draft or paused sequence, unless they changed since `version` was read. */
+export async function updateSequenceEmails(id: string, steps: SequenceStep[], version: string | undefined) {
+  const res = await onEmails(steps, (c) => c.updateSequence(id, { steps: asSteps(steps), steps_version: version }));
+  if (res.ok) revalidatePath("/app", "layout");
+  return res;
+}
+
+/** Saves a draft sequence. Nothing sends until it's started. */
+export async function createSequence(input: NewSequence): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   if (!input.name.trim()) return { ok: false, error: "Give the sequence a name" };
   if (!input.mailboxIds.length) return { ok: false, error: "Pick at least one mailbox to send from" };
-  if (!input.steps.length || input.steps.some((s) => !s.body.trim())) return { ok: false, error: "Every email needs a body" };
-  if (!input.steps[0]!.subject?.trim()) return { ok: false, error: "The first email needs a subject" };
+  const missing = whatIsMissing(input.steps);
+  if (missing) return { ok: false, error: missing };
   let id: string;
   try {
     const seq = await (await meerko()).createSequence({
       table_id: input.tableId,
       name: input.name.trim(),
       mailbox_ids: input.mailboxIds,
-      // Follow-ups have no subject of their own: they're sent as replies in the first email's thread.
-      steps: input.steps.map((s, i) => ({ subject: i === 0 ? s.subject!.trim() : null, body: s.body, delay_days: i === 0 ? 0 : s.delay_days })),
+      steps: asSteps(input.steps),
       timezone: input.timezone,
       window_start_hour: input.windowStartHour,
       window_end_hour: input.windowEndHour,
@@ -665,7 +728,7 @@ export async function createSequence(input: NewSequence): Promise<ActionResult> 
     throw err;
   }
   revalidatePath("/app/sequences");
-  redirect(`/app/sequences/${id}`);
+  return { ok: true, id };
 }
 
 const SKIP_LABELS: Record<string, string> = {

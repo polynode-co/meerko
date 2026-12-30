@@ -2949,7 +2949,7 @@
                           "maximum": 9007199254740991
                         },
                         "text_version": {
-                          "description": "The email's text_version in that list: if the sequence's text changed since, the email keeps waiting",
+                          "description": "The email's text_version in that list: if the email reads differently since, it keeps waiting",
                           "type": "string",
                           "maxLength": 100
                         }
@@ -2973,7 +2973,7 @@
                     "type": "string"
                   },
                   "as_of": {
-                    "description": "With sequence_id: only what was already waiting when GET /pending-emails answered with this as_of",
+                    "description": "Only what was already waiting, and hasn't changed, since GET /pending-emails answered with this as_of",
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
@@ -2985,7 +2985,7 @@
                     "maximum": 9007199254740991
                   },
                   "text_version": {
-                    "description": "With sequence_id or enrollment_ids: the text_version of the emails that were read. If the sequence's text changed since, nothing of it is approved and text_changed says so",
+                    "description": "With sequence_id or enrollment_ids: the text_version of the emails that were read. If the sequence's text changed since, nothing of it is approved and text_changed says so. With a single lead, the same goes for any change in their email; with several, send as_of too",
                     "type": "string",
                     "maxLength": 100
                   }
@@ -3001,6 +3001,198 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApprovedEmails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pending-emails/{id}": {
+      "patch": {
+        "operationId": "editEmail",
+        "tags": [
+          "sequences"
+        ],
+        "summary": "Change the subject and text of one person's next email",
+        "description": "The id is the email's enrollment_id. An edit never approves the email: it waits for approval, also when it was approved before. Later changes to the sequence leave an edited email as it is.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "The email's step in GET /pending-emails"
+                  },
+                  "text_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The email's text_version in that list: an email that changed since isn't edited, and the answer is a 409"
+                  },
+                  "subject": {
+                    "description": "Only for step 1: a follow-up keeps the subject of its thread",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "Plain text, sent as it is: {{placeholders}} aren't filled in. The unsubscribe line is added like in any other email"
+                  }
+                },
+                "required": [
+                  "step",
+                  "text_version",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Change the subject and text of one person's next email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "$ref": "#/components/schemas/PendingEmail"
+                    }
+                  },
+                  "required": [
+                    "email"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pending-emails/{id}/refuse": {
+      "post": {
+        "operationId": "refuseEmail",
+        "tags": [
+          "sequences"
+        ],
+        "summary": "Don't send: stop one person in this sequence",
+        "description": "The id is the email's enrollment_id. The person gets neither this email nor the ones after it, until it's undone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "description": "The email that was read. If it already went out, nobody is stopped and the answer is a 409",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Don't send: stop one person in this sequence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedEmail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pending-emails/{id}/restore": {
+      "post": {
+        "operationId": "restoreEmail",
+        "tags": [
+          "sequences"
+        ],
+        "summary": "Undo Don't send; the email then waits for approval",
+        "description": "Nothing is sent by itself: the email waits for approval, also in a workspace that sends on its own. Refused for someone who replied, unsubscribed or bounced since.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undo Don't send; the email then waits for approval",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusedEmail"
                 }
               }
             }
@@ -3162,6 +3354,11 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 24
+                  },
+                  "steps_version": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "With steps: the sequence's stepsVersion as it was read. If its steps changed since, nothing is saved and the answer is a 409"
                   }
                 }
               }
@@ -3230,6 +3427,138 @@
                   "required": [
                     "deleted"
                   ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sequences/{id}/check-update": {
+      "post": {
+        "operationId": "checkSequenceUpdate",
+        "tags": [
+          "sequences"
+        ],
+        "summary": "How many approved emails a change would make wait again; saves nothing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "mailbox_ids": {
+                    "description": "The mailbox pool: each lead gets one and keeps it for every step",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mailbox_id": {
+                    "description": "Deprecated: use mailbox_ids",
+                    "type": "string"
+                  },
+                  "assignment": {
+                    "description": "How new leads are spread over the pool. Default \"capacity\"",
+                    "type": "string",
+                    "enum": [
+                      "capacity",
+                      "even"
+                    ]
+                  },
+                  "steps": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "subject": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20000
+                        },
+                        "delay_days": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 60
+                        }
+                      },
+                      "required": [
+                        "body"
+                      ]
+                    },
+                    "description": "1–10 emails: { subject?, body, delay_days? }. The first needs a subject; follow-ups reply in the same thread. {{var}} fills in row data, and rows missing a used variable are skipped at enrollment"
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "window_start_hour": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  "window_end_hour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 24
+                  },
+                  "steps_version": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "With steps: the sequence's stepsVersion as it was read. If its steps changed since, nothing is saved and the answer is a 409"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many approved emails a change would make wait again; saves nothing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SequenceUpdateCheck"
                 }
               }
             }
@@ -5186,7 +5515,7 @@
             "type": "number"
           },
           "text_changed": {
-            "description": "There when emails were left waiting because their sequence's text changed after it was read: read them again",
+            "description": "There when emails were left waiting because they changed after they were read (the sequence's text, an edit, or the lead's data) or were put back since: read them again",
             "type": "boolean",
             "const": true
           }
@@ -6577,9 +6906,13 @@
               "null"
             ]
           },
+          "edited": {
+            "type": "boolean",
+            "description": "Its text was edited for this person, so it isn't the sequence's"
+          },
           "text_version": {
             "type": "string",
-            "description": "Names the sequence's text as it was read here. Send it back to approve this text and no other"
+            "description": "Names the text as it was read here, the sequence's and this email's. Send it back to approve or edit this text and no other"
           }
         },
         "required": [
@@ -6591,6 +6924,7 @@
           "subject",
           "body",
           "send_at",
+          "edited",
           "text_version"
         ]
       },
@@ -6755,6 +7089,10 @@
               "null"
             ]
           },
+          "refused": {
+            "type": "boolean",
+            "description": "Someone chose \"Don't send\" for this person. It can be undone"
+          },
           "lastSentAt": {
             "anyOf": [
               {
@@ -6779,7 +7117,28 @@
           "stepsSent",
           "nextSendAt",
           "lastError",
+          "refused",
           "lastSentAt"
+        ]
+      },
+      "RefusedEmail": {
+        "type": "object",
+        "properties": {
+          "enrollment_id": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "boolean",
+            "description": "True: this person gets no more emails from the sequence. False: undone, and their next email waits for approval"
+          }
+        },
+        "required": [
+          "enrollment_id",
+          "to",
+          "stopped"
         ]
       },
       "RepliesPage": {
@@ -7503,6 +7862,10 @@
                 "body"
               ]
             }
+          },
+          "stepsVersion": {
+            "type": "string",
+            "description": "Names these steps, delays included. Send it back as steps_version when changing them"
           }
         },
         "required": [
@@ -7515,7 +7878,8 @@
           "timezone",
           "windowStartHour",
           "windowEndHour",
-          "steps"
+          "steps",
+          "stepsVersion"
         ]
       },
       "SequencePool": {
@@ -7796,6 +8160,18 @@
           "enrolled"
         ]
       },
+      "SequenceUpdateCheck": {
+        "type": "object",
+        "properties": {
+          "waitingAgain": {
+            "type": "number",
+            "description": "How many approved emails would wait for approval again"
+          }
+        },
+        "required": [
+          "waitingAgain"
+        ]
+      },
       "SlackConnection": {
         "type": "object",
         "properties": {
@@ -7955,6 +8331,10 @@
               ]
             }
           },
+          "stepsVersion": {
+            "type": "string",
+            "description": "Names these steps, delays included. Send it back as steps_version when changing them"
+          },
           "waitingAgain": {
             "type": "number",
             "description": "How many approved emails wait for approval again, because this change gave them another text. 0 when the workspace sends on its own"
@@ -7971,6 +8351,7 @@
           "windowStartHour",
           "windowEndHour",
           "steps",
+          "stepsVersion",
           "waitingAgain"
         ]
       },

@@ -15,7 +15,7 @@ import { load } from "@/lib/meerko";
 
 export default drawnFor(async function NewSequencePage({ searchParams }: { searchParams: Promise<{ table?: string }> }) {
   const { table } = await searchParams;
-  const [tables, mailboxes] = await load((c) => Promise.all([c.listTables(), c.listMailboxes()]));
+  const [tables, mailboxes, me] = await load((c) => Promise.all([c.listTables(), c.listMailboxes(), c.me()]));
   return (
     <Page>
       {(mailboxes.length === 0 || tables.length === 0) && (
@@ -59,6 +59,7 @@ export default drawnFor(async function NewSequencePage({ searchParams }: { searc
         </Card>
       ) : (
         <SequenceForm
+          workspaceId={me.workspace.id}
           tables={tables.map((t) => ({ id: t.id, name: t.name, rowCount: t.rowCount, columns: t.columns.map((c) => ({ key: c.key, name: c.name })) }))}
           mailboxes={mailboxes.map((m) => ({ id: m.id, email: m.email, status: m.status }))}
           defaultTableId={tables.some((t) => t.id === table) ? table : undefined}

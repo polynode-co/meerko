@@ -203,7 +203,9 @@ export interface PendingEmail {
   subject: string;
   body: string;
   send_at: string | null;
-  /** Names the sequence's text as it was read: approveEmails takes it back, and approves no other text. Missing from an older API. */
+  /** Its text was edited for this person. Missing from an older API. */
+  edited?: boolean;
+  /** Names the text as it was read, the sequence's and this email's: approveEmails and editEmail take it back, and touch no other text. Missing from an older API. */
   text_version?: string;
 }
 
@@ -223,6 +225,23 @@ export interface ApproveEmails {
   total?: number;
   /** With enrollmentIds or sequenceId: the `text_version` of the emails that were read. */
   textVersion?: string;
+}
+
+export interface EditEmail {
+  /** The email's step and text_version in the pending list: one that changed since isn't edited (409). */
+  step: number;
+  text_version: string;
+  /** Only for step 1: a follow-up keeps the subject of its thread. */
+  subject?: string;
+  /** Sent as it is: placeholders aren't filled in. */
+  body: string;
+}
+
+/** What "Don't send", and undoing it, answer. `stopped`: this person gets no more emails from the sequence. */
+export interface RefusedEmail {
+  enrollment_id: string;
+  to: string;
+  stopped: boolean;
 }
 
 /** An active sequence is "sending" only when some email can go out. */
@@ -416,6 +435,8 @@ export interface SequenceInput {
   window_start_hour?: number;
   window_end_hour?: number;
 }
+/** What to change in a sequence. `steps_version`: the sequence's stepsVersion as it was read; steps that changed since aren't saved over (409). */
+export type SequencePatch = Partial<SequenceInput> & { steps_version?: string };
 export interface Sequence {
   id: string;
   name: string;
@@ -427,6 +448,8 @@ export interface Sequence {
   windowStartHour: number;
   windowEndHour: number;
   steps: { position: number; delayDays: number; subject: string | null; body: string }[];
+  /** Names these steps, to send back as `steps_version`. Missing from an older API. */
+  stepsVersion?: string;
 }
 
 /** One email in a conversation, oldest first. `step` is set for sequence emails (0 = the first). */
@@ -994,8 +1017,13 @@ export class MeerkoClient {
   }
 
   /** `waitingAgain`: approved emails that wait for approval again, because the change gave them another text. Missing from an older API. */
-  updateSequence(id: string, patch: Partial<SequenceInput>) {
+  updateSequence(id: string, patch: SequencePatch) {
     return this.request<{ sequence: Sequence & { waitingAgain?: number } }>("PATCH", `/sequences/${id}`, patch).then((r) => r.sequence);
+  }
+
+  /** What updateSequence would answer as `waitingAgain`, saving nothing. */
+  checkSequenceUpdate(id: string, patch: SequencePatch) {
+    return this.request<{ waitingAgain: number }>("POST", `/sequences/${id}/check-update`, patch);
   }
 
   previewSequence(id: string, rowId?: string) {
@@ -1067,6 +1095,8 @@ export class MeerkoClient {
         stepsSent: number;
         nextSendAt: string | null;
         lastError: string | null;
+        /** Someone chose "Don't send" for them, which restoreEmail undoes. Missing from an older API. */
+        refused?: boolean;
         lastSentAt: string | null;
       }[];
     }>("GET", `/sequences/${id}/recipients`).then((r) => r.recipients);
@@ -1149,6 +1179,21 @@ export class MeerkoClient {
       total: input.total,
       text_version: input.textVersion,
     });
+  }
+
+  /** Changes one person's next email. It never approves it: the email waits for approval. */
+  editEmail(enrollmentId: string, input: EditEmail) {
+    return this.request<{ email: PendingEmail }>("PATCH", `/pending-emails/${enrollmentId}`, input).then((r) => r.email);
+  }
+
+  /** "Don't send": stops one person in this sequence. With `step`, only if that email hasn't gone out yet. */
+  refuseEmail(enrollmentId: string, step?: number) {
+    return this.request<RefusedEmail>("POST", `/pending-emails/${enrollmentId}/refuse`, { step });
+  }
+
+  /** Undoes "Don't send". The email then waits for approval, also in a workspace that sends on its own. */
+  restoreEmail(enrollmentId: string) {
+    return this.request<RefusedEmail>("POST", `/pending-emails/${enrollmentId}/restore`);
   }
 
   listDrafts(status?: Draft["status"]) {

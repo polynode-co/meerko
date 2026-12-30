@@ -5,6 +5,7 @@ import posthog from "posthog-js";
 import { useTransition } from "react";
 import { actions } from "@/components/app/act";
 import { Menu, MenuDivider, MenuItem } from "@/components/ui/menu";
+import { forgetSequenceDrafts } from "@/lib/sequence-draft";
 
 const { logout } = actions;
 
@@ -41,6 +42,7 @@ export function AccountMenu({
   const signOut = () => {
     // Before the action, so whoever signs in next on this browser isn't merged into this person.
     signOutOfPostHog();
+    forgetSequenceDrafts();
     start(() => logout());
   };
   return (

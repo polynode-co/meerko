@@ -683,6 +683,21 @@ seqs
   });
 
 seqs
+  .command("update <sequenceId> <file>")
+  .description('change a sequence from JSON: any of {"name","mailbox_ids","steps","timezone","window_start_hour","window_end_hour"} (pause it before changing steps)')
+  .option("--check", "only say how many approved emails would wait for approval again, and save nothing")
+  .action(async (id: string, file: string, opts: { check?: boolean }) => {
+    const client = MeerkoClient.fromEnv();
+    const patch = JSON.parse(readFileSync(file, "utf8"));
+    const seq = opts.check ? null : await client.updateSequence(id, patch);
+    const waitingAgain = seq ? (seq.waitingAgain ?? 0) : (await client.checkSequenceUpdate(id, patch)).waitingAgain;
+    if (json()) return console.log(JSON.stringify(seq ?? { waitingAgain }, null, 2));
+    const emails = `${waitingAgain} approved ${waitingAgain === 1 ? "email" : "emails"}`;
+    if (!seq) return console.log(`Nothing saved. ${emails} would wait for your approval again.`);
+    console.log(`Saved "${seq.name}".${waitingAgain ? ` ${emails} ${waitingAgain === 1 ? "waits" : "wait"} for your approval again.` : ""}`);
+  });
+
+seqs
   .command("preview <sequenceId>")
   .description("render every step for one row (the first by default)")
   .option("-r, --row <rowId>", "row to render")
@@ -735,7 +750,7 @@ seqs
       return console.log(mode.sequence_emails === "auto" ? "Sequence emails send on their own here (no approval needed)." : "No emails waiting for approval.");
     }
     for (const e of list) {
-      console.log(`\n[${e.enrollment_id}] ${e.sequence_name} · email ${e.step} to ${e.to}${e.send_at ? ` · due ${e.send_at}` : ""}`);
+      console.log(`\n[${e.enrollment_id}] ${e.sequence_name} · email ${e.step} to ${e.to}${e.send_at ? ` · due ${e.send_at}` : ""}${e.edited ? " · edited" : ""}${e.text_version ? ` · text ${e.text_version}` : ""}`);
       console.log(`  Subject: ${e.subject}`);
       console.log(e.body.split("\n").map((l) => `    ${l}`).join("\n"));
     }
@@ -746,14 +761,37 @@ seqs
   .command("approve [sequenceId]")
   .description("approve the next email of every lead waiting in a sequence, or of the leads given with --lead")
   .option("-l, --lead <enrollmentId...>", "only these leads (ids from `meerko seq pending`)")
-  .option("--as-of <time>", "only what was already waiting then (`meerko seq pending` prints it)")
+  .option("--as-of <time>", "only what was already waiting then, and hasn't changed since (`meerko seq pending` prints it)")
   .option("--total <n>", "approve at most this many")
   .option("--text-version <version>", "only if the sequence's text is still the one you read (`meerko seq pending` prints it)")
   .action(async (id: string | undefined, opts: { lead?: string[]; asOf?: string; total?: string; textVersion?: string }) => {
     if (!id && !opts.lead?.length) throw new Error("Pass a sequence id, or --lead <enrollmentId...>");
     const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead, asOf: opts.asOf, total: opts.total === undefined ? undefined : Number(opts.total), textVersion: opts.textVersion });
-    if (res.text_changed) console.log("The text changed after you read it. Read the new emails with `meerko seq pending`, then approve.");
+    if (res.text_changed) console.log("Some emails changed after you read them, so they still wait. Read the new emails with `meerko seq pending`, then approve.");
     console.log(`Approved ${res.approved} ${res.approved === 1 ? "email" : "emails"}. Each goes when it's due.`);
+  });
+
+seqs
+  .command("edit-email <enrollmentId> <file>")
+  .description("change one person's next email from a text file, sent as it is (ids, step and text version from `meerko seq pending`). It then waits for approval")
+  .requiredOption("--step <n>", "the email you read: 1 is the first")
+  .requiredOption("--text-version <version>", "the text you read: an email that changed since isn't edited")
+  .option("-s, --subject <subject>", "a new subject, only for email 1")
+  .action(async (id: string, file: string, opts: { step: string; textVersion: string; subject?: string }) => {
+    const e = await MeerkoClient.fromEnv().editEmail(id, { step: Number(opts.step), text_version: opts.textVersion, subject: opts.subject, body: readFileSync(file, "utf8").trimEnd() });
+    console.log(json() ? JSON.stringify(e, null, 2) : `Saved the email to ${e.to}. It waits for your approval: \`meerko seq approve --lead ${id} --text-version=${e.text_version}\``);
+  });
+
+seqs
+  .command("dont-send <enrollmentId>")
+  .description("stop one person in a sequence: neither this email nor the ones after it (ids from `meerko seq pending`)")
+  .option("--step <n>", "only if this email hasn't gone out yet")
+  .option("--undo", "put them back; their email then waits for your approval")
+  .action(async (id: string, opts: { step?: string; undo?: boolean }) => {
+    const client = MeerkoClient.fromEnv();
+    const r = opts.undo ? await client.restoreEmail(id) : await client.refuseEmail(id, opts.step ? Number(opts.step) : undefined);
+    if (json()) return console.log(JSON.stringify(r));
+    console.log(r.stopped ? `${r.to} gets no more emails from this sequence. Undo it with \`meerko seq dont-send ${id} --undo\`` : `${r.to} is back. Their email waits for your approval.`);
   });
 
 seqs

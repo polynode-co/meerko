@@ -1,32 +1,27 @@
 "use client";
 
-import { Hourglass, Info, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { Info, RotateCcw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { actions } from "@/components/app/act";
 import { useFindEmails } from "@/components/app/enrich-button";
 import { RunLine } from "@/components/app/leads-notes";
-import { EmailChip } from "@/components/app/outreach-chips";
-import { Button, ButtonLink, focusRing, IconButton } from "@/components/ui/button";
+import { greeting, SequenceEmails, type FormTable } from "@/components/app/sequence-emails";
+import { Button, ButtonLink, focusRing } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Checkbox } from "@/components/ui/choice";
-import { fieldClass, hintClass, labelClass, Select, Textarea, TextInput } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { hintClass, labelClass, Select, TextInput } from "@/components/ui/field";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
+import { keepDraft, newDraftKey, readNewDraft, type DraftStep, type NewDraft } from "@/lib/sequence-draft";
 
 const { createSequence } = actions;
 
-type Step = { subject: string; body: string; delay_days: number };
-export type FormTable = { id: string; name: string; rowCount: number; columns: { key: string; name: string }[] };
 export type FormMailbox = { id: string; email: string; status: string };
 
-// The greeting a new email starts with: by first name only when the table has one (a companies-only table doesn't).
-const greeting = (table?: FormTable) => (table?.columns.some((c) => c.key === "first_name") ? "Hi {{first_name}},\n\n" : "Hi,\n\n");
-// Columns that aren't for writing with: enrichment verdicts and internal identifiers.
-const NOT_PLACEHOLDERS = /^(email_certainty|email_verification|phone_type|phone_verification)$|(^|_)(urn|uuid)$/;
-const VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
-const varsIn = (text: string) => [...new Set([...text.matchAll(VAR_RE)].map((m) => m[1]!))];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 
 /**
@@ -59,49 +54,26 @@ function NoEmails({ table, people }: { table: FormTable; people: boolean }) {
   );
 }
 
-/** Days, 1 to 60. It can be empty while someone types; left empty, it goes back to the last number. */
-function DaysInput({ value, onChange, label }: { value: number; onChange: (days: number) => void; label: string }) {
-  const [typed, setTyped] = useState<string | null>(null);
-  return (
-    <input
-      type="number"
-      min={1}
-      max={60}
-      value={typed ?? value}
-      onChange={(e) => {
-        setTyped(e.target.value);
-        const days = Math.round(Number(e.target.value));
-        if (e.target.value && days >= 1) onChange(Math.min(60, days));
-      }}
-      onBlur={() => setTyped(null)}
-      aria-label={label}
-      className={`${fieldClass} !min-h-9 !w-[62px] shrink-0 !px-2 !py-1 text-center`}
-    />
-  );
-}
-
 /**
  * Writes a draft sequence: who it goes to (a table), who it comes from (a mailbox pool) and the emails.
  * Saving sends nothing; the sequence page then enrolls people and starts it. Renders the page header too, since its
- * save button sits there (at the end of the page on a phone).
+ * save button sits there (at the end of the page on a phone). What isn't saved yet stays in this browser, so leaving the
+ * page doesn't lose it.
  */
-export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: FormTable[]; mailboxes: FormMailbox[]; defaultTableId?: string }) {
+export function SequenceForm({ workspaceId, tables, mailboxes, defaultTableId }: { workspaceId: string; tables: FormTable[]; mailboxes: FormMailbox[]; defaultTableId?: string }) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [tableId, setTableId] = useState(defaultTableId ?? tables[0]?.id ?? "");
   const [mailboxIds, setMailboxIds] = useState(() => mailboxes.filter((m) => m.status === "active").slice(0, 1).map((m) => m.id));
-  const [steps, setSteps] = useState<Step[]>(() => [{ subject: "", body: greeting(tables.find((t) => t.id === tableId)), delay_days: 0 }]);
+  const [steps, setSteps] = useState<DraftStep[]>(() => [{ subject: "", body: greeting(tables.find((t) => t.id === tableId)), delay_days: 0 }]);
   const [startHour, setStartHour] = useState(9);
   const [endHour, setEndHour] = useState(17);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  // The box a placeholder chip is inserted into: the last subject or body the user was in.
-  const focused = useRef<{ step: number; key: "subject" | "body"; el: HTMLInputElement | HTMLTextAreaElement } | null>(null);
 
   const table = tables.find((t) => t.id === tableId);
-  const placeholders = useMemo(() => table?.columns.map((c) => c.key).filter((k) => !NOT_PLACEHOLDERS.test(k)) ?? [], [table]);
   const columnKeys = useMemo(() => new Set(table?.columns.map((c) => c.key)), [table]);
   const people = !!table && (columnKeys.has("first_name") || columnKeys.has("last_name"));
-  const unknownIn = (text: string) => varsIn(text).filter((v) => !columnKeys.has(v));
   // Switching tables swaps an untouched greeting for the new table's.
   const chooseTable = (id: string) => {
     const before = greeting(table);
@@ -113,28 +85,40 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
   const [timezone, setTimezone] = useState("UTC");
   useEffect(() => setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
 
-  const update = (i: number, patch: Partial<Step>) => setSteps((all) => all.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  const insert = (key: string) => {
-    const f = focused.current;
-    if (!f) return;
-    const value = f.el.value;
-    const at = f.el.selectionStart ?? value.length;
-    const token = `{{${key}}}`;
-    update(f.step, { [f.key]: value.slice(0, at) + token + value.slice(f.el.selectionEnd ?? at) });
-    requestAnimationFrame(() => {
-      f.el.focus();
-      f.el.setSelectionRange(at + token.length, at + token.length);
-    });
+  const draftKey = newDraftKey(workspaceId);
+  const draft: NewDraft = { name, tableId, mailboxIds, steps, startHour, endHour };
+  const written = JSON.stringify(draft);
+  /** The form as it opens, before anyone writes in it. */
+  const [blank] = useState(draft);
+  // Null until the browser's copy has been read, after the first render: that one has to match the server's.
+  const [restored, setRestored] = useState<boolean | null>(null);
+  const [startingOver, setStartingOver] = useState(false);
+  const fill = (d: NewDraft) => {
+    setName(d.name);
+    setTableId(d.tableId);
+    setMailboxIds(d.mailboxIds);
+    setSteps(d.steps);
+    setStartHour(d.startHour);
+    setEndHour(d.endHour);
   };
-  const track = (step: number, key: "subject" | "body") => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    focused.current = { step, key, el: e.currentTarget };
-  };
+  useEffect(() => {
+    const kept = readNewDraft(workspaceId);
+    // A table or a mailbox may be gone since.
+    if (kept) fill({ ...kept, tableId: tables.some((t) => t.id === kept.tableId) ? kept.tableId : blank.tableId, mailboxIds: kept.mailboxIds.filter((id) => mailboxes.some((m) => m.id === id)) });
+    setRestored(!!kept);
+    // Once, as the page opens: a later answer from the server must not put an old copy over what's being written.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId]);
+  useEffect(() => {
+    if (restored !== null) keepDraft(draftKey, written === JSON.stringify(blank) ? null : (JSON.parse(written) as NewDraft));
+  }, [restored, draftKey, written, blank]);
 
   const submit = () =>
     start(async () => {
       const res = await createSequence({ name, tableId, mailboxIds, steps, timezone, windowStartHour: startHour, windowEndHour: endHour });
-      // Success redirects to the new sequence, so only a refusal comes back.
-      if (res && !res.ok) setError(res.error);
+      if (!res.ok) return setError(res.error);
+      keepDraft(draftKey, null);
+      router.push(`/app/sequences/${res.id}`);
     });
   const save = (
     <Button variant="primary" marked full loading={pending} onClick={submit}>
@@ -168,6 +152,32 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
         <Notice tone="error" className="max-sm:hidden">
           {error}
         </Notice>
+      )}
+      {restored && (
+        <Notice
+          title="Your unsaved sequence is back."
+          action={
+            <Button size="sm" icon={<RotateCcw aria-hidden />} onClick={() => setStartingOver(true)}>
+              Start over
+            </Button>
+          }
+        >
+          It was kept in this browser and nothing is saved in Meerko yet.
+        </Notice>
+      )}
+      {startingOver && (
+        <ConfirmDialog
+          title="Start over?"
+          confirm="Start over"
+          onClose={() => setStartingOver(false)}
+          onConfirm={() => {
+            fill(blank);
+            setRestored(false);
+            setError(null);
+          }}
+        >
+          What you wrote here is deleted.
+        </ConfirmDialog>
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         <Card>
@@ -224,84 +234,7 @@ export function SequenceForm({ tables, mailboxes, defaultTableId }: { tables: Fo
           </div>
         </Card>
 
-        <Card>
-          <CardHead title="Emails">
-            <span className="text-[13px] text-kit-muted">
-              {steps.length} {steps.length === 1 ? "email" : "emails"}
-            </span>
-          </CardHead>
-          {placeholders.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-kit-line bg-kit-head px-4 py-2.5 sm:px-[18px]">
-              <span className="pr-1.5 text-[13px] break-words text-kit-muted max-sm:w-full" title="Filled in per person. Click one to add it where you're typing.">
-                From {table?.name}
-              </span>
-              {placeholders.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  // Keep the focus (and the cursor) in the box being edited.
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => insert(key)}
-                  className={`max-w-full rounded-kit-sm border border-kit-line-strong bg-white px-2 py-[3px] font-label text-[13px] [overflow-wrap:anywhere] text-kit-info transition-colors hover:border-kit-info ${focusRing}`}
-                >
-                  {`{{${key}}}`}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {steps.map((s, i) => {
-            const unknown = table ? unknownIn(`${s.subject}\n${s.body}`) : [];
-            return (
-              <div key={i}>
-                {i > 0 && (
-                  <div className="flex items-center gap-2.5 border-b border-kit-line bg-kit-head px-4 py-2 text-[14px] text-kit-text sm:px-[18px]">
-                    <Hourglass aria-hidden className="size-4 shrink-0 text-kit-muted" />
-                    If no reply after
-                    <DaysInput value={s.delay_days} onChange={(delay_days) => update(i, { delay_days })} label={`Days before email ${i + 1}`} />
-                    days
-                    <IconButton label={`Remove email ${i + 1}`} icon={<Trash2 aria-hidden />} onClick={() => setSteps((all) => all.filter((_, j) => j !== i))} className="ml-auto" />
-                  </div>
-                )}
-                <div className="flex flex-col gap-3 border-b border-kit-line px-4 py-4 sm:px-[18px]">
-                  <span className="flex flex-wrap items-center gap-2.5 text-[13px] text-kit-muted">
-                    <EmailChip n={i + 1} />
-                    {i === 0 ? "first email" : "follow-up, same thread"}
-                  </span>
-                  {i === 0 && <TextInput label="Subject" value={s.subject} onChange={(e) => update(i, { subject: e.target.value })} onFocus={track(i, "subject")} />}
-                  <Textarea
-                    label="Text"
-                    value={s.body}
-                    onChange={(e) => update(i, { body: e.target.value })}
-                    onFocus={track(i, "body")}
-                    rows={i === 0 ? 7 : 5}
-                    aria-label={`Text of email ${i + 1}`}
-                    className="resize-y"
-                  />
-                  {table && unknown.length > 0 && (
-                    <p role="alert" className="flex items-start gap-2 text-[14px] leading-5 text-kit-danger">
-                      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-                      <span className="min-w-0 break-words">
-                        {unknown.map((v) => `{{${v}}}`).join(", ")} {unknown.length === 1 ? "isn't a column" : "aren't columns"} in {table.name}, so everyone would be
-                        skipped. Use one of the placeholders above, or remove it.
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {steps.length < 10 && (
-            <button
-              type="button"
-              onClick={() => setSteps((all) => [...all, { subject: "", body: greeting(table), delay_days: 3 }])}
-              className={`flex h-12 w-full items-center justify-center gap-2 px-4 text-[14px] font-semibold text-kit-text transition-colors hover:bg-kit-surface focus-visible:!outline-offset-[-3px] ${focusRing}`}
-            >
-              <Plus aria-hidden className="size-4" /> Add a follow-up
-            </button>
-          )}
-        </Card>
+        <SequenceEmails steps={steps} table={table} onChange={setSteps} />
       </div>
 
       <p className="flex items-center gap-2 text-[13px] text-kit-muted">
