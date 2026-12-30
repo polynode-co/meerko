@@ -1,7 +1,7 @@
 import type { ConnectedApp } from "@meerko/sdk";
 import type { Brand } from "@/components/ui/brand";
+import { knownAi } from "./connection-logos";
 import { integrationBySlug } from "./integrations";
-import { agentLabel, agentOf } from "./onboarding-flow";
 import { OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "./official-listings";
 
 /** A row of the sidebar's "Connect your AI" menu. `listing` is set when it opens the client's own directory. */
@@ -44,12 +44,7 @@ export interface ConnectedAi {
 }
 
 /** Apps register names of their own ("claude-code", "Mistral AI"): the ones Meerko knows are said the way people do. */
-function connectedAi(appName: string): ConnectedAi {
-  const known = agentOf(appName.replace(/-/g, " "));
-  if (known) return { name: agentLabel(known), brand: known === "grok" || known === "other" ? null : known };
-  for (const brand of ["perplexity", "mistral"] as const) if (appName.toLowerCase().includes(brand)) return { name: brand === "mistral" ? "Mistral" : "Perplexity", brand };
-  return { name: appName, brand: null };
-}
+const connectedAi = (appName: string): ConnectedAi => knownAi(appName) ?? { name: appName, brand: null };
 
 /** The AIs signed in to the workspace, each once, the one used last first. The Meerko CLI signs in the same way but isn't one. */
 export function connectedAis(apps: ConnectedApp[]): ConnectedAi[] {

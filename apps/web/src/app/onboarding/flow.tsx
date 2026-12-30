@@ -2,6 +2,7 @@
 
 import {
   ArrowUpRight,
+  Bot,
   BriefcaseBusiness,
   Calculator,
   Check,
@@ -32,7 +33,7 @@ import { captureListingClick } from "@/components/analytics/listing-link";
 import { FirstPrompts } from "@/components/app/first-prompts";
 import { ConnectForm } from "@/components/app/mailbox-connect";
 import { OnboardingShell } from "@/components/app/onboarding-shell";
-import { GitHubIcon } from "@/components/ui/brand";
+import { BrandLogo, GitHubIcon } from "@/components/ui/brand";
 import { Button, buttonClass, ButtonLink, focusRing } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { CopyButton, CopyField } from "@/components/ui/copy";
@@ -41,6 +42,7 @@ import { TextInput } from "@/components/ui/field";
 import { StepHeading } from "@/components/ui/heading";
 import { FitRing } from "@/components/ui/meters";
 import { Callout } from "@/components/ui/notice";
+import { knownAi } from "@/lib/connection-logos";
 import {
   AGENT_CHOICES,
   agentLabel,
@@ -672,6 +674,8 @@ function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: Head
   const showsApp = connected && (agent === app || !app);
   const name = agentLabel(agent);
   const appName = snap.app?.name ?? "Your AI";
+  // The one that connected may not be among the choices, so its logo comes from its own name, not from the pick.
+  const appBrand = knownAi(appName)?.brand;
 
   const title = wasConnected ? `${appName} is already connected` : connected ? `${appName} is connected` : `Connect ${name} to Meerko`;
   const sub = wasConnected
@@ -710,7 +714,7 @@ function ConnectAi({ headingRef, picked: asked, snap, urls }: { headingRef: Head
       <Card>
         <div className="flex items-center gap-3.5 border-b border-kit-line px-4 py-4 sm:px-5">
           <IconBox>
-            <Mark choice={AGENT_CHOICES.find((c) => c.value === agent)!} />
+            {!showsApp ? <Mark choice={AGENT_CHOICES.find((c) => c.value === agent)!} /> : appBrand ? <BrandLogo brand={appBrand} size={20} /> : <Bot />}
           </IconBox>
           <div className="flex min-w-0 flex-col gap-1 break-words">
             <h2 className="font-head text-[20px] leading-[1.2] font-semibold tracking-[-0.4px] text-kit-text">{showsApp ? `Connected: ${appName}` : `Install in ${name}`}</h2>
