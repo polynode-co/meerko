@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Inbox, Reply as ReplyIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { Reply } from "@meerko/sdk";
+import { drawnFor } from "@/components/app/drawn-for";
 import { DraftPanel } from "@/components/app/draft-panel";
 import { MailboxAlert } from "@/components/app/mailbox-alert";
 import { NextStep } from "@/components/app/next-step";
@@ -29,7 +30,7 @@ const views = {
 } as const;
 type View = keyof typeof views;
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string }> }) {
+export default drawnFor(async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string }> }) {
   const sp = await searchParams;
   const view: View = sp.view && sp.view in views ? (sp.view as View) : "needs";
   const [replies, drafts, waiting, onboarding, mailboxes] = await load((c) =>
@@ -258,4 +259,4 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       </div>
     </Page>
   );
-}
+});

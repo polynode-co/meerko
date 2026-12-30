@@ -3,12 +3,15 @@
 import { CheckCheck, Send, Sparkles } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 import { REPLY_INTENTS } from "@meerko/sdk/constants";
-import { approveDraft, classifyReply, discardDraft, sendReply, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
 import { labelClass, Select, Textarea } from "@/components/ui/field";
 import { Outcome } from "@/components/ui/notice";
 import { label } from "./ui";
+
+const { approveDraft, classifyReply, discardDraft, sendReply } = actions;
 
 /**
  * Docked under the conversation: the agent's draft answer (edit, set intent, approve or discard), or, with no draft,

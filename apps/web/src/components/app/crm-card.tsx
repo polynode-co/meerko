@@ -3,7 +3,7 @@
 import { CircleOff, RefreshCw } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { CrmConnection } from "@meerko/sdk";
-import { connectCrm, removeCrm, setCrmAutoSync } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, Outcome, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,8 @@ import { Toggle } from "@/components/ui/choice";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
+
+const { connectCrm, removeCrm, setCrmAutoSync } = actions;
 
 const NAMES = { hubspot: "HubSpot", attio: "Attio" } as const;
 

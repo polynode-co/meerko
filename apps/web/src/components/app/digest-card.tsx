@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setDigest } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
 import { Toggle } from "@/components/ui/choice";
+
+const { setDigest } = actions;
 
 /**
  * The owner's daily email of replies waiting: on by default, turned off here or from the email's own link. Rendered as

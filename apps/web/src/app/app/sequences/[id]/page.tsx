@@ -2,6 +2,7 @@ import { CircleCheck, CircleDashed, CirclePause, CircleStop, Hourglass, MailX, R
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MeerkoApiError } from "@meerko/sdk";
+import { drawnFor } from "@/components/app/drawn-for";
 import { DeleteSequence } from "@/components/app/delete-sequence";
 import { EnrollButton } from "@/components/app/enroll-button";
 import { MailboxAlert } from "@/components/app/mailbox-alert";
@@ -73,7 +74,7 @@ function personStatus(r: Recipient, totalSteps: number, sending: boolean, approv
   }
 }
 
-export default async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string }> }) {
+export default drawnFor(async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string }> }) {
   const { id } = await params;
   const { row } = await searchParams;
   const [seq, stats, mailboxes, recipients, pool, domains, waiting] = await load((c) =>
@@ -355,4 +356,4 @@ export default async function SequencePage({ params, searchParams }: { params: P
       </div>
     </Page>
   );
-}
+});

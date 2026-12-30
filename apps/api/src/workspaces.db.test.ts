@@ -15,10 +15,10 @@ describe.skipIf(!process.env.DATABASE_URL)("workspaces (db)", () => {
   let session = "";
   let key = "";
 
-  const v1 = (path: string, token: string, init: { method?: string; body?: unknown } = {}) =>
+  const v1 = (path: string, token: string, init: { method?: string; body?: unknown; page?: string } = {}) =>
     app.request(`/v1${path}`, {
       method: init.method ?? "GET",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(init.page === undefined ? {} : { "x-meerko-workspace": init.page }) },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
 
@@ -82,6 +82,42 @@ describe.skipIf(!process.env.DATABASE_URL)("workspaces (db)", () => {
     expect((await v1("/workspaces/switch", session, { method: "POST", body: { workspace_id: "nope" } })).status).toBe(404);
 
     await v1("/workspaces/switch", session, { method: "POST", body: { workspace_id: first } });
+  });
+
+  it("does nothing for a page drawn in another workspace than the session's", async () => {
+    const { workspaces: list } = await (await v1("/workspaces", session)).json();
+    const second = list.find((w: { current: boolean }) => !w.current).id;
+    const save = (page?: string, summary = "x") => v1("/icp", session, { method: "PUT", body: { summary }, page });
+    const icp = async () => (await (await v1("/icp", session)).json()).icp;
+
+    // The page is from the first workspace and another tab moves the session to the second.
+    await v1("/workspaces/switch", session, { method: "POST", body: { workspace_id: second } });
+    const refused = await save(first);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: "workspace_changed", workspace: { id: second, name: `Second ${run}` } });
+    expect(await icp()).toBeNull();
+    // An empty or made-up workspace is refused too, and clients that don't send one work as before.
+    expect((await save("")).status).toBe(409);
+    expect((await save(second, "for the second")).status).toBe(200);
+    expect((await save(undefined, "for the second")).status).toBe(200);
+
+    await v1("/workspaces/switch", session, { method: "POST", body: { workspace_id: first } });
+    expect(await icp()).toBeNull();
+    expect((await save(first, "for the first")).status).toBe(200);
+  });
+
+  it("never lets anyone write to a workspace they don't belong to", async () => {
+    const [foreign] = await db.insert(workspaces).values({ name: `Closed ${run}` }).returning();
+    made.push(foreign!.id);
+    // Naming it changes nothing: the header only ever refuses.
+    expect((await v1("/icp", session, { method: "PUT", body: { summary: "x" }, page: foreign!.id })).status).toBe(409);
+    expect((await v1(`/workspaces/${foreign!.id}`, session, { method: "PATCH", body: { name: "Mine" } })).status).toBe(404);
+    // Someone who left can't go on with a session that was in it.
+    await db.insert(memberships).values({ userId, workspaceId: foreign!.id, role: "member" });
+    const left = (await createSession(db, userId, foreign!.id)).token;
+    expect((await v1("/icp", left, { method: "PUT", body: { summary: "x" }, page: foreign!.id })).status).toBe(200);
+    await db.delete(memberships).where(eq(memberships.workspaceId, foreign!.id));
+    expect((await v1("/icp", left, { method: "PUT", body: { summary: "y" }, page: foreign!.id })).status).toBe(401);
   });
 
   it("keeps an API key in its own workspace", async () => {

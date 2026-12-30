@@ -3,11 +3,13 @@
 import { Bot } from "lucide-react";
 import { startTransition, useActionState, useTransition } from "react";
 import type { Icp } from "@meerko/sdk";
-import { clearIcp, saveIcp } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, Outcome, SectionHead, sectionText } from "@/app/app/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { errorClass, labelClass, TextInput } from "@/components/ui/field";
+
+const { clearIcp, saveIcp } = actions;
 
 const joined = (v?: string[]) => (v ?? []).join(", ");
 

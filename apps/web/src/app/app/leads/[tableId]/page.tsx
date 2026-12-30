@@ -1,6 +1,7 @@
 import { ArrowDownWideNarrow } from "lucide-react";
 import Link from "next/link";
 import { STAGES, type Stage } from "@meerko/sdk";
+import { drawnFor } from "@/components/app/drawn-for";
 import { LeadsTable, type LeadColumn } from "@/components/app/leads-table";
 import { StageTabs } from "@/components/app/stage-tabs";
 import { TableHeader } from "@/components/app/table-header";
@@ -17,7 +18,7 @@ const MERGED = new Set(["first_name", "last_name", "title", "company", "domain",
 // Internal identifiers (a LinkedIn "Company URN") mean nothing to a person: left out of the table, shown in the lead panel.
 const INTERNAL = /(^|_)(urn|uuid)$/;
 
-export default async function TablePage({
+export default drawnFor(async function TablePage({
   params,
   searchParams,
 }: {
@@ -141,4 +142,4 @@ export default async function TablePage({
       {pages > 1 && <Pagination page={page} pages={pages} prev={page > 1 ? pageHref(page - 1) : undefined} next={page * PAGE < total ? pageHref(page + 1) : undefined} />}
     </Page>
   );
-}
+});

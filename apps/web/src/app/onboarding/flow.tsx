@@ -60,7 +60,10 @@ import {
   type Persona,
 } from "@/lib/onboarding-flow";
 import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
-import { approveAndStart, connectGmailHere, connectOutlookHere, saveAnswers, saveSellsTo, snapshot, type Snapshot } from "./actions";
+import { snapshot, type Snapshot } from "./actions";
+import { actions } from "@/components/app/act";
+
+const { approveAndStart, connectGmailHere, connectOutlookHere, saveAnswers, saveSellsTo } = actions;
 
 /**
  * The full-page onboarding after sign-up: eight pages, one at a time, over nothing else. Built on Antwork's onboarding

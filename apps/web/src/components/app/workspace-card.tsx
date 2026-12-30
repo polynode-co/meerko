@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import { renameWorkspace } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Outcome, rowSub, SectionHead } from "@/app/app/settings/parts";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
+
+const { renameWorkspace } = actions;
 
 /** Settings → Workspace: this brand's name. Owners can rename it. */
 export function WorkspaceCard({ id, name, canManage }: { id: string; name: string; canManage: boolean }) {

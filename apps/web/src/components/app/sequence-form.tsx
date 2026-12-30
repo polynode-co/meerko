@@ -3,7 +3,7 @@
 import { Hourglass, Info, Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { createSequence } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button, ButtonLink, focusRing, IconButton } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { Checkbox } from "@/components/ui/choice";
 import { fieldClass, hintClass, labelClass, Select, Textarea, TextInput } from "@/components/ui/field";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
+
+const { createSequence } = actions;
 
 type Step = { subject: string; body: string; delay_days: number };
 export type FormTable = { id: string; name: string; rowCount: number; columns: { key: string; name: string }[] };

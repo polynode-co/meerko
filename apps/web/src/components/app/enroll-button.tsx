@@ -2,9 +2,12 @@
 
 import { UserPlus } from "lucide-react";
 import { useState, useTransition } from "react";
-import { enrollTable, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { Outcome } from "@/components/ui/notice";
+
+const { enrollTable } = actions;
 
 /** Adds everyone in the sequence's table who can be emailed; people without an email or a placeholder value are skipped. */
 export function EnrollButton({ sequenceId, tableName }: { sequenceId: string; tableName: string }) {

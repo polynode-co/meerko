@@ -2,10 +2,12 @@
 
 import { Pause, Play } from "lucide-react";
 import { useState, useTransition } from "react";
-import { setSequenceRunning } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Outcome } from "@/components/ui/notice";
+
+const { setSequenceRunning } = actions;
 
 /** Start (or resume) and pause. Starting sends real emails, so it asks for confirmation. */
 export function SequenceToggle({ id, status }: { id: string; status: "draft" | "active" | "paused" }) {

@@ -27,6 +27,8 @@ function serverActions() {
       else if (/\.tsx?$/.test(name)) {
         const src = readFileSync(path, "utf8");
         if (!/^\s*["']use server["']/.test(src)) continue;
+        // Only runs the others.
+        if (relative(webSrc, path) === "app/app/perform.ts") continue;
         for (const [, fn] of src.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)) out.push(`${relative(webSrc, path)}#${fn}`);
       }
     }

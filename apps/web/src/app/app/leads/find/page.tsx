@@ -1,12 +1,13 @@
 import { Coins } from "lucide-react";
 import Link from "next/link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { FindLeads } from "@/components/app/find-leads";
 import { Page } from "@/components/app/ui";
 import { PageHeading } from "@/components/ui/heading";
 import { AgentHint } from "@/components/ui/notice";
 import { load } from "@/lib/meerko";
 
-export default async function FindLeadsPage() {
+export default drawnFor(async function FindLeadsPage() {
   const [tables, credits] = await load((c) => Promise.all([c.listTables(), c.getCredits()]));
   return (
     <Page>
@@ -34,4 +35,4 @@ export default async function FindLeadsPage() {
       </FindLeads>
     </Page>
   );
-}
+});

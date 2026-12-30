@@ -1,6 +1,7 @@
 import { CircleHelp, CornerUpRight, FilePenLine, Mail, Pause, Send, ThumbsUp, TriangleAlert, Waves, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { STAGES } from "@meerko/sdk";
+import { drawnFor } from "@/components/app/drawn-for";
 import { GettingStarted } from "@/components/app/getting-started";
 import { label, Page } from "@/components/app/ui";
 import { ButtonLink, focusRing } from "@/components/ui/button";
@@ -29,7 +30,7 @@ const initials = (name: string) => {
   return (second ? first.charAt(0) + second.charAt(0) : first.slice(0, 2)).toUpperCase();
 };
 
-export default async function OverviewPage() {
+export default drawnFor(async function OverviewPage() {
   const [pipeline, sequences, replies, drafts, mailboxes, onboarding] = await load((c) =>
     // The same list the Inbox's "Needs you" tab and the sidebar badge count.
     Promise.all([c.pipeline(), c.listSequences(), c.listReplies({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
@@ -244,4 +245,4 @@ export default async function OverviewPage() {
       </Card>
     </Page>
   );
-}
+});

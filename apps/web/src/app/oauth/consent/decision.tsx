@@ -6,7 +6,9 @@ import { FirstPrompts } from "@/components/app/first-prompts";
 import { Button } from "@/components/ui/button";
 import { StepHeading } from "@/components/ui/heading";
 import type { AgentChoice } from "@/lib/onboarding-flow";
-import { decide } from "./actions";
+import { actions } from "@/components/app/act";
+
+const { decide, switchAccount } = actions;
 
 /**
  * How long the prompts stay up before the browser goes back to the app by itself. The app only finishes connecting
@@ -21,7 +23,7 @@ const RETURN_AFTER_S = 20;
  */
 export function Decision({ request, name, client, prompts, children }: { request: string; name: string; client: AgentChoice; prompts: string[] | null; children: ReactNode }) {
   const [allowed, act, pending] = useActionState(decide, null);
-  if (allowed && prompts) return <Allowed to={allowed.to} name={name} client={client} prompts={prompts} />;
+  if (allowed && "to" in allowed && prompts) return <Allowed to={allowed.to} name={name} client={client} prompts={prompts} />;
   return (
     <>
       {children}
@@ -43,6 +45,18 @@ export function Decision({ request, name, client, prompts, children }: { request
         .
       </p>
     </>
+  );
+}
+
+/** "Not you?": signs in again as someone else. */
+export function SwitchAccount({ email, request }: { email: string; request: string }) {
+  return (
+    <form action={switchAccount} className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[14px] text-kit-muted">
+      <span className="min-w-0 break-words">Signed in as {email}</span>
+      <span aria-hidden>·</span>
+      <input type="hidden" name="request" value={request} />
+      <button className="font-medium text-kit-text underline-offset-4 hover:underline">Not you?</button>
+    </form>
   );
 }
 

@@ -2,12 +2,14 @@
 
 import { Upload } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
-import { importCsv } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { Select, TextInput } from "@/components/ui/field";
 import { FileDrop } from "@/components/ui/file-drop";
 import { Outcome } from "@/components/ui/notice";
+
+const { importCsv } = actions;
 
 /** Opens a small form: a CSV with a header row becomes a new table, and the browser goes to it. */
 export function ImportCsv({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {

@@ -3,7 +3,7 @@
 import { EyeOff, FilePenLine, KeyRound, Plus } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { ApiKey } from "@meerko/sdk";
-import { createApiKey, revokeApiKey } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, headBand, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { CopyButton } from "@/components/ui/copy";
 import { ConfirmDialog, Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { labelClass, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+
+const { createApiKey, revokeApiKey } = actions;
 
 const SCOPES = [
   { value: "full", name: "Full access", note: "everything in this workspace" },

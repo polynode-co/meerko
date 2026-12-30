@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MeerkoApiError } from "@meerko/sdk";
 import { ListingLink } from "@/components/analytics/listing-link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { SiteChip } from "@/components/app/site-badge";
 import { Page } from "@/components/app/ui";
 import { Button, buttonClass, focusRing, linkClass } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { TextInput } from "@/components/ui/field";
 import { PageHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
 import { connectCtas } from "@/lib/assistant-pages";
-import { mcpUrl, meerko, SESSION_COOKIE } from "@/lib/meerko";
+import { mcpUrl, session, SESSION_COOKIE } from "@/lib/meerko";
 import { siteHost, siteName } from "@/lib/site-hint";
 
 export const metadata: Metadata = { title: "Your first customers — Meerko", robots: { index: false } };
@@ -35,7 +36,7 @@ const agents = [
 /** What Meerko could read from the site, or why it couldn't. */
 async function readSite(site: string) {
   try {
-    return { site: await (await meerko()).readWebsite(site) };
+    return { site: await (await session()).readWebsite(site) };
   } catch (err) {
     if (err instanceof MeerkoApiError) {
       if (err.status === 401) redirect(`/login?expired=1&next=${encodeURIComponent(`/app/welcome?site=${encodeURIComponent(site)}`)}`);
@@ -45,7 +46,7 @@ async function readSite(site: string) {
   }
 }
 
-export default async function WelcomePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+export default drawnFor(async function WelcomePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const site = (await searchParams).site?.trim().slice(0, 200) ?? "";
   // Straight from the landing page: sign in (or up) first, then come back here with the site.
   if (!(await cookies()).get(SESSION_COOKIE)?.value) redirect(`/login?next=${encodeURIComponent(site ? `/app/welcome?site=${encodeURIComponent(site)}` : "/app/welcome")}`);
@@ -149,7 +150,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       </p>
     </Page>
   );
-}
+});
 
 /** One row of the checklist: its number, or a check once it's done, then what it is and what to do. */
 function Step({ n, done = false, title, sub, children }: { n: number; done?: boolean; title: string; sub: string; children: ReactNode }) {

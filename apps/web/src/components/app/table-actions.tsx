@@ -2,12 +2,14 @@
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState, useTransition } from "react";
-import { createTable, deleteTable, renameTable } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, IconButton, type ButtonVariant } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { errorClass, TextInput } from "@/components/ui/field";
 import { Outcome } from "@/components/ui/notice";
 import { deleteQuestion } from "@/lib/delete-question";
+
+const { createTable, deleteTable, renameTable } = actions;
 
 /** "New table": a name, then the browser opens the empty table to add leads to. */
 export function NewTable({ variant = "outline", className }: { variant?: ButtonVariant; className?: string }) {

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { MeerkoApiError, type FoundVia, type MeerkoClient, type Onboarding, type SignupAgent } from "@meerko/sdk";
-import { meerko } from "@/lib/meerko";
+import { meerko, session } from "@/lib/meerko";
 import { icpFromPersonas, PERSONAS, type Persona } from "@/lib/onboarding-flow";
 import { site } from "@/lib/site";
 
@@ -85,7 +85,7 @@ async function readSequence(c: MeerkoClient, mailboxes: number): Promise<Sequenc
 
 /** Where the workspace is now: what the onboarding polls while it waits for the person's AI. */
 export async function snapshot(): Promise<Snapshot> {
-  const c = await meerko();
+  const c = await session();
   const [onboarding, apps, mailboxes] = await Promise.all([c.getOnboarding(), c.listConnectedApps(), c.listMailboxes()]);
   const app = [...apps].sort((a, b) => (b.lastUsedAt ?? b.createdAt).localeCompare(a.lastUsedAt ?? a.createdAt))[0];
   const [leads, sequence] = await Promise.all([

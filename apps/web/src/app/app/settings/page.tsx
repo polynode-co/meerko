@@ -1,6 +1,7 @@
 import { ArrowRight, Bell, Bot, CircleCheck, Database, Mail, Pause, Send, Settings, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { drawnFor } from "@/components/app/drawn-for";
 import { ConnectedAppsCard } from "@/components/app/connected-apps-card";
 import { CrmCard } from "@/components/app/crm-card";
 import { DigestCard } from "@/components/app/digest-card";
@@ -33,7 +34,7 @@ const slackNotice: Record<string, { ok?: boolean; text: string }> = {
   cancelled: { text: "The Slack install was cancelled." },
 };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
+export default drawnFor(async function SettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The API's Gmail OAuth callback redirects back here with the outcome.
   // `?connect=gmail` (from Reconnect or the CLI; MCP never links it, #186) opens the mailbox form.
   const { gmail_connected, gmail_error, billing: paid, billing_error, connect, email, slack } = await searchParams;
@@ -218,4 +219,4 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
     </Page>
   );
-}
+});
