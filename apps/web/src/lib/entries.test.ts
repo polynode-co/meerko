@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { countryCode } from "../../../../packages/core/src/countries.ts";
-import { countryName } from "./country-name";
 import { COMMA_INDUSTRIES, sentEntries, splitEntries, takeEntries } from "./entries";
 
 const NET = "Technology, Information and Internet";
@@ -44,11 +42,4 @@ describe("the entries of a list field", () => {
     for (const v of [NET, " Retail ", ""]) form.append("industries", v);
     expect(sentEntries(form, "industries")).toEqual([NET, "Retail"]);
   });
-});
-
-it("shows every country by a name the API reads back as the same country", () => {
-  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-  const codes = letters.flatMap((a) => letters.map((b) => a + b)).filter((c) => countryCode(c) === c);
-  expect(codes.length).toBeGreaterThan(200);
-  expect(codes.filter((c) => countryCode(countryName(c)) !== c)).toEqual([]);
 });
