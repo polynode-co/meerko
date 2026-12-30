@@ -1,13 +1,13 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { focusRing } from "@/components/ui/button";
 import { capsLabel } from "@/components/ui/card";
 
 export interface NavGroup {
   label: string;
-  items: { id: string; name: string; icon: LucideIcon; count?: number }[];
+  /** `icon` is a drawn one: the server can't pass a component to a client one. */
+  items: { id: string; name: string; icon: ReactElement; count?: number }[];
 }
 
 /** How far down a section counts as the one being read. */
@@ -66,14 +66,14 @@ export function SectionNav({ label, groups }: { label: string; groups: NavGroup[
               {g.label}
             </span>
             <ul className="flex gap-1 lg:flex-col lg:gap-0.5">
-              {g.items.map(({ id, name, icon: Icon, count }) => (
+              {g.items.map(({ id, name, icon, count }) => (
                 <li key={id}>
                   <a
                     href={`#${id}`}
                     aria-current={current === id ? "true" : undefined}
                     className={`flex h-9 items-center gap-2.5 rounded-kit-sm px-2.5 text-[14px] whitespace-nowrap transition-colors focus-visible:!outline-offset-[-2px] ${focusRing} ${current === id ? "bg-kit-ink/5 font-semibold text-kit-text" : "text-kit-muted hover:bg-kit-ink/5 hover:text-kit-text"}`}
                   >
-                    <Icon aria-hidden className="size-4 shrink-0" />
+                    <span className="shrink-0 [&>svg]:size-4">{icon}</span>
                     <span className="flex-1">{name}</span>
                     {!!count && <span className="font-label text-[12px] font-normal">{count}</span>}
                   </a>

@@ -28,7 +28,7 @@ import { load, mcpUrl, publicApiUrl } from "@/lib/meerko";
 import { headBand, row, rowSub, rowTitle, SectionHead } from "./parts";
 
 // Settings, all of it on one page: what Meerko is connected to, then everything else. Its `#` sections are linked from
-// emails already sent, the docs and the MCP tools, so they keep their ids. /app/settings, where half of them used to
+// emails already sent, the docs and the MCP tools, so they keep their ids. /app/workspace, where half of them used to
 // be, redirects here (next.config.ts), and a browser keeps the `#` through that.
 
 type Search = { gmail_connected?: string; gmail_error?: string; billing?: string; billing_error?: string; connect?: string; email?: string; slack?: string };
@@ -80,21 +80,21 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
     {
       label: "Connections",
       items: [
-        { id: "mailboxes", name: "Mailboxes", icon: Mail, count: mailboxes.length },
-        { id: "agent", name: "Your AI", icon: Bot, count: apps.length },
-        { id: "notifications", name: "Slack and digest", icon: Bell },
-        { id: "crm", name: "CRM", icon: Database },
+        { id: "mailboxes", name: "Mailboxes", icon: <Mail aria-hidden />, count: mailboxes.length },
+        { id: "agent", name: "Your AI", icon: <Bot aria-hidden />, count: apps.length },
+        { id: "notifications", name: "Slack and digest", icon: <Bell aria-hidden /> },
+        { id: "crm", name: "CRM", icon: <Database aria-hidden /> },
       ],
     },
     {
       label: "General",
       items: [
-        { id: "icp", name: "Ideal customer", icon: Target },
-        { id: "sending-mode", name: "Sending", icon: Send },
-        ...(billing.enabled ? [{ id: "billing", name: "Plan and credits", icon: CreditCard }] : []),
-        ...(me.user ? [{ id: "workspace", name: "Workspace", icon: Building2 }] : []),
-        { id: "api-keys", name: "API keys", icon: KeyRound, count: apiKeys.length },
-        { id: "provider-keys", name: providerKeys, icon: Wrench },
+        { id: "icp", name: "Ideal customer", icon: <Target aria-hidden /> },
+        { id: "sending-mode", name: "Sending", icon: <Send aria-hidden /> },
+        ...(billing.enabled ? [{ id: "billing", name: "Plan and credits", icon: <CreditCard aria-hidden /> }] : []),
+        ...(me.user ? [{ id: "workspace", name: "Workspace", icon: <Building2 aria-hidden /> }] : []),
+        { id: "api-keys", name: "API keys", icon: <KeyRound aria-hidden />, count: apiKeys.length },
+        { id: "provider-keys", name: providerKeys, icon: <Wrench aria-hidden /> },
       ],
     },
   ];
@@ -221,7 +221,6 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
 
               <CrmCard connection={crm} canManage={!!me.user} />
             </div>
-
           </Part>
 
           <Part label="General">
