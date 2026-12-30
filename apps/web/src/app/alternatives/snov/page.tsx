@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 };
 
 // Every Snov.io cell cites Snov.io's pricing page (Sales Suite plan cards, the "Compare plans" table and the FAQ), checked
-// 14 Dec 2026, in USD. The cards load on Annual; the prices here are the monthly ones from the comparison table.
+// 30 Dec 2026, in USD. The cards load on Annual; the prices here are the monthly ones from the comparison table.
 const snov: Comparison = {
   slug: "snov",
   name: "Snov.io",
-  checkedOn: "14 Dec 2026",
+  checkedOn: "30 Dec 2026",
   pitch: `A good Snov.io alternative for founders who run outbound from an AI agent is Meerko: an open-source outbound engine you run from Claude, ChatGPT or your coding agent. Like Snov.io it finds and verifies emails and sends drip sequences, but your assistant does the work: it sends from your own mailboxes and drafts the replies, which you approve. Snov.io is a web app with an email finder, a B2B database, warm-up, LinkedIn automation and a CRM. Self-host Meerko for free, or start on Meerko Cloud with ${FREE_CREDITS} free credits and Pro from $${proPrices.month}/mo.`,
   links: [
     ["Meerko in Claude", "/claude"],
@@ -25,7 +25,7 @@ const snov: Comparison = {
     ["Sign up", site.signupUrl],
   ],
   rows: [
-    { label: "Paid plans from", meerko: `$${proPrices.month}/mo (Pro, 4,900 credits)`, them: "$39/mo (Starter, 1,000 credits and 5,000 recipients)", source: snovSources.pricing },
+    { label: "Paid plans from", meerko: `$${proPrices.month}/mo (Pro, 4,900 credits)`, them: "$49/mo (Starter, 1,500 credits and 5,000 recipients)", source: snovSources.pricing },
     { label: "Free to start", meerko: `Free plan: ${FREE_CREDITS} credits once, 1 mailbox`, them: "Trial plan: 50 credits and 100 recipients, renewed every month", source: snovSources.pricing },
     { label: "Email found / verified", meerko: "5 credits / 1 credit; misses are free", them: "1 credit each", source: snovSources.pricing },
     { label: "Sending", meerko: "Your own Gmail, Outlook or IMAP; unlimited mailboxes on Pro", them: "Unlimited senders and follow-ups; billed per recipient first contacted each month", source: snovSources.pricing },
@@ -40,11 +40,11 @@ const snov: Comparison = {
   pricing: {
     plans: [
       { name: "Trial", price: "$0", detail: "50 credits, 100 recipients, 25 enrichment tokens and 1 warm-up a month; no bulk search, A/B tests, API or export." },
-      { name: "Starter", price: "$39/mo", detail: "1,000 credits, 5,000 recipients and 3 email warm-ups a month; unlimited team seats." },
-      { name: "Pro S", price: "$99/mo", detail: "5,000 credits and 25,000 recipients a month, unlimited warm-ups." },
-      { name: "Pro M to Ultra", price: "$189–$738/mo", detail: "20,000 to 100,000 credits and 50,000 to 200,000 recipients a month; custom plans above that." },
+      { name: "Starter", price: "$49/mo", detail: "1,500 credits and 5,000 recipients a month, unlimited warm-ups and team seats." },
+      { name: "Pro S", price: "$119/mo", detail: "5,000 credits and 25,000 recipients a month, unlimited warm-ups." },
+      { name: "Pro M to Ultra", price: "$219–$799/mo", detail: "20,000 to 100,000 credits and 50,000 to 200,000 recipients a month; custom plans above that." },
     ],
-    note: "Monthly billing as listed in Snov.io's plan comparison; annual billing saves 25% (Starter is $29.25 a month paid yearly). LinkedIn Automation is separate at $69 per LinkedIn account a month, and done-for-you Google mailboxes are $5 a month each.",
+    note: "Monthly billing as listed in Snov.io's plan comparison; annual billing saves 25% (Starter is $36.75 a month paid yearly). LinkedIn Automation is separate at $69 per LinkedIn account a month, and done-for-you Google mailboxes are $5 a month each.",
     source: snovSources.pricing,
   },
   faq: [
@@ -54,7 +54,7 @@ const snov: Comparison = {
     ],
     [
       "How much does Snov.io cost?",
-      "On monthly billing, Snov.io's pricing page lists Starter at $39 a month (1,000 credits, 5,000 recipients), Pro S at $99, Pro M at $189, Pro L at $369 and Ultra at $738, with a free Trial plan that renews monthly. Annual billing saves 25%.",
+      "On monthly billing, Snov.io's pricing page lists Starter at $49 a month (1,500 credits, 5,000 recipients), Pro S at $119, Pro M at $219, Pro L at $419 and Ultra at $799, with a free Trial plan that renews monthly. Annual billing saves 25%.",
     ],
     [
       "How does Snov.io count credits and recipients?",
