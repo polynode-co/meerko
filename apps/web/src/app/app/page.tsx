@@ -10,7 +10,7 @@ import { Chip, CountBadge, type ChipTone } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/heading";
 import { Table, TableHead, Td, Th, Tr } from "@/components/ui/table";
-import { conversations, needYouCount } from "@/lib/inbox";
+import { conversations } from "@/lib/inbox";
 import { load, mcpUrl } from "@/lib/meerko";
 
 type ChipLook = [tone: ChipTone, icon?: LucideIcon];
@@ -31,14 +31,14 @@ const initials = (name: string) => {
 };
 
 export default drawnFor(async function OverviewPage() {
-  const [pipeline, sequences, replies, drafts, mailboxes, onboarding] = await load((c) =>
+  const [pipeline, sequences, needsYou, drafts, mailboxes, onboarding] = await load((c) =>
     // The same list the Inbox's "Needs you" tab and the sidebar badge count.
-    Promise.all([c.pipeline(), c.listSequences(), c.listReplies({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
+    Promise.all([c.pipeline(), c.listSequences(), c.repliesPage({ needsYou: true, limit: 100 }), c.listDrafts(), c.listMailboxes(), c.getOnboarding()]),
   );
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
 
   // One row per conversation waiting on the person, as in the Inbox.
-  const waiting = conversations(replies, drafts).filter((c) => c.open > 0);
+  const waiting = conversations(needsYou.replies, drafts).filter((c) => c.open > 0);
   // The page's one black button: the first draft that's ready.
   const firstDraft = waiting.find((c) => c.draft)?.latest.id;
   const needs: Need[] = [
@@ -59,7 +59,7 @@ export default drawnFor(async function OverviewPage() {
       .filter((m) => m.status === "error")
       .map((m) => ({ who: m.email, sub: "Mailbox", chip: "lost access", look: ["danger", TriangleAlert] as ChipLook, state: "Sending paused", action: "Reconnect", warn: true, href: "/app/settings" })),
   ];
-  const needYou = needYouCount(replies);
+  const needYou = needsYou.conversations;
 
   const sent = stats.reduce((n, s) => n + s.emailsSent, 0);
   // People who replied, each once: the same number whatever happened to their sequence or stage since.

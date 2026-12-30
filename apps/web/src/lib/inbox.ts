@@ -8,9 +8,12 @@ export interface Conversation {
   replies: Reply[];
   /** A pending draft answering any reply in the conversation (the newest one wins). */
   draft?: Draft;
-  /** Replies nobody has handled yet. */
+  /** Replies waiting on the person: no answer yet, or a draft to approve. */
   open: number;
 }
+
+/** Not marked as done, and no answer written since. A sequence email that crossed with the reply isn't an answer. */
+export const needsAnswer = (r: Reply) => !r.handledAt && !r.thread.some((m) => m.direction === "out" && m.step === null && m.sentAt > r.receivedAt);
 
 /**
  * Groups replies into conversations. Every reply carries its whole thread, so the thread's first message
@@ -27,18 +30,14 @@ export function conversations(replies: Reply[], drafts: Draft[]): Conversation[]
       const sorted = [...rs].sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
       const ids = new Set(sorted.map((r) => r.id));
       const draft = drafts.filter((d) => ids.has(d.replyId)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-      return { key, latest: sorted.at(-1)!, replies: sorted, draft, open: sorted.filter((r) => !r.handledAt).length };
+      return { key, latest: sorted.at(-1)!, replies: sorted, draft, open: sorted.filter((r) => needsAnswer(r) || (!r.handledAt && drafts.some((d) => d.replyId === r.id))).length };
     })
     .sort((a, b) => b.latest.receivedAt.localeCompare(a.latest.receivedAt));
 }
 
-/**
- * How many conversations wait on the person, from `listReplies({ needsYou: true })`. The sidebar badge, the Inbox
- * header and its tab, and the Overview's "Needs you" all show this one number.
- */
-export function needYouCount(needsYouReplies: Reply[]): number {
-  return conversations(needsYouReplies, []).filter((c) => c.open > 0).length;
-}
+/** The conversation a reply belongs to, also when the list has only newer replies of it. */
+export const conversationOf = (convs: Conversation[], replyId: string | undefined) =>
+  replyId ? convs.find((c) => c.replies.some((r) => r.id === replyId) || c.latest.thread.some((m) => m.id === replyId)) : undefined;
 
 // Where an email client starts quoting the previous message, in the languages Meerko's users write in.
 const QUOTE_HEADERS = [

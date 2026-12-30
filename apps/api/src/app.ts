@@ -26,7 +26,7 @@ import {
   connectGmailAppPassword,
   connectImapMailbox,
   connectOutlook,
-  listReplies,
+  listRepliesPage,
   ReplyError,
   approveEmails,
   getSendingMode,
@@ -1924,15 +1924,17 @@ export function createApp(db: Db, deps: AppDeps = {}) {
 
   v1.get("/replies", async (c) => {
     const q = await parse(listRepliesQuery, c.req.query());
-    const replies = await listReplies(db, c.var.workspaceId, {
+    const page = await listRepliesPage(db, c.var.workspaceId, {
       sequenceId: q.sequence_id,
       intent: q.intent,
       unclassified: q.unclassified ? q.unclassified === "true" : undefined,
       includeAutomatic: q.include_automatic === "true",
       needsYou: q.needs_you === "true",
+      automatic: q.automatic === "true",
+      before: q.before,
       limit: q.limit,
     });
-    return c.json({ replies });
+    return c.json(page);
   });
 
   v1.post("/replies/:id/classify", async (c) => {

@@ -1,8 +1,10 @@
 import { ArrowLeft, ArrowRight, Inbox, Reply as ReplyIcon, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Reply } from "@meerko/sdk";
 import { drawnFor } from "@/components/app/drawn-for";
 import { DraftPanel } from "@/components/app/draft-panel";
+import { InboxLive, LoadOlder } from "@/components/app/inbox-live";
 import { MailboxAlert } from "@/components/app/mailbox-alert";
 import { NextStep } from "@/components/app/next-step";
 import { IntentChip } from "@/components/app/outreach-chips";
@@ -14,45 +16,50 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeading } from "@/components/ui/heading";
 import { AgentHint } from "@/components/ui/notice";
 import { Tabs } from "@/components/ui/tabs";
-import { conversations, needYouCount, preview } from "@/lib/inbox";
+import { conversationOf, conversations, needsAnswer, preview } from "@/lib/inbox";
+import { inboxStamp, readInbox, viewOf, views, type View } from "@/lib/inbox-views";
 import { load } from "@/lib/meerko";
 
 // One entry per conversation on the left, the thread as a chat on the right, and the draft docked under it.
 
-const views = {
-  needs: { label: "Needs you", opts: { needsYou: true } },
-  interested: { label: "Interested", opts: { intent: "interested" } },
-  all: { label: "All", opts: { unclassified: false } },
-  automatic: {
-    label: "Automatic",
-    opts: { unclassified: false, includeAutomatic: true },
-  },
-} as const;
-type View = keyof typeof views;
+/** How many pages of replies one visit can load, and how far back a linked conversation is looked for. */
+const MAX_PAGES = 50;
+const SEARCH_PAGES = 10;
 
-export default drawnFor(async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string }> }) {
+export default drawnFor(async function InboxPage({ searchParams }: { searchParams: Promise<{ view?: string; reply?: string; open?: string; pages?: string }> }) {
   const sp = await searchParams;
-  const view: View = sp.view && sp.view in views ? (sp.view as View) : "needs";
-  const [replies, drafts, waiting, onboarding, mailboxes] = await load((c) =>
-    Promise.all([
-      c.listReplies({ ...views[view].opts, limit: 100 }),
-      c.listDrafts(),
-      // The "need you" number is the same in every tab, and the same as the sidebar's and the Overview's.
-      view === "needs" ? null : c.listReplies({ ...views.needs.opts, limit: 100 }),
-      c.getOnboarding(),
-      c.listMailboxes(),
-    ]),
-  );
-  const convs = conversations(replies, drafts);
-  // `?reply=` (also what Slack links to) opens the conversation that reply belongs to.
-  const current = convs.find((c) => c.replies.some((r) => r.id === sp.reply)) ?? convs[0];
+  const view = viewOf(sp.view);
+  const pages = Math.min(Math.max(Math.trunc(Number(sp.pages)) || 1, 1), MAX_PAGES);
+  // `?reply=` (also what Slack links to) opens the conversation that reply belongs to; `open` keeps the one on screen.
+  const wanted = sp.reply ?? sp.open;
+  const [inbox, onboarding, mailboxes] = await load((c) => Promise.all([readInbox(c, view), c.getOnboarding(), c.listMailboxes()]));
+  const { drafts, needYou } = inbox;
+  const replies = [...inbox.page.replies];
+  let convs = conversations(replies, drafts);
+  let next = inbox.page.next;
+  let loaded = 1;
+  while (next && (loaded < pages || (wanted && loaded < SEARCH_PAGES && !conversationOf(convs, wanted)))) {
+    const before = next;
+    const older = await load((c) => c.repliesPage({ ...views[view].opts, limit: 100, before }));
+    replies.push(...older.replies);
+    convs = conversations(replies, drafts);
+    next = older.next;
+    loaded++;
+  }
+  const current = conversationOf(convs, wanted);
+  // Always in the address, so a new reply at the top of the list doesn't open another conversation while someone writes.
+  if (!current && convs[0]) redirect(`/app/inbox?${new URLSearchParams({ view, open: convs[0].latest.id, ...(pages > 1 ? { pages: String(pages) } : {}) })}`);
   const selected: Reply | undefined = current?.latest;
   const draft = current?.draft;
-  // The user's own email is the latest in the conversation: nothing is waiting on them.
-  const answered = selected?.thread.at(-1)?.direction === "out";
-  // An answer goes to the newest reply nobody has handled yet, else the newest.
-  const answerTo = current ? ([...current.replies].reverse().find((r) => !r.handledAt) ?? current.latest) : undefined;
-  const href = (o: { view?: View; reply?: string }) => `?${new URLSearchParams({ view: o.view ?? view, ...(o.reply ? { reply: o.reply } : {}) })}`;
+  // An answer goes to the newest reply still waiting for one, else the newest.
+  const answerTo = current ? ([...current.replies].reverse().find(needsAnswer) ?? current.latest) : undefined;
+  const waiting = !!answerTo && needsAnswer(answerTo);
+  // The user's own email is the latest in the conversation, and nothing is waiting on them.
+  const answered = !waiting && selected?.thread.at(-1)?.direction === "out";
+  const href = (o: { view?: View; reply?: string; open?: string; pages?: number }) => {
+    const n = o.pages ?? (o.view ? 1 : loaded);
+    return `?${new URLSearchParams({ view: o.view ?? view, ...(o.reply ? { reply: o.reply } : {}), ...(o.open ? { open: o.open } : {}), ...(n > 1 ? { pages: String(n) } : {}) })}`;
+  };
   // On a phone the list and the conversation take turns: a picked conversation shows its thread, with a way back.
   const picked = !!sp.reply && !!selected;
   const name = (r: Reply) => (r.row?.first_name ? `${r.row.first_name} ${r.row.last_name ?? ""}`.trim() : r.from);
@@ -65,7 +72,6 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
       .map((w) => w[0])
       .join("")
       .toUpperCase();
-  const needYou = needYouCount(waiting ?? replies);
   const ready = convs.filter((c) => c.draft).length;
 
   // A reply goes from the mailbox that got it. With one mailbox, or all of them down, that's settled; when only some
@@ -81,6 +87,7 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
 
   return (
     <Page className={`lg:h-[calc(100dvh-52px)] ${lost.length ? "lg:min-h-[760px]" : "lg:min-h-[640px]"}`}>
+      <InboxLive view={view} stamp={inboxStamp(inbox)} />
       <div className={picked ? "max-lg:hidden" : ""}>
         <PageHeading
           title="Inbox"
@@ -190,10 +197,11 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
                   </Link>
                 );
               })}
+              {next && loaded < MAX_PAGES && <LoadOlder href={href({ pages: loaded + 1, ...(sp.reply ? { reply: selected?.id } : { open: selected?.id }) })} />}
             </section>
 
             <section aria-label="Conversation" className={`min-h-0 min-w-0 flex-1 flex-col lg:flex ${picked ? "flex" : "hidden"}`}>
-              {!selected || !answerTo ? (
+              {!current || !selected || !answerTo ? (
                 <div className="grid flex-1 place-items-center">
                   <EmptyState icon={Inbox} title="No conversation selected">
                     Replies to your sequences land here. Meerko stops the sequence for anyone who answers.
@@ -231,18 +239,20 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
                     className={`flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4 py-5 focus-visible:!outline-offset-[-2px] sm:px-5 ${focusRing}`}
                   >
                     <div className="mb-auto">
-                      <Thread messages={selected.thread} prospect={name(selected)} highlightId={answerTo.handledAt ? undefined : answerTo.id} />
+                      <Thread messages={selected.thread} prospect={name(selected)} highlightId={waiting ? answerTo.id : undefined} />
                     </div>
                   </div>
 
                   {/* Yellow only while a draft waits for approval. When it's short of room the text box shrinks, not the buttons. */}
                   <footer className={`flex shrink-0 flex-col overflow-y-auto px-4 py-4 sm:px-5 lg:max-h-[60%] ${draft ? "border-t-2 border-kit-accent bg-kit-accent-soft" : "border-t border-kit-line bg-white"}`}>
                     <DraftPanel
-                      key={answerTo.id}
+                      key={current.key}
+                      conversation={current.key}
                       replyId={answerTo.id}
                       intent={answerTo.intent}
                       draft={draft ? { id: draft.id, body: draft.body } : null}
                       answered={answered}
+                      waiting={waiting}
                       blocked={blocked}
                     />
                     {!draft && !answered && (

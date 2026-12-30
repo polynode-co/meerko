@@ -148,7 +148,8 @@ export async function approveDraft(db: Db, workspaceId: string, draftId: string,
     client = mailClient(mailbox, { box: deps.box, oauth: deps.oauth, microsoft: deps.microsoft, fetch: deps.fetch, imap: deps.imap, db });
     sent = await client.send({ raw, messageId, from: mailbox.email, to: reply.fromEmail }, reply.gmailThreadId ?? undefined);
   } catch (err) {
-    await db.update(replyDrafts).set({ status: "pending" }).where(eq(replyDrafts.id, draftId));
+    // Back to what the agent wrote: the person's edits stay in their own box, not under the agent's name.
+    await db.update(replyDrafts).set({ status: "pending", body: draft.body }).where(eq(replyDrafts.id, draftId));
     if ((err as { needsReconnect?: boolean }).needsReconnect) await markMailboxError(db, mailbox.id, (err as Error).message);
     throw err;
   } finally {

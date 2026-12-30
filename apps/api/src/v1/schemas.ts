@@ -196,10 +196,12 @@ export const listRepliesQuery = z.object({
   intent: z.string().optional(),
   unclassified: z.enum(["true", "false"]).optional(),
   include_automatic: z.enum(["true", "false"]).optional(),
-  needs_you: z.enum(["true", "false"]).optional().describe("What waits on the person: unhandled replies that are unclassified or have a draft waiting"),
+  needs_you: z.enum(["true", "false"]).optional().describe("What waits on the person: replies from people, classified or not, until they're answered or marked as handled"),
+  automatic: z.enum(["true", "false"]).optional().describe("Only out-of-office, bounces and unsubscribes"),
+  before: z.uuid().optional().describe("A reply's id: only older replies. Pass the last page's `next` to page back"),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
-export const classifyInput = z.object({ intent: z.enum(AGENT_INTENTS), handled: z.boolean().optional() });
+export const classifyInput = z.object({ intent: z.enum(AGENT_INTENTS), handled: z.boolean().optional().describe("Mark it as done: it needs no answer, nor do the earlier replies in its conversation") });
 const approvalMode = z.enum(["approve", "auto"]);
 export const sendingModeInput = z
   .object({
@@ -557,6 +559,11 @@ export const Reply = z.object({
   sequenceName: z.string().nullable(),
   row: jsonObject.nullable(),
   thread: z.array(ThreadMessage),
+});
+export const RepliesPage = z.object({
+  replies: z.array(Reply),
+  next: z.string().nullable().describe("Pass as `before` for the next, older page. Null on the last one"),
+  conversations: z.number().describe("How many conversations match in all, on every page"),
 });
 export const Draft = z.object({
   id: z.string(),

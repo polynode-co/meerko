@@ -302,9 +302,19 @@ export async function approveDraft(draftId: string, body: string) {
 export async function sendReply(replyId: string, body: string) {
   if (!body.trim()) return { ok: false, error: "Write a reply first" } as const;
   return run(async (c) => {
+    // A draft the agent saved in the meantime: send the person's words in its place.
+    const waiting = (await c.listDrafts()).find((d) => d.replyId === replyId);
+    if (waiting) return `Sent to ${(await c.approveDraft(waiting.id, body)).to}`;
     const draft = await c.draftReply(replyId, body);
-    const res = await c.approveDraft(draft.id);
-    return `Sent to ${res.to}`;
+    // A workspace that sends reply drafts on its own has already sent it.
+    if (draft.sent) return `Sent to ${draft.sent.to}`;
+    try {
+      return `Sent to ${(await c.approveDraft(draft.id)).to}`;
+    } catch (err) {
+      // It stays in the person's reply box. Left as a draft, it would show up as the agent's.
+      await c.discardDraft(draft.id).catch(() => {});
+      throw err;
+    }
   }, ["/app/inbox", "/app"]);
 }
 
@@ -312,9 +322,10 @@ export async function discardDraft(draftId: string) {
   return run((c) => c.discardDraft(draftId).then(() => "Draft discarded"), ["/app/inbox"]);
 }
 
-export async function classifyReply(replyId: string, intent: string) {
+/** `done`: it needs no answer, so it stops waiting on the person. */
+export async function classifyReply(replyId: string, intent: string, done = false) {
   if (!REPLY_INTENTS.includes(intent as ReplyIntent)) return { ok: false, error: "Unknown intent" } as const;
-  return run((c) => c.classifyReply(replyId, intent as ReplyIntent).then(() => undefined), ["/app/inbox", "/app"]);
+  return run((c) => c.classifyReply(replyId, intent as ReplyIntent, done || undefined).then(() => (done ? "Marked as done" : undefined)), ["/app/inbox", "/app"]);
 }
 
 export async function moveStage(tableId: string, rowIds: string[], stage: string) {

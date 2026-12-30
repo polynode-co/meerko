@@ -388,6 +388,28 @@ export interface Reply {
   thread: ThreadMessage[];
 }
 
+export interface RepliesPage {
+  replies: Reply[];
+  /** Pass as `before` for the next, older page. Null on the last one. */
+  next: string | null;
+  /** How many conversations match in all, on every page. */
+  conversations: number;
+}
+
+export interface ListRepliesOptions {
+  sequenceId?: string;
+  intent?: string;
+  unclassified?: boolean;
+  includeAutomatic?: boolean;
+  /** Only out-of-office, bounces and unsubscribes. */
+  automatic?: boolean;
+  /** Replies from people, classified or not, until they're answered or marked as handled. */
+  needsYou?: boolean;
+  /** A reply's id: only older replies. */
+  before?: string;
+  limit?: number;
+}
+
 export interface Draft {
   id: string;
   body: string;
@@ -978,18 +1000,26 @@ export class MeerkoClient {
   }
 
   /** Unclassified replies by default, newest first, each with its thread and the prospect's row. */
-  listReplies(opts: { sequenceId?: string; intent?: string; unclassified?: boolean; includeAutomatic?: boolean; needsYou?: boolean; limit?: number } = {}) {
+  listReplies(opts: ListRepliesOptions = {}) {
+    return this.repliesPage(opts).then((r) => r.replies);
+  }
+
+  /** The same replies, with how to get the next page and how many conversations there are. */
+  repliesPage(opts: ListRepliesOptions = {}) {
     const params = new URLSearchParams();
     if (opts.sequenceId) params.set("sequence_id", opts.sequenceId);
     if (opts.intent) params.set("intent", opts.intent);
     if (opts.unclassified !== undefined) params.set("unclassified", String(opts.unclassified));
     if (opts.includeAutomatic) params.set("include_automatic", "true");
     if (opts.needsYou) params.set("needs_you", "true");
+    if (opts.automatic) params.set("automatic", "true");
+    if (opts.before) params.set("before", opts.before);
     if (opts.limit) params.set("limit", String(opts.limit));
     const qs = params.size ? `?${params}` : "";
-    return this.request<{ replies: Reply[] }>("GET", `/replies${qs}`).then((r) => r.replies);
+    return this.request<RepliesPage>("GET", `/replies${qs}`);
   }
 
+  /** `handled` marks it as done, with the earlier replies in its conversation. */
   classifyReply(id: string, intent: ReplyIntent, handled?: boolean) {
     return this.request<{ reply: { id: string; intent: string; handledAt: string | null } }>("POST", `/replies/${id}/classify`, { intent, handled });
   }
