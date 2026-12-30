@@ -179,7 +179,7 @@ export async function setRoutineTrigger(_: unknown, form: FormData): Promise<Act
 }
 
 export async function approveEmails(input: ApproveEmails) {
-  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
+  return run((c) => c.approveEmails(input).then((r) => `Approved ${r.approved.toLocaleString("en")} ${r.approved === 1 ? "email" : "emails"}`), ["/app"]);
 }
 
 export async function setSendingMode(mode: { sequence_emails?: "approve" | "auto"; reply_drafts?: "approve" | "auto" }) {
