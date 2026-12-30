@@ -7,7 +7,7 @@ import { connectAgents } from "@/lib/connect-agents";
 import { needYouCount } from "@/lib/inbox";
 import { load, mcpUrl } from "@/lib/meerko";
 import { LISTED_MCP_URL } from "@/lib/official-listings";
-import { COLLAPSED, SIDEBAR_COOKIE } from "@/lib/sidebar-state";
+import { readSidebarSize, SIDEBAR_COOKIE } from "@/lib/sidebar-state";
 
 export const metadata: Metadata = { title: "Meerko", robots: { index: false } };
 
@@ -16,7 +16,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     Promise.all([c.me(), c.listMailboxes(), c.listReplies({ needsYou: true, limit: 100 }), c.getCredits(), c.listWorkspaces()]),
   );
   const mailbox = mailboxes[0] ?? null;
-  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === COLLAPSED;
+  const size = readSidebarSize((await cookies()).get(SIDEBAR_COOKIE)?.value);
 
   return (
     // `light`: the kit's colours (globals.css). The Sidebar draws the one glow behind itself and the page.
@@ -29,7 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         inboxCount={needYouCount(replies)}
         agents={connectAgents(mcpUrl() === LISTED_MCP_URL)}
         credits={credits}
-        initialCollapsed={collapsed}
+        initialSize={size}
       />
       <PostHogIdentify user={me.user} workspace={me.workspace} />
       {/* data-ph-mask: leads, replies and drafts are prospects' data, so session replays show them as masked text. */}

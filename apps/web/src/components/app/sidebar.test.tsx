@@ -49,6 +49,9 @@ async function load() {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  // jsdom has no pointer capture.
+  HTMLElement.prototype.setPointerCapture = () => {};
+  vi.stubGlobal("innerWidth", 1440);
   wide = true;
   server.mcp = "https://api.meerko.ai/mcp";
   vi.stubGlobal("matchMedia", () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }));
@@ -68,23 +71,154 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("collapsing", () => {
-  it("is kept after a reload, already in the server's HTML", async () => {
-    await show(await load());
-    expect($("aside")!.style.width).toBe("240px");
-    await click(named("Collapse sidebar"));
-    expect($("aside")!.style.width).toBe("65px");
+const edge = (inside: ParentNode = document) => inside.querySelector<HTMLElement>("aside [role=separator]")!;
+const pointer = (type: string, x: number, more: PointerEventInit = {}) =>
+  act(async () => void edge().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, button: 0, clientX: x, ...more })));
+/** What the sidebar's edge tells a screen reader: its width in words. */
+const value = (inside?: ParentNode) => edge(inside).getAttribute("aria-valuetext");
+/** The same after a reload, from the server's HTML alone. */
+const reloaded = async () => {
+  const page = document.createElement("div");
+  page.innerHTML = renderToString(await load());
+  return value(page);
+};
 
-    const reloaded = document.createElement("div");
-    reloaded.innerHTML = renderToString(await load());
-    expect(reloaded.querySelector("aside")!.style.width).toBe("65px");
-    expect(reloaded.querySelector("[aria-label='Expand sidebar']")).toBeTruthy();
+describe("resizing", () => {
+  beforeEach(async () => show(await load()));
 
-    await click(named("Expand sidebar"));
+  it("drags wider and narrower, up to the limits, and keeps the width after a reload", async () => {
+    expect(value()).toBe("240 pixels");
+    await pointer("pointerdown", 238);
+    await pointer("pointermove", 318);
+    expect(value()).toBe("320 pixels");
+    await pointer("pointermove", 900);
+    expect(value()).toBe("420 pixels");
+    await pointer("pointermove", 120);
+    expect(value()).toBe("180 pixels");
+    await pointer("pointermove", 328);
+    expect(document.documentElement.style.cursor).toBe("col-resize");
     expect(document.cookie).not.toContain(SIDEBAR_COOKIE);
-    expect(renderToString(await load())).toContain("Collapse sidebar");
+    await pointer("pointerup", 328);
+    expect(document.documentElement.style.cursor).toBe("");
+    await pointer("pointermove", 400);
+    expect(value()).toBe("330 pixels");
+    expect(document.cookie).toContain(`${SIDEBAR_COOKIE}=330`);
+    expect(await reloaded()).toBe("330 pixels");
   });
 
+  it("collapses while dragging past half the smallest width, and opens when dragged out", async () => {
+    await pointer("pointerdown", 240);
+    await pointer("pointermove", 300);
+    await pointer("pointerup", 300);
+    await pointer("pointerdown", 300);
+    await pointer("pointermove", 90);
+    expect(value()).toBe("180 pixels");
+    await pointer("pointermove", 89);
+    expect(value()).toBe("Collapsed");
+    await pointer("pointermove", 200);
+    expect(value()).toBe("200 pixels");
+    await pointer("pointermove", 20);
+    await pointer("pointerup", 20);
+    expect(await reloaded()).toBe("Collapsed");
+
+    // The width from before the drag, not the narrow one it passed.
+    await press("b", { metaKey: true });
+    expect(value()).toBe("300 pixels");
+    await press("b", { metaKey: true });
+    await pointer("pointerdown", 65);
+    await pointer("pointermove", 150);
+    expect(value()).toBe("180 pixels");
+    await pointer("pointermove", 260);
+    await pointer("pointerup", 260);
+    expect(await reloaded()).toBe("260 pixels");
+  });
+
+  it("ignores other buttons and a click without a move", async () => {
+    await pointer("pointerdown", 240, { button: 2 });
+    await pointer("pointermove", 300);
+    await pointer("pointerdown", 238);
+    await pointer("pointermove", 238);
+    await pointer("pointerup", 238);
+    expect(value()).toBe("240 pixels");
+    expect(document.cookie).not.toContain(SIDEBAR_COOKIE);
+  });
+
+  it("goes back to the first width on a double-click, open or collapsed", async () => {
+    const twice = () => act(async () => void edge().dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+    edge().focus();
+    await press("End");
+    await twice();
+    expect(value()).toBe("240 pixels");
+    await press("Enter");
+    expect(value()).toBe("Collapsed");
+    await twice();
+    expect(value()).toBe("240 pixels");
+    expect(document.cookie).not.toContain(SIDEBAR_COOKIE);
+  });
+
+  it("works from the keyboard", async () => {
+    expect(["label", "valuemin", "valuemax", "valuenow"].map((a) => edge().getAttribute(`aria-${a}`))).toEqual(["Resize sidebar", "180", "420", "240"]);
+    edge().focus();
+    const widths = [];
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft", "Home", "ArrowLeft", "End", "ArrowRight", "Enter", "ArrowLeft", "Enter"]) {
+      await press(key);
+      widths.push(value()!.replace(" pixels", ""));
+    }
+    expect(widths).toEqual(["256", "272", "256", "180", "180", "420", "420", "Collapsed", "Collapsed", "420"]);
+    expect(await reloaded()).toBe("420 pixels");
+  });
+
+  it("takes at most 30% of a narrow window", async () => {
+    vi.stubGlobal("innerWidth", 1024);
+    await act(async () => void window.dispatchEvent(new Event("resize")));
+    edge().focus();
+    await press("End");
+    expect(value()).toBe("307 pixels");
+    expect(edge().getAttribute("aria-valuemax")).toBe("307");
+  });
+
+  it("explains itself after a short wait, but not while dragging", async () => {
+    vi.useFakeTimers();
+    const tip = () => edge().textContent;
+    await pointer("pointerover", 238);
+    expect(tip()).toBe("");
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(tip()).toContain("Drag to resize");
+    await pointer("pointerdown", 238);
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(tip()).toBe("");
+    vi.useRealTimers();
+  });
+});
+
+describe("the saved size", () => {
+  it.each([
+    ["collapsed", "Collapsed"],
+    ["collapsed.320", "Collapsed"],
+    ["320", "320 pixels"],
+    ["180", "180 pixels"],
+    ["420", "420 pixels"],
+    ["179", "240 pixels"],
+    ["421", "240 pixels"],
+    ["-300", "240 pixels"],
+    ["3e2", "240 pixels"],
+    ["300px", "240 pixels"],
+    ["wide", "240 pixels"],
+    ["", "240 pixels"],
+  ])("%j loads as %s", async (saved, expected) => {
+    jar.read = () => ({ [SIDEBAR_COOKIE]: saved });
+    expect(await reloaded()).toBe(expected);
+  });
+
+  it("opens at the kept width after a reload while collapsed", async () => {
+    document.cookie = `${SIDEBAR_COOKIE}=collapsed.320; path=/app`;
+    await show(await load());
+    await press("b", { ctrlKey: true });
+    expect(value()).toBe("320 pixels");
+  });
+});
+
+describe("collapsed", () => {
   it("keeps every link's name for screen readers", async () => {
     document.cookie = `${SIDEBAR_COOKIE}=collapsed; path=/app`;
     await show(await load());
@@ -94,11 +228,10 @@ describe("collapsing", () => {
 
   it("answers Cmd and Ctrl + B, but not while typing or on a phone", async () => {
     await show(await load());
-    const width = () => $("aside")!.style.width;
     await press("b", { metaKey: true });
-    expect(width()).toBe("65px");
+    expect(value()).toBe("Collapsed");
     await press("b", { ctrlKey: true });
-    expect(width()).toBe("240px");
+    expect(value()).toBe("240 pixels");
     await press("b");
     for (const field of ["<input>", "<textarea></textarea>", "<div contenteditable tabindex=0></div>"]) {
       const box = document.body.appendChild(document.createElement("div"));
@@ -110,7 +243,7 @@ describe("collapsing", () => {
     }
     wide = false;
     await press("b", { metaKey: true });
-    expect(width()).toBe("240px");
+    expect(value()).toBe("240 pixels");
   });
 });
 

@@ -74,7 +74,7 @@ export function WorkspaceSwitcher({
         side={collapsed ? "right" : "bottom"}
         align="start"
         width="w-64"
-        look={`group flex h-10 w-full items-center gap-2.5 rounded-kit-sm pl-1 text-left transition-colors hover:bg-kit-nav-hover aria-expanded:bg-kit-nav-hover aria-busy:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-kit-ink ${collapsed ? "" : "pr-1.5"}`}
+        look={`group flex min-h-10 w-full items-center gap-2.5 rounded-kit-sm pl-1 text-left transition-colors hover:bg-kit-nav-hover aria-expanded:bg-kit-nav-hover aria-busy:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-kit-ink ${collapsed ? "" : "pr-1.5"}`}
         trigger={
           <>
             <span className="relative">
@@ -85,7 +85,7 @@ export function WorkspaceSwitcher({
               <>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-head text-[15px] leading-[1.25] font-semibold tracking-[-0.2px] text-kit-text">{workspace}</span>
-                  {warning && <span className="-mr-1 truncate text-[11px] leading-[1.25] font-medium tracking-[-0.2px] text-kit-danger">{warning}</span>}
+                  {warning && <span className="-mr-1 text-[11px] leading-[1.25] font-medium tracking-[-0.2px] text-kit-danger">{warning}</span>}
                 </span>
                 <ChevronsUpDown aria-hidden className="-ml-1 size-3.5 shrink-0 text-kit-muted group-hover:text-kit-text" />
               </>

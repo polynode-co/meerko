@@ -1,12 +1,13 @@
 "use client";
 
-import { Bot, Inbox, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Plug, Plus, Send, Settings, Table2, type LucideIcon } from "lucide-react";
+import { Bot, Inbox, LayoutDashboard, Menu, Plug, Plus, Send, Settings, Table2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Workspace } from "@meerko/sdk";
 import { AccountMenu } from "@/components/app/account-menu";
 import { ConnectMenu } from "@/components/app/connect-menu";
+import { SidebarEdge, sidebarWidth, type Drag } from "@/components/app/sidebar-edge";
 import { WorkspaceAvatar, WorkspaceSwitcher } from "@/components/app/workspace-switcher";
 import { buttonClass, focusRing } from "@/components/ui/button";
 import { CountBadge } from "@/components/ui/chip";
@@ -15,7 +16,7 @@ import { Glow } from "@/components/ui/glow";
 import { Dot } from "@/components/ui/marks";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { ConnectAgent } from "@/lib/connect-agents";
-import { sidebarCookie } from "@/lib/sidebar-state";
+import { sidebarCookie, type SidebarSize } from "@/lib/sidebar-state";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; inbox?: boolean };
 const nav: { section?: string; items: NavItem[] }[] = [
@@ -55,10 +56,6 @@ export interface SidebarProps {
   credits: { enabled: boolean; balance: number | null };
 }
 
-/** The sidebar's widths, its hairline included. The glow's cubes line up with that hairline. */
-const WIDE = 240;
-const RAIL = 65;
-
 /**
  * How the open page's item differs from the rest, all of it: the row (its label) and the tile behind the icon, which is
  * the only one of the two on the rail. Another look, e.g. a line at the left edge, is a change to these classes.
@@ -73,7 +70,7 @@ const words = (collapsed: boolean) => (collapsed ? "sr-only" : "min-w-0 flex-1 t
 
 /**
  * Everything in the sidebar, on a wide screen and in the phone's drawer. `onNavigate` runs on a click on any link.
- * `collapsed` leaves only the icons, each in the same place as in the open sidebar. `onToggle` adds the button for it.
+ * `collapsed` leaves only the icons, each in the same place as in the open sidebar.
  */
 export function SidebarContent({
   workspace,
@@ -85,14 +82,11 @@ export function SidebarContent({
   credits,
   at,
   collapsed = false,
-  onToggle,
   onNavigate,
-}: SidebarProps & { /** The page to mark, if not the open one (the kit sheet's samples). */ at?: string; collapsed?: boolean; onToggle?: () => void; onNavigate?: () => void }) {
+}: SidebarProps & { /** The page to mark, if not the open one (the kit sheet's samples). */ at?: string; collapsed?: boolean; onNavigate?: () => void }) {
   const open = usePathname();
   const path = at ?? open;
   const active = ({ href, exact }: NavItem) => (exact ? path === href : path === href || path.startsWith(href + "/"));
-  const Panel = collapsed ? PanelLeftOpen : PanelLeftClose;
-  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
   return (
     <>
@@ -166,34 +160,9 @@ export function SidebarContent({
         ))}
       </nav>
 
-      <div className="flex shrink-0 flex-col gap-1 border-t border-kit-line-soft px-3.5 py-2">
-        {onToggle && (
-          <Tooltip label={<ToggleHint label={toggleLabel} />}>
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-label={toggleLabel}
-              aria-keyshortcuts="Meta+B Control+B"
-              className={`flex h-8 w-full items-center gap-2.5 rounded-kit-sm pl-1 text-left text-[13px] text-kit-muted transition-colors hover:bg-kit-nav-hover hover:text-kit-text ${focusRing}`}
-            >
-              <span aria-hidden className="grid size-7 shrink-0 place-items-center">
-                <Panel className="size-4" />
-              </span>
-              {!collapsed && <span className="truncate">Collapse</span>}
-            </button>
-          </Tooltip>
-        )}
+      <div className="shrink-0 border-t border-kit-line-soft px-3.5 py-2">
         <AccountMenu email={userEmail} plan={credits.enabled} collapsed={collapsed} onNavigate={onNavigate} />
       </div>
-    </>
-  );
-}
-
-/** Only ever drawn in the browser, on hover or focus, so it can ask which keyboard this is. */
-function ToggleHint({ label }: { label: string }) {
-  return (
-    <>
-      {label} <span className="ml-1 font-label text-[12px] text-[#fafafa]/75">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘B" : "Ctrl B"}</span>
     </>
   );
 }
@@ -243,20 +212,26 @@ function PhoneBar({ workspace, inboxCount, credits, onMenu }: SidebarProps & { o
 /** Somewhere Cmd/Ctrl + B belongs to the text being written. */
 const TYPING = "input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea, select, [contenteditable]:not([contenteditable=false])";
 
-// The choice made on this page. Coming back to the app can bring an older copy of the layout from the browser's cache.
-let chosen: boolean | undefined;
+// The size chosen on this page. Coming back to the app can bring an older copy of the layout from the browser's cache.
+let chosen: SidebarSize | undefined;
 
-/** Whether the sidebar is collapsed: `initial` from the cookie, then the button or Cmd/Ctrl + B, saved for the next load. */
-function useCollapsed(initial: boolean) {
-  const [collapsed, setCollapsed] = useState(chosen ?? initial);
-  const toggle = () => {
-    chosen = !collapsed;
-    setCollapsed(chosen);
-    document.cookie = sidebarCookie(chosen);
+/** The sidebar's size: `initial` from the cookie, then its edge or Cmd/Ctrl + B, saved for the next load once a drag ends. */
+function useSize(initial: SidebarSize, dragging: boolean) {
+  const [size, setSize] = useState(chosen ?? initial);
+  const change = (next: SidebarSize) => {
+    chosen = next;
+    setSize(next);
   };
-  const latest = useRef(toggle);
+  const saved = useRef(size);
   useEffect(() => {
-    latest.current = toggle;
+    if (dragging || saved.current === size) return;
+    saved.current = size;
+    document.cookie = sidebarCookie(size);
+  }, [size, dragging]);
+
+  const latest = useRef(() => {});
+  useEffect(() => {
+    latest.current = () => !dragging && change({ ...size, collapsed: !size.collapsed });
   });
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
@@ -269,21 +244,24 @@ function useCollapsed(initial: boolean) {
     document.addEventListener("keydown", press);
     return () => document.removeEventListener("keydown", press);
   }, []);
-  return [collapsed, toggle] as const;
+  return [size, change] as const;
 }
 
-/** The app's sidebar with the glow it shares with the page: they move together when it collapses. */
-export function Sidebar({ initialCollapsed, ...props }: SidebarProps & { initialCollapsed: boolean }) {
+/** The app's sidebar with the glow it shares with the page: they move together when its width changes. */
+export function Sidebar({ initialSize, ...props }: SidebarProps & { initialSize: SidebarSize }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const [collapsed, toggle] = useCollapsed(initialCollapsed);
+  const [drag, setDrag] = useState<Drag>(null);
+  const [size, setSize] = useSize(initialSize, drag !== null);
+  const width = sidebarWidth(size);
+  const still = drag === "following";
   const current = props.workspaces.find((w) => w.current)?.id;
   // Close the drawer after navigating, by a link or by the browser's back button, and after changing workspace.
   useEffect(() => setOpen(false), [path, current]);
 
   return (
     <>
-      <Glow edgeAt={collapsed ? RAIL : WIDE} />
+      <Glow edgeAt={width} still={still} />
       <PhoneBar {...props} onMenu={() => setOpen(true)} />
       {open && (
         <Drawer label="Menu" onClose={() => setOpen(false)}>
@@ -292,10 +270,13 @@ export function Sidebar({ initialCollapsed, ...props }: SidebarProps & { initial
         </Drawer>
       )}
       <aside
-        style={{ width: collapsed ? RAIL : WIDE }}
-        className="sticky top-0 z-10 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-kit-line-soft transition-[width] duration-150 ease-out motion-reduce:transition-none lg:flex"
+        style={{ width }}
+        className={`sticky top-0 z-10 hidden h-dvh shrink-0 border-r border-kit-line-soft lg:block ${still ? "" : "transition-[width] duration-150 ease-out motion-reduce:transition-none"}`}
       >
-        <SidebarContent {...props} collapsed={collapsed} onToggle={toggle} />
+        <div className="flex h-full flex-col overflow-hidden">
+          <SidebarContent {...props} collapsed={size.collapsed} />
+        </div>
+        <SidebarEdge size={size} onSize={setSize} drag={drag} onDrag={setDrag} />
       </aside>
     </>
   );

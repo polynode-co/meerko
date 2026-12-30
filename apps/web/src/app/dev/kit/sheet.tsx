@@ -3,6 +3,7 @@
 import { ArrowRight, ArrowUpRight, Mail, MoreHorizontal, Pencil, Plus, Send, ShieldCheck, Sparkles, Table2, Trash2, Upload, Webhook } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SidebarContent, type SidebarProps } from "@/components/app/sidebar";
+import { SidebarEdge, sidebarWidth, type Drag } from "@/components/app/sidebar-edge";
 import { BrandLogo, Logo } from "@/components/ui/brand";
 import { Button, ButtonLink, IconButton, linkClass, type ButtonVariant } from "@/components/ui/button";
 import { Card, cardBody, CardHead, headLink, IconTile, StatTile } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import { BulkBar, ListRow, Pagination, Table, TableEmpty, TableHead, Td, Th, Tr 
 import { Segmented, Tabs } from "@/components/ui/tabs";
 import { Toast } from "@/components/ui/toast";
 import { connectAgents } from "@/lib/connect-agents";
+import { WIDTH, type SidebarSize } from "@/lib/sidebar-state";
 
 const stages = ["new", "contacted", "replied", "meeting", "won", "lost"];
 const people = [
@@ -38,32 +40,38 @@ const workspaces = [
 ];
 const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, agents: connectAgents(true), credits: { enabled: true, balance: 640 } };
 const longName = "North and Harbor Growth Partners International";
-const sidebars: (SidebarProps & { title: string; collapsed?: boolean })[] = [
+const long = {
+  ...sidebar,
+  workspace: longName,
+  workspaces: workspaces.map((w) => (w.current ? { ...w, name: longName } : w)),
+  userEmail: "a.very.long.first.and.last.name@north-and-harbor.example",
+  mailboxNeedsReconnect: true,
+  inboxCount: 120,
+};
+const sidebars: (SidebarProps & { title: string } & Partial<SidebarSize>)[] = [
   { ...sidebar, title: "Open" },
-  {
-    ...sidebar,
-    title: "Long names, a warning, 120 replies",
-    workspace: longName,
-    workspaces: workspaces.map((w) => (w.current ? { ...w, name: longName } : w)),
-    userEmail: "a.very.long.first.and.last.name@north-and-harbor.example",
-    mailboxNeedsReconnect: true,
-    inboxCount: 120,
-  },
+  { ...long, title: "Long names, a warning, 120 replies" },
+  { ...long, title: "The same, narrowest", width: WIDTH.min },
+  { ...long, title: "The same, widest", width: WIDTH.max },
   { ...sidebar, title: "Self-hosted, API key", agents: connectAgents(false), workspace: "Self-hosted", workspaces: [{ ...workspaces[0], name: "Self-hosted" }], userEmail: null, inboxCount: 0, credits: { enabled: false, balance: null } },
   { ...sidebar, title: "Rail", collapsed: true },
   { ...sidebar, title: "Rail, warning", collapsed: true, mailboxNeedsReconnect: true, inboxCount: 120 },
 ];
 
-/** One sidebar in a box; its button collapses it here, without saving. */
-function SidebarSample({ title, collapsed: initial = false, ...props }: SidebarProps & { title: string; collapsed?: boolean }) {
-  const [collapsed, setCollapsed] = useState(initial);
+/** One sidebar in a box; its edge resizes it here, without saving. */
+function SidebarSample({ title, collapsed = false, width = WIDTH.initial, ...props }: SidebarProps & { title: string } & Partial<SidebarSize>) {
+  const [size, setSize] = useState<SidebarSize>({ collapsed, width });
+  const [drag, setDrag] = useState<Drag>(null);
   return (
-    <figure className="flex flex-col gap-2">
-      <div className={`relative isolate flex h-[600px] flex-col overflow-hidden rounded-kit-lg border border-kit-line ${collapsed ? "w-[66px]" : "w-60"}`}>
-        <Glow />
-        <SidebarContent {...props} at="/app/leads" collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+    <figure style={{ width: sidebarWidth(size) }} className="flex flex-col gap-2">
+      <div className="relative">
+        <div className="relative isolate flex h-[600px] flex-col overflow-hidden rounded-kit-lg border border-kit-line">
+          <Glow />
+          <SidebarContent {...props} at="/app/leads" collapsed={size.collapsed} />
+        </div>
+        <SidebarEdge size={size} onSize={setSize} drag={drag} onDrag={setDrag} />
       </div>
-      <figcaption className={`text-[13px] text-kit-muted ${collapsed ? "w-[66px]" : "w-60"}`}>{title}</figcaption>
+      <figcaption className="text-[13px] text-kit-muted">{title}</figcaption>
     </figure>
   );
 }
@@ -90,7 +98,7 @@ export function KitSheet() {
 
   return (
     <div className="light relative isolate min-h-dvh bg-white font-sans text-kit-text">
-      <Glow edgeAt={240} />
+      <Glow edgeAt="240px" />
       <main className="mx-auto flex max-w-[1200px] flex-col gap-14 px-4 py-8 sm:px-8">
         <Logo />
         <PageHeading
@@ -447,7 +455,7 @@ export function KitSheet() {
           </div>
         </Section>
 
-        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher · app/connect-menu · app/account-menu · ui/tooltip">
+        <Section title="Sidebar" from="app/sidebar · app/sidebar-edge · app/workspace-switcher · app/connect-menu · app/account-menu · ui/tooltip">
           <div className="flex flex-wrap gap-4">
             {sidebars.map((s) => (
               <SidebarSample key={s.title} {...s} />

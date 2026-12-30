@@ -29,8 +29,13 @@ export function ConnectMenu({ agents, collapsed = false }: { agents: ConnectAgen
             </span>
             {!collapsed && (
               <>
-                <span className="min-w-0 flex-1 truncate">{LABEL}</span>
-                <ChevronsUpDown aria-hidden className="mr-[5px] -ml-1 size-3.5 shrink-0 text-kit-muted group-hover:text-kit-text" />
+                {/* A narrow sidebar has no room for "your". */}
+                <span className="@container min-w-0 flex-1">
+                  <span className="block truncate @max-[136px]:text-[12.5px] @max-[136px]:tracking-[-0.2px]">
+                    Connect <span className="@max-[136px]:hidden">your </span>agent
+                  </span>
+                </span>
+                <ChevronsUpDown aria-hidden className="mr-[5px] -ml-2 size-3.5 shrink-0 text-kit-muted group-hover:text-kit-text" />
               </>
             )}
           </>
