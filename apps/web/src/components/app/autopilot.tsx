@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { startTransition, useActionState, useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import type { Routine, RoutineRun, RoutineTrigger } from "@meerko/sdk";
-import { createRoutine, deleteRoutine, runRoutine, setRoutineStatus, setRoutineTrigger, updateRoutine, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { formatWhen } from "@/components/app/ui";
 import { Button, focusRing } from "@/components/ui/button";
 import { Card, CardHead, headLink } from "@/components/ui/card";
@@ -33,6 +34,8 @@ import { ConfirmDialog, SidePanel } from "@/components/ui/dialog";
 import { labelClass, Textarea, TextInput } from "@/components/ui/field";
 import { Callout, Notice } from "@/components/ui/notice";
 import { Table, TableHead, Td, Th, thText, Tr } from "@/components/ui/table";
+
+const { createRoutine, deleteRoutine, runRoutine, setRoutineStatus, setRoutineTrigger, updateRoutine } = actions;
 
 // Every routine in one table (a list on a narrow screen), the picked one's details and runs below it, and what starts
 // it on the right.

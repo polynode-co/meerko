@@ -1218,6 +1218,12 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   v1.use(async (c, next) => {
     const auth = await authenticate(bearer(c));
     if (!auth) throw new HTTPException(401, { message: "Missing or invalid API key" });
+    // The dashboard names the workspace its page was drawn for. When the session has moved since (another tab), nothing
+    // runs. It only ever refuses: the workspace acted on is always the credential's own.
+    const expected = c.req.header("x-meerko-workspace");
+    if (expected !== undefined && expected !== auth.workspaceId) {
+      return c.json({ error: "This session is now in another workspace, so nothing was done", code: "workspace_changed", workspace: { id: auth.workspaceId, name: auth.workspaceName } }, 409);
+    }
     const scope: ApiKeyScope = c.req.header(SCOPE_HEADER) === "replies" ? "replies" : auth.scope;
     if (scope === "replies") {
       const path = new URL(c.req.url).pathname;

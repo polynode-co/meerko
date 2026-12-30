@@ -2,9 +2,11 @@
 
 import { Trash2 } from "lucide-react";
 import { useTransition } from "react";
-import { deleteTable } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { deleteQuestion } from "@/lib/delete-question";
+
+const { deleteTable } = actions;
 
 /**
  * The question before a table goes, inline (no browser dialog). Deleting is refused while a sequence is sending to it:

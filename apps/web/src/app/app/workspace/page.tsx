@@ -1,4 +1,5 @@
 import { Building2, CreditCard, KeyRound, Target, Wrench, type LucideIcon } from "lucide-react";
+import { drawnFor } from "@/components/app/drawn-for";
 import { Page } from "@/components/app/ui";
 import { PageHeading } from "@/components/ui/heading";
 import { ApiKeysCard } from "@/components/app/api-keys-card";
@@ -15,7 +16,7 @@ import { load, publicApiUrl } from "@/lib/meerko";
 
 type Search = { billing?: string; billing_error?: string };
 
-export default async function WorkspaceSettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
+export default drawnFor(async function WorkspaceSettingsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { billing: paid, billing_error } = await searchParams;
   const [credits, keys, apiKeys, me, billing, icp] = await load((c) =>
     Promise.all([c.getCredits(), c.listProviderKeys(), c.listApiKeys(), c.me(), c.getBilling(), c.getIcp()]),
@@ -78,4 +79,4 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
       </div>
     </Page>
   );
-}
+});

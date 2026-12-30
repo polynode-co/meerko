@@ -4,7 +4,8 @@ import { ChevronRight, Loader, Sparkles, Trash2 } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import type { Row } from "@meerko/sdk";
 import { isPlatformHost, siteHost, STAGES } from "@meerko/sdk/constants";
-import { deleteRows, moveStage, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, focusRing } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import { Chip, StageChip, StatusChip, type Status } from "@/components/ui/chip";
@@ -13,6 +14,8 @@ import { Toast } from "@/components/ui/toast";
 import { LeadPanel, type LeadField } from "./lead-panel";
 import { Outcome } from "@/components/ui/notice";
 import { ScoreRing } from "./score-ring";
+
+const { deleteRows, moveStage } = actions;
 
 export interface LeadColumn {
   key: string;

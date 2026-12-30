@@ -3,13 +3,15 @@
 import { CircleCheck, CircleOff, TriangleAlert } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { SlackConnection } from "@meerko/sdk";
-import { installSlack, removeSlack, saveSlackWebhook, testSlack } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button, focusRing } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
+
+const { installSlack, removeSlack, saveSlackWebhook, testSlack } = actions;
 
 /**
  * Connections → Notifications: posts new replies and the agent's drafts to a Slack channel. With the Meerko Slack app,

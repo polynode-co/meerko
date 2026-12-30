@@ -3,8 +3,10 @@
 import { BookOpen, ChevronsUpDown, CreditCard, KeyRound, LogOut } from "lucide-react";
 import posthog from "posthog-js";
 import { useTransition } from "react";
-import { logout } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Menu, MenuDivider, MenuItem } from "@/components/ui/menu";
+
+const { logout } = actions;
 
 /**
  * Forget the signed-in person, keep the visitor's cookie answer. reset() also clears the stored answer, which drops

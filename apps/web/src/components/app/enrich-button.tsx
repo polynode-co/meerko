@@ -3,10 +3,12 @@
 import { MailSearch, Phone, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { enrichEmailsBatch, findPhones } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import type { Run } from "./leads-notes";
+
+const { enrichEmailsBatch, findPhones } = actions;
 
 const PER_CLICK = 25;
 

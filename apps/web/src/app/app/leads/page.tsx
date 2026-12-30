@@ -1,5 +1,6 @@
 import { Search, Table2 } from "lucide-react";
 import Link from "next/link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { AddLead } from "@/components/app/add-lead";
 import { ImportCsv } from "@/components/app/import-csv";
 import { NewTable, TableRowActions } from "@/components/app/table-actions";
@@ -18,7 +19,7 @@ const wide = "hidden md:block";
 /** Fills a phone's width; side by side from `sm`. */
 const grow = "max-sm:grow";
 
-export default async function LeadsPage() {
+export default drawnFor(async function LeadsPage() {
   const [tables, sequences] = await load((c) => Promise.all([c.listTables(), c.listSequences()]));
   const leads = tables.reduce((n, t) => n + t.rowCount, 0);
   return (
@@ -91,4 +92,4 @@ export default async function LeadsPage() {
       )}
     </Page>
   );
-}
+});

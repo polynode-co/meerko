@@ -20,7 +20,7 @@ import {
   type Stage,
 } from "@meerko/sdk";
 import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk/csv";
-import { apiUrl, meerko, safeNext, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
+import { apiUrl, meerko, safeNext, session, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
 import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
@@ -28,9 +28,11 @@ export type ActionResult = { ok: true; message?: string } | { ok: false; error: 
 
 // Every action re-reads the key from the cookie (actions are plain POST endpoints) and
 // turns API errors into a message the UI can show, instead of an error page.
-async function run(fn: (c: MeerkoClient) => Promise<string | void>, paths: string[]): Promise<ActionResult> {
+// Components call them through components/app/act.ts. `meerko()` only works in the workspace the page was drawn for;
+// `session()` is for the actions that move between workspaces.
+async function run(fn: (c: MeerkoClient) => Promise<string | void>, paths: string[], client: () => Promise<MeerkoClient> = meerko): Promise<ActionResult> {
   try {
-    const message = await fn(await meerko());
+    const message = await fn(await client());
     for (const p of paths) revalidatePath(p, p === "/app" ? "layout" : "page");
     return { ok: true, message: message || undefined };
   } catch (err) {
@@ -66,10 +68,15 @@ export async function logout() {
 
 export async function switchWorkspace(form: FormData) {
   const id = String(form.get("workspace_id") ?? "");
-  const res = await run((c) => c.switchWorkspace(id).then(() => {}), []);
+  const res = await run((c) => c.switchWorkspace(id).then(() => {}), [], session);
   if (!res.ok) redirect(`/app?workspace_error=${encodeURIComponent(res.error)}`);
   revalidatePath("/app", "layout");
   redirect("/app");
+}
+
+/** Back to the workspace a page was drawn for, after another tab moved the session. The page stays, with what's typed in it. */
+export async function returnToWorkspace(id: string): Promise<ActionResult> {
+  return run((c) => c.switchWorkspace(id).then(() => {}), [], session);
 }
 
 export async function createWorkspace(_: unknown, form: FormData): Promise<ActionResult> {
@@ -78,7 +85,7 @@ export async function createWorkspace(_: unknown, form: FormData): Promise<Actio
   const res = await run(async (c) => {
     const ws = await c.createWorkspace(name);
     await c.switchWorkspace(ws.id);
-  }, []);
+  }, [], session);
   if (!res.ok) return res;
   revalidatePath("/app", "layout");
   redirect("/app");

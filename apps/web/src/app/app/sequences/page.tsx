@@ -1,5 +1,6 @@
 import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
+import { drawnFor } from "@/components/app/drawn-for";
 import { NextStep } from "@/components/app/next-step";
 import { SequenceStatusChip } from "@/components/app/outreach-chips";
 import { Page } from "@/components/app/ui";
@@ -13,7 +14,7 @@ import { load } from "@/lib/meerko";
 
 const cols = "grid grid-cols-[minmax(160px,1fr)_126px_92px_76px_82px_minmax(150px,230px)] items-center px-2";
 
-export default async function SequencesPage() {
+export default drawnFor(async function SequencesPage() {
   const [sequences, onboarding] = await load((c) => Promise.all([c.listSequences(), c.getOnboarding()]));
   const stats = await load((c) => Promise.all(sequences.map((s) => c.sequenceStats(s.id))));
   const count = (status: string) => stats.filter((s) => s.status === status).length;
@@ -125,4 +126,4 @@ export default async function SequencesPage() {
       )}
     </Page>
   );
-}
+});

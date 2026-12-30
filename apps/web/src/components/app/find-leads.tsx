@@ -3,12 +3,14 @@
 import { ArrowRight, Search, Table2 } from "lucide-react";
 import { startTransition, useActionState, useId, useState } from "react";
 import type { LocationCheck } from "@meerko/sdk";
-import { findLeads } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, linkClass } from "@/components/ui/button";
 import { capsLabel, Card, CardHead } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
 import { Notice, Outcome } from "@/components/ui/notice";
+
+const { findLeads } = actions;
 
 const regionName = (code: string) => {
   try {

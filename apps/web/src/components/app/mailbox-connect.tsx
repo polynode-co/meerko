@@ -3,7 +3,7 @@
 import { Mail, Plus } from "lucide-react";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { MAIL_PROVIDERS, type MailProviderId } from "@meerko/sdk/constants";
-import { connectGmail, connectMailbox, connectOutlook } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Button, focusRing } from "@/components/ui/button";
 import { IconTile } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
@@ -11,6 +11,8 @@ import { hintClass, Select, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { Toast } from "@/components/ui/toast";
 import { site } from "@/lib/site";
+
+const { connectGmail, connectMailbox, connectOutlook } = actions;
 
 const link = `rounded-sm font-medium text-kit-text underline-offset-2 hover:underline ${focusRing}`;
 const quietLink = `rounded-sm text-kit-muted underline-offset-2 hover:text-kit-text hover:underline ${focusRing}`;

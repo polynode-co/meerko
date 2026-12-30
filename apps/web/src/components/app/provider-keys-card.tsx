@@ -2,11 +2,13 @@
 
 import { Trash2 } from "lucide-react";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
-import { removeProviderKey, saveProviderKey } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { band, Outcome, row, rowSub, rowTitle, SectionHead, sectionText } from "@/app/app/settings/parts";
 import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select, TextInput } from "@/components/ui/field";
+
+const { removeProviderKey, saveProviderKey } = actions;
 
 type ProviderKey = { provider: string; last4: string; createdAt: string };
 

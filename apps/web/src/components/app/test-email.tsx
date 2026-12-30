@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { sendTestEmail, type ActionResult } from "@/app/app/actions";
+import type { ActionResult } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { Outcome } from "@/app/app/settings/parts";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/field";
+
+const { sendTestEmail } = actions;
 
 /**
  * The end of a mailbox's row: its buttons, with "Send test" among them when it can send. The test's form opens on a

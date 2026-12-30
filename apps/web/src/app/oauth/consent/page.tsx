@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MeerkoApiError, MeerkoClient, type OAuthClientLogo } from "@meerko/sdk";
 import { firstPrompts } from "@meerko/sdk/first-prompts";
+import { ActionNotice } from "@/components/app/action-notice";
+import { Stamp } from "@/components/app/page-workspace";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { AuthCentred } from "@/components/app/auth-shell";
 import { LogoMark } from "@/components/ui/brand";
@@ -13,8 +15,7 @@ import { StepHeading } from "@/components/ui/heading";
 import { Notice } from "@/components/ui/notice";
 import { apiUrl, SESSION_COOKIE } from "@/lib/meerko";
 import { agentOf } from "@/lib/onboarding-flow";
-import { switchAccount } from "./actions";
-import { Decision } from "./decision";
+import { Decision, SwitchAccount } from "./decision";
 
 export const metadata: Metadata = { title: "Connect an app — Meerko", robots: { index: false } };
 
@@ -64,12 +65,7 @@ function Page({ email, request, title = "Connect an app", children }: { email?: 
       below={
         email &&
         request && (
-          <form action={switchAccount} className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[14px] text-kit-muted">
-            <span className="min-w-0 break-words">Signed in as {email}</span>
-            <span aria-hidden>·</span>
-            <input type="hidden" name="request" value={request} />
-            <button className="font-medium text-kit-text underline-offset-4 hover:underline">Not you?</button>
-          </form>
+          <SwitchAccount email={email} request={request} />
         )
       }
       footer={
@@ -141,6 +137,8 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
 
   return (
     <Page email={user?.email} request={request}>
+      <Stamp id={workspace.id} name={workspace.name} />
+      <ActionNotice />
       <PostHogIdentify user={user} workspace={workspace} />
       <div className="flex items-center gap-3">
         <span className={tile}>

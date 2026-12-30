@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { ActionNotice } from "@/components/app/action-notice";
+import { AroundWorkspace } from "@/components/app/page-workspace";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { Sidebar } from "@/components/app/sidebar";
 import { TopBar } from "@/components/app/top-bar";
@@ -35,8 +37,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {/* data-ph-mask: leads, replies and drafts are prospects' data, so session replays show them as masked text. */}
       <main data-ph-mask className="min-w-0 flex-1">
         <TopBar />
-        {children}
+        <AroundWorkspace id={me.workspace.id}>{children}</AroundWorkspace>
       </main>
+      <ActionNotice />
     </div>
   );
 }

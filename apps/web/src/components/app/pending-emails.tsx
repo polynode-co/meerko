@@ -3,11 +3,13 @@
 import { Check, CheckCheck } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { PendingEmail } from "@meerko/sdk";
-import { approveEmails } from "@/app/app/actions";
+import { actions } from "@/components/app/act";
 import { EmailChip } from "@/components/app/outreach-chips";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/chip";
 import { Outcome } from "@/components/ui/notice";
+
+const { approveEmails } = actions;
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

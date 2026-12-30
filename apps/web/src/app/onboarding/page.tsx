@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MeerkoApiError } from "@meerko/sdk";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
+import { ActionNotice } from "@/components/app/action-notice";
+import { PageWorkspace } from "@/components/app/page-workspace";
 import { load, mcpUrl, safeNext, SESSION_COOKIE } from "@/lib/meerko";
 import { FLOW, type FlowStep } from "@/lib/onboarding-flow";
 import { snapshot } from "./actions";
@@ -33,7 +35,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const mailboxError = q.gmail_error ? { provider: q.provider === "outlook" ? ("outlook" as const) : ("gmail" as const), message: q.gmail_error.slice(0, 300) } : null;
 
   return (
-    <>
+    <PageWorkspace id={me.workspace.id} name={me.workspace.name}>
       <PostHogIdentify user={me.user} workspace={me.workspace} />
       <OnboardingFlow
         userKey={me.user?.id ?? me.workspace.id}
@@ -45,6 +47,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
         connect={{ oauth: connect.oauth, outlook: connect.outlook }}
         urls={{ mcp: mcpUrl() }}
       />
-    </>
+      <ActionNotice />
+    </PageWorkspace>
   );
 }
