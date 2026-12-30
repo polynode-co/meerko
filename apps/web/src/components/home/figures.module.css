@@ -1,40 +1,50 @@
 /*
- * The feature figures' motion: small, slow, and only while on screen. Every rule that moves or hides something sits
- * inside the no-preference query, so with prefers-reduced-motion the figures are static, in their final state.
- * `data-view` comes from in-view.tsx.
+ * The outcome figures' motion: small, slow, and only while on screen. Every rule that moves or hides something sits
+ * inside the no-preference query, so with prefers-reduced-motion the figures are static: the scores and the last
+ * conversation in place, the switch on "I approve each one". `data-view` comes from in-view.tsx.
  */
-.answer {
-  transform-box: fill-box;
-  transform-origin: 0 50%;
+.manual {
+  fill: #0a0a0a;
+}
+.auto {
+  fill: #6e6e6e;
+}
+/* What the last conversation covers once it's there. */
+.before {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* When first seen, the ticks, the replies and the "replied" tags arrive once, one after the other (`--late`). */
-  [data-view="ready"] :is(.land, .answer) {
+  /* When first seen, the scores and the last conversation arrive once, one after the other (`--late`). */
+  [data-view="ready"] :is(.land, .fade) {
     opacity: 0;
+  }
+  [data-view="ready"] .before {
+    opacity: 1;
   }
   :is([data-view="on"], [data-view="off"]) .land {
     animation: land 0.8s cubic-bezier(0.3, 0, 0.2, 1) calc(0.3s + var(--late) * 0.35s) both;
   }
-  :is([data-view="on"], [data-view="off"]) .answer {
-    animation: answer 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(0.5s + var(--late) * 0.5s) both;
+  :is([data-view="on"], [data-view="off"]) .fade {
+    animation: fade 0.7s ease-out calc(0.3s + var(--late) * 0.35s) both;
   }
-  :is([data-view="on"], [data-view="off"]) .float {
-    animation: float 7s ease-in-out calc(var(--step, 0) * 0.6s) infinite;
+  :is([data-view="on"], [data-view="off"]) .before {
+    animation: fade 0.01s linear 1.45s reverse both;
   }
-  /* The arrivals run once, so they finish; only the endless float stops off screen. */
-  [data-view="off"] .float {
-    animation-play-state: paused;
-  }
-}
 
-/* A small answer to the pointer, only where there is one. */
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .lift {
-    transition: transform 0.5s ease-out;
+  /* The knob rests on "I approve each one", goes to "Autopilot" and comes back. */
+  :is([data-view="on"], [data-view="off"]) :is(.knob, .manual, .auto) {
+    animation: slide 9s ease-in-out infinite;
   }
-  .figure:hover .lift {
-    transform: translateY(-5px);
+  :is([data-view="on"], [data-view="off"]) .manual {
+    animation-name: manual;
+  }
+  :is([data-view="on"], [data-view="off"]) .auto {
+    animation-name: auto;
+  }
+
+  [data-view="off"] :is(.land, .fade, .before, .knob, .manual, .auto) {
+    animation-play-state: paused;
   }
 }
 
@@ -51,18 +61,48 @@
     transform: none;
   }
 }
-@keyframes answer {
+@keyframes fade {
   from {
     opacity: 0;
-    transform: scale(0.7);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
-@keyframes float {
-  50% {
-    transform: translateY(-3px);
+/* 56 along the track. */
+@keyframes slide {
+  0%,
+  28%,
+  68%,
+  100% {
+    transform: none;
+  }
+  38%,
+  58% {
+    transform: translate(48.5px, -28px);
+  }
+}
+@keyframes manual {
+  0%,
+  28%,
+  68%,
+  100% {
+    fill: #0a0a0a;
+  }
+  38%,
+  58% {
+    fill: #6e6e6e;
+  }
+}
+@keyframes auto {
+  0%,
+  28%,
+  68%,
+  100% {
+    fill: #6e6e6e;
+  }
+  38%,
+  58% {
+    fill: #0a0a0a;
   }
 }

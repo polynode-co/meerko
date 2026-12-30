@@ -1,41 +1,46 @@
-import { site } from "@/lib/site";
+import { site } from "./site";
 
-// The plans and pricing FAQ shown on /pricing (Pen "Pricing A — Free vs Pro", wNMnq). Figures match packages/core
-// (credits.ts, billing.ts: PRO_PRICES) and core-infrastructure apps/meerko/app/stripe.tf; the web app can't import core, so
-// change them together. Two plans plus credit packs as the add-on. Self-hosting and volume deals are one row each under
-// the cards, not plans: there's nothing to buy for the first, and no enterprise tier yet for the second.
+// The plan card and the pricing FAQ, shown on the home page and /pricing. Figures match packages/core (credits.ts,
+// billing.ts: PRO_PRICES and the PLAN_ limits) and core-infrastructure apps/meerko/app/stripe.tf; the web app can't import
+// core, so change them together. One plan to buy, Pro, that everybody starts for free, plus credit packs as the add-on.
+// Self-hosting and volume deals are one row each under the card, not plans: there's nothing to buy for the first, and
+// no enterprise tier yet for the second.
 
 export const proPrices = { month: 49, year: 490 } as const;
+export type BillingPeriod = keyof typeof proPrices;
+
+/** What a year paid at once saves, in whole percent. */
+export const yearSaving = Math.round(100 * (1 - proPrices.year / (12 * proPrices.month)));
+
+/** Pro's price as the card shows it. Paid yearly, it's the price of one month and what the year costs. */
+export function planPrice(period: BillingPeriod) {
+  if (period === "month") return { amount: `$${proPrices.month}`, per: "/month" };
+  return { amount: `$${Math.round(proPrices.year / 12)}`, per: `/month, $${proPrices.year} billed yearly` };
+}
 
 /** The credits a new Cloud workspace starts with (core credits.ts). */
 export const FREE_CREDITS = 200;
 
-export const freePlan = {
-  name: "Free",
-  price: "$0",
-  per: "to start",
-  sub: `${FREE_CREDITS} credits included, once`,
-  features: ["Hosted and maintained", "1 mailbox", "Managed enrichment", "Every agent tool: MCP, CLI, API"],
-  cta: "Start free",
+export const plan = {
+  credits: "4,900 credits every month.",
+  cta: `Start free with ${FREE_CREDITS} credits`,
   href: site.signupUrl,
+  note: "No card needed. Pay when you need more.",
+  /** Everybody gets these, from the free credits on. */
+  features: ["Finds leads and scores how well they fit", "Finds and checks work emails", "Sends and follows up from your own mailbox", "Drafts answers to replies"],
+  /** Only on Pro. */
+  paidFeatures: ["Unlimited mailboxes", "Phone numbers", "Your own data provider keys, 0 credits", "Email support"],
+  free: `Not ready to pay? Your ${FREE_CREDITS} credits never expire, and you can keep sending from 1\u00a0mailbox for free.`,
+  // Sign in (or up), then upgrade from settings, where Checkout starts (monthly or yearly).
+  proHref: `${site.signupUrl}?next=${encodeURIComponent("/app/workspace#billing")}`,
 };
 
-export const proPlan = {
-  name: "Pro",
-  badge: "Most teams",
-  sub: "4,900 credits every month",
-  features: [
-    "Everything in Free",
-    "Unlimited mailboxes",
-    "Sending and reply scan, 24/7",
-    "Reply drafting and triage",
-    "Your own provider keys, 0 credits",
-    "Email support",
-  ],
-  cta: "Get Pro",
-  // Sign in (or up), then upgrade from settings, where Checkout starts (monthly or yearly).
-  href: `${site.signupUrl}?next=${encodeURIComponent("/app/workspace#billing")}`,
-};
+/** The tools one plan replaces, by job: slugs of their pages under /alternatives (lib/content.ts). */
+export const replacedTools = [
+  { job: "Lead data", tools: ["clay", "apollo", "zoominfo"] },
+  { job: "Email finder", tools: ["hunter", "snov", "rocketreach"] },
+  { job: "Sending tool", tools: ["instantly", "lemlist", "smartlead"] },
+];
 
 export const pricingFaq = [
   ["Is self-hosting really free?", "Yes. Meerko is AGPL-3.0: run the whole stack on your own infra and bring your own provider keys. You pay us nothing; you pay your data providers directly."],

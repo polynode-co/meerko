@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { HomeLanding } from "@/components/home/landing";
-import { proPrices } from "@/lib/pricing";
+import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** Pro's price for one paid month or year (UN/CEFACT unit codes). */
+const proOffer = (name: string, price: number, unitCode: "MON" | "ANN") => ({
+  "@type": "Offer",
+  name,
+  price: String(price),
+  priceCurrency: "USD",
+  priceSpecification: { "@type": "UnitPriceSpecification", price: String(price), priceCurrency: "USD", unitCode, billingIncrement: 1 },
+});
 
 // Only facts we can stand behind: no ratings or reviews until there are real ones.
 const app = {
@@ -19,7 +28,9 @@ const app = {
   sameAs: [site.githubUrl],
   offers: [
     { "@type": "Offer", name: "Self-hosted", price: "0", priceCurrency: "USD" },
-    { "@type": "Offer", name: "Pro", price: String(proPrices.month), priceCurrency: "USD" },
+    { "@type": "Offer", name: "Free start", description: `${FREE_CREDITS} credits, once, and 1 mailbox on Meerko Cloud. No card needed.`, price: "0", priceCurrency: "USD" },
+    proOffer("Pro, paid monthly", proPrices.month, "MON"),
+    proOffer("Pro, paid yearly", proPrices.year, "ANN"),
   ],
 };
 
