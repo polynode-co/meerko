@@ -43,7 +43,7 @@ const api = vi.hoisted(() => {
 vi.mock("posthog-js", () => ({ default: { __loaded: false } }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push() {}, refresh() {} }), redirect: () => {} }));
-vi.mock("@/lib/meerko", () => ({ meerko: async () => api.client }));
+vi.mock("@/lib/meerko", () => ({ meerko: async () => api.client, session: async () => api.client }));
 
 const { approveAndStart, snapshot } = await import("./actions");
 const { OnboardingFlow } = await import("./flow");
