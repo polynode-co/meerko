@@ -2,13 +2,13 @@ import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, Sliders
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import { toolCount } from "@/lib/assistant-kit";
-import { FREE_CREDITS } from "@/lib/pricing";
+import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
 import { SiteHeader } from "../site/header";
 import { LogoMark } from "../ui/brand";
 import { CopyPrompt } from "./copy-prompt";
-import { EmailsFigure, ListFigure, RepliesFigure, SequenceFigure } from "./figures";
+import { AutopilotFigure, GrowthFigure, ScoresFigure } from "./figures";
 import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeroDemo } from "./hero-demo";
@@ -53,9 +53,9 @@ function Hero() {
         </a>
         <div className="mt-5 flex w-full max-w-[787px] flex-col items-center gap-2.5 p-2.5 text-center">
           <h1 className="text-[36px] leading-[1.12] tracking-[-1.8px] text-balance [word-spacing:2px] sm:text-[48px] sm:leading-[1.17] sm:tracking-[-2.8px]">
-            Your AI finds your next customers and emails them from your inbox.
+            Find your first 10 customers, starting from your website.
           </h1>
-          <p className={`${sub} max-w-[602px]`}>Your website already shows who you sell to. Meerko reads it, your AI finds those people, and nothing is sent until you approve it.</p>
+          <p className={`${sub} max-w-[620px]`}>Type it in. Meerko works out who you sell to, your AI finds them and writes to them, and nothing goes out without your OK.</p>
         </div>
         <div className="relative mt-5 w-full max-w-[560px] p-4">
           <Ticks />
@@ -146,9 +146,9 @@ function Showcase() {
 
 const features: { title: string; text: string; figure: React.ReactNode; extra?: React.ReactNode; tall?: boolean }[] = [
   {
-    title: "A list of the right people, ready to email",
-    text: "Say who you sell to. You get a table of people who fit, with their work emails found and checked. If there's no email to find, that lookup is free.",
-    figure: <ListFigure />,
+    title: "Qualified leads, not just leads",
+    text: "Say who you sell to. Every lead gets a score from 0 to 100 for how well it fits. Look up work emails only for the good ones.",
+    figure: <ScoresFigure />,
     tall: true,
     extra: (
       <div className={`${body} flex h-11 flex-wrap items-center gap-x-5 gap-y-2`}>
@@ -168,19 +168,14 @@ const features: { title: string; text: string; figure: React.ReactNode; extra?: 
     ),
   },
   {
-    title: "A first email ready for each of them",
-    text: "Your AI writes it around each person's name, company and role. You read it, ask for changes and approve. No blank page.",
-    figure: <EmailsFigure />,
+    title: "Meetings on autopilot (or not)",
+    text: "Approve each email first, or turn on autopilot and let emails and follow-ups go out by themselves. When someone wants to talk, a draft answer is waiting. Just agree a time.",
+    figure: <AutopilotFigure />,
   },
   {
-    title: "Replies in the inbox you already read",
-    text: "Emails go out from your own address, under your own name, so answers come back to you like any other email.",
-    figure: <RepliesFigure />,
-  },
-  {
-    title: "No more chasing people who already answered",
-    text: "Follow-ups you approve go out on the days you pick, and stop when someone replies. You come back to conversations.",
-    figure: <SequenceFigure />,
+    title: "Grow revenue without growing headcount",
+    text: `Finding leads, writing, following up and sorting replies happen in one chat, not in a new hire. $${proPrices.month} a month, with no seats to pay for.`,
+    figure: <GrowthFigure />,
     extra: (
       <a href={site.signupUrl} className={`${blackButton} w-fit`}>
         Start with {FREE_CREDITS} free credits
@@ -215,8 +210,8 @@ function Features() {
     // #product: the other marketing pages' nav links here.
     <section id="product" aria-labelledby="features-title" className={`${section} scroll-mt-10 overflow-hidden`}>
       <Rule />
-      <Head id="features-title" title="Conversations with buyers, without prospecting by hand.">
-        Ask in the AI you already use. This is what you end up with.
+      <Head id="features-title" title={"More sales conversations, less\u00a0prospecting."}>
+        Ask in the AI you already use. This is what changes for your business.
       </Head>
       <div className="relative w-full max-w-[1400px] lg:px-[100px] lg:pt-[60px] lg:pb-[100px]">
         <BigCube />
@@ -453,12 +448,12 @@ function Pricing() {
       <div className="flex w-full max-w-[1400px] justify-center py-4 lg:p-10">
         <div className="relative flex w-full max-w-[702px] flex-col items-center gap-[7px] p-3 text-center">
           <Ticks />
-          <h2 id="pricing-title" className={h2}>
-            Pay for data, not for seats
+          <h2 id="pricing-title" className={`${h2} text-balance`}>
+            One plan instead of three tools
           </h2>
           <p className={sub}>
-            Credits go on lead data. Sending and replies cost none.{" "}
-            <a href={site.pricingUrl} className="underline underline-offset-4 hover:text-black">
+            Finding leads, checking emails and sending, all in one place. Credits go only on lead data.{" "}
+            <a href={site.pricingUrl} className="whitespace-nowrap underline underline-offset-4 hover:text-black">
               Full pricing
             </a>
           </p>

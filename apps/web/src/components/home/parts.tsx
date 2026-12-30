@@ -44,7 +44,7 @@ export function Head({ id, title, children }: { id: string; title: string; child
   );
 }
 
-/** "1/4" or "01" on the accent's tint. */
+/** "1/3" or "01" on the accent's tint. */
 export function Badge({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <span className="inline-flex h-[38px] w-fit items-center gap-2.5 rounded-[10px] bg-(--accent-soft) pr-3.5 pl-2.5 text-[17px] tracking-[-0.1px] text-(--accent-ink) [&_svg]:size-5 [&_svg]:text-(--accent-line)">
@@ -54,14 +54,14 @@ export function Badge({ icon, children }: { icon: React.ReactNode; children: Rea
   );
 }
 
-/** "PRO", "REPLIES": a small label between two ticks. */
-export function Tag({ children, as: As = "span" }: { children: React.ReactNode; as?: "span" | "h3" }) {
+/** "LEADS", "SENDING": a small label between two ticks. */
+export function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <As className="relative inline-flex h-11 w-fit items-center gap-2.5 py-3 pr-3.5 pl-2.5 text-[17px] leading-[1.18] tracking-[-0.1px] uppercase">
+    <span className="relative inline-flex h-11 w-fit items-center gap-2.5 py-3 pr-3.5 pl-2.5 text-[17px] leading-[1.18] tracking-[-0.1px] uppercase">
       <Ticks pair />
       <Dot size={10} />
       {children}
-    </As>
+    </span>
   );
 }
 

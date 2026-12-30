@@ -1,0 +1,83 @@
+/*
+ * The pricing strip's motion, once, when the last tool comes into view: the lines draw from them into the card, then the
+ * card's edge and top turn yellow. Without JS, or with prefers-reduced-motion, it's drawn in its final state.
+ * `data-view` comes from in-view.tsx.
+ */
+.lines {
+  stroke: var(--accent-line);
+}
+.dashes {
+  stroke: #bdbdbd;
+  stroke-dasharray: 4 4;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .strip {
+    /* Top to bottom; left to right next to the card. */
+    --undrawn: inset(-2px -2px 100% -2px);
+  }
+  @media (min-width: 1024px) {
+    .strip {
+      --undrawn: inset(-2px 100% -2px -2px);
+    }
+  }
+  .strip[data-view="ready"] {
+    .lines {
+      clip-path: var(--undrawn);
+    }
+    .dashes {
+      opacity: 1;
+    }
+    [data-plan] {
+      border-color: rgb(0 0 0 / 0.12);
+    }
+    [data-plan-top] {
+      background-color: #fff;
+    }
+  }
+  .strip:is([data-view="on"], [data-view="off"]) {
+    .lines {
+      animation: draw 1s cubic-bezier(0.4, 0, 0.3, 1) 0.4s both;
+    }
+    .dashes {
+      animation: undash 0.2s linear 1.4s both;
+    }
+    [data-plan] {
+      animation: edge 0.5s ease-out 1.35s both;
+    }
+    [data-plan-top] {
+      animation: top 0.5s ease-out 1.35s both;
+    }
+  }
+  .strip[data-view="off"] :is(.lines, .dashes, [data-plan], [data-plan-top]) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: var(--undrawn);
+  }
+  to {
+    clip-path: inset(-2px);
+  }
+}
+@keyframes undash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes edge {
+  from {
+    border-color: rgb(0 0 0 / 0.12);
+  }
+}
+@keyframes top {
+  from {
+    background-color: #fff;
+  }
+}

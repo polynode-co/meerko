@@ -12,12 +12,12 @@ const fustat = Fustat({ subsets: ["latin"], variable: "--font-fustat" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const dmMono = DM_Mono({ subsets: ["latin"], variable: "--font-dm-mono", weight: ["400", "500"] });
 
-const SHARE_ALT = `Meerko: your AI finds your next customers and emails them from your inbox. ${FREE_CREDITS} free credits.`;
+const SHARE_ALT = `Meerko: find your first 10 customers, starting from your website. ${FREE_CREDITS} free credits.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   // Says what the home page's headline says (Iker, 2026-12-30); the description keeps "AI sales agent" and "AI SDR" for search.
-  title: "Meerko: your AI finds and emails your next customers",
+  title: "Meerko: find your first 10 customers with your AI",
   description:
     "Meerko is an open-source AI sales agent (AI SDR): find leads, send cold email from your own Gmail or Outlook and catch every reply, from Claude, ChatGPT or your coding agent.",
   icons: SITE_ICONS,
@@ -26,15 +26,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Meerko",
-    title: "Meerko: your AI finds and emails your next customers",
+    title: "Meerko: find your first 10 customers with your AI",
     description: "An AI SDR you run from Claude, ChatGPT or your coding agent: find leads, send from your own Gmail or Outlook, catch every reply. Open source.",
-    images: [{ url: "/og/meerko-light.jpg", width: 1200, height: 630, alt: SHARE_ALT }],
+    images: [{ url: "/og/meerko-first-10.jpg", width: 1200, height: 630, alt: SHARE_ALT }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Meerko: your AI finds and emails your next customers",
+    title: "Meerko: find your first 10 customers with your AI",
     description: "An AI SDR you run from Claude, ChatGPT or your coding agent: find leads, send from your own Gmail or Outlook, catch every reply. Open source.",
-    images: [{ url: "/og/meerko-light.jpg", alt: SHARE_ALT }],
+    images: [{ url: "/og/meerko-first-10.jpg", alt: SHARE_ALT }],
   },
 };
 

@@ -1,48 +1,23 @@
 import { ArrowRight } from "lucide-react";
 import { alternatives } from "@/lib/content";
-import { freePlan, pricingFaq, proPlan, proPrices } from "@/lib/pricing";
+import { pricingFaq, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { CHECKED_ON, stackPrices } from "@/lib/sources";
 import { LogoMark } from "../ui/brand";
-import { ButtonLink } from "../ui/button";
 import { ArrowLink, CheckList, Faq, LogoTile, Section, SectionHead } from "./marketing";
 import { SitePage } from "./page";
 import { MarketingTop } from "./page-top";
-import { Price, ProPrice } from "./pro-price";
+import { PlanCard } from "./plan-card";
 import { card, display, h3, wrap } from "./type";
 
-// /pricing. Plans and FAQ come from lib/pricing.ts.
+// /pricing. The plan and FAQ come from lib/pricing.ts.
 
-const planName = `${display} text-[26px] leading-8 tracking-[-1px] text-(--ink)`;
-
-function Plans() {
+function Plan() {
   return (
     <div className={`${wrap} flex max-w-[1080px]! flex-col gap-4 pt-14 pb-16 lg:pt-[88px] lg:pb-24`}>
-      <ul className="grid gap-4 md:grid-cols-2 md:gap-5">
-        <li className={`${card} flex flex-col gap-6 p-6 sm:p-[31px]`}>
-          <h2 className={planName}>{freePlan.name}</h2>
-          {/* As tall as Pro's billing switch, so the two prices line up. */}
-          <span aria-hidden className="hidden h-10 md:block" />
-          <Price amount={freePlan.price} per={freePlan.per} />
-          <p className="text-[17px] leading-6 font-medium text-(--ink)">{freePlan.sub}</p>
-          <CheckList items={freePlan.features} className="flex-1 border-t border-(--line) pt-[22px]" />
-          <ButtonLink href={freePlan.href} trailing={<ArrowRight aria-hidden />}>
-            {freePlan.cta}
-          </ButtonLink>
-        </li>
-        <li className={`${card} flex flex-col gap-6 border-2! border-(--accent-line)! p-[23px] sm:p-[30px]`}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className={planName}>{proPlan.name}</h2>
-            <span className="rounded-full bg-(--accent) px-2.5 py-[3px] text-[13px] leading-5 font-semibold text-(--ink)">{proPlan.badge}</span>
-          </div>
-          <ProPrice />
-          <p className="text-[17px] leading-6 font-medium text-(--ink)">{proPlan.sub}</p>
-          <CheckList items={proPlan.features} className="flex-1 border-t border-(--line) pt-[22px]" />
-          <ButtonLink href={proPlan.href} variant="primary" trailing={<ArrowRight aria-hidden />}>
-            {proPlan.cta}
-          </ButtonLink>
-        </li>
-      </ul>
+      <div className="mx-auto mb-6 w-full max-w-[578px] lg:mb-10">
+        <PlanCard payNow />
+      </div>
       <div className={`${card} flex flex-col gap-3 p-[23px] sm:flex-row sm:items-center sm:justify-between`}>
         <div className="flex flex-col gap-1">
           <h2 className={h3}>Sending at volume?</h2>
@@ -197,7 +172,7 @@ export function PricingPage() {
   return (
     <SitePage>
       <MarketingTop center label="Pricing" title="Start free. Pay for data, not seats." lead="Sending, reply detection and drafts never cost credits. Lookups do, and misses are free." />
-      <Plans />
+      <Plan />
       <Credits />
       <StackCost />
       <Section>
