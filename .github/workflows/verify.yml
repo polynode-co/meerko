@@ -36,12 +36,26 @@ jobs:
       - uses: actions/checkout@v7
       - run: ./scripts/promote-gate.test.sh
 
-  # Every pull request, forks included: typecheck and the unit tests. It uses no secrets, and the
-  # database tests skip (no DATABASE_URL). Keep the trigger pull_request, never pull_request_target:
-  # this job runs the pull request's own code.
+  # Every pull request, forks included: typecheck and every test, with a Postgres for the database ones (*.db.test.ts).
+  # It uses no secrets: the database lives and dies with the job, and so does its password. Keep the trigger
+  # pull_request, never pull_request_target: this job runs the pull request's own code.
   checks:
     name: typecheck and tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: meerko
+          POSTGRES_PASSWORD: meerko
+          POSTGRES_DB: meerko
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meerko"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -51,4 +65,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
+      # The database tests apply the migrations themselves, to scratch databases (packages/db/src/test-database.ts).
+      - run: pnpm test -- --reporter=default --reporter=json --outputFile.json=.turbo/vitest.json
+        env:
+          DATABASE_URL: postgres://meerko:meerko@127.0.0.1:5432/meerko
+      # Without a database those tests skip and the step above stays green, so check that they ran.
+      - run: pnpm db:tests-ran

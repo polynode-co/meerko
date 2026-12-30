@@ -17,8 +17,18 @@ code owner in [.github/CODEOWNERS](.github/CODEOWNERS), whose review they need.
 ## Working on a change
 
 - **Branches:** work from `dev`, open pull requests into `dev`. `main` is the released code and only moves forward from `dev`.
-- **Checks:** run `pnpm typecheck` and `pnpm test`. Database tests (`*.db.test.ts`) need `DATABASE_URL` pointing at a
-  throwaway Postgres; they clear tables.
+- **Checks:** run `pnpm typecheck` and `pnpm test`. Without a database, the database tests (`*.db.test.ts`) skip. To run
+  them too, start the local Postgres and name it:
+
+  ```sh
+  pnpm db:up
+  DATABASE_URL=postgres://meerko:meerko@127.0.0.1:54329/meerko pnpm test
+  ```
+
+  They create scratch databases on that server (`meerko_test_…`), apply the migrations there and drop them at the end,
+  so your own data isn't touched; the user needs permission to create databases. For one file, run vitest in its package:
+  `DATABASE_URL=… pnpm --filter @meerko/api exec vitest run src/website.db.test.ts`. Every pull request runs them all,
+  and the check fails if one was skipped.
 - **MCP tools and CLI commands:** the docs' reference is generated from them. After changing one, run `pnpm docs:reference`.
 - **Docs:** they're pages under `apps/web/src/app/docs`. Claims about the product have to match the code.
 - **Commits:** one change per commit, with a message that says what it does and why.

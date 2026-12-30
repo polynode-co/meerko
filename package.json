@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:up": "docker compose up -d postgres",
+    "db:tests-ran": "tsx scripts/db-tests-ran.mts",
     "db:generate": "pnpm --filter @meerko/db generate",
     "db:migrate": "pnpm --filter @meerko/db migrate",
     "db:seed": "pnpm --filter @meerko/core seed",
