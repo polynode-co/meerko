@@ -53,7 +53,7 @@ export default function Page() {
       </p>
       <p>
         Finding emails or phone numbers tells you the cost first. In the dashboard, the button says how many leads it will look up, the
-        price of each result and the most it can come to, then waits for your yes. Your agent asks with <Tool name="enrich_rows" /> and{" "}
+        price of each result and the most it can come to, then waits for your yes. Your AI asks with <Tool name="enrich_rows" /> and{" "}
         <C>cost_only</C>, and the CLI with <C>pnpm meerko enrich &lt;tableId&gt; --cost</C>. Asking is free.
       </p>
 

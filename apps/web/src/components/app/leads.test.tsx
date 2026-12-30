@@ -171,7 +171,7 @@ describe("finding emails and phones", () => {
     await show(await table());
     await click(button("Find & verify emails"));
     expect(text()).toContain("That is enough for 2 of these 25 leads");
-    expect(buy()!.getAttribute("href")).toBe("/app/workspace#billing");
+    expect(buy()!.getAttribute("href")).toBe("/app/settings#billing");
     api.enrichRows.mockResolvedValue(found({ stoppedReason: "insufficient_credits", buy_url: "https://x.example" }));
     await click(button("Find emails"));
     expect(text()).toContain("Out of credits after 5 rows: 4 emails found");
