@@ -17,7 +17,7 @@ import { Glow } from "@/components/ui/glow";
 import { PageHeading, SectionHeading, StepHeading } from "@/components/ui/heading";
 import { Marked, Rule } from "@/components/ui/marks";
 import { Menu, MenuDivider, MenuItem } from "@/components/ui/menu";
-import { CreditsMeter, FitRing } from "@/components/ui/meters";
+import { FitRing } from "@/components/ui/meters";
 import { AgentHint, Callout, Notice } from "@/components/ui/notice";
 import { BulkBar, ListRow, Pagination, Table, TableEmpty, TableHead, Td, Th, Tr } from "@/components/ui/table";
 import { Segmented, Tabs } from "@/components/ui/tabs";
@@ -33,12 +33,39 @@ const people = [
 const workspaces = [
   { id: "1", name: "North", role: "owner" as const, current: true },
   { id: "2", name: "Harbor", role: "owner" as const, current: false },
+  { id: "3", name: "Field", role: "member" as const, current: false },
 ];
-const sidebars: SidebarProps[] = [
-  { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, credits: { enabled: true, balance: 640 } },
-  { workspace: "North with a broken mailbox", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: true, inboxCount: 0, credits: { enabled: true, balance: 0 } },
-  { workspace: "Self-hosted", workspaces: workspaces.slice(0, 1), userEmail: null, mailboxNeedsReconnect: false, inboxCount: 0, credits: { enabled: false, balance: null } },
+const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, credits: { enabled: true, balance: 640 } };
+const longName = "North and Harbor Growth Partners International";
+const sidebars: (SidebarProps & { title: string; collapsed?: boolean })[] = [
+  { ...sidebar, title: "Open" },
+  {
+    ...sidebar,
+    title: "Long names, a warning, 120 replies",
+    workspace: longName,
+    workspaces: workspaces.map((w) => (w.current ? { ...w, name: longName } : w)),
+    userEmail: "a.very.long.first.and.last.name@north-and-harbor.example",
+    mailboxNeedsReconnect: true,
+    inboxCount: 120,
+  },
+  { ...sidebar, title: "API key", workspace: "Self-hosted", workspaces: [{ ...workspaces[0], name: "Self-hosted" }], userEmail: null, inboxCount: 0, credits: { enabled: false, balance: null } },
+  { ...sidebar, title: "Rail", collapsed: true },
+  { ...sidebar, title: "Rail, warning", collapsed: true, mailboxNeedsReconnect: true, inboxCount: 120 },
 ];
+
+/** One sidebar in a box; its button collapses it here, without saving. */
+function SidebarSample({ title, collapsed: initial = false, ...props }: SidebarProps & { title: string; collapsed?: boolean }) {
+  const [collapsed, setCollapsed] = useState(initial);
+  return (
+    <figure className="flex flex-col gap-2">
+      <div className={`relative isolate flex h-[600px] flex-col overflow-hidden rounded-kit-lg border border-kit-line ${collapsed ? "w-[66px]" : "w-60"}`}>
+        <Glow />
+        <SidebarContent {...props} at="/app/leads" collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      </div>
+      <figcaption className={`text-[13px] text-kit-muted ${collapsed ? "w-[66px]" : "w-60"}`}>{title}</figcaption>
+    </figure>
+  );
+}
 
 function Section({ title, from, children }: { title: string; from: string; children: ReactNode }) {
   return (
@@ -229,12 +256,6 @@ export function KitSheet() {
             ))}
             <CountBadge>3</CountBadge>
             <CountBadge>128</CountBadge>
-            <div className="w-[216px]">
-              <CreditsMeter balance={640} href="#top" />
-            </div>
-            <div className="w-[216px]">
-              <CreditsMeter balance={null} />
-            </div>
           </div>
         </Section>
 
@@ -421,13 +442,10 @@ export function KitSheet() {
           </div>
         </Section>
 
-        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher">
+        <Section title="Sidebar" from="app/sidebar · app/workspace-switcher · app/account-menu · ui/tooltip">
           <div className="flex flex-wrap gap-4">
             {sidebars.map((s) => (
-              <div key={s.workspace} className="relative isolate flex h-[560px] w-60 flex-col overflow-hidden rounded-kit-lg border border-kit-line">
-                <Glow />
-                <SidebarContent {...s} />
-              </div>
+              <SidebarSample key={s.title} {...s} />
             ))}
           </div>
         </Section>

@@ -12,12 +12,17 @@ const centres: [number, number][] = [
   [W, S * 3],
 ];
 
-/** The cube pattern, filling a `relative` box. `edgeAt` puts a vertical cube edge on that x, to line up with something. */
-export function Cubes({ id, className = "", faint = false, edgeAt = 0 }: { id: string; className?: string; faint?: boolean; edgeAt?: number }) {
+/**
+ * The cube pattern, filling a `relative` box. `edgeAt` (up to 250) puts a vertical cube edge on that x, to line up with
+ * something; when it changes, the pattern slides there with it.
+ */
+export function Cubes({ id, className = "", faint = false, edgeAt }: { id: string; className?: string; faint?: boolean; edgeAt?: number }) {
   const stroke = faint ? "#000" : "#fff";
-  const transform = faint ? "scale(0.45)" : edgeAt ? `translate(${edgeAt % W} 0)` : undefined;
+  const transform = faint ? "scale(0.45)" : undefined;
+  // Two cubes wider than the box and moved left, so the edge two cubes in lands on `edgeAt`.
+  const slide = edgeAt === undefined ? undefined : { width: `calc(100% + ${2 * W}px)`, transform: `translateX(${edgeAt - 2 * W}px)` };
   return (
-    <svg aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className}`}>
+    <svg aria-hidden style={slide} className={`pointer-events-none absolute inset-0 size-full ${slide ? "transition-transform duration-150 ease-out motion-reduce:transition-none" : ""} ${className}`}>
       <defs>
         <pattern id={id} width={W} height={S * 3} patternUnits="userSpaceOnUse" patternTransform={transform}>
           {centres.map(([x, y]) => {
@@ -46,7 +51,7 @@ const heights = {
 
 /**
  * The cube glow behind the top of a page: the first child of a `relative isolate` box, with nothing between them.
- * It takes no space and no clicks. `edgeAt` puts a cube edge on that x (the app's sidebar line is at 240).
+ * It takes no space and no clicks. `edgeAt` puts a cube edge on that x (the app's sidebar line).
  */
 export function Glow({ size = "app", edgeAt, className = "" }: { size?: keyof typeof heights; edgeAt?: number; className?: string }) {
   const id = useId();
