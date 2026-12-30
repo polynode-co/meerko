@@ -96,7 +96,7 @@ export const previewQuery = z.object({ row_id: z.string().optional() });
 export const enrollInput = z.object({
   row_ids: z.array(z.string()).max(5000).optional(),
   filter: jsonObject.optional(),
-  limit: z.number().int().min(1).max(5000).optional(),
+  limit: z.number().int().min(1).max(5000).optional().describe("How many people to add (default 1000). Skipped rows don't count, so calling again goes on with the rest"),
 });
 export const enrichInput = z.object({
   fields: z
@@ -210,16 +210,25 @@ export const sendingModeInput = z
   })
   .refine((v) => v.sequence_emails || v.reply_drafts, { message: "Set sequence_emails, reply_drafts or both" });
 export const SendingMode = z.object({ sequence_emails: approvalMode, reply_drafts: approvalMode });
+const asOf = z.iso.datetime({ offset: true });
 export const pendingEmailsQuery = z.object({
   sequence_id: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
+  as_of: asOf.optional().describe("Only what was already waiting then: the as_of of an earlier answer"),
 });
 export const approveEmailsInput = z
   .object({
+    emails: z
+      .array(z.object({ enrollment_id: z.string(), step: z.number().int().min(1) }))
+      .max(1000)
+      .optional()
+      .describe("Approve exactly these emails, as GET /pending-emails lists them. A lead who has moved on to another step is left alone"),
     enrollment_ids: z.array(z.string()).max(1000).optional().describe("Approve these leads' next email"),
     sequence_id: z.string().optional().describe("Approve the next email of every lead waiting in this sequence"),
+    as_of: asOf.optional().describe("With sequence_id: only what was already waiting when GET /pending-emails answered with this as_of"),
+    total: z.number().int().min(0).optional().describe("With sequence_id: approve at most this many, the total of that same answer"),
   })
-  .refine((v) => v.enrollment_ids?.length || v.sequence_id, { message: "Pass enrollment_ids or sequence_id" });
+  .refine((v) => v.emails?.length || v.enrollment_ids?.length || v.sequence_id, { message: "Pass emails, enrollment_ids or sequence_id" });
 export const PendingEmail = z.object({
   enrollment_id: z.string(),
   sequence_id: z.string(),
@@ -229,6 +238,11 @@ export const PendingEmail = z.object({
   subject: z.string(),
   body: z.string(),
   send_at: z.string().nullable(),
+});
+export const PendingEmailsPage = z.object({
+  emails: z.array(PendingEmail),
+  total: z.number().describe("Everything waiting, also past the emails listed here"),
+  as_of: z.string().describe("When this was read. Send it back with total to approve the whole sequence as it was then"),
 });
 
 export const draftInput = z.object({ body: z.string().min(1).max(20_000) });
@@ -493,7 +507,13 @@ export const SequencePreview = z.object({
   missingVars: z.array(z.string()),
   steps: z.array(z.object({ position: z.number(), delayDays: z.number(), subject: z.string(), body: z.string() })),
 });
-export const EnrollResult = z.object({ enrolled: z.number(), skipped: counts, byMailbox: counts });
+export const EnrollResult = z.object({
+  enrolled: z.number(),
+  left: z.number().describe("How many more could be added: call again for them"),
+  skipped: counts.describe("Rows not added, by reason. duplicate: the same address is already in the sequence on another row"),
+  notices: counts.describe("People added all the same: in_other_sequence are still being emailed by another sequence, answered_before replied to one"),
+  byMailbox: counts,
+});
 export const SequencePool = z.object({
   assignment,
   sentToday: z.number(),
@@ -517,6 +537,10 @@ export const SequenceStats = z.object({
   id: z.string(),
   name: z.string(),
   status: z.string(),
+  activity: z
+    .enum(["draft", "paused", "sending", "waiting_approval", "mailbox_paused", "mailbox_lost", "nothing_to_send"])
+    .describe("What it's really doing: an active sequence is sending only when some email can go out"),
+  waitingApproval: z.number().describe("Emails waiting for a person's approval"),
   enrolled: z.number(),
   remaining: z.number(),
   emailsSent: z.number(),

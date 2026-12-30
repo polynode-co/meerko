@@ -127,9 +127,9 @@ export default function Page() {
 
       <H2 id="skipped">Who gets skipped</H2>
       <p>
-        Enrolling never sends anything. <Tool name="enroll_rows" /> adds up to 1,000 rows per call by default (5,000 at most; call again
-        for more), and the dashboard&apos;s <strong className="font-semibold text-(--ink)">Add everyone</strong> button up to 5,000. Both skip, and count,
-        any row that has:
+        Enrolling never sends anything. <Tool name="enroll_rows" /> adds up to 1,000 people per call by default (5,000 at most) and says how
+        many are left, so calling again goes on with them. The dashboard&apos;s <strong className="font-semibold text-(--ink)">Add everyone</strong> button adds
+        the whole table. Both skip, and count, any row that has:
       </p>
       <Bullets
         items={[
@@ -138,8 +138,12 @@ export default function Page() {
           "An address that unsubscribed or bounced before",
           "A variable the steps use but the row doesn't have",
           "Already been enrolled",
+          "The same address as another row in the sequence, ignoring capitals and spaces",
         ]}
       />
+      <p>
+        People who are still in another sequence, or who answered one before, are added all the same. Meerko tells you how many there are.
+      </p>
 
       <H2 id="stops">When it stops for a lead</H2>
       <Cards

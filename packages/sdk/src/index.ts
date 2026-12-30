@@ -177,6 +177,36 @@ export interface PendingEmail {
   send_at: string | null;
 }
 
+export interface PendingEmails {
+  emails: PendingEmail[];
+  /** Everything waiting, also past the ones in `emails`. */
+  total: number;
+  /** When this was read: approveEmails takes it back with `total`. Null from an API that doesn't say it yet. */
+  as_of: string | null;
+}
+
+export interface ApproveEmails {
+  emails?: Pick<PendingEmail, "enrollment_id" | "step">[];
+  enrollmentIds?: string[];
+  sequenceId?: string;
+  asOf?: string;
+  total?: number;
+}
+
+/** An active sequence is "sending" only when some email can go out. */
+export type SequenceActivity = "draft" | "paused" | "sending" | "waiting_approval" | "mailbox_paused" | "mailbox_lost" | "nothing_to_send";
+
+export interface EnrollResult {
+  enrolled: number;
+  /** How many more could be added: call again for them. */
+  left: number;
+  /** Rows not added, by reason. `duplicate`: the address is already in the sequence on another row. */
+  skipped: Record<string, number>;
+  /** People added all the same who are still in another sequence (`in_other_sequence`) or replied to one (`answered_before`). */
+  notices: Record<string, number>;
+  byMailbox: Record<string, number>;
+}
+
 /** The daily email of replies waiting. Workspace owners get it unless they turn it off. */
 export interface Digest {
   eligible: boolean;
@@ -940,8 +970,9 @@ export class MeerkoClient {
     }>("GET", `/sequences/${id}/preview${qs}`);
   }
 
+  /** Adds up to `limit` people (default 1000), each address once. Call again while `left` isn't 0. */
   enrollRows(id: string, opts: { row_ids?: string[]; filter?: Record<string, unknown>; limit?: number } = {}) {
-    return this.request<{ enrolled: number; skipped: Record<string, number>; byMailbox: Record<string, number> }>("POST", `/sequences/${id}/enroll`, opts);
+    return this.request<EnrollResult>("POST", `/sequences/${id}/enroll`, opts);
   }
 
   sequencePool(id: string) {
@@ -966,6 +997,10 @@ export class MeerkoClient {
       id: string;
       name: string;
       status: string;
+      /** Missing from an API that doesn't say it yet. */
+      activity?: SequenceActivity;
+      /** Emails waiting for a person's approval. */
+      waitingApproval?: number;
       enrolled: number;
       /** People who will still get emails. */
       remaining: number;
@@ -1046,15 +1081,34 @@ export class MeerkoClient {
 
   /** Sequence emails waiting for approval, soonest first. */
   listPendingEmails(opts: { sequenceId?: string; limit?: number } = {}) {
+    return this.pendingEmails(opts).then((r) => r.emails);
+  }
+
+  /** The same, with how many wait in all and what approveEmails needs to approve just those. `asOf` lists them as they were then. */
+  pendingEmails(opts: { sequenceId?: string; limit?: number; asOf?: string } = {}): Promise<PendingEmails> {
     const q = new URLSearchParams();
     if (opts.sequenceId) q.set("sequence_id", opts.sequenceId);
     if (opts.limit) q.set("limit", String(opts.limit));
-    return this.request<{ emails: PendingEmail[] }>("GET", `/pending-emails${q.size ? `?${q}` : ""}`).then((r) => r.emails);
+    if (opts.asOf) q.set("as_of", opts.asOf);
+    return this.request<Partial<PendingEmails> & { emails: PendingEmail[] }>("GET", `/pending-emails${q.size ? `?${q}` : ""}`).then((r) => ({
+      emails: r.emails,
+      total: r.total ?? r.emails.length,
+      as_of: r.as_of ?? null,
+    }));
   }
 
-  /** Approve some leads' next email, or every lead waiting in a sequence. Each goes when it's due. */
-  approveEmails(input: { enrollmentIds?: string[]; sequenceId?: string }) {
-    return this.request<{ approved: number }>("POST", "/pending-emails/approve", { enrollment_ids: input.enrollmentIds, sequence_id: input.sequenceId });
+  /**
+   * Approve these emails exactly, some leads' next email, or every lead waiting in a sequence. Each goes when it's due.
+   * With `sequenceId`, pass the `asOf` and `total` pendingEmails answered, so nothing that came later is approved.
+   */
+  approveEmails(input: ApproveEmails) {
+    return this.request<{ approved: number }>("POST", "/pending-emails/approve", {
+      emails: input.emails,
+      enrollment_ids: input.enrollmentIds,
+      sequence_id: input.sequenceId,
+      as_of: input.asOf,
+      total: input.total,
+    });
   }
 
   listDrafts(status?: Draft["status"]) {

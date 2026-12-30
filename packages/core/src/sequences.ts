@@ -3,22 +3,26 @@ import {
   asc,
   enrollments,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
   mailboxes,
   messages,
+  ne,
   sequenceMailboxes,
   sequenceSteps,
   sequences,
   sql,
   suppressions,
   tableRows,
+  workspaces,
   type Db,
   type MailboxAssignment,
   type SequenceStatus,
   type SQL,
 } from "@meerko/db";
+import { onlyForAddress } from "./sending/copies.ts";
 import { rampState } from "./sending/ramp.ts";
 import { isValidTimezone } from "./sending/window.ts";
 import { getTable, NotFoundError } from "./tables.ts";
@@ -221,12 +225,19 @@ export async function previewSequence(db: Db, workspaceId: string, id: string, r
   };
 }
 
-export type SkipReason = "no_email" | "undeliverable" | "suppressed" | "missing_vars" | "already_enrolled";
+export type SkipReason = "no_email" | "undeliverable" | "suppressed" | "missing_vars" | "already_enrolled" | "duplicate";
+
+/** Rows read at a time. */
+const ENROLL_BATCH = 5000;
 
 /**
- * Enrolls rows from the sequence's table. Rows are skipped, with a reason, when emailing them would be
- * unsafe or broken: no address, an address known to bounce, a suppressed address, or a template
- * variable the row can't fill (no "Hi ," emails).
+ * Enrolls rows from the sequence's table, each address once. Rows are skipped, with a reason, when emailing them would
+ * be unsafe or broken: no address, an address known to bounce, a suppressed address, a template variable the row can't
+ * fill (no "Hi ," emails), or an address that is already in the sequence on another row.
+ *
+ * `limit` is how many people to add: skipped rows and people already in it don't use it up, so calling again goes on
+ * where the last call stopped. `left` is how many more could be added, and `skipped` counts every row asked for.
+ * `notices` don't stop anyone from being added: people still in another sequence, and people who answered one.
  */
 export async function enrollRows(
   db: Db,
@@ -236,44 +247,73 @@ export async function enrollRows(
 ) {
   const seq = await getSequence(db, workspaceId, id);
   const vars = stepVars(seq.steps);
+  const limit = Math.min(opts.limit ?? 1000, 5000);
+  const now = opts.now ?? new Date();
 
   const conds: SQL[] = [eq(tableRows.tableId, seq.tableId)];
   if (opts.rowIds?.length) conds.push(sql`${tableRows.id} in ${opts.rowIds}`);
   if (opts.filter && Object.keys(opts.filter).length) conds.push(sql`${tableRows.data} @> ${JSON.stringify(opts.filter)}::jsonb`);
-  const rows = await db
-    .select({ id: tableRows.id, data: tableRows.data })
-    .from(tableRows)
-    .where(and(...conds))
-    .orderBy(tableRows.seq)
-    .limit(Math.min(opts.limit ?? 1000, 5000));
 
-  const [suppressed, existing] = await Promise.all([
-    db.select({ email: suppressions.email }).from(suppressions).where(eq(suppressions.workspaceId, workspaceId)),
-    db.select({ rowId: enrollments.rowId }).from(enrollments).where(eq(enrollments.sequenceId, id)),
-  ]);
-  const suppressedSet = new Set(suppressed.map((s) => s.email));
-  const enrolledSet = new Set(existing.map((e) => e.rowId));
+  return db.transaction(async (tx) => {
+    // One at a time per sequence, or two calls at once would each add the same address.
+    await tx.select({ id: sequences.id }).from(sequences).where(eq(sequences.id, id)).for("no key update");
+    const [suppressed, existing] = await Promise.all([
+      tx.select({ email: suppressions.email }).from(suppressions).where(eq(suppressions.workspaceId, workspaceId)),
+      tx.select({ rowId: enrollments.rowId, email: enrollments.email }).from(enrollments).where(eq(enrollments.sequenceId, id)),
+    ]);
+    const suppressedSet = new Set(suppressed.map((s) => s.email));
+    const enrolledSet = new Set(existing.map((e) => e.rowId));
+    const addresses = new Set(existing.map((e) => e.email));
 
-  const skipped: Record<SkipReason, number> = { no_email: 0, undeliverable: 0, suppressed: 0, missing_vars: 0, already_enrolled: 0 };
-  const toInsert: { sequenceId: string; rowId: string; email: string; nextSendAt: Date; mailboxId?: string }[] = [];
-  const now = opts.now ?? new Date();
-  for (const row of rows) {
-    const email = typeof row.data.email === "string" ? row.data.email.trim().toLowerCase() : "";
-    if (enrolledSet.has(row.id)) skipped.already_enrolled++;
-    else if (!email.includes("@")) skipped.no_email++;
-    else if (row.data.email_verification === "undeliverable") skipped.undeliverable++;
-    else if (suppressedSet.has(email)) skipped.suppressed++;
-    else if (vars.some((v) => isBlank(row.data[v]))) skipped.missing_vars++;
-    else toInsert.push({ sequenceId: id, rowId: row.id, email, nextSendAt: now });
-  }
-  if (toInsert.length) {
-    const assigned = await assignMailboxes(db, seq, toInsert.length, now);
-    toInsert.forEach((e, i) => (e.mailboxId = assigned[i]));
-    await db.insert(enrollments).values(toInsert).onConflictDoNothing();
-  }
-  const byMailbox: Record<string, number> = {};
-  for (const e of toInsert) byMailbox[e.mailboxId!] = (byMailbox[e.mailboxId!] ?? 0) + 1;
-  return { enrolled: toInsert.length, skipped, byMailbox };
+    const skipped: Record<SkipReason, number> = { no_email: 0, undeliverable: 0, suppressed: 0, missing_vars: 0, already_enrolled: 0, duplicate: 0 };
+    const toInsert: { sequenceId: string; rowId: string; email: string; nextSendAt: Date; mailboxId?: string }[] = [];
+    let left = 0;
+    for (let after = -1; ; ) {
+      const rows = await tx
+        .select({ id: tableRows.id, seq: tableRows.seq, data: tableRows.data })
+        .from(tableRows)
+        .where(and(...conds, gt(tableRows.seq, after)))
+        .orderBy(tableRows.seq)
+        .limit(ENROLL_BATCH);
+      for (const row of rows) {
+        const email = typeof row.data.email === "string" ? row.data.email.trim().toLowerCase() : "";
+        if (enrolledSet.has(row.id)) skipped.already_enrolled++;
+        else if (!email.includes("@")) skipped.no_email++;
+        else if (row.data.email_verification === "undeliverable") skipped.undeliverable++;
+        else if (suppressedSet.has(email)) skipped.suppressed++;
+        else if (vars.some((v) => isBlank(row.data[v]))) skipped.missing_vars++;
+        else if (addresses.has(email)) skipped.duplicate++;
+        else {
+          addresses.add(email);
+          if (toInsert.length < limit) toInsert.push({ sequenceId: id, rowId: row.id, email, nextSendAt: now });
+          else left++;
+        }
+      }
+      if (rows.length < ENROLL_BATCH) break;
+      after = rows.at(-1)!.seq;
+    }
+
+    const byMailbox: Record<string, number> = {};
+    const notices = { in_other_sequence: 0, answered_before: 0 };
+    if (toInsert.length) {
+      const [seen] = await tx
+        .select({
+          other: sql<number>`(count(distinct ${enrollments.email}) filter (where ${enrollments.state} = 'active'))::int`,
+          answered: sql<number>`(count(distinct ${enrollments.email}) filter (where ${enrollments.state} = 'replied'))::int`,
+        })
+        .from(enrollments)
+        .innerJoin(sequences, eq(enrollments.sequenceId, sequences.id))
+        .where(and(eq(sequences.workspaceId, workspaceId), ne(sequences.id, id), inArray(enrollments.email, toInsert.map((e) => e.email))));
+      notices.in_other_sequence = seen!.other;
+      notices.answered_before = seen!.answered;
+
+      const assigned = await assignMailboxes(tx, seq, toInsert.length, now);
+      toInsert.forEach((e, i) => (e.mailboxId = assigned[i]));
+      await tx.insert(enrollments).values(toInsert);
+      for (const e of toInsert) byMailbox[e.mailboxId!] = (byMailbox[e.mailboxId!] ?? 0) + 1;
+    }
+    return { enrolled: toInsert.length, left, skipped, notices, byMailbox };
+  });
 }
 
 /**
@@ -281,7 +321,7 @@ export async function enrollRows(
  * mailbox with the least work per email it may send today (so a ramping inbox gets fewer); "even" gives each
  * the same number. Mailboxes that lost access are skipped.
  */
-export async function assignMailboxes(db: Db, seq: { id: string; assignment: MailboxAssignment; mailboxIds: string[] }, count: number, now = new Date()) {
+export async function assignMailboxes(db: Pick<Db, "select">, seq: { id: string; assignment: MailboxAssignment; mailboxIds: string[] }, count: number, now = new Date()) {
   if (seq.mailboxIds.length === 0) throw new SequenceError("The sequence has no mailboxes to send from");
   const pool = await db
     .select({ id: mailboxes.id, status: mailboxes.status, heldAt: mailboxes.heldAt, dailyLimit: mailboxes.dailyLimit, rampStartedAt: mailboxes.rampStartedAt })
@@ -403,6 +443,30 @@ export async function sequencePool(db: Db, workspaceId: string, id: string, now 
   };
 }
 
+/**
+ * What a sequence is really doing. An active one is "sending" only when some email can go out: otherwise everyone left
+ * waits for a person's approval, or for a mailbox that Meerko paused or lost access to, or there is nobody left.
+ */
+export type SequenceActivity = "draft" | "paused" | "sending" | "waiting_approval" | "mailbox_paused" | "mailbox_lost" | "nothing_to_send";
+
+async function sequenceActivity(db: Db, seq: { id: string; status: SequenceStatus }): Promise<{ activity: SequenceActivity; waitingApproval: number }> {
+  if (seq.status !== "active") return { activity: seq.status, waitingApproval: 0 };
+  const approved = sql`(not ${workspaces.approveSequenceEmails} or ${enrollments.approvedStep} is not distinct from ${enrollments.nextStep})`;
+  // Without a mailbox, the next tick gives them one.
+  const working = sql`(${mailboxes.id} is null or (${mailboxes.status} = 'active' and ${mailboxes.heldAt} is null))`;
+  const n = (when: SQL) => sql<number>`(count(*) filter (where ${when}))::int`;
+  const [c] = await db
+    .select({ people: n(sql`true`), waiting: n(sql`not ${approved}`), reachable: n(working), ready: n(sql`${approved} and ${working}`), held: n(sql`${mailboxes.status} = 'active' and ${mailboxes.heldAt} is not null`) })
+    .from(enrollments)
+    .innerJoin(sequences, eq(enrollments.sequenceId, sequences.id))
+    .innerJoin(workspaces, eq(sequences.workspaceId, workspaces.id))
+    .leftJoin(mailboxes, eq(enrollments.mailboxId, mailboxes.id))
+    .where(and(eq(enrollments.sequenceId, seq.id), eq(enrollments.state, "active"), onlyForAddress()));
+  const { people, waiting, reachable, ready, held } = c!;
+  const activity = !people ? "nothing_to_send" : ready ? "sending" : reachable ? "waiting_approval" : held ? "mailbox_paused" : "mailbox_lost";
+  return { activity, waitingApproval: waiting };
+}
+
 export async function sequenceStats(db: Db, workspaceId: string, id: string) {
   const seq = await getSequence(db, workspaceId, id);
   const byState = await db
@@ -442,6 +506,7 @@ export async function sequenceStats(db: Db, workspaceId: string, id: string) {
     id,
     name: seq.name,
     status: seq.status,
+    ...(await sequenceActivity(db, seq)),
     enrolled,
     /** People who will still get emails: enrolled, not finished, not stopped. */
     remaining: states.active ?? 0,
