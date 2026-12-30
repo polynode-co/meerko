@@ -61,11 +61,14 @@ posthog-emails [--env dev|prd]` compares PostHog with git, `--apply` overwrites 
 is lost), and the lifecycle test keeps `apps/api/posthog/email-templates.json` equal to the modules
 (`UPDATE_LIFECYCLE_EMAILS=1 pnpm --filter @meerko/api exec vitest run src/lifecycle` regenerates it). The workflow graph
 (trigger, waits) is built in PostHog, dev first, and its step ids go in each email's `targets`; each email's `trigger`
-records it. Every email renders through one layout (`shell.ts`: banner, headline, one button, Iker's signature), and
-the onboarding ones pick the user's next step at send from person properties the API sets once (`sequence.ts`).
-`pnpm --filter @meerko/api email-preview` renders and screenshots each email per state; `email-banners` redraws the
-banners in `apps/web/public/email/heroes/`. Copy is public-facing:
-it needs Iker's OK before a prd workflow is enabled. Transactional mail (sign-in links, the digest, mailbox holds) stays
+records it. Every Meerko email, these and the transactional ones, renders through one layout, core's
+`packages/core/src/mail/email-layout.ts` (logo, headline, one button, the kit's colours); `shell.ts` adds what only the
+lifecycle ones have: the banner, Iker's signature and the footer. The onboarding ones
+pick the user's next step at send from person properties the API sets once (`sequence.ts`).
+`pnpm --filter @meerko/api email-preview [dir]` renders every Meerko email in each state, with an `index.html` to look
+through them; `email-banners` redraws the banners in `apps/web/public/email/heroes/`. Emails already sent load their
+banner by name, so a redesign gets new file names and the old files stay, and `posthog-emails --apply` runs only once
+the web app that serves the new ones is live. Copy is public-facing: it needs Iker's OK before a prd workflow is enabled. Transactional mail (sign-in links, the digest, mailbox holds) stays
 in core's `SystemMailer`.
 
 ## This tree is shared

@@ -12,6 +12,7 @@ import {
   type Db,
   type MailboxHoldReason,
 } from "@meerko/db";
+import { emailBlock, emailBrand, emailDocument, emailHelp } from "../mail/email-layout.ts";
 import type { SystemMail, SystemMailer } from "../mail/system-mail.ts";
 import { NotFoundError } from "../tables.ts";
 import { postSlackNotice } from "../slack.ts";
@@ -159,7 +160,6 @@ export function mailboxHoldText(n: HoldNotice) {
 
 export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
   const settings = n.appUrl ? new URL("/app/settings", n.appUrl).toString() : null;
-  const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
   const text = [
     `Meerko paused sending from ${n.mailbox} in ${n.workspaceName}.`,
     "",
@@ -171,14 +171,16 @@ export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
     settings ? `Resume it in Settings → Mailboxes: ${settings}` : "Resume it with `meerko mailboxes resume <id>` or from your agent (manage_mailbox).",
     "It won't resume on its own.",
   ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f6f6f3;font-family:system-ui,-apple-system,sans-serif;color:#0b0b0c">
-<div style="max-width:520px;margin:0 auto;background:#fff;padding:32px;border:1px solid #e3e3dc">
-<p style="margin:0 0 16px;font-size:18px;font-weight:600">Meerko paused sending from ${esc(n.mailbox)}</p>
-<p style="margin:0 0 12px">In ${esc(n.workspaceName)}. Why: ${esc(n.detail)}.</p>
-<p style="margin:0 0 12px">Its queued emails wait; the workspace's other mailboxes keep sending.</p>
-<p style="margin:0 0 20px">${esc(advice[n.reason])}</p>
-${settings ? `<p style="margin:0 0 12px"><a href="${esc(settings)}" style="color:#0b0b0c">Resume it in Settings → Mailboxes</a></p>` : ""}
-<p style="margin:0;font-size:13px;color:#6b6b63">It won't resume on its own.</p>
-</div></body></html>`;
+  const html = emailDocument({
+    ...emailBrand(n.appUrl),
+    headline: `Meerko paused sending from ${n.mailbox}`,
+    broken: true,
+    body:
+      emailBlock({ p: `In ${n.workspaceName}. Why: ${n.detail}.` }) +
+      emailBlock({ p: "Its queued emails wait; the workspace's other mailboxes keep sending." }) +
+      emailBlock({ p: advice[n.reason] }) +
+      (settings ? emailBlock({ button: "Resume it in Settings → Mailboxes", href: settings }) : "") +
+      emailHelp("It won't resume on its own."),
+  });
   return { to: n.to, subject: `Paused: ${n.mailbox} stopped sending`, text, html };
 }

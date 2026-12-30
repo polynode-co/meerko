@@ -1,7 +1,7 @@
 // The lifecycle emails in this folder are the source; PostHog holds copies. This keeps the committed artifact the sync
 // pushes equal to what the modules render (offline), and checks the sync's logic against a fake PostHog. Whether
 // PostHog itself has drifted needs the network and a key: `pnpm --filter @meerko/api posthog-emails --env dev|prd`.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -31,25 +31,31 @@ describe.each(LIFECYCLE_EMAILS.map((e) => [e.key, e] as const))("%s", (_key, ema
     expect(email.html).not.toMatch(/<!doctype|<html|<body/i);
   });
 
-  it("uses the shared layout: banner, headline, one button, Iker's signature, footer", () => {
+  it("uses the shared layout: logo, banner, headline, one button, Iker's signature, footer", () => {
     const branches = email.html.split(/{%[^%]*%}/).filter((b) => b.includes("<h1"));
     expect(branches.length).toBeGreaterThan(0);
     for (const html of branches) {
-      expect(html).toMatch(/<img src="https:\/\/meerko\.ai\/email\/heroes\/[a-z-]+\.png" alt="[^"]+" width="600"/);
+      expect(html).toMatch(/<img src="https:\/\/meerko\.ai\/email\/heroes\/[a-z-]+-light\.jpg" alt="[^"]+" width="600"/);
       expect(html.match(/<h1/g)).toHaveLength(1);
-      expect(html.match(/color:#a8f326;text-decoration:none;">/g)).toHaveLength(1);
+      expect(html.match(/<a [^>]*class="button"/g)).toHaveLength(1);
+      // The arrow tile links to the same place as the label.
+      const [, arrow] = html.match(/<a href="([^"]+)" aria-hidden="true"/)!;
+      expect(html).toContain(`<a href="${arrow}" class="button"`);
       expect(html).toContain(`<strong style="font-size:14px;font-weight:600;">${SIGNATURE.name}</strong>`);
       expect(html).toContain("Polynode Technologies S.L.");
-      // Notices from Meerko open with the band; notes from Iker read as mail.
-      expect(html.includes(">MEERKO</span>")).toBe(email.sender === "meerko");
+      // The logo is a picture and its name as text, so it's there with pictures blocked.
+      expect(html).toContain('<img src="https://meerko.ai/email/meerko-mark.png" alt="" width="36"');
+      expect(html).toContain(">meerko</a>");
+      // Red is only for something broken.
+      expect(html.includes("#b91c1c")).toBe(["mailbox-disconnected", "payment-failed"].includes(email.key));
     }
     expect(email.text).toContain(`${SIGNATURE.name}\n${SIGNATURE.role}`);
   });
 
-  it("has a banner for every picture it uses", () => {
-    for (const [, name] of email.html.matchAll(/meerko\.ai\/email\/heroes\/([a-z-]+)\.png/g)) {
-      expect(existsSync(new URL(`../../../web/public/email/heroes/${name}.png`, import.meta.url))).toBe(true);
-    }
+  it("has a banner for every picture it uses, light enough for a phone", () => {
+    const names = [...email.html.matchAll(/meerko\.ai\/email\/heroes\/([^"]+)"/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(statSync(new URL(`../../../web/public/email/heroes/${name}`, import.meta.url)).size).toBeLessThan(100_000);
   });
 
   it("has a trigger, and replies reach Iker", () => {
@@ -81,6 +87,13 @@ describe.each(LIFECYCLE_EMAILS.map((e) => [e.key, e] as const))("%s", (_key, ema
 it("sends the account-state notices as transactional, the rest as marketing (#38, #156)", () => {
   const transactional = LIFECYCLE_EMAILS.filter((e) => e.category === "transactional").map((e) => e.key);
   expect(transactional).toEqual(["mailbox-disconnected", "credits-low", "payment-failed"]);
+});
+
+// Emails already delivered, and the copies PostHog holds until the next sync, load the first design's banners by name.
+it("keeps the banners that emails already sent load", () => {
+  for (const name of ["welcome", "connect-ai", "find-leads", "find-emails", "connect-mailbox", "start-sequence", "approval-waiting", "first-emails-approved", "mailbox-disconnected", "credits-low", "payment-failed"]) {
+    expect(existsSync(new URL(`../../../web/public/email/heroes/${name}.png`, import.meta.url))).toBe(true);
+  }
 });
 
 it("has a unique key per email", () => {

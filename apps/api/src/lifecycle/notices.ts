@@ -130,6 +130,7 @@ export const mailboxDisconnected: LifecycleEmail = {
     hero: { name: "mailbox-disconnected", alt: "A mailbox that lost its connection to Meerko" },
     preheader: "Meerko can't sign in to this mailbox anymore.",
     headline: "Your mailbox lost its connection",
+    broken: true,
     blocks: [
       p("Meerko can no longer sign in to {{ event.properties.mailbox }}, so nothing sends from it and its replies aren't read. Usually its password or app password changed, or its access was revoked."),
       p("Your other mailboxes keep sending. Reconnect this one and its emails pick up where they stopped."),
@@ -189,6 +190,7 @@ export const paymentFailed: LifecycleEmail = {
     hero: { name: "payment-failed", alt: "A bank card whose Meerko Pro renewal was declined" },
     preheader: "Update your card to keep Pro: Stripe will try again.",
     headline: "Your Pro renewal didn't go through",
+    broken: true,
     blocks: [
       p("We couldn't charge your card {{ event.properties.amount }} to renew Meerko Pro. Stripe will try it again {{ event.properties.next_attempt | default: \"in a few days\" }}."),
       p("Pro and its credits stay on while Stripe retries. If the last retry fails too, Pro ends and the workspace moves to Free: one mailbox, and Pro's monthly credits lapse. Credits you bought stay."),
