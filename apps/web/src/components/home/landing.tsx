@@ -1,20 +1,20 @@
 import { CornerDownLeft, Layers } from "lucide-react";
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
-import { toolCount } from "@/lib/assistant-kit";
 import { mcpUrl } from "@/lib/meerko";
 import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
 import { SiteHeader } from "../site/header";
 import { LogoMark } from "../ui/brand";
+import { Asks } from "./asks";
 import { CopyPrompt } from "./copy-prompt";
 import { AutopilotFigure, GrowthFigure, ScoresFigure } from "./figures";
 import { EngineLoop } from "./engine-loop";
 import { LightFooter } from "./footer";
 import { HeroDemo } from "./hero-demo";
 import css from "./home.module.css";
-import { Badge, Cubes, Head, LuciaPhoto, Rule, Ticks, blackButton, body, h2, h3, section, sub } from "./parts";
+import { Badge, Cubes, Head, LuciaPhoto, Rule, Ticks, blackButton, body, h2, section, sub } from "./parts";
 import { Plans } from "./plans";
 import { SiteForm } from "./site-form";
 import { StepMenu } from "./step-menu";
@@ -277,7 +277,7 @@ const steps: { id: string; menu: string; title: string; text: string; note: stri
           <Logo src={logo.claude} size={18} /> New chat
         </span>
         <p className="text-[22px] leading-[1.3] tracking-[-0.6px]">{FIND_FIRST_CUSTOMERS_PROMPT}</p>
-        <CopyPrompt text={FIND_FIRST_CUSTOMERS_PROMPT} index={0} />
+        <CopyPrompt text={FIND_FIRST_CUSTOMERS_PROMPT} />
       </div>
     ),
   },
@@ -345,70 +345,6 @@ function OnePlace() {
   );
 }
 
-// ------------------------------------------------------------------ stats + prompt cards
-
-const stats: [figure: string, text: string][] = [
-  [String(FREE_CREDITS), "Free credits when you start on Meerko Cloud"],
-  [String(toolCount), "Tools your AI can use through Meerko"],
-  ["0", "Credits to send, catch replies or draft answers"],
-];
-
-// Things people can really ask, in place of testimonials: Meerko has none yet.
-const prompts: { name: string; note: string; text: string; src: string }[] = [
-  { name: "Know who to target", note: "Prompt for Claude", src: logo.claude, text: "Read our website and set our ideal customer profile from it." },
-  { name: "Find the leads", note: "Prompt for Claude or ChatGPT", src: logo.chatgpt, text: "Find 30 heads of sales at B2B SaaS companies in Germany with 50 to 200 employees, and verify their work emails." },
-  { name: "Draft the sequence", note: "Prompt for Claude", src: logo.claude, text: "Write a 3-step sequence for that table, a follow-up after 3 days and a last one after 7. Show me a preview and don't start it." },
-  { name: "Answer the replies", note: "Prompt for Claude or ChatGPT", src: logo.chatgpt, text: "Go through this week's replies, label each one, and draft answers for the people who are interested." },
-  { name: "Check the pipeline", note: "Prompt for Claude", src: logo.claude, text: "Who replied this week, who booked a meeting, and what's waiting on me?" },
-];
-
-function Numbers() {
-  return (
-    <section aria-labelledby="numbers-title" className={`${section} overflow-hidden`}>
-      <Rule />
-      <div className="w-full max-w-[1400px] lg:px-5">
-        <div className="relative w-full max-w-[706px] p-2.5">
-          <Ticks />
-          <h2 id="numbers-title" className={h2}>
-            Open source under AGPL-3.0. Run it on Meerko Cloud, or host the same engine yourself, for free, on your own servers.
-          </h2>
-        </div>
-      </div>
-      <div className="flex w-full max-w-[1400px] flex-col gap-[52px] lg:p-5">
-        <dl className="flex flex-col gap-6 pt-6 md:flex-row md:justify-between lg:pt-[100px]">
-          {stats.map(([figure, text]) => (
-            <div key={text} className="flex w-full max-w-[353px] flex-col-reverse justify-end gap-8 lg:p-[22px]">
-              <dt className={`${h3} min-h-[60px] text-[#111]`}>{text}</dt>
-              <dd className="border-b border-[#eaeaea] pb-2.5 text-[64px] leading-[1.8] text-[#1e1e1e] lg:text-[82px]">{figure}</dd>
-            </div>
-          ))}
-        </dl>
-        <div tabIndex={0} role="group" aria-label="Prompts to copy" className={`${css.strip} w-full snap-x overflow-x-auto lg:pt-[60px]`}>
-          <ul className="flex w-max gap-2.5">
-            {prompts.map(({ name, note, text, src }, i) => (
-              <li key={name} className="flex min-h-[313px] w-[310px] snap-start flex-col justify-between gap-6 border border-black/12 bg-white p-6 sm:w-[432px] sm:p-[30px]">
-                <div className="flex items-center gap-4 sm:gap-[22px] sm:pl-2.5">
-                  <span className="grid size-[58px] shrink-0 place-items-center rounded-full border border-black/10 bg-[#fafafa]">
-                    <Logo src={src} size={28} />
-                  </span>
-                  <div className="flex flex-col gap-1">
-                    <h3 className={h3}>{name}</h3>
-                    <p className={`${body} max-sm:text-[15px]`}>{note}</p>
-                  </div>
-                </div>
-                <div className="flex flex-col items-start gap-4">
-                  <p className={`${body} text-[#0a0a0a]/65`}>{text}</p>
-                  <CopyPrompt text={text} index={i + 1} client={src === logo.chatgpt ? "chatgpt" : "claude"} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 // ------------------------------------------------------------------ pricing
 
 function Pricing() {
@@ -430,6 +366,12 @@ function Pricing() {
         </div>
       </div>
       <Plans />
+      <p className={`${sub} pt-3 text-center`}>
+        Prefer your own servers? Meerko is open source, and you can host it yourself for free.{" "}
+        <a href={site.githubUrl} className="whitespace-nowrap text-[#0a0a0a] underline underline-offset-4 hover:text-black/60">
+          View on GitHub
+        </a>
+      </p>
     </section>
   );
 }
@@ -481,7 +423,7 @@ export function HomeLanding() {
         <Features />
         <Steps />
         <OnePlace />
-        <Numbers />
+        <Asks />
         <Pricing />
         <Closing />
       </main>
