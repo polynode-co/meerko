@@ -95,7 +95,7 @@ export default function Page() {
 
       <H2 id="approve">Approve, edit or don&apos;t send</H2>
       <p>
-        By default every email waits for your approval, on the sequence&apos;s page or through your agent (<Tool name="list_sequences" />,{" "}
+        By default every email waits for your approval, on the sequence&apos;s page or through your AI (<Tool name="list_sequences" />,{" "}
         <C>view: &quot;pending&quot;</C>). For each one you can:
       </p>
       <Bullets
@@ -107,7 +107,7 @@ export default function Page() {
       />
       <p>
         An approval is for the email you read. If it reads differently afterwards, because you changed the sequence, someone edited the
-        email or the lead&apos;s data changed, it waits for your approval again. Your agent can edit or stop an email with{" "}
+        email or the lead&apos;s data changed, it waits for your approval again. Your AI can edit or stop an email with{" "}
         <Tool name="manage_sequence" />, and an edit never approves it.
       </p>
 
