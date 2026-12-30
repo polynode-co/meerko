@@ -167,7 +167,7 @@ export const tools = {
     limitShort: "Email only, and not for high volume",
     suits: { text: "People who work in Claude, ChatGPT or a coding agent, or who want open source. You find leads, write and answer replies from your assistant, and approve what goes out.", sources: [meerkoSources.sequences, meerkoSources.selfHosting] },
     doesNotSuit: { text: "Anyone who needs LinkedIn, SMS or calls, or who sends very high volumes. For those, pick another tool on this page.", sources: [meerkoSources.sequences] },
-    costs: { text: `You start with ${FREE_CREDITS} free credits and 1 mailbox. There is no free trial of Pro, which is $${proPrices.month} a month with 4,900 credits and unlimited mailboxes. Hosting it yourself costs $0, plus your own server and data providers. For email alone, Smartlead, Instantly and Woodpecker's email plan cost less than Pro.`, sources: [meerkoSources.pricing, smartleadSources.pricing, instantlySources.pricing, woodpeckerSources.pricing] },
+    costs: { text: `You start with ${FREE_CREDITS} free credits and 1 mailbox. Pro is $${proPrices.month} a month with 4,900 credits and unlimited mailboxes. Hosting it yourself costs $0, plus your own server and data providers. For email alone, Smartlead, Instantly and Woodpecker's email plan cost less than Pro.`, sources: [meerkoSources.pricing, smartleadSources.pricing, instantlySources.pricing, woodpeckerSources.pricing] },
     limit: { text: "A new mailbox starts at 10 emails a day and climbs to its limit, 50 unless you change it, over 21 days. Meerko doesn't book meetings into your calendar.", sources: [meerkoSources.mailboxes] },
   },
 } satisfies Record<string, ListedTool>;
