@@ -1,108 +1,815 @@
 /*
- * The outcome figures' motion: small, slow, and only while on screen. Every rule that moves or hides something sits
- * inside the no-preference query, so with prefers-reduced-motion the figures are static: the scores and the last
- * conversation in place, the switch on "I approve each one". `data-view` comes from in-view.tsx.
+ * The outcome figures' motion: three loops that run only while on screen (`data-view`, from in-view.tsx) and only touch
+ * transform and opacity. Without a `data-view`, or with prefers-reduced-motion, every piece stays where figures.tsx
+ * draws it, which makes one complete picture. `--at` is a piece's delay in its loop, `--x`/`--y` its place in the still.
  */
-.manual {
-  fill: #0a0a0a;
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 1px;
+}
+.sheet {
+  /* One unit of the 545×491 sheet, registered above so that keyframes get it as a plain length. */
+  --u: calc(100cqw / 545);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 545 / 491;
+  transform: translateY(-50%);
+}
+
+/* ---- people */
+.disc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.lit {
+  opacity: var(--fit, 0);
+}
+.rim {
+  border: max(1px, calc(var(--u) * 1.8)) solid #1c1d20;
+}
+
+/* ---- 1/3 */
+.lead {
+  opacity: var(--hide, 1);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.grey {
+  opacity: calc(1 - var(--fit, 0) - 0.65 * var(--gone, 0));
+}
+.appears {
+  opacity: var(--fit, 0);
+}
+.next {
+  opacity: 0;
+}
+.burst {
+  inset: 0;
+}
+/* Lit up, the yellow runs on under the ring, so its two halves show no seam. */
+.lead .lit {
+  box-shadow: 0 0 0 calc(var(--u) * 8) var(--accent);
+}
+.ring {
+  position: absolute;
+  inset: calc(var(--u) * -9);
+  opacity: max(var(--fit, 0), var(--checked, 0));
+}
+.track,
+.edge,
+.arc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.track {
+  border: calc(var(--u) * 9) solid #e4e4e4;
+  opacity: calc(1 - var(--fit, 0));
+}
+.edge {
+  border: max(1px, calc(var(--u) * 1.6)) solid #1c1d20;
+}
+.half {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  overflow: hidden;
+}
+.arc {
+  width: 200%;
+  border: calc(var(--u) * 9) solid var(--accent);
+}
+.first {
+  left: -100%;
+  clip-path: inset(0 50% 0 0);
+  transform: rotate(max(var(--half, 0deg), 180deg * var(--fit, 0)));
+}
+.second {
+  clip-path: inset(0 0 0 50%);
+  transform: rotate(calc(180deg * var(--fit, 0)));
+}
+.fits {
+  opacity: var(--fit, 0);
+}
+
+/* ---- 2/3 */
+@container (max-width: 420px) {
+  .switch {
+    position: absolute;
+    inset: 0;
+    transform: translate(calc(var(--u) * 33.5), calc(var(--u) * -17));
+  }
 }
 .auto {
-  fill: #6e6e6e;
+  opacity: 0.6;
 }
-/* What the last conversation covers once it's there. */
-.before {
+.email {
+  opacity: var(--hide, 1);
+}
+.yes {
+  transform-origin: 44px -32px;
+}
+.burst,
+.ping {
+  position: absolute;
+  border: calc(var(--u) * 5) solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+.answer {
   opacity: 0;
 }
 
+/* ---- 3/3 */
+.board {
+  opacity: var(--hide, 1);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* When first seen, the scores and the last conversation arrive once, one after the other (`--late`). */
-  [data-view="ready"] :is(.land, .fade) {
-    opacity: 0;
+  [data-view] :is(.lead, .tread, .ring, .track, .arc, .grey, .appears, .turn, .burst, .lit, .fits, .email, .yes, .ping, .answer, .wins, .talks, .knob, .manual, .auto, .gate, .board, .drop, .same) {
+    animation: var(--loop, 16s) linear var(--at, 0s) infinite both paused;
   }
-  [data-view="ready"] .before {
-    opacity: 1;
-  }
-  :is([data-view="on"], [data-view="off"]) .land {
-    animation: land 0.8s cubic-bezier(0.3, 0, 0.2, 1) calc(0.3s + var(--late) * 0.35s) both;
-  }
-  :is([data-view="on"], [data-view="off"]) .fade {
-    animation: fade 0.7s ease-out calc(0.3s + var(--late) * 0.35s) both;
-  }
-  :is([data-view="on"], [data-view="off"]) .before {
-    animation: fade 0.01s linear 1.45s reverse both;
+  [data-view="on"] :is(.lead, .tread, .ring, .track, .arc, .grey, .appears, .turn, .burst, .lit, .fits, .email, .yes, .ping, .answer, .wins, .talks, .knob, .manual, .auto, .gate, .board, .drop, .same) {
+    animation-play-state: running;
   }
 
-  /* The knob rests on "I approve each one", goes to "Autopilot" and comes back. */
-  :is([data-view="on"], [data-view="off"]) :is(.knob, .manual, .auto) {
-    animation: slide 9s ease-in-out infinite;
+  /* 1/3. Each one: in, wait, the check, then a face and up to the shelf, or paler and out. 1 s is 5%. */
+  [data-view] .tread {
+    --loop: 2.5s;
+    animation-name: tread;
   }
-  :is([data-view="on"], [data-view="off"]) .manual {
+  [data-view] .lead {
+    --loop: 20s;
+  }
+  [data-view] .good {
+    animation-name: good;
+  }
+  [data-view] .poor {
+    animation-name: poor;
+  }
+  [data-view] .lead .ring {
+    animation-name: ring;
+  }
+  [data-view] .poor .ring {
+    animation-name: ring-poor;
+  }
+  [data-view] .good .first {
+    animation-name: first;
+  }
+  [data-view] .good .second {
+    animation-name: second;
+  }
+  [data-view] .poor .first {
+    animation-name: first-poor;
+  }
+  [data-view] .good :is(.grey, .track) {
+    animation-name: grey;
+  }
+  [data-view] .good .lit {
+    animation-name: lit;
+  }
+  [data-view] .appears {
+    animation-name: appears;
+  }
+  [data-view] .turn {
+    --loop: 40s;
+    animation-name: turn;
+  }
+  [data-view] .burst {
+    animation-name: burst;
+  }
+  [data-view] .fits {
+    animation-name: fits;
+  }
+  [data-view] .poor .grey {
+    animation-name: gone;
+  }
+
+  /* 2/3. Two emails wait for a yes (0 to 5 s), the switch flips, the rest go by themselves and the answers come back. */
+  [data-view] .asks {
+    animation-name: asks;
+  }
+  [data-view] .goes {
+    animation-name: goes;
+  }
+  [data-view] .yes {
+    animation-name: yes;
+  }
+  [data-view] .ping {
+    animation-name: ping;
+  }
+  [data-view] .asked {
+    animation-name: asked;
+  }
+  [data-view] .answer {
+    animation-name: answer;
+  }
+  [data-view] .wins {
+    animation-name: wins;
+  }
+  [data-view] .talks {
+    animation-name: talks;
+  }
+  [data-view] .talks .lit {
+    animation-name: talks-lit;
+  }
+  [data-view] .knob {
+    animation-name: knob;
+  }
+  [data-view] .manual {
     animation-name: manual;
   }
-  :is([data-view="on"], [data-view="off"]) .auto {
+  [data-view] .auto {
     animation-name: auto;
   }
+  [data-view] .gate {
+    animation-name: gate;
+  }
 
-  [data-view="off"] :is(.land, .fade, .before, .knob, .manual, .auto) {
-    animation-play-state: paused;
+  /* 3/3. A board every 10.5 s; each has the next 10.5 s out of sight to empty itself. */
+  [data-view] :is(.board, .drop) {
+    --loop: 21s;
+  }
+  [data-view] .board {
+    animation-name: board;
+  }
+  [data-view] .drop {
+    animation-name: drop;
+  }
+  [data-view] .same {
+    animation: same 3.5s ease-in-out infinite both paused;
+  }
+  [data-view="on"] .same {
+    animation-play-state: running;
   }
 }
 
-@keyframes land {
-  from {
-    opacity: 0;
-    transform: translateY(-22px);
+@keyframes tread {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
-  50% {
+  37.6%,
+  100% {
+    transform: translate(calc(var(--u) * 125), calc(var(--u) * 72.2));
+  }
+}
+@keyframes good {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * -250), calc(var(--u) * -144.4));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  2% {
     opacity: 1;
   }
-  to {
+  4.7%,
+  12.5% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * -125), calc(var(--u) * -72.2));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  17.2%,
+  21% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  22.4% {
+    transform: scale(1.12);
+    animation-timing-function: ease-in-out;
+  }
+  24.2%,
+  25% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.35, 0, 0.3, 1.25);
+  }
+  30.5%,
+  50% {
+    transform: translate(calc(var(--u) * 35), calc(var(--u) * -208));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  55%,
+  75% {
+    transform: translate(calc(var(--u) * 135), calc(var(--u) * -150));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  80%,
+  96% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * 235), calc(var(--u) * -92));
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * 285), calc(var(--u) * -63));
+  }
+}
+@keyframes poor {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * -250), calc(var(--u) * -144.4));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  2% {
+    opacity: 1;
+  }
+  4.7%,
+  12.5% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * -125), calc(var(--u) * -72.2));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  17.2%,
+  25% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  29.7%,
+  37.5% {
+    transform: translate(calc(var(--u) * 125), calc(var(--u) * 72.2));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  42.2%,
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * 250), calc(var(--u) * 144.4));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  54.7%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * 375), calc(var(--u) * 216.6));
+  }
+}
+@keyframes ring {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  17.5%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ring-poor {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  17.5%,
+  23% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes first {
+  0%,
+  17.4% {
+    transform: none;
+  }
+  19.2%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+@keyframes second {
+  0%,
+  19.2% {
+    transform: none;
+  }
+  21%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+@keyframes first-poor {
+  0%,
+  17.4% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  20%,
+  100% {
+    transform: rotate(80deg);
+  }
+}
+/* The ring is full: yellow spreads from the middle, the silhouette goes and the person comes up in its place. */
+@keyframes lit {
+  0%,
+  20.8% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  21% {
+    opacity: 1;
+    transform: scale(0.1);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  22.8%,
+  100% {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-  to {
+@keyframes grey {
+  0%,
+  21% {
     opacity: 1;
   }
+  22%,
+  100% {
+    opacity: 0;
+  }
 }
-/* 56 along the track. */
-@keyframes slide {
+@keyframes appears {
   0%,
-  28%,
-  68%,
+  21.4% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.35);
+  }
+  23.6%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes turn {
+  0%,
+  49.99% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes burst {
+  0%,
+  21% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  21.2% {
+    opacity: 1;
+    transform: scale(1.15);
+    animation-timing-function: ease-out;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@keyframes fits {
+  0%,
+  23% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.6);
+  }
+  24.4%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gone {
+  0%,
+  20.5% {
+    opacity: 1;
+  }
+  23%,
+  100% {
+    opacity: 0.35;
+  }
+}
+
+/* An email's way: along the lane, then off its end to a person, getting smaller. 1 s is 6.25%. */
+@keyframes asks {
+  0% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * -188), calc(var(--u) * -108.5));
+    animation-timing-function: cubic-bezier(0.3, 0.4, 0.3, 1);
+  }
+  6.25%,
+  13.1% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  17.5% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * 97), calc(var(--u) * 56));
+  }
+  21% {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.3);
+  }
+  21.3%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.3);
+  }
+}
+@keyframes goes {
+  0% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * -188), calc(var(--u) * -108.5));
+  }
+  10.5% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * 97), calc(var(--u) * 56));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.3);
+  }
+  14.3%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.3);
+  }
+}
+@keyframes yes {
+  0%,
+  8.5% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.6);
+  }
+  11%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ping {
+  0%,
+  13.8% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(0.95);
+    animation-timing-function: ease-out;
+  }
+  18%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes asked {
+  0%,
+  20.8% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  21% {
+    opacity: 1;
+    transform: scale(0.95);
+    animation-timing-function: ease-out;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes answer {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.5);
+  }
+  2%,
+  5% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y));
+  }
+  13% {
+    opacity: 1;
+    transform: translate(var(--to-x), var(--to-y));
+  }
+  14.5%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--to-x), var(--to-y)) scale(0.8);
+  }
+}
+/* The answer that matters: out of the person who lights up, and large by the time it lands. */
+@keyframes wins {
+  0%,
+  69% {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.1);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1.4);
+  }
+  71%,
+  73.5% {
+    opacity: 1;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.42);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  78.5% {
+    transform: scale(1.1);
+    animation-timing-function: ease-in-out;
+  }
+  80.5%,
+  95.5% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  98.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes talks {
+  0%,
+  67% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  69% {
+    transform: scale(1.12);
+    animation-timing-function: ease-in-out;
+  }
+  72%,
   100% {
     transform: none;
   }
+}
+@keyframes talks-lit {
+  0%,
+  67% {
+    opacity: 0;
+  }
+  69%,
+  95.5% {
+    opacity: 1;
+  }
+  98.5%,
+  100% {
+    opacity: 0;
+  }
+}
+/* 56 along the track. */
+@keyframes knob {
+  0%,
+  34.5% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
   38%,
-  58% {
-    transform: translate(48.5px, -28px);
+  95% {
+    transform: translate(calc(var(--u) * 46.6), calc(var(--u) * -26.9));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  98.5%,
+  100% {
+    transform: none;
   }
 }
 @keyframes manual {
   0%,
-  28%,
-  68%,
-  100% {
-    fill: #0a0a0a;
+  34.5% {
+    opacity: 1;
   }
   38%,
-  58% {
-    fill: #6e6e6e;
+  95% {
+    opacity: 0.6;
+  }
+  98.5%,
+  100% {
+    opacity: 1;
   }
 }
 @keyframes auto {
   0%,
-  28%,
-  68%,
-  100% {
-    fill: #6e6e6e;
+  34.5% {
+    opacity: 0.6;
   }
   38%,
-  58% {
-    fill: #0a0a0a;
+  95% {
+    opacity: 1;
+  }
+  98.5%,
+  100% {
+    opacity: 0.6;
+  }
+}
+/* Up for each yes, then up for good while on autopilot. */
+@keyframes gate {
+  0%,
+  11.5% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  13.5%,
+  18% {
+    transform: rotate(112deg);
+    animation-timing-function: ease-in-out;
+  }
+  20%,
+  26.5% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  28.5%,
+  32% {
+    transform: rotate(112deg);
+    animation-timing-function: ease-in-out;
+  }
+  34%,
+  37% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  39.5%,
+  96% {
+    transform: rotate(112deg);
+    animation-timing-function: ease-in-out;
+  }
+  98.5%,
+  100% {
+    transform: none;
+  }
+}
+
+/* A board comes in from below, stays 9.2 s, and leaves upwards as the next one comes in. */
+@keyframes board {
+  0% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * -560), calc(var(--u) * 323));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  6.2%,
+  50% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  56.2% {
+    opacity: 1;
+    transform: translate(calc(var(--u) * 560), calc(var(--u) * -323));
+  }
+  56.3%,
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--u) * 560), calc(var(--u) * -323));
+  }
+}
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -110));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  0.8% {
+    opacity: 1;
+  }
+  1.6% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  2.1% {
+    transform: translateY(calc(var(--u) * -7));
+    animation-timing-function: ease-in;
+  }
+  2.6%,
+  56.5% {
+    opacity: 1;
+    transform: none;
+  }
+  56.6%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes same {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
   }
 }

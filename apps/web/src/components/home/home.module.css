@@ -74,10 +74,3 @@
 .sceneInk {
   flood-color: color-mix(in oklab, var(--accent) 58%, black);
 }
-
-.strip {
-  scrollbar-width: none;
-}
-.strip::-webkit-scrollbar {
-  display: none;
-}
