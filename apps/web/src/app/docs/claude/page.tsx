@@ -7,19 +7,22 @@ import { CLAUDE_PLUGIN_SERVER, CLAUDE_PLUGIN_SLASH_COMMANDS } from "@/lib/claude
 import { mcp } from "@/lib/docs";
 import { site } from "@/lib/site";
 import { mcpUrl } from "@/lib/meerko";
+import { ClaudeOwnServer } from "@/components/site/own-server";
+import { isListedServer } from "@/lib/official-listings";
 import { docsSources } from "@/lib/sources";
 
 export const metadata = docsMetadata("claude", "Connect Meerko to Claude (web, desktop and mobile) | Meerko docs");
 
 export default function Page() {
   const url = mcpUrl();
+  const listed = isListedServer(url);
   return (
     <DocsShell
       slug="claude"
       h1="Connect Meerko to Claude"
       lead={
         <p>
-          Add Meerko to Claude from the Claude Directory and run your outbound from a normal Claude chat: find leads, write and send sequences from
+          Add Meerko to Claude {listed ? "from the Claude Directory" : "as a custom connector"} and run your outbound from a normal Claude chat: find leads, write and send sequences from
           your own inbox, and answer replies. Works in Claude on the web and the desktop app, and the connection follows you to the mobile
           apps. No terminal, no API key.
         </p>
@@ -34,10 +37,14 @@ export default function Page() {
       ]}
     >
       <Step n={1} id="add" title="Add Meerko">
-        <p>
-          <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens. Connect it
-          there. There is no URL to paste.
-        </p>
+        {listed ? (
+          <p>
+            <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens. Connect it
+            there. There is no URL to paste.
+          </p>
+        ) : (
+          <ClaudeOwnServer />
+        )}
       </Step>
 
       <Step n={2} id="sign-in" title="Sign in">

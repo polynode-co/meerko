@@ -22,9 +22,9 @@ export function ConnectedAppsCard({
 }: {
   apps: ConnectedApp[];
   canManage: boolean;
-  /** Meerko's MCP address, shown under the list. */
-  mcpUrl?: string;
-  /** One-click ways in: Meerko's listings in Claude's and ChatGPT's directories. */
+  /** This install's MCP address, shown under the list. */
+  mcpUrl: string;
+  /** Ways in: Meerko's listings in Claude's and ChatGPT's directories, or the steps for this install's own address. */
   connect?: { label: string; client: ListedClient }[];
 }) {
   const [pending, start] = useTransition();
@@ -70,21 +70,19 @@ export function ConnectedAppsCard({
         {connect.length > 0 && (
           <div className={`flex flex-wrap gap-2 first:border-0 ${band}`}>
             {connect.map((c) => (
-              <ListingLink key={c.client} client={c.client} location="settings" className={buttonClass(c.client === "claude" && apps.length === 0 ? "accent" : "outline", "sm")}>
+              <ListingLink key={c.client} client={c.client} mcpUrl={mcpUrl} location="settings" className={buttonClass(c.client === "claude" && apps.length === 0 ? "accent" : "outline", "sm")}>
                 <ArrowUpRight aria-hidden /> {c.label}
               </ListingLink>
             ))}
           </div>
         )}
-        {mcpUrl && (
-          <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 bg-kit-head first:border-0 ${band}`}>
-            <span className={`${capsLabel} max-sm:basis-full`}>MCP address</span>
-            <code tabIndex={0} className="min-w-0 flex-1 overflow-x-auto font-label text-[13px] whitespace-nowrap text-kit-text [scrollbar-width:thin]">
-              {mcpUrl}
-            </code>
-            <CopyButton text={mcpUrl} />
-          </div>
-        )}
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 bg-kit-head first:border-0 ${band}`}>
+          <span className={`${capsLabel} max-sm:basis-full`}>MCP address</span>
+          <code tabIndex={0} className="min-w-0 flex-1 overflow-x-auto font-label text-[13px] whitespace-nowrap text-kit-text [scrollbar-width:thin]">
+            {mcpUrl}
+          </code>
+          <CopyButton text={mcpUrl} />
+        </div>
         {error && (
           <Outcome ok={false} className={band}>
             {error}

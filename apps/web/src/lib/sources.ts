@@ -168,6 +168,9 @@ export const docsSources = {
   claudeCodePlugins: { label: "Claude Code docs: Install and manage plugins", url: "https://code.claude.com/docs/en/discover-plugins" },
   claudeConnectors: { label: "Claude Help: Getting started with custom connectors using remote MCP", url: "https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp" },
   chatgptMcp: { label: "OpenAI Apps SDK: Connect from ChatGPT", url: "https://developers.openai.com/apps-sdk/deploy/connect-chatgpt" },
+  /** Checked 30 Dec 2026, as were Claude's page above and Perplexity's below: the steps in components/site/own-server.tsx. */
+  chatgptCustomMcp: { label: "OpenAI Help: Connecting custom MCP servers in ChatGPT", url: "https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta" },
+  perplexityConnectors: { label: "Perplexity Help: Adding custom remote connectors", url: "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors" },
   codexMcp: { label: "OpenAI Codex docs: Model Context Protocol", url: "https://developers.openai.com/codex/mcp" },
   /**
    * Checked 11 Dec 2026: cursor.com/docs now redirects here. ~/.cursor/mcp.json or .cursor/mcp.json, `url` for a remote

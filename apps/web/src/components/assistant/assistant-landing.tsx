@@ -16,7 +16,7 @@ import { approvalFact, assistantPages, type AssistantPage, type AssistantSlug } 
 import { toolByName } from "@/lib/docs";
 import { integrationBySlug } from "@/lib/integrations";
 import { mcpUrl } from "@/lib/meerko";
-import type { ListingLocation } from "@/lib/official-listings";
+import { isListedServer, OWN_SERVER_STEPS, type ListedClient, type ListingLocation } from "@/lib/official-listings";
 import { FREE_CREDITS } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
@@ -75,16 +75,23 @@ function ChatWindow({ p, logo }: { p: AssistantPage; logo?: string }) {
   );
 }
 
+/** The listings only connect Meerko Cloud: on any other install, the first step adds its own address instead. */
+function ownServerSetup(p: AssistantPage, client: ListedClient): Pick<AssistantPage["setup"], "sub" | "steps"> {
+  const add = { title: "Add your server", body: `Add Meerko to ${p.name} as a custom connector, with this address.`, copyUrl: true, link: { href: OWN_SERVER_STEPS[client], label: `Steps for ${p.name}` } };
+  return { sub: "With this Meerko server's own address.", steps: [add, ...p.setup.steps.slice(1)] };
+}
+
 function Setup({ p }: { p: AssistantPage }) {
   const url = mcpUrl();
+  const { sub, steps } = p.cta.listing && !isListedServer(url) ? ownServerSetup(p, p.cta.listing) : p.setup;
   return (
     <Section id="setup">
       <SectionHead id="setup" label="Set it up" title={p.setup.title}>
-        {p.setup.sub}
+        {sub}
       </SectionHead>
       <div className="flex flex-col gap-5">
-        <ol className={`grid gap-3.5 lg:gap-4 ${p.setup.steps.length === 4 ? "md:grid-cols-2" : "lg:grid-cols-3"}`}>
-          {p.setup.steps.map((s, k) => (
+        <ol className={`grid gap-3.5 lg:gap-4 ${steps.length === 4 ? "md:grid-cols-2" : "lg:grid-cols-3"}`}>
+          {steps.map((s, k) => (
             <li key={s.title} className={`${card} flex min-w-0 flex-col items-start gap-2.5 p-[21px]`}>
               <NumberTile n={k + 1} />
               <p className={h3}>{s.title}</p>
@@ -94,6 +101,7 @@ function Setup({ p }: { p: AssistantPage }) {
               {s.link?.listing ? (
                 <ListingLink
                   client={s.link.listing}
+                  mcpUrl={url}
                   location="landing_setup"
                   className="inline-flex items-center gap-1.5 text-[14px] leading-6 font-medium text-(--ink) underline-offset-4 hover:underline"
                 >

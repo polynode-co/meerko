@@ -59,7 +59,7 @@ import {
   type FlowStep,
   type Persona,
 } from "@/lib/onboarding-flow";
-import { OFFICIAL_LISTINGS, type ListedClient } from "@/lib/official-listings";
+import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
 import { approveAndStart, connectGmailHere, connectOutlookHere, saveAnswers, saveSellsTo, snapshot, type Snapshot } from "./actions";
 
 /**
@@ -699,6 +699,24 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } })
     capture("onboarding_install_clicked", { agent });
     captureListingClick(client, "onboarding");
   };
+  // The listings only connect Meerko Cloud: any other install is added by its own address.
+  if ((agent === "claude" || agent === "chatgpt") && !isListedServer(urls.mcp)) {
+    const name = agentLabel(agent);
+    return (
+      <>
+        <Num n={1}>
+          <span>Add Meerko to {name} as a custom connector, with this address.</span>
+          <CopyField wrap label="Remote MCP server URL" value={urls.mcp} />
+          <ButtonLink href={OWN_SERVER_STEPS[agent]} target="_blank" rel="noopener" onClick={() => capture("onboarding_install_clicked", { agent })} variant="accent" icon={<ArrowUpRight aria-hidden />}>
+            Steps for {name}
+          </ButtonLink>
+        </Num>
+        <Num n={2}>
+          <span>{name} sends you back here to sign in: click Allow, and this page notices.</span>
+        </Num>
+      </>
+    );
+  }
   switch (agent) {
     case "claude":
       return (

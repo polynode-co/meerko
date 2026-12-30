@@ -3,6 +3,8 @@ import Image from "next/image";
 import { Children, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { JsonLd, faqJsonLd } from "@/components/json-ld";
 import { assistantPages } from "@/lib/assistant-pages";
+import { mcpUrl } from "@/lib/meerko";
+import { isListedServer } from "@/lib/official-listings";
 import { guideBySlug, guides, relatedGuides, TOPICS } from "@/lib/content";
 import { site } from "@/lib/site";
 import { CHECKED_ON } from "@/lib/sources";
@@ -40,7 +42,7 @@ export function ListingA(props: Omit<ComponentProps<typeof ListingL>, "location"
 export function AddMeerko() {
   return (
     <>
-      Add Meerko to your assistant from its official listing: <ListingA client="claude">Claude</ListingA>,{" "}
+      Add Meerko to your assistant {isListedServer(mcpUrl()) ? "from its official listing" : "as a custom connector"}: <ListingA client="claude">Claude</ListingA>,{" "}
       <ListingA client="chatgpt">ChatGPT</ListingA> or <ListingA client="perplexity">Perplexity</ListingA>. Any other assistant takes the
       URL below: <L href="/docs/claude-code">Claude Code</L> or <L href="/docs/mcp-clients">other clients</L>.
     </>
