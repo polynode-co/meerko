@@ -108,7 +108,7 @@ export const zoominfoSources = {
   /** For /compare/apollo-vs-zoominfo, checked 28 Dec 2026. */
   mcpTools: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
 };
-/** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 14 Dec 2026. */
+/** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 30 Dec 2026. */
 export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
 /** Outreach, for /alternatives/outreach. Its own pages, checked 28 Dec 2026: no prices are published (packages are quoted by sales). */
 export const outreachSources = {
