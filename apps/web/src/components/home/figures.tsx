@@ -1,9 +1,19 @@
+import Image from "next/image";
 import css from "./figures.module.css";
 import { InView } from "./in-view";
 
-// The figures of the three outcome cards: leads with their fit score, emails that wait for a yes or go out by
-// themselves until someone answers, and more conversations with the same one person. Drawn here in one isometric
-// style, on a 545×491 sheet. In a narrow box (`@max-[420px]`) the labels are larger and make room for each other.
+// The figures of the three outcome cards, as small looping scenes: people are checked and the good ones take a place on
+// the shelf, emails wait for a yes or go by themselves until someone answers, and money piles up next to the same one
+// person. One isometric style on a 545×491 sheet, drawn here; the faces in public/landing are generated, of nobody real.
+// What moves is a layer of its own (`Sprite`), so its CSS only touches transform and opacity. The drawn positions are
+// the still picture people see with reduced motion; figures.module.css has the timelines.
+
+type Vars = Record<`--${string}`, string | number>;
+const vars = (v: Vars) => v as React.CSSProperties;
+/** Sheet units as a CSS length. */
+const u = (n: number) => `calc(var(--u) * ${+n.toFixed(2)})`;
+const shift = (x: number, y: number): Vars => ({ "--x": u(x), "--y": u(y) });
+const seconds = (n: number) => `${+n.toFixed(2)}s`;
 
 const dots = "bg-[radial-gradient(#d4d4d4_1.2px,transparent_1.3px)] bg-[length:10px_10px] [mask-image:radial-gradient(closest-side,#000_35%,transparent)]";
 const wide = "@max-[420px]:hidden";
@@ -13,10 +23,32 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
   return (
     <InView className="@container absolute inset-0 overflow-hidden">
       <span aria-hidden className={`absolute inset-[4%] ${dots}`} />
-      <svg role="img" aria-label={label} viewBox="0 0 545 491" className="absolute top-1/2 left-1/2 aspect-[545/491] w-full -translate-x-1/2 -translate-y-1/2">
+      <div role="img" aria-label={label} className={css.sheet}>
         {children}
-      </svg>
+      </div>
     </InView>
+  );
+}
+
+/** What stands still, drawn over the whole sheet. */
+function Scene({ children }: { children: React.ReactNode }) {
+  return (
+    <svg viewBox="0 0 545 491" className="absolute inset-0 size-full overflow-visible">
+      {children}
+    </svg>
+  );
+}
+
+/** A small drawing of its own at (x, y) on the sheet. `box` is its area around that point, which is also its pivot. */
+function Sprite({ x, y, box: [left, top, w, h], className, style, children }: { x: number; y: number; box: [number, number, number, number]; className?: string; style?: Vars; children: React.ReactNode }) {
+  return (
+    <svg
+      viewBox={`${left} ${top} ${w} ${h}`}
+      className={`absolute overflow-visible ${className ?? ""}`}
+      style={{ left: u(x + left), top: u(y + top), width: u(w), height: u(h), transformOrigin: `${u(-left)} ${u(-top)}`, ...style }}
+    >
+      {children}
+    </svg>
   );
 }
 
@@ -28,8 +60,7 @@ const points = (...p: (readonly [number, number])[]) => p.map(([x, y]) => `${x.t
 
 const ink = { top: "#2b2c30", left: "#1c1d20", right: "#232428", edge: "#d6d6d6" };
 const gold = { top: "var(--accent)", left: "color-mix(in oklab, var(--accent) 74%, black)", right: "color-mix(in oklab, var(--accent) 86%, black)", edge: "#1c1d20" };
-const grey = { top: "#f1f1f1", left: "#dfdfdf", right: "#e8e8e8", edge: "#bdbdbd" };
-const paper = { ...grey, top: "#fff" };
+const paper = { top: "#fff", left: "#e4e4e4", right: "#f1f1f1", edge: "#1c1d20" };
 const knob = { top: "#fff", left: "#d9d9d9", right: "#e8e8e8", edge: "#1c1d20" };
 
 interface Place {
@@ -56,225 +87,348 @@ function Block({ x = 0, y = 0, z = 0, w, d, h, tone = ink, children }: Place & {
   );
 }
 
-/** Words lying on a block's top. */
-function Flat({ size, fill = "#1c1d20", ...text }: { x: number; y: number; size: number; fill?: string; textAnchor?: "middle"; className?: string; children: React.ReactNode }) {
-  return <text fontSize={size} fill={fill} stroke="none" {...text} />;
-}
+const Dashes = ({ d, accent }: { d: string; accent?: boolean }) => <path d={d} fill="none" stroke={accent ? "var(--accent-line)" : "#8a8a8a"} strokeWidth={1.6} strokeDasharray="6 6" />;
+const Tick = ({ x = 0, y = 0 }: { x?: number; y?: number }) => (
+  <g transform={`translate(${x} ${y})`} stroke="#1c1d20" strokeLinecap="round" strokeLinejoin="round">
+    <circle r={16} fill="var(--accent)" strokeWidth={1.6} />
+    <path d="M-6.5 0.5l4.5 4.5 8.5-9" fill="none" strokeWidth={3.2} />
+  </g>
+);
 
-const Dashes = ({ d }: { d: string }) => <path d={d} fill="none" stroke="#8a8a8a" strokeWidth={1.6} strokeDasharray="6 6" />;
-const written = (lines: number[]) => lines.map((w, i) => <path key={i} d={`M14 ${56 + i * 15}h${w}`} stroke="#85878c" strokeWidth={3} strokeLinecap="round" />);
-const late = (i: number) => ({ "--late": i }) as React.CSSProperties;
+// ---- people
+
+type Name = "amara" | "tomas" | "mei" | "ravi" | "ingrid" | "diego" | "leila" | "kofi" | "nora";
+
+/** Someone standing on the ground, facing you: a round picture, `r` wide, with its centre at (x, y). */
+function Person({ who, x, y, r = 46, lit, className, style, children }: { who: Name; x: number; y: number; r?: number; lit?: boolean; className?: string; style?: Vars; children?: React.ReactNode }) {
+  return (
+    <div className={`absolute ${className ?? ""}`} style={{ left: u(x - r), top: u(y - r), width: u(2 * r), height: u(2 * r), ...style }}>
+      <svg viewBox="-46 -46 92 92" className="absolute inset-0 size-full overflow-visible">
+        <path d="M-27 55v6a27 14 0 0 0 54 0v-6" fill={ink.left} stroke={ink.edge} strokeWidth={1.4} />
+        <ellipse cy={55} rx={27} ry={14} fill={ink.top} stroke={ink.edge} strokeWidth={1.4} />
+      </svg>
+      <span className={`${css.disc} bg-[#ececec]`} />
+      <span className={`${css.disc} ${css.lit} bg-(--accent)`} style={lit ? { opacity: 1 } : undefined} />
+      <Image src={`/landing/face-${who}.webp`} alt="" width={208} height={208} unoptimized loading="lazy" className={css.face} />
+      <span className={`${css.disc} ${css.rim}`} />
+      {children}
+    </div>
+  );
+}
 
 // ---- 1/3
 
-const leads = [
-  { score: 94, name: 92, role: 66 },
-  { score: 88, name: 74, role: 88 },
-  { score: 81, name: 100, role: 58 },
+// Eight people, one every two seconds, a good fit every other time. `--at` is where in the 16 s loop each one starts.
+// In the still picture: three on the shelf, one being checked, one waiting and one on the way out.
+const good: { who: Name; still: Vars }[] = [
+  { who: "amara", still: { ...shift(235, -92), "--fit": 1 } },
+  { who: "tomas", still: { ...shift(135, -150), "--fit": 1 } },
+  { who: "mei", still: { ...shift(35, -208), "--fit": 1 } },
+  { who: "ravi", still: { ...shift(0, 0), "--checked": 1, "--half": "150deg" } },
+];
+const poor: { who: Name; still: Vars }[] = [
+  { who: "nora", still: { ...shift(125, 72.2), "--gone": 1 } },
+  { who: "diego", still: { ...shift(-125, -72.2) } },
+  { who: "ingrid", still: { "--hide": 0 } },
+  { who: "leila", still: { "--hide": 0 } },
 ];
 
-function LeadCard({ name, role, tone = ink, ...place }: { y: number; z: number; name: number; role: number; tone?: typeof ink }) {
-  const mark = tone === ink ? "#d6d6d6" : "#bdbdbd";
+/** The ring that fills up around a face as it is checked: each half is a half circle turning into view. */
+function FitRing() {
   return (
-    <Block x={12} w={248} d={50} h={9} tone={tone} {...place}>
-      <circle cx={27} cy={25} r={12} fill="none" stroke={mark} />
-      <circle cx={27} cy={21.5} r={4} fill={mark} stroke="none" />
-      <path d="M20 32a7 6 0 0 1 14 0Z" fill={mark} stroke="none" />
-      <path d={`M54 19h${name}`} stroke={tone === ink ? "#ececec" : "#c4c4c4"} strokeWidth={4} strokeLinecap="round" />
-      <path d={`M54 32h${role}`} stroke={tone === ink ? "#85878c" : "#d6d6d6"} strokeWidth={3} strokeLinecap="round" />
-    </Block>
+    <span className={css.ring}>
+      <span className={css.track} />
+      <span className={`${css.half} left-1/2`}>
+        <span className={`${css.arc} ${css.first}`} />
+      </span>
+      <span className={`${css.half} left-0`}>
+        <span className={`${css.arc} ${css.second}`} />
+      </span>
+      <span className={css.edge} />
+    </span>
   );
 }
 
-function Score({ value, tone = gold, ...place }: { value: number; y: number; z: number; tone?: typeof ink }) {
-  return (
-    <Block x={190} w={62} d={42} h={8} tone={tone} {...place}>
-      {[
-        { y: 30.5, size: 27, className: wide },
-        { y: 32, size: 31.6, className: narrow },
-      ].map((text) => (
-        <Flat key={text.size} x={31} textAnchor="middle" fill={tone === gold ? undefined : "#6e6e6e"} {...text}>
-          {value}
-        </Flat>
-      ))}
-    </Block>
-  );
-}
-
-/** Three leads on the shelf, each with a high score, and one that scored low, left outside the line. */
+/** People come in on a belt, each is checked, and the good ones go up to the shelf. */
 export function ScoresFigure() {
+  const shelf = "translate(234.7 115.1)";
   return (
-    <Figure label="Example: three leads with fit scores of 94, 88 and 81. A fourth lead, with a score of 36, stays outside the list.">
-      <g transform="translate(287.85 104) scale(0.998)">
-        <Block w={272} d={186} h={18} />
-        {leads.map(({ score, ...lead }, i) => (
-          <g key={score}>
-            <LeadCard y={12 + i * 56} z={26} {...lead} />
-            <polygon points={flat({ x: 195, y: 19 + i * 56, z: 35, w: 52, d: 35 })} fill="none" stroke="#85878c" strokeWidth={1.4} strokeDasharray="4 4" />
-          </g>
-        ))}
-        {leads.map(({ score }, i) => (
-          <g key={score} className={css.land} style={late(i)}>
-            <Score value={score} y={16 + i * 56} z={35} />
-          </g>
-        ))}
-      </g>
-      <Dashes d="M89 204.8l262.8 151.7" />
-      <g transform="translate(287.85 104) scale(0.998)">
-        <LeadCard y={240} z={0} name={80} role={62} tone={grey} />
-        <g className={css.fade} style={late(3.5)}>
-          <Score value={36} y={244} z={9} tone={paper} />
+    <Figure label="Example: people come in one by one and each is checked. A yellow ring fills up around the good fits and they take a place on the shelf. The others turn grey and move on.">
+      <Scene>
+        <g transform={shelf}>
+          <Block w={346} d={80} h={16} />
+          {[0, 1, 2].map((i) => (
+            <polygon key={i} points={flat({ x: 27.7 + i * 115.5, y: 10, z: 16, w: 60, d: 60 })} fill="none" stroke="var(--accent-line)" strokeWidth={1.4} strokeDasharray="4 4" />
+          ))}
         </g>
-      </g>
+        <g transform="translate(247 349.5)">
+          <Block x={-420} w={1120} d={74} h={12} />
+        </g>
+      </Scene>
+      <Sprite x={247} y={337.5} box={[-420, -240, 1000, 600]} className={css.tread}>
+        {Array.from({ length: 34 }, (_, i) => {
+          const x = -420 + i * 36.08;
+          const [[x1, y1], [x2, y2]] = [at(x, 6), at(x, 68)];
+          return <path key={i} d={`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`} stroke="#55575c" strokeWidth={1.6} />;
+        })}
+      </Sprite>
+      <Scene>
+        <g transform="translate(247 349.5)">
+          <polygon points={flat({ x: -37, z: 12, w: 74, d: 74 })} fill="var(--accent)" fillOpacity={0.9} stroke="#1c1d20" strokeWidth={1.4} />
+        </g>
+      </Scene>
+      {[good, poor].map((people, kind) =>
+        people.map(({ who, still }, i) => (
+          <Person key={who} who={who} x={215} y={300} className={`${css.lead} ${kind ? css.poor : css.good}`} style={{ "--at": seconds(-8 - i * 4 - kind * 2), ...still }}>
+            <FitRing />
+            <Sprite x={82} y={12} box={[-18, -18, 36, 36]} className={css.fits}>
+              <Tick />
+            </Sprite>
+          </Person>
+        )),
+      )}
     </Figure>
   );
 }
 
 // ---- 2/3
 
-/** From a first email to an answer. `large` has bigger words, on longer cards. */
-function Way({ large = false }: { large?: boolean }) {
-  const more = large ? 18 : 0;
-  const words = { size: large ? 24 : 18, y: large ? 30.5 : 27, fill: "#fff" };
+const answerers = [
+  { who: "mei", x: 412, y: 354 },
+  { who: "kofi", x: 322, y: 409 },
+  { who: "leila", x: 490, y: 282 },
+] as const;
+/** Where an email waits: its centre, at the gate. */
+const stop = { x: 118, y: 262 };
+
+function Email({ to, at: start, manual, followUp, still }: { to: number; at: number; manual?: boolean; followUp?: boolean; still?: Vars }) {
+  const { x, y } = answerers[to]!;
+  const time = { "--at": seconds(start) };
   return (
     <>
-      <Block w={96} d={108} h={9}>
-        <Flat x={14} {...words}>
-          Email
-        </Flat>
-        {written([60, 67, 46])}
-      </Block>
-      <Dashes d="M36.4 71l20.8 12" />
-      <Block x={120} w={104 + more} d={108} h={9}>
-        <Flat x={large ? 8 : 12} {...words}>
-          Follow-up
-        </Flat>
-        {written(large ? [76, 85, 59] : [65, 73, 50])}
-      </Block>
-      <polygon points={flat({ x: 248 + more, w: 178 + more, d: 108 })} fill="var(--accent)" fillOpacity={0.22} stroke="var(--accent-line)" strokeWidth={1.4} strokeDasharray="4 4" />
-      <Block x={248 + more} z={20} w={178 + more} d={108} h={14} tone={gold}>
-        <Flat x={(178 + more) / 2} y={44} size={large ? 25 : 22} textAnchor="middle">
-          Thursday works
-        </Flat>
-        <rect x={39.5} y={62} width={99 + more} height={large ? 34 : 30} rx={6} fill="#1c1d20" stroke="none" />
-        <Flat x={(178 + more) / 2} y={large ? 86.4 : 83} size={large ? 21 : 17} textAnchor="middle" fill="#fff">
-          Interested
-        </Flat>
-      </Block>
+      <Sprite {...stop} box={[-52, -35, 104, 70]} className={`${css.email} ${manual ? css.asks : css.goes}`} style={{ ...time, "--to-x": u(x - stop.x), "--to-y": u(y - stop.y), ...(still ?? { "--hide": 0 }) }}>
+        <path d="M-50 -27v60h100l5 -5v-60" fill="#1c1d20" />
+        <rect x={-50} y={-33} width={100} height={62} rx={3} fill={followUp ? "#fff3cf" : "#fff"} stroke="#1c1d20" strokeWidth={1.6} />
+        <path d="M-49 -32L0 1 49 -32" fill="none" stroke="#1c1d20" strokeWidth={1.6} strokeLinejoin="round" />
+        <text y={22} textAnchor="middle" fontSize={21} fill="#1c1d20">
+          {followUp ? "Follow-up" : "Email"}
+        </text>
+        {manual && (
+          <g className={css.yes}>
+            <Tick x={44} y={-32} />
+          </g>
+        )}
+      </Sprite>
+      <span className={`${css.ping} ${manual ? css.asked : ""}`} style={{ ...time, left: u(x - 46), top: u(y - 46), width: u(92), height: u(92) }} />
     </>
   );
 }
 
-/** The switch between approving each email and autopilot, over the way from a first email to an answer. */
+/** An answer on its way back, small, from one of the people. */
+function Answer({ from, at: start }: { from: number; at: number }) {
+  const { x, y } = answerers[from]!;
+  return (
+    <Sprite x={x - 30} y={y - 62} box={[-32, -24, 64, 48]} className={css.answer} style={{ "--at": seconds(start), "--to-x": u(172 - x), "--to-y": u(486 - y) }}>
+      <path d="M-28 -22h56v34h-34l-12 10v-10h-10z" fill="#fff" stroke="#1c1d20" strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M-18 -11h36M-18 0h22" stroke="#85878c" strokeWidth={3} strokeLinecap="round" />
+    </Sprite>
+  );
+}
+
+/** Emails wait at a gate for a yes. On autopilot the gate stays open and they flow, until someone wants to talk. */
 export function AutopilotFigure() {
   return (
-    <Figure label="Example: a switch set to “I approve each one”, with “Autopilot” as the other choice. An email and a follow-up lead to the answer “Thursday works”, marked as interested.">
-      <Dashes d="M210.2 145.8l-54.7 31.5" />
-      <g className="@max-[420px]:[translate:33.5px_-17px]">
-        <g transform="translate(287.85 77.1) scale(0.96)">
-          <Block w={48} d={112} h={12} />
-          <g className={css.knob}>
+    <Figure label="Example: with the switch on “I approve each one”, an email waits at a gate until it gets a tick. On “Autopilot”, emails and follow-ups go out by themselves. People answer, and one answer stands out: “Thursday works”, marked as interested.">
+      <Scene>
+        <Dashes d="M207 150V268" />
+        <g transform="translate(118 300)">
+          <g transform={`translate(${28 * COS} -14)`}>
+            <Block x={-330} z={-10} w={446} d={56} h={10} />
+          </g>
+          <Dashes d="M-250 -144.3L95 54.9" />
+        </g>
+        <g transform="translate(207 318)">
+          <Block x={-8} y={-8} w={16} d={16} h={44} />
+        </g>
+        <rect x={22} y={377} width={240} height={90} rx={12} fill="var(--accent)" fillOpacity={0.14} stroke="var(--accent-line)" strokeWidth={1.4} strokeDasharray="5 5" />
+      </Scene>
+      <div className={css.switch}>
+        <Scene>
+          <g transform="translate(287.85 77.1) scale(0.96)">
+            <Block w={48} d={112} h={12} />
+          </g>
+        </Scene>
+        <Sprite x={287.85} y={77.1} box={[-95, -30, 95, 100]} className={css.knob}>
+          <g transform="scale(0.96)">
             <Block x={6} y={62} z={12} w={36} d={44} h={12} tone={knob} />
           </g>
-        </g>
-      </g>
-      <g fontSize={17.3} className={wide}>
-        <text x={36} y={128} className={css.manual}>
+        </Sprite>
+      </div>
+      <Sprite x={36} y={128} box={[0, -80, 190, 90]} className={css.manual}>
+        <text fontSize={17.3} className={wide}>
           I approve each one
         </text>
-        <text x={343.5} y={99} className={css.auto}>
-          Autopilot
-        </text>
-      </g>
-      <g fontSize={26.8} className={narrow}>
-        <text x={218} y={90} textAnchor="end" className={css.manual}>
+        <text x={182} y={-38} fontSize={26.8} textAnchor="end" className={narrow}>
           I approve
-          <tspan x={218} dy={30.6}>
+          <tspan x={182} dy={30.6}>
             each one
           </tspan>
         </text>
-        <text x={375} y={82.5} className={css.auto}>
+      </Sprite>
+      <Sprite x={343.5} y={99} box={[0, -45, 160, 55]} className={css.auto}>
+        <text fontSize={17.3} className={wide}>
           Autopilot
         </text>
-      </g>
-      <g transform="translate(113.2 152.9) scale(1.0167)">
-        <g className={wide}>
-          <Way />
-        </g>
-        <g className={narrow}>
-          <Way large />
-        </g>
-      </g>
+        <text x={31.5} y={-16.5} fontSize={26.8} className={narrow}>
+          Autopilot
+        </text>
+      </Sprite>
+      {answerers.map((person, i) => (
+        <Person key={person.who} {...person} className={i ? undefined : css.talks} />
+      ))}
+      <Sprite x={207} y={280} box={[-64, -8, 72, 48]} className={css.gate}>
+        <path d="M0 0L-55 31.8" stroke="#1c1d20" strokeWidth={13} strokeLinecap="round" />
+        <path d="M0 0L-55 31.8" stroke="var(--accent)" strokeWidth={9.5} strokeLinecap="round" />
+        <path d="M0 0L-55 31.8" stroke="#1c1d20" strokeWidth={9.5} strokeDasharray="10 12" strokeDashoffset={-9} />
+        <circle r={6} fill="#fff" stroke="#1c1d20" strokeWidth={1.6} />
+      </Sprite>
+      <Email to={0} at={0} manual still={{}} />
+      <Email to={1} at={2.4} manual />
+      {Array.from({ length: 9 }, (_, i) => (
+        <Email key={i} to={(i + 2) % 3} at={5.6 + i * 0.85} followUp={i % 2 === 1} />
+      ))}
+      <Answer from={1} at={8} />
+      <Answer from={2} at={9.4} />
+      <Sprite x={142} y={422} box={[-122, -47, 244, 100]} className={css.wins} style={{ "--from-x": u(382 - 142), "--from-y": u(290 - 422) }}>
+        <rect x={-120} y={-38} width={240} height={90} rx={12} fill="#1c1d20" />
+        <rect x={-120} y={-45} width={240} height={90} rx={12} fill="var(--accent)" stroke="#1c1d20" strokeWidth={1.8} />
+        <text y={-12} textAnchor="middle" fontSize={29} fill="#1c1d20">
+          Thursday works
+        </text>
+        <rect x={-62} y={1} width={124} height={34} rx={17} fill="#1c1d20" />
+        <text y={25} textAnchor="middle" fontSize={21.5} fill="#fff">
+          Interested
+        </text>
+      </Sprite>
     </Figure>
   );
 }
 
 // ---- 3/3
 
-const weeks = [1, 2, 3, 4];
+/** The four weeks' places run up to the right, 92 across and 53 up. */
+const place = (week: number) => ({ x: 84 + week * 92, y: 372 - week * 53 });
+const COIN = 15;
+const NOTE = 18;
 
-function Conversation({ week, level, top }: { week: number; level: number; top: boolean }) {
+const Dollar = ({ size }: { size: number }) => (
+  <text transform={`matrix(${COS} 0.5 ${-COS} 0.5 0 0)`} y={size * 0.35} fontSize={size} fontWeight={600} textAnchor="middle" fill="#1c1d20">
+    $
+  </text>
+);
+
+function Coin() {
   return (
-    <Block x={15 + week * 66} y={16} z={14 + level * 36} w={46} d={46} h={36} tone={gold}>
-      {top && <path d="M12 12h22v16h-12l-6 6v-6h-4z" fill="none" strokeWidth={2.4} />}
-    </Block>
+    <g stroke="#1c1d20" strokeWidth={1.4}>
+      <path d={`M-35 ${-COIN}V0a35 20.2 0 0 0 70 0v${-COIN}`} fill={gold.left} />
+      <path d="M-21 3v13M-8 6.5v13M8 6.5v13M21 3v13" strokeOpacity={0.45} />
+      <g transform={`translate(0 ${-COIN})`}>
+        <ellipse rx={35} ry={20.2} fill={gold.top} />
+        <ellipse rx={27} ry={15.6} fill="none" strokeOpacity={0.55} />
+        <Dollar size={27} />
+      </g>
+    </g>
   );
 }
 
-/** One more conversation every week, next to a team that stays one person. */
+function Notes() {
+  return (
+    <>
+      <Block x={-25} y={-38} w={50} d={76} h={NOTE} tone={paper}>
+        <path d="M0 30h50v16H0z" fill="var(--accent)" stroke="#1c1d20" strokeWidth={1.2} />
+        <rect x={5} y={5} width={40} height={66} fill="none" stroke="#85878c" strokeWidth={1.2} />
+      </Block>
+      <path d={points(at(-25, 38, NOTE / 2), at(25, 38, NOTE / 2), at(25, -38, NOTE / 2)).replace(/^/, "M").replaceAll(" ", "L")} fill="none" stroke="#a9a9a9" strokeWidth={1.2} />
+      <g transform={`translate(0 ${-NOTE})`}>
+        <ellipse rx={17} ry={9.8} fill="#fff" stroke="#1c1d20" strokeWidth={1.2} />
+        <Dollar size={18} />
+      </g>
+    </>
+  );
+}
+
+// What each week adds, and when its first piece drops, in seconds after the board is in place.
+const weeks = [
+  { pieces: 2, from: 0 },
+  { pieces: 3, from: 0.4, notes: true },
+  { pieces: 7, from: 1.9 },
+  { pieces: 9, from: 4.4, notes: true },
+];
+
+/** Four weeks of money. Two of them take turns: one fills up while the other is out of sight. */
+function Board({ start }: { start: number }) {
+  return (
+    <div className={`absolute inset-0 ${css.board}`} style={vars({ "--at": seconds(start), ...(start < -5 && { "--hide": 0 }) })}>
+      <Scene>
+        <g transform="translate(45.9 364)">
+          <Block y={-370} w={88} d={422} h={14} />
+          {weeks.map((_, week) => (
+            <polygon key={week} points={flat({ x: 9, y: -35 - week * 106.2, z: 14, w: 70, d: 70 })} fill="none" stroke="#85878c" strokeWidth={1.4} strokeDasharray="4 4" />
+          ))}
+        </g>
+      </Scene>
+      {weeks
+        .map(({ pieces, from, notes }, week) =>
+          Array.from({ length: pieces }, (_, level) => {
+            const { x, y } = place(week);
+            return (
+              <Sprite
+                key={`${week}-${level}`}
+                x={x}
+                y={y}
+                box={notes ? [-56, -50, 112, 84] : [-37, -37, 74, 60]}
+                className={week ? css.drop : undefined}
+                style={{ "--at": seconds(start + 1.3 + from + level * 0.3) }}
+              >
+                <g transform={`translate(0 ${-level * (notes ? NOTE : COIN)})`}>{notes ? <Notes /> : <Coin />}</g>
+              </Sprite>
+            );
+          }),
+        )
+        // The nearest week last, in front.
+        .reverse()}
+    </div>
+  );
+}
+
+/** Money piles up week after week, next to a team that stays one person. */
 export function GrowthFigure() {
   return (
-    <Figure label="Example: conversations grow from one to four, week by week, while the team stays the same size, one person.">
-      <g className="@max-[420px]:[translate:-11.5px_13.4px]">
-        <g transform="translate(234.1 182.65) scale(1.0743)">
-          <Block w={274} d={78} h={14} />
-          {weeks.map((count, week) =>
-            Array.from({ length: count }, (_, level) => {
-              const cube = <Conversation key={level} week={week} level={level} top={level === count - 1} />;
-              if (level < 3) return cube;
-              // The last one arrives in its dashed place. Until then the cube under it is the top one.
-              return (
-                <g key={level}>
-                  <g className={css.before}>
-                    <Conversation week={week} level={level - 1} top />
-                  </g>
-                  <polygon points={flat({ x: 15 + week * 66, y: 16, z: 14 + count * 36, w: 46, d: 46 })} fill="none" stroke="var(--accent-line)" strokeWidth={1.4} strokeDasharray="4 4" className={css.before} />
-                  <g className={css.land} style={late(1)}>
-                    {cube}
-                  </g>
-                </g>
-              );
-            }),
-          )}
+    <Figure label="Example: coins and banknotes pile up higher week after week, while the team next to them stays the same one person.">
+      <Board start={-1.3} />
+      <Board start={-11.8} />
+      <Person who="nora" x={446} y={352} r={58} lit className={css.same} />
+      <Scene>
+        <g fontSize={17.3} className={wide}>
+          <text x={36} y={64}>
+            Revenue, week by week
+          </text>
+          <text x={532} y={468} textAnchor="end">
+            Your team, the same size
+          </text>
         </g>
-        <Dashes d="M153.2 317.5l178.6 103.2" />
-        <g transform="translate(234.1 182.65) scale(1.0743)">
-          <Block y={128} w={82} d={82} h={14}>
-            <circle cx={41} cy={41} r={24} fill="none" stroke="#ececec" strokeWidth={2} />
-            <circle cx={41} cy={34} r={8} fill="#ececec" stroke="none" />
-            <path d="M27 55a14 12 0 0 1 28 0Z" fill="#ececec" stroke="none" />
-          </Block>
+        <g fontSize={26.8} className={narrow}>
+          <text x={19.5} y={51.5}>
+            Revenue,
+            <tspan x={19.5} dy={32.6}>
+              week by week
+            </tspan>
+          </text>
+          <text x={446} y={470} textAnchor="middle">
+            Your team
+          </text>
         </g>
-      </g>
-      <g fontSize={17.3} className={wide}>
-        <text x={42} y={76}>
-          Conversations, week by week
-        </text>
-        <text x={42} y={431}>
-          Your team, the same size
-        </text>
-      </g>
-      <g fontSize={26.8} className={narrow}>
-        <text x={19.5} y={61.5}>
-          Conversations,
-          <tspan x={19.5} dy={32.6}>
-            week by week
-          </tspan>
-        </text>
-        <text x={29} y={439}>
-          Your team
-        </text>
-      </g>
+      </Scene>
     </Figure>
   );
 }

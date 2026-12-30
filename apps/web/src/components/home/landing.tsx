@@ -216,7 +216,7 @@ function Features() {
       </Head>
       <div className="relative w-full max-w-[1400px] lg:px-[100px] lg:pt-[60px] lg:pb-[100px]">
         <BigCube />
-        <ol className="relative flex flex-col gap-6">
+        <ol id="outcomes" className="relative flex scroll-mt-24 flex-col gap-6">
           {features.map(({ title, text, figure, extra, tall }, i) => (
             <li key={title} className="relative grid gap-6 border border-black/12 bg-white/88 p-5 backdrop-blur-[5px] lg:h-[535px] lg:grid-cols-2 lg:items-center">
               <Ticks />
