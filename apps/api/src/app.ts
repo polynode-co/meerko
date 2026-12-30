@@ -30,7 +30,7 @@ import {
   ReplyError,
   approveEmails,
   getSendingMode,
-  listPendingEmails,
+  pendingEmails,
   setSendingMode,
   createSequence,
   enrollRows as enrollSequenceRows,
@@ -1972,13 +1972,19 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   v1.get("/pending-emails", async (c) => {
-    const { sequence_id, limit } = await parse(pendingEmailsQuery, c.req.query());
-    return c.json({ emails: await listPendingEmails(db, c.var.workspaceId, { sequenceId: sequence_id, limit }) });
+    const { sequence_id, limit, as_of } = await parse(pendingEmailsQuery, c.req.query());
+    return c.json(await pendingEmails(db, c.var.workspaceId, { sequenceId: sequence_id, limit, asOf: as_of }));
   });
 
   v1.post("/pending-emails/approve", async (c) => {
-    const { enrollment_ids, sequence_id } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
-    const res = await approveEmails(db, c.var.workspaceId, { enrollmentIds: enrollment_ids, sequenceId: sequence_id });
+    const { emails, enrollment_ids, sequence_id, as_of, total } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
+    const res = await approveEmails(db, c.var.workspaceId, {
+      emails: emails?.map((e) => ({ enrollmentId: e.enrollment_id, step: e.step })),
+      enrollmentIds: enrollment_ids,
+      sequenceId: sequence_id,
+      asOf: as_of,
+      total,
+    });
     await analytics.capture({ distinctId: actor(c), event: EVENTS.emailsApproved, workspaceId: c.var.workspaceId, properties: { count: res.approved, whole_sequence: !!sequence_id } });
     return c.json(res);
   });

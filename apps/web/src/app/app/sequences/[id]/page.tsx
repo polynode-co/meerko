@@ -77,7 +77,7 @@ function personStatus(r: Recipient, totalSteps: number, sending: boolean, approv
 export default drawnFor(async function SequencePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ row?: string }> }) {
   const { id } = await params;
   const { row } = await searchParams;
-  const [seq, stats, mailboxes, recipients, pool, domains, waiting] = await loadOrGone((c) =>
+  const [seq, stats, mailboxes, recipients, pool, domains, approvals] = await loadOrGone((c) =>
     Promise.all([
       c.getSequence(id),
       c.sequenceStats(id),
@@ -86,18 +86,26 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
       c.sequencePool(id),
       c.mailboxHealth(),
       // Empty when the workspace sends sequence emails on its own.
-      c.listPendingEmails({ sequenceId: id, limit: PENDING_LIMIT }),
+      c.pendingEmails({ sequenceId: id, limit: PENDING_LIMIT }),
     ]),
   );
   const table = await load((c) => c.getTable(seq.tableId));
   // The table may have no rows yet; the preview is optional.
   const preview = await load((c) => c.previewSequence(id, row).catch((e) => (e instanceof MeerkoApiError && e.status === 404 ? null : Promise.reject(e))));
-  const working = pool.mailboxes.filter((m) => m.status === "active");
-  const next = recipients.filter((r) => r.state === "active" && r.nextSendAt).sort((a, b) => a.nextSendAt!.localeCompare(b.nextSendAt!))[0];
+  const waiting = approvals.emails;
+  const working = pool.mailboxes.filter((m) => m.status === "active" && !m.held);
+  const waitingIds = new Set(waiting.map((e) => e.enrollment_id));
+  // Mailboxes that send nothing now: Meerko lost access to them, or paused them.
+  const stopped = new Set(mailboxes.filter((m) => m.status === "error" || m.heldAt).map((m) => m.email));
+  const next = recipients.filter((r) => r.state === "active" && r.nextSendAt && !waitingIds.has(r.enrollmentId) && !(r.mailboxEmail && stopped.has(r.mailboxEmail))).sort((a, b) => a.nextSendAt!.localeCompare(b.nextSendAt!))[0];
   const nextSend = next?.nextSendAt ?? undefined;
 
   // One line on what is happening, when it needs saying: the header, the approval card and the pool already show the rest.
-  const lostAll = seq.status === "active" && working.length === 0;
+  // An API that doesn't say what the sequence is doing yet leaves it to the mailboxes.
+  const activity = stats.activity ?? seq.status;
+  const stoppedAll = seq.status === "active" && (working.length === 0 || activity === "mailbox_paused" || activity === "mailbox_lost");
+  const paused = pool.mailboxes.filter((m) => m.status === "active" && m.held);
+  const holdReason = paused.length === 1 ? mailboxes.find((m) => m.id === paused[0]!.id)?.holdDetail : undefined;
   const banner: { title: string; text: string } | null =
     seq.status === "draft"
       ? {
@@ -106,7 +114,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
         }
       : seq.status === "paused"
         ? { title: "Paused", text: "No emails go out until you resume. Replies are still detected." }
-        : lostAll || waiting.length > 0
+        : stoppedAll || waiting.length > 0
           ? null
           : stats.remaining === 0
             ? {
@@ -131,18 +139,16 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
   const firstSent = Math.max(1, ...stats.steps.map((x) => x.sent));
   const multiple = pool.mailboxes.length > 1;
 
-  const waitingIds = new Set(waiting.map((e) => e.enrollment_id));
-  const lost = new Set(mailboxes.filter((m) => m.status === "error").map((m) => m.email));
   const nameOf = (r: Recipient) => [r.firstName, r.lastName].filter(Boolean).join(" ");
   const people = recipients.map((r) => {
     const name = nameOf(r);
     // With a full list there may be more waiting than it shows, so someone missing from it isn't surely approved.
-    const approval = waitingIds.has(r.enrollmentId) ? true : waiting.length < PENDING_LIMIT ? false : null;
+    const approval = waitingIds.has(r.enrollmentId) ? true : waiting.length >= approvals.total ? false : null;
     return {
       ...r,
       title: name || r.email,
       sub: [name ? r.email : "", r.company ?? ""].filter(Boolean).join(" · "),
-      status: personStatus(r, seq.steps.length, seq.status === "active", approval, !!r.mailboxEmail && lost.has(r.mailboxEmail)),
+      status: personStatus(r, seq.steps.length, seq.status === "active", approval, !!r.mailboxEmail && stopped.has(r.mailboxEmail)),
     };
   });
 
@@ -155,7 +161,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
           </>
         }
         title={seq.name}
-        beside={<SequenceStatusChip status={seq.status} />}
+        beside={<SequenceStatusChip status={stoppedAll && paused.length ? "mailbox_paused" : stoppedAll ? "mailbox_lost" : activity} />}
         meta={
           <span className="[overflow-wrap:anywhere]">
             {pool.mailboxes.length === 1 ? pool.mailboxes[0]!.email : `${pool.mailboxes.length} mailboxes`} · up to {pool.capacityToday} emails today · weekdays{" "}
@@ -176,7 +182,12 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
         }
       />
 
-      {lostAll && (
+      {stoppedAll && paused.length > 0 && (
+        <MailboxAlert status="mailbox paused" title={pool.mailboxes.length === 1 ? "Stopped: Meerko paused the mailbox" : "Stopped: the mailboxes it needs can't send"} action="Go to Connections">
+          {holdReason ? `${holdReason}. ` : ""}Nothing goes out until you resume {paused.length === 1 ? paused[0]!.email : "them"} in Connections.
+        </MailboxAlert>
+      )}
+      {stoppedAll && paused.length === 0 && (
         <MailboxAlert title={pool.mailboxes.length === 1 ? "Stopped: the mailbox lost access" : "Stopped: every mailbox lost access"} action="Go to Connections">
           Reconnect in Connections and sending picks up where it left off.
         </MailboxAlert>
@@ -187,9 +198,10 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
         <PendingEmails
           sequenceId={id}
           emails={waiting.slice(0, 20)}
-          total={waiting.length}
+          total={approvals.total}
+          asOf={approvals.as_of}
           names={Object.fromEntries(recipients.filter((r) => waitingIds.has(r.enrollmentId) && nameOf(r)).map((r) => [r.enrollmentId, nameOf(r)]))}
-          quiet={lostAll}
+          quiet={stoppedAll}
         />
       )}
 
@@ -235,7 +247,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
           </Card>
 
           <Card>
-            <CardHead title={`People · ${recipients.length.toLocaleString("en")}`}>
+            <CardHead title={`People · ${stats.enrolled.toLocaleString("en")}`}>
               <EnrollButton sequenceId={id} tableName={table.name} />
             </CardHead>
             {people.length === 0 ? (
@@ -298,6 +310,11 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
                     </li>
                   ))}
                 </ul>
+                {stats.enrolled > people.length && (
+                  <p className="bg-kit-head px-4 py-2.5 text-[13px] text-kit-muted">
+                    Showing the {people.length.toLocaleString("en")} most recent of {stats.enrolled.toLocaleString("en")}
+                  </p>
+                )}
               </>
             )}
           </Card>
@@ -309,7 +326,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
             pool={pool}
             domains={domains}
             mailboxes={mailboxes}
-            nextSend={seq.status === "active" && next ? { at: formatSendTime(next.nextSendAt!), from: next.mailboxEmail ?? undefined } : undefined}
+            nextSend={seq.status === "active" && !stoppedAll && next ? { at: formatSendTime(next.nextSendAt!), from: next.mailboxEmail ?? undefined } : undefined}
           />
 
           <section aria-labelledby="receive" className="flex flex-col gap-2.5">

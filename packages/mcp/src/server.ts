@@ -17,9 +17,20 @@ import { MeerkoClient, REPLY_INTENTS, STAGES } from "@meerko/sdk";
 
 const columnType = z.enum(["text", "number", "email", "url", "boolean", "json"]);
 
+const json = (value: unknown) => ({ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(value, null, 2)) });
+
+/** An answer that comes with something about it, as a second block: the first one stays what older clients read. */
+class WithNote {
+  constructor(
+    readonly answer: unknown,
+    readonly note: unknown,
+  ) {}
+}
+
 async function run(fn: () => Promise<unknown>) {
   try {
-    return { content: [{ type: "text" as const, text: withoutPasswordLinks(JSON.stringify(await fn(), null, 2)) }] };
+    const res = await fn();
+    return { content: res instanceof WithNote ? [json(res.answer), json(res.note)] : [json(res)] };
   } catch (err) {
     return failed(err);
   }
@@ -483,9 +494,9 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     {
       description: `List sequences, or show one sequence's stats, its emails rendered for a row, or the emails waiting for approval (\`view\`).
 - list (the default without sequence_id): every sequence with status and enrollment counts.
-- stats (the default with sequence_id): its enrollment states (active, completed, replied, unsubscribed, failed...), emails sent, reply rate, and its mailbox pool: each mailbox's sends today against its limit, ramp day and number of leads.
+- stats (the default with sequence_id): activity (whether it's really sending, or what it waits for: approval, a mailbox that is paused or lost), its enrollment states (active, completed, replied, unsubscribed, failed...), emails sent, reply rate, and its mailbox pool: each mailbox's sends today against its limit, ramp day and number of leads.
 - preview (sequence_id, optional row_id): every step rendered for one row (the first row by default), exactly as it will be sent, plus any template variables that row is missing.
-- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving.`,
+- pending (optional sequence_id): sequence emails waiting for the user's approval, soonest first, exactly as each lead will get them, for the user to read before approving. Returns the emails, then the total waiting (also past limit) and as_of, the time of the list, which an approval of the whole sequence takes back.`,
       inputSchema: {
         view: z.enum(["list", "stats", "preview", "pending"]).optional(),
         sequence_id: z.string().optional(),
@@ -506,8 +517,10 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
           }
           case "preview":
             return c.previewSequence(need(sequence_id, "sequence_id"), row_id);
-          default:
-            return c.listPendingEmails({ sequenceId: sequence_id, limit });
+          default: {
+            const { emails = [], ...list } = await c.pendingEmails({ sequenceId: sequence_id, limit });
+            return new WithNote(emails, list);
+          }
         }
       }),
   );
@@ -550,7 +563,7 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     "enroll_rows",
     {
       description:
-        "Enroll rows from the sequence's table. Skips (and counts) rows with no email, an undeliverable email, an unsubscribed address, a missing template variable, or already enrolled. Enrolling doesn't send anything until the sequence is started.",
+        "Enroll rows from the sequence's table. Skips (and counts) rows with no email, an undeliverable email, an unsubscribed address, a missing template variable, already enrolled, or an address already in it on another row (duplicate). Adds up to limit people (default 1000) and returns how many are left; another call goes on with those. notices, for the user to know, counts people added who are still in another sequence or answered one before. Enrolling doesn't send anything until the sequence is started.",
       inputSchema: {
         sequence_id: z.string(),
         row_ids: z.array(z.string()).optional(),
@@ -575,23 +588,25 @@ With check_domains, also checks SPF, DKIM and DMARC for every domain the workspa
     "approve_emails",
     {
       description: `Approve emails waiting for the user, so they go. Real emails to real people: confirm with the user, who has read them, before approving.
-- Sequence emails: enrollment_ids approves those leads' next email; sequence_id approves every lead waiting in that sequence. Each goes when it's due, inside the send window and the mailbox's limits.
+- Sequence emails: enrollment_ids approves those leads' next email; sequence_id approves every lead waiting in that sequence; with the as_of and total of the pending list the user saw, only those on it, and nothing that came later. Each goes when it's due, inside the send window and the mailbox's limits.
 - A reply draft: draft_id sends it at once, as a reply in the same email thread, from the user's mailbox. \`body\` replaces the draft's text, for when the user edited it.`,
       inputSchema: {
         enrollment_ids: z.array(z.string()).optional(),
         sequence_id: z.string().optional(),
+        as_of: z.string().optional().describe("With sequence_id: the as_of of the pending list the user saw"),
+        total: z.number().int().min(0).optional().describe("With sequence_id: the total of that list"),
         draft_id: z.string().optional().describe("A reply draft to send"),
         body: z.string().optional().describe("With draft_id: the text to send in place of the draft's"),
       },
     },
-    ({ enrollment_ids, sequence_id, draft_id, body }) =>
+    ({ enrollment_ids, sequence_id, as_of, total, draft_id, body }) =>
       run(() => {
         const c = client();
         if (draft_id) {
           if (enrollment_ids?.length || sequence_id) throw new Error("Approve a reply draft or sequence emails, one kind per call");
           return c.approveDraft(draft_id, body);
         }
-        return c.approveEmails({ enrollmentIds: enrollment_ids, sequenceId: sequence_id });
+        return c.approveEmails({ enrollmentIds: enrollment_ids, sequenceId: sequence_id, asOf: as_of, total });
       }),
   );
 

@@ -1,6 +1,7 @@
 import {
   CalendarClock,
   CalendarOff,
+  CircleCheck,
   CircleDashed,
   CircleMinus,
   CirclePause,
@@ -11,6 +12,7 @@ import {
   MailX,
   Pencil,
   Tag,
+  Hourglass,
   ThumbsUp,
   TriangleAlert,
   UserX,
@@ -44,10 +46,16 @@ export function IntentChip({ intent }: { intent: string | null }) {
 
 const statuses: Record<string, readonly [ChipTone, LucideIcon, string]> = {
   active: ["success", CirclePlay, "sending"],
+  sending: ["success", CirclePlay, "sending"],
+  waiting_approval: ["waiting", Hourglass, "needs approval"],
+  mailbox_paused: ["danger", TriangleAlert, "stopped"],
+  mailbox_lost: ["danger", TriangleAlert, "stopped"],
+  nothing_to_send: ["neutral", CircleCheck, "nothing to send"],
   paused: ["outline", CirclePause, "paused"],
   draft: ["neutral", Pencil, "draft"],
 };
 
+/** `status`: what the sequence is really doing (its stats' `activity`), or its plain status. */
 export function SequenceStatusChip({ status }: { status: string }) {
   const [tone, icon, text] = statuses[status] ?? (["neutral", CircleDashed, status] as const);
   return (

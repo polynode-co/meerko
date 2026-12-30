@@ -680,7 +680,7 @@ seqs
   .command("enroll <sequenceId>")
   .description("enroll rows from the sequence's table (rows that are unsafe to email are skipped)")
   .option("-f, --filter <json>", "only rows matching this exact-match filter")
-  .option("-l, --limit <n>", "max rows")
+  .option("-l, --limit <n>", "how many people to add (default 1000, at most 5000)")
   .action(async (id: string, opts: { filter?: string; limit?: string }) => {
     const res = await MeerkoClient.fromEnv().enrollRows(id, {
       filter: opts.filter ? JSON.parse(opts.filter) : undefined,
@@ -689,6 +689,10 @@ seqs
     if (json()) return console.log(JSON.stringify(res));
     const skipped = Object.entries(res.skipped).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`);
     console.log(`Enrolled ${res.enrolled}.` + (skipped.length ? ` Skipped: ${skipped.join(", ")}.` : ""));
+    const { in_other_sequence: other = 0, answered_before: answered = 0 } = res.notices ?? {};
+    if (other) console.log(`Note: ${other} of them ${other === 1 ? "is" : "are"} still in another sequence.`);
+    if (answered) console.log(`Note: ${answered} of them answered another sequence before.`);
+    if (res.left) console.log(`${res.left} more can be added. Run it again to continue.`);
   });
 
 seqs
@@ -707,7 +711,7 @@ seqs
   .option("-n, --limit <n>", "how many", "20")
   .action(async (id: string | undefined, opts: { limit: string }) => {
     const client = MeerkoClient.fromEnv();
-    const list = await client.listPendingEmails({ sequenceId: id, limit: Number(opts.limit) });
+    const { emails: list, total, as_of } = await client.pendingEmails({ sequenceId: id, limit: Number(opts.limit) });
     if (json()) return console.log(JSON.stringify(list, null, 2));
     if (list.length === 0) {
       const mode = await client.getSendingMode();
@@ -718,15 +722,18 @@ seqs
       console.log(`  Subject: ${e.subject}`);
       console.log(e.body.split("\n").map((l) => `    ${l}`).join("\n"));
     }
+    console.log(`\n${list.length} of ${total} waiting.${id && as_of ? ` Approve all ${total}: \`meerko seq approve ${id} --as-of ${as_of} --total ${total}\`` : ""}`);
   });
 
 seqs
   .command("approve [sequenceId]")
   .description("approve the next email of every lead waiting in a sequence, or of the leads given with --lead")
   .option("-l, --lead <enrollmentId...>", "only these leads (ids from `meerko seq pending`)")
-  .action(async (id: string | undefined, opts: { lead?: string[] }) => {
+  .option("--as-of <time>", "only what was already waiting then (`meerko seq pending` prints it)")
+  .option("--total <n>", "approve at most this many")
+  .action(async (id: string | undefined, opts: { lead?: string[]; asOf?: string; total?: string }) => {
     if (!id && !opts.lead?.length) throw new Error("Pass a sequence id, or --lead <enrollmentId...>");
-    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead });
+    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead, asOf: opts.asOf, total: opts.total === undefined ? undefined : Number(opts.total) });
     console.log(`Approved ${res.approved} ${res.approved === 1 ? "email" : "emails"}. Each goes when it's due.`);
   });
 
@@ -769,7 +776,7 @@ seqs
   .action(async (id: string) => {
     const s = await MeerkoClient.fromEnv().sequenceStats(id);
     if (json()) return console.log(JSON.stringify(s, null, 2));
-    console.log(`${s.name} (${s.status}): ${s.enrolled} enrolled, ${s.emailsSent} emails sent${s.emailsSent ? `, ${s.replyRate}% replied` : ""}`);
+    console.log(`${s.name} (${(s.activity ?? s.status).replaceAll("_", " ")}): ${s.enrolled} enrolled, ${s.emailsSent} emails sent${s.emailsSent ? `, ${s.replyRate}% replied` : ""}`);
     console.table(s.states);
   });
 
@@ -783,7 +790,7 @@ seqs
     console.table(
       p.mailboxes.map((m) => ({
         email: m.email,
-        status: m.status === "active" ? (m.rampDay ? `ramping, day ${m.rampDay}/21` : "ready") : "reconnect",
+        status: m.status === "active" ? (m.held ? "paused by Meerko" : m.rampDay ? `ramping, day ${m.rampDay}/21` : "ready") : "reconnect",
         today: `${m.sentToday}/${m.effectiveLimit}`,
         leads: m.leads,
       })),

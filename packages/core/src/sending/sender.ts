@@ -23,6 +23,7 @@ import { GmailError, type GoogleOAuth } from "../mail/gmail.ts";
 import type { ImapConnectors } from "../mail/imap-common.ts";
 import { buildMime } from "../mail/mime.ts";
 import { markMailboxError } from "../mailboxes.ts";
+import { onlyForAddress, stopCopies } from "./copies.ts";
 import { isPolicyRejection, recordRejection } from "./mailbox-hold.ts";
 import { EncryptionNotConfiguredError, type SecretBox } from "../provider-keys.ts";
 import { advanceStage } from "../pipeline.ts";
@@ -123,6 +124,7 @@ export async function runSendTick(db: Db, deps: SenderDeps): Promise<TickResult>
 
   // Leads whose mailbox left the pool (or was deleted) get a new one before anything is sent.
   await reassignUnsent(db, undefined, undefined, now);
+  await stopCopies(db);
 
   // Mailboxes that have due work in an active sequence. Each lead is sent from the mailbox it was assigned.
   const due = await db
@@ -182,6 +184,7 @@ async function sendNextForMailbox(db: Db, deps: SenderDeps, mailboxId: string, n
           eq(enrollments.state, "active"),
           lte(enrollments.nextSendAt, now),
           sendable(),
+          onlyForAddress(),
         ),
       )
       .orderBy(asc(enrollments.nextSendAt))
