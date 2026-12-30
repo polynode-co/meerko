@@ -42,12 +42,14 @@ export function SequenceEditor({ workspaceId, sequence, table }: { workspaceId: 
   const [asking, setAsking] = useState<number | "discard" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  /** Saved, and on the way back: the sequence that now arrives changed because of this, so there's nothing to ask. */
+  const [saved, setSaved] = useState(false);
 
   const steps = mine?.steps ?? sequence.steps;
   const dirty = useMemo(() => !!mine && !same(mine.steps, sequence.steps), [mine, sequence.steps]);
-  const conflict = dirty && mine!.version !== sequence.version;
+  const conflict = dirty && !saved && mine!.version !== sequence.version;
   const running = sequence.status === "active";
-  const blocked = running || conflict;
+  const blocked = running || conflict || saved;
 
   useEffect(() => {
     const kept = readEditDraft(workspaceId, sequence.id);
@@ -56,8 +58,8 @@ export function SequenceEditor({ workspaceId, sequence, table }: { workspaceId: 
     setReady(true);
   }, [workspaceId, sequence.id]);
   useEffect(() => {
-    if (ready) keepDraft(draftKey, dirty ? mine : null);
-  }, [ready, draftKey, dirty, mine]);
+    if (ready) keepDraft(draftKey, dirty && !saved ? mine : null);
+  }, [ready, draftKey, dirty, saved, mine]);
 
   const change = (next: DraftStep[]) => {
     setError(null);
@@ -73,6 +75,7 @@ export function SequenceEditor({ workspaceId, sequence, table }: { workspaceId: 
       const res = await updateSequenceEmails(sequence.id, steps, sequence.version || undefined);
       if (!res.ok) return refused(res);
       keepDraft(draftKey, null);
+      setSaved(true);
       router.push(`${back}?saved=${res.waitingAgain}`);
     });
   const askAndSave = () =>

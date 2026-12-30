@@ -210,7 +210,7 @@ describe("finding emails and phones", () => {
 
   it("asks in the new sequence form too, and keeps what's written there", async () => {
     api.enrichCost.mockResolvedValue(cost());
-    const form = (keys: string[]) => <SequenceForm tables={[{ id: "t1", name: "Founders", rowCount: 60, columns: keys.map((key) => ({ key, name: key })) }]} mailboxes={[]} />;
+    const form = (keys: string[]) => <SequenceForm workspaceId="w1" tables={[{ id: "t1", name: "Founders", rowCount: 60, columns: keys.map((key) => ({ key, name: key })) }]} mailboxes={[]} />;
     await show(form(["first_name"]));
     await click(button("Find their emails"));
     expect(text()).toContain("Look up emails for 25 leads?");
