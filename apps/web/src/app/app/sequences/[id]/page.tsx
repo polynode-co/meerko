@@ -191,13 +191,13 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
       />
 
       {stoppedAll && paused.length > 0 && (
-        <MailboxAlert status="mailbox paused" title={pool.mailboxes.length === 1 ? "Stopped: Meerko paused the mailbox" : "Stopped: the mailboxes it needs can't send"} action="Go to Connections">
-          {holdReason ? `${holdReason}. ` : ""}Nothing goes out until you resume {paused.length === 1 ? paused[0]!.email : "them"} in Connections.
+        <MailboxAlert status="mailbox paused" title={pool.mailboxes.length === 1 ? "Stopped: Meerko paused the mailbox" : "Stopped: the mailboxes it needs can't send"} action="Go to Settings">
+          {holdReason ? `${holdReason}. ` : ""}Nothing goes out until you resume {paused.length === 1 ? paused[0]!.email : "them"} in Settings.
         </MailboxAlert>
       )}
       {stoppedAll && paused.length === 0 && (
-        <MailboxAlert title={pool.mailboxes.length === 1 ? "Stopped: the mailbox lost access" : "Stopped: every mailbox lost access"} action="Go to Connections">
-          Reconnect in Connections and sending picks up where it left off.
+        <MailboxAlert title={pool.mailboxes.length === 1 ? "Stopped: the mailbox lost access" : "Stopped: every mailbox lost access"} action="Go to Settings">
+          Reconnect in Settings and sending picks up where it left off.
         </MailboxAlert>
       )}
       {saved !== undefined && seq.status !== "active" && <Notice tone="success" title="Emails saved.">{savedText(Number(saved), seq.status === "paused")}</Notice>}
@@ -265,7 +265,7 @@ export default drawnFor(async function SequencePage({ params, searchParams }: { 
             </CardHead>
             {people.length === 0 ? (
               <p className="px-[18px] py-6 text-[14px] leading-[1.5] text-kit-muted">
-                Nobody yet. Add everyone from {table.name} who has an email, or ask your agent to “enroll the verified leads from {table.name}”. Nothing sends until
+                Nobody yet. Add everyone from {table.name} who has an email, or ask your AI to “enroll the verified leads from {table.name}”. Nothing sends until
                 you start.
               </p>
             ) : (

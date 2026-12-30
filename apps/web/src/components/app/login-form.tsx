@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useState, type FormEvent } 
 import { login } from "@/app/app/actions";
 import { requestEmailLink, type EmailLinkState } from "@/app/login/actions";
 import { orLost } from "@/components/app/act";
+import { ActionNotice } from "@/components/app/action-notice";
 import { AuthSplit } from "@/components/app/auth-shell";
 import { SiteChip } from "@/components/app/site-badge";
 import { BrandLogo } from "@/components/ui/brand";
@@ -138,6 +139,7 @@ export function LoginForm({
         </>
       }
     >
+      <ActionNotice />
       {site && <SiteChip host={site} name={siteName(site)} />}
       <StepHeading
         label="Sign in"

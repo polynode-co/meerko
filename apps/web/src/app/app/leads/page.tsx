@@ -51,7 +51,7 @@ export default drawnFor(async function LeadsPage() {
               </div>
             }
           >
-            Find leads, import a CSV, add them one by one, or ask your agent (“find 50 fintech CTOs in Spain”).
+            Find leads, import a CSV, add them one by one, or ask your AI (“find 50 fintech CTOs in Spain”).
           </EmptyState>
         </Card>
       ) : (

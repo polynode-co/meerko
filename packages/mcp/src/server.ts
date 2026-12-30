@@ -171,7 +171,7 @@ export function createServer(client: () => MeerkoClient, opts: { only?: { tools:
       description: `The workspace (brand) this connection acts on, with what is set for it. Every other tool works in that workspace.
 - workspaces: the user's workspaces, one per brand, the current one marked \`current\` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.
 - credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working. On Meerko Cloud it also has the plan (free or pro) and buy_url, the page where the user buys more credits: hand it over when they run low or out.
-- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.
+- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Settings.
 - icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.
 - onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.
 - next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.
@@ -387,7 +387,7 @@ Scoring: industry 30, job title 25, company size 20, country 15, keywords 10, co
       inputSchema: {
         summary: z.string().max(500).optional().describe("One line, e.g. 'Owner-run consumer brands that sell on Instagram'"),
         industries: z.array(z.string()).max(50).optional().describe("LinkedIn industry names"),
-        countries: z.array(z.string()).max(50).optional().describe("Alpha-2 codes, e.g. ES, US"),
+        countries: z.array(z.string()).max(50).optional().describe("By name or alpha-2 code, e.g. Spain or ES; saved as codes"),
         headcount: z.object({ min: z.number().int().min(0).optional(), max: z.number().int().min(0).optional() }).optional(),
         titles: z.array(z.string()).max(50).optional().describe("Buyer job titles, in every language they sell in"),
         keywords: z.array(z.string()).max(50).optional(),
@@ -679,7 +679,7 @@ The body goes as written: Gmail doesn't add the user's signature to emails sent 
     "sync_crm",
     {
       description:
-        "Push leads (rows) to the workspace's CRM (HubSpot or Attio) as contacts, matched by email so nothing is duplicated; HubSpot also gets the stage as Lead status. Leads Meerko has contacted sync on their own when auto-sync is on, so this is for leads the user wants there now. Without row_ids it pushes every row not yet pushed or changed since, 100 per call; `remaining` says how many are left, and `synced` 0 means the call pushed nothing. Rows without an email are skipped. The user connects the CRM in the dashboard's Connections, where its token stays: it doesn't go through chat.",
+        "Push leads (rows) to the workspace's CRM (HubSpot or Attio) as contacts, matched by email so nothing is duplicated; HubSpot also gets the stage as Lead status. Leads Meerko has contacted sync on their own when auto-sync is on, so this is for leads the user wants there now. Without row_ids it pushes every row not yet pushed or changed since, 100 per call; `remaining` says how many are left, and `synced` 0 means the call pushed nothing. Rows without an email are skipped. The user connects the CRM in the dashboard's Settings, where its token stays: it doesn't go through chat.",
       inputSchema: { table_id: z.string(), row_ids: z.array(z.string()).min(1).max(100).optional() },
     },
     ({ table_id, row_ids }) => run(() => client().syncCrm(table_id, row_ids)),

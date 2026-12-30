@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Welcome — Meerko", robots: { index
 
 /**
  * The full-page onboarding, right after a web sign-up (the auth callback and the email-link action send new people
- * here, unless they're on their way back to an AI client's consent page: see lib/onboarding-routing.ts). Anyone can
+ * here, unless they're on their way back to their AI's consent page: see lib/onboarding-routing.ts). Anyone can
  * come back to it from the Overview's Get started card; `?step=` opens a page directly, which is how Google's and
  * Microsoft's sign-in bring the browser back to the mailbox page.
  */

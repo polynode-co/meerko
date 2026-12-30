@@ -32,7 +32,7 @@ export const plan = {
   paidFeatures: ["Unlimited mailboxes", "Phone numbers", "Your own data provider keys, 0 credits", "Email support"],
   free: `Not ready to pay? Your ${FREE_CREDITS} credits never expire, and you can keep sending from 1\u00a0mailbox for free.`,
   // Sign in (or up), then upgrade from settings, where Checkout starts (monthly or yearly).
-  proHref: `${site.signupUrl}?next=${encodeURIComponent("/app/workspace#billing")}`,
+  proHref: `${site.signupUrl}?next=${encodeURIComponent("/app/settings#billing")}`,
 };
 
 /** The tools one plan replaces, by job: slugs of their pages under /alternatives (lib/content.ts). */

@@ -157,7 +157,7 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Add the CRM token in the dashboard&apos;s Connections, or with{" "}
+          Add the CRM token in the dashboard&apos;s Settings, or with{" "}
           <code className={code}>pnpm meerko crm connect hubspot</code> (or <code className={code}>attio</code>
           ), never in a chat. Meerko stores it encrypted, so it doesn&apos;t pass through Claude.
         </p>
@@ -175,7 +175,7 @@ export default function Page() {
         </li>
         <li>
           Connect your mailbox (<a href="/docs/mailboxes" className={link}>Mailboxes</a>) and, if you use one, HubSpot or Attio in
-          Connections → CRM.
+          Settings → CRM.
         </li>
         <li>Ask Claude for a list, a sequence and, later, the pipeline.</li>
       </ol>

@@ -4,7 +4,7 @@ import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { AskAgent, Bullets, C, Callout, Cards, Facts, Fields, H2, L, Tool } from "@/components/site/prose";
 import { cardLink, label } from "@/components/site/type";
 
-export const metadata = docsMetadata("sequences", "Cold email sequences from Gmail or Outlook, run by your agent | Meerko docs");
+export const metadata = docsMetadata("sequences", "Cold email sequences from Gmail or Outlook, run by your AI | Meerko docs");
 
 /** Each step: its name, the MCP tool, and the action or view it takes. */
 const lifecycle: [string, string, string?][] = [
@@ -42,13 +42,13 @@ export default function Page() {
         ["when", "When emails go out"],
         ["skipped", "Who gets skipped"],
         ["stops", "When it stops for a lead"],
-        ["ask", "Ask your agent"],
+        ["ask", "Ask your AI"],
       ]}
       tools={["manage_sequence", "list_sequences", "enroll_rows", "start_sequence", "approve_emails", "delete_data"]}
     >
       <Callout icon={ShieldCheck}>
         <p>
-          Nothing is sent until the sequence is started. Your agent shows you a preview and the enrollment counts first, and starts only
+          Nothing is sent until the sequence is started. Your AI shows you a preview and the enrollment counts first, and starts only
           after you approve. You can also write one yourself in the dashboard: <L href="/app/sequences/new">Sequences → New sequence</L>,
           then add the people and start it from the sequence&apos;s page.
         </p>
@@ -56,7 +56,7 @@ export default function Page() {
 
       <H2 id="lifecycle">Lifecycle</H2>
       <p>
-        Every sequence moves through the same five steps. Each one is a single MCP call, so you can drive it by asking your agent or call
+        Every sequence moves through the same five steps. Each one is a single MCP call, so you can drive it by asking your AI or call
         the tools yourself.
       </p>
       <ol className="grid gap-2.5 sm:grid-cols-5 sm:gap-2">
@@ -174,7 +174,7 @@ export default function Page() {
       />
       <p>Out-of-office replies are recorded but don&apos;t stop the sequence.</p>
 
-      <H2 id="ask">Ask your agent</H2>
+      <H2 id="ask">Ask your AI</H2>
       <AskAgent>
         Write a 3-step sequence for the Fintech CTOs table from all my healthy mailboxes, show me the preview for the first lead, then enroll everyone with a verified email.
       </AskAgent>

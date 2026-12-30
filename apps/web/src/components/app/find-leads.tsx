@@ -9,16 +9,9 @@ import { capsLabel, Card, CardHead } from "@/components/ui/card";
 import { Field, Select, TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
 import { Notice, Outcome } from "@/components/ui/notice";
+import { countryName } from "@/lib/country-name";
 
 const { findLeads } = actions;
-
-const regionName = (code: string) => {
-  try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-};
 
 /**
  * How the last count read each location: "Spain → ES" for countries, and a warning for a value that isn't one, which
@@ -34,7 +27,7 @@ function LocationReadout({ locations }: { locations: LocationCheck[] }) {
         <span className="flex flex-wrap gap-1.5">
           {countries.map((l) => (
             <span key={l.value} className="rounded-[4px] bg-kit-soft px-1.5 py-0.5 font-label text-[12px] text-kit-text">
-              {l.value.trim().toUpperCase() === l.country ? `${l.country} · ${regionName(l.country!)}` : `${l.value} → ${l.country}`}
+              {l.value.trim().toUpperCase() === l.country ? `${l.country} · ${countryName(l.country!)}` : `${l.value} → ${l.country}`}
             </span>
           ))}
         </span>
@@ -43,7 +36,7 @@ function LocationReadout({ locations }: { locations: LocationCheck[] }) {
         <span key={l.value} role="status" className={`text-[13px] leading-[1.4] ${l.suggestion ? "text-kit-danger" : "text-kit-muted"}`}>
           {l.suggestion ? (
             <>
-              &ldquo;{l.value}&rdquo; isn&apos;t a country we know. Did you mean {regionName(l.suggestion)} ({l.suggestion})?
+              &ldquo;{l.value}&rdquo; isn&apos;t a country we know. Did you mean {countryName(l.suggestion)} ({l.suggestion})?
             </>
           ) : (
             <>&ldquo;{l.value}&rdquo; isn&apos;t a country, so it&apos;s matched as text, like a city or region.</>
@@ -186,7 +179,7 @@ export function FindLeads({ tables, credits, children }: { tables: { id: string;
             {credits !== null && affordable < limit && (
               <Notice
                 action={
-                  <a href="/app/workspace#billing" className={linkClass}>
+                  <a href="/app/settings#billing" className={linkClass}>
                     Buy more credits <ArrowRight aria-hidden />
                   </a>
                 }

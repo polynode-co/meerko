@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Inbox, LayoutDashboard, Menu, Plug, Plus, Send, Settings, Table2, type LucideIcon } from "lucide-react";
+import { Bot, Inbox, LayoutDashboard, Menu, Plus, Send, Settings, Table2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import { Drawer } from "@/components/ui/dialog";
 import { Glow } from "@/components/ui/glow";
 import { Dot } from "@/components/ui/marks";
 import { Tooltip } from "@/components/ui/tooltip";
-import type { ConnectAgent } from "@/lib/connect-agents";
+import type { ConnectAgent, ConnectedAi } from "@/lib/connect-agents";
 import { sidebarCookie, type SidebarSize } from "@/lib/sidebar-state";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; inbox?: boolean };
@@ -36,10 +36,7 @@ const nav: { section?: string; items: NavItem[] }[] = [
   },
   {
     section: "Workspace",
-    items: [
-      { href: "/app/settings", label: "Connections", icon: Plug },
-      { href: "/app/workspace", label: "Settings", icon: Settings },
-    ],
+    items: [{ href: "/app/settings", label: "Settings", icon: Settings }],
   },
 ];
 
@@ -50,8 +47,10 @@ export interface SidebarProps {
   userEmail: string | null;
   mailboxNeedsReconnect: boolean;
   inboxCount: number;
-  /** The rows of "Connect your agent" (lib/connect-agents.ts). */
+  /** The rows of "Connect your AI" (lib/connect-agents.ts). */
   agents: ConnectAgent[];
+  /** The AIs already connected, the one used last first. */
+  connected: ConnectedAi[];
   /** The balance is only for the phone's top bar. */
   credits: { enabled: boolean; balance: number | null };
 }
@@ -79,6 +78,7 @@ export function SidebarContent({
   mailboxNeedsReconnect,
   inboxCount,
   agents,
+  connected,
   credits,
   at,
   collapsed = false,
@@ -99,7 +99,7 @@ export function SidebarContent({
         onNavigate={onNavigate}
       />
 
-      <ConnectMenu agents={agents} collapsed={collapsed} />
+      <ConnectMenu agents={agents} connected={connected} collapsed={collapsed} onNavigate={onNavigate} />
 
       <nav
         aria-label="App"
@@ -198,7 +198,7 @@ function PhoneBar({ workspace, inboxCount, credits, onMenu }: SidebarProps & { o
         <span className="truncate text-[15px] font-semibold text-kit-text">{workspace}</span>
       </Link>
       {credits.enabled && (
-        <Link href="/app/workspace#billing" className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-kit-line bg-white px-2.5 text-[12px] text-kit-muted ${focusRing}`}>
+        <Link href="/app/settings#billing" className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-kit-line bg-white px-2.5 text-[12px] text-kit-muted ${focusRing}`}>
           <span className="font-label font-medium text-kit-text">{(credits.balance ?? 0).toLocaleString("en")}</span> credits
         </Link>
       )}

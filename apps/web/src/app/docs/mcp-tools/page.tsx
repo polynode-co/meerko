@@ -54,8 +54,8 @@ export default function Page() {
       slug="mcp-tools"
       lead={
         <p>
-          Everything your agent can call once the Meerko MCP server is connected: {mcp.tools.length} tools and {mcp.prompts.length}{" "}
-          commands. This page is generated from the server&apos;s own definitions, so it matches what your agent sees.
+          Everything your AI can call once the Meerko MCP server is connected: {mcp.tools.length} tools and {mcp.prompts.length}{" "}
+          commands. This page is generated from the server&apos;s own definitions, so it matches what your AI sees.
         </p>
       }
       toc={[...toolGroups.map((g) => [g.id, g.label] as [string, string]), ["commands", "Commands"]]}
@@ -70,7 +70,7 @@ export default function Page() {
             </span>
           ))}{" "}
           send real email, or can lead to one: a reply draft goes out at once in a workspace set to send automatically, and leads
-          enrolled in a running sequence get its emails. The ones that always send tell your agent to call them only after you&apos;ve
+          enrolled in a running sequence get its emails. The ones that always send tell your AI to call them only after you&apos;ve
           seen the preview or the draft and said yes.
         </p>
         <p>

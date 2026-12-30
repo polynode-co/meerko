@@ -29,10 +29,10 @@ export const STEP_COPY: Record<NextStep, StepCopy> = {
     preheader: "One connection, then you ask for leads in plain words.",
     headline: "Connect Meerko to your AI",
     blocks: [
-      p("Meerko works through the AI you already use: Claude, ChatGPT, Cursor or any MCP client. Connect it once and you can ask for leads, emails and sequences in plain words."),
+      p("Meerko works through the AI you already use: Claude, ChatGPT, Cursor or another AI. Connect it once and you can ask for leads, emails and sequences in plain words."),
       button("Connect your AI", `${APP_URL}/welcome`),
     ],
-    welcome: "First, connect Meerko to the AI you use: Claude, ChatGPT, Cursor or any MCP client.",
+    welcome: "First, connect Meerko to the AI you use: Claude, ChatGPT, Cursor or another AI.",
   },
   find_leads: {
     hero: { name: "find-leads", alt: "A list of leads that fit your customer profile" },

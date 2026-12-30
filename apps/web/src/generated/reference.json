@@ -4,7 +4,7 @@
       {
         "name": "get_workspace",
         "title": "Show the workspace and its settings",
-        "description": "The workspace (brand) this connection acts on, with what is set for it. Every other tool works in that workspace.\n- workspaces: the user's workspaces, one per brand, the current one marked `current` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.\n- credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working. On Meerko Cloud it also has the plan (free or pro) and buy_url, the page where the user buys more credits: hand it over when they run low or out.\n- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Connections.\n- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.\n- onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.\n- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.\n- connect_mailbox: until a mailbox is connected, a note on how to connect one, with the Gmail and Outlook sign-in links this server offers for the user to open and approve (lead searches, email finding and imports carry it too).",
+        "description": "The workspace (brand) this connection acts on, with what is set for it. Every other tool works in that workspace.\n- workspaces: the user's workspaces, one per brand, the current one marked `current` (an API key sees only its own). They share one plan and credit balance; tables, mailboxes, sequences and replies are per workspace.\n- credits: the balance, null when self-hosted with the user's own provider keys or when credits are off. Searches and email finding stop when it runs out; sending and replies keep working. On Meerko Cloud it also has the plan (free or pro) and buy_url, the page where the user buys more credits: hand it over when they run low or out.\n- sending_mode: whether the user approves each email before it goes ('approve', the default) or Meerko sends on its own ('auto'), for sequence emails and for reply drafts. The user changes it in the dashboard's Settings.\n- icp: the ideal customer profile, who this brand sells to; null until set. Meerko scores every lead against it, and each row carries its score.\n- onboarding: the five steps to a first sequence (connect an AI, find leads, find their emails, connect a mailbox, start a sequence), each ticked from the workspace's data.\n- next_step: until the first sequence starts, the step to help the user with now and the tools that do it (this and a few other results carry it). credits_note: present when credits run low.\n- connect_mailbox: until a mailbox is connected, a note on how to connect one, with the Gmail and Outlook sign-in links this server offers for the user to open and approve (lead searches, email finding and imports carry it too).",
         "annotations": {
           "title": "Show the workspace and its settings",
           "readOnlyHint": true,
@@ -488,7 +488,7 @@
               }
             },
             "countries": {
-              "description": "Alpha-2 codes, e.g. ES, US",
+              "description": "By name or alpha-2 code, e.g. Spain or ES; saved as codes",
               "maxItems": 50,
               "type": "array",
               "items": {
@@ -1136,7 +1136,7 @@
       {
         "name": "sync_crm",
         "title": "Push leads to the CRM",
-        "description": "Push leads (rows) to the workspace's CRM (HubSpot or Attio) as contacts, matched by email so nothing is duplicated; HubSpot also gets the stage as Lead status. Leads Meerko has contacted sync on their own when auto-sync is on, so this is for leads the user wants there now. Without row_ids it pushes every row not yet pushed or changed since, 100 per call; `remaining` says how many are left, and `synced` 0 means the call pushed nothing. Rows without an email are skipped. The user connects the CRM in the dashboard's Connections, where its token stays: it doesn't go through chat.",
+        "description": "Push leads (rows) to the workspace's CRM (HubSpot or Attio) as contacts, matched by email so nothing is duplicated; HubSpot also gets the stage as Lead status. Leads Meerko has contacted sync on their own when auto-sync is on, so this is for leads the user wants there now. Without row_ids it pushes every row not yet pushed or changed since, 100 per call; `remaining` says how many are left, and `synced` 0 means the call pushed nothing. Rows without an email are skipped. The user connects the CRM in the dashboard's Settings, where its token stays: it doesn't go through chat.",
         "annotations": {
           "title": "Push leads to the CRM",
           "readOnlyHint": false,
@@ -1442,7 +1442,7 @@
           },
           {
             "flags": "-p, --prompt <prompt>",
-            "description": "make it an AI column: an instruction your agent answers per row ({{column_key}} inserts values)",
+            "description": "make it an AI column: an instruction your AI answers per row ({{column_key}} inserts values)",
             "required": false
           }
         ]
@@ -2028,7 +2028,7 @@
       {
         "usage": "meerko icp set <json>",
         "group": "icp",
-        "description": "replace it, e.g. '{\"industries\":[\"Software Development\"],\"countries\":[\"ES\"],\"headcount\":{\"min\":10,\"max\":200},\"titles\":[\"CTO\"]}'",
+        "description": "replace it, e.g. '{\"industries\":[\"Software Development\"],\"countries\":[\"Spain\"],\"headcount\":{\"min\":10,\"max\":200},\"titles\":[\"CTO\"]}'",
         "options": []
       },
       {

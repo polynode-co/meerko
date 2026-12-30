@@ -6,6 +6,7 @@ import { MAIL_PROVIDERS, type MailProviderId } from "@meerko/sdk/constants";
 import { actions } from "@/components/app/act";
 import { Button, focusRing } from "@/components/ui/button";
 import { IconTile } from "@/components/ui/card";
+import { Details } from "@/components/ui/details";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { hintClass, Select, TextInput } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -75,8 +76,9 @@ const providerSteps: Record<Exclude<MailProviderId, "gmail" | "outlook">, React.
     <>Paste it below</>,
   ],
   other: [
-    <>Use your provider&apos;s IMAP and SMTP servers. TLS only: IMAP on 993, SMTP on 465 or 587</>,
-    <>Make sure IMAP is on, and use an app password if your provider offers them</>,
+    <>Find your email provider&apos;s settings for mail apps: search its help for &quot;mail app settings&quot;</>,
+    <>Copy the names of its incoming and outgoing servers below</>,
+    <>If your provider offers app passwords, create one and use it here instead of your own</>,
   ],
 };
 
@@ -216,9 +218,9 @@ export function ConnectForm({
                 />
                 {provider === "other" && (
                   <>
-                    <TextInput label="IMAP server (port 993)" {...bind("imap_host")} required placeholder="imap.example.com" />
+                    <TextInput label="Incoming server (IMAP)" {...bind("imap_host")} required placeholder="imap.example.com" />
                     <div className="flex gap-2">
-                      <TextInput label="SMTP server" {...bind("smtp_host")} required placeholder="smtp.example.com" wrapClassName="flex-1" />
+                      <TextInput label="Outgoing server (SMTP)" {...bind("smtp_host")} required placeholder="smtp.example.com" wrapClassName="flex-1" />
                       <Select label="Port" {...bind("smtp_port")} wrapClassName="!w-[92px] shrink-0">
                         <option value="465">465</option>
                         <option value="587">587</option>
@@ -235,6 +237,12 @@ export function ConnectForm({
                   </button>
                 )}
               </div>
+
+              {provider === "other" && (
+                <Details>
+                  <p>IMAP has to be turned on at your provider. Meerko only uses encrypted connections (TLS): IMAP on port 993, SMTP on port 465 or 587.</p>
+                </Details>
+              )}
 
               {result && !result.ok && <Notice tone="error">{result.error}</Notice>}
 

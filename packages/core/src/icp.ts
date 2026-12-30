@@ -3,7 +3,7 @@
 // a self-hosted install. The agent can then nudge a row's score with a reason (setIcpReview), which is the judgement
 // rules can't make ("a denim factory, not a fashion brand").
 import { and, eq, tableRows, workspaces, type Db } from "@meerko/db";
-import { countryNames } from "./countries.ts";
+import { countryCode, countryNames } from "./countries.ts";
 import { getTable } from "./tables.ts";
 
 /** Validated in apps/api/src/v1/schemas.ts (icpInput). */
@@ -139,9 +139,9 @@ export async function getIcp(db: Db, workspaceId: string): Promise<Icp | null> {
   return (ws?.icp as Icp | null) ?? null;
 }
 
-/** Replaces the workspace's ICP. Country codes are stored upper-case; empty lists are dropped. */
+/** Replaces the workspace's ICP. Countries, by name or code, are stored as their codes, each once; empty lists are dropped. */
 export async function setIcp(db: Db, workspaceId: string, icp: Icp): Promise<Icp> {
-  const clean: Icp = { ...icp, countries: icp.countries?.map((c) => c.toUpperCase()) };
+  const clean: Icp = { ...icp, countries: icp.countries && [...new Set(icp.countries.map((c) => countryCode(c) ?? c.toUpperCase()))] };
   for (const k of Object.keys(clean) as (keyof Icp)[]) {
     const v = clean[k];
     if (v === undefined || v === "" || (Array.isArray(v) && v.length === 0)) delete clean[k];

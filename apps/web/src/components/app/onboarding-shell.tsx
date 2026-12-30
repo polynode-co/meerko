@@ -22,7 +22,7 @@ function Label({ label, short }: Action) {
 }
 
 /**
- * The onboarding's frame: the progress bar (one entry of `progress` per page, true once it's done or open), "Skip for
+ * The onboarding's frame: the progress bar (one entry of `progress` per numbered step, true once it's done or open), "Skip for
  * now", the page, and the footer with Back, a way to skip this page, and its next step.
  */
 export function OnboardingShell({
@@ -78,9 +78,11 @@ export function OnboardingShell({
             <Label {...secondary} />
           </Button>
         )}
-        <span className="hidden font-label text-[12px] text-kit-muted sm:inline" aria-hidden>
-          press Enter ↵
-        </span>
+        {!primary.disabled && (
+          <span className="hidden font-label text-[12px] text-kit-muted sm:inline" aria-hidden>
+            press Enter ↵
+          </span>
+        )}
         <Button variant="accent" marked onClick={primary.run} disabled={primary.disabled} trailing={primary.icon === "check" ? <Check aria-hidden /> : <ArrowRight aria-hidden />}>
           <Label {...primary} />
         </Button>

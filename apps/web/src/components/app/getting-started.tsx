@@ -9,6 +9,7 @@ import { captureListingClick } from "@/components/analytics/listing-link";
 import { buttonClass, ButtonLink, focusRing } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy";
+import { Details } from "@/components/ui/details";
 import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
 import { STEP_HREF, STEP_PROMPT, STEP_SUB, STEP_TITLE } from "@/lib/onboarding";
 
@@ -164,7 +165,7 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
       }}
     />
   );
-  const ownServer = "Steps to add the MCP address below as a custom connector";
+  const ownServer = "Opens the steps to add Meerko by its address, under Details";
   const command = `claude mcp add --transport http --scope user meerko ${mcpUrl}`;
   const rows: { name: string; how: string; action: ReactNode }[] = [
     {
@@ -179,7 +180,7 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
     },
     {
       name: "Claude Code",
-      how: "Run this in a terminal, then /mcp to sign in",
+      how: "Paste the command in a terminal, then type /mcp in Claude Code to sign in",
       action: (
         <span onClickCapture={() => track("claude_code_command")}>
           <CopyButton text={command} label="Copy command" className={buttonClass("outline", "sm")} />
@@ -188,7 +189,7 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
     },
     {
       name: "Codex, Cursor and others",
-      how: "Any MCP client: add this address, then sign in",
+      how: "Follow the guide for yours, then sign in",
       action: <External href="/docs/codex-cursor" label="Setup guide" onClick={() => track("guide_codex_cursor")} />,
     },
   ];
@@ -205,7 +206,8 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
           </div>
         ))}
       </div>
-      <span className="flex min-w-0 flex-col gap-1.5">
+      <Details>
+        <p>For an AI that asks for an address. It signs in through your browser, with no key to copy.</p>
         <span className={capsLabel}>MCP address</span>
         <span className="flex items-center justify-between gap-3 rounded-kit border border-kit-line bg-white px-3.5 py-2.5">
           <code tabIndex={0} className="min-w-0 overflow-x-auto font-label text-[13px] whitespace-nowrap text-kit-text [scrollbar-width:thin]">
@@ -215,7 +217,7 @@ function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
             <CopyButton text={mcpUrl} />
           </span>
         </span>
-      </span>
+      </Details>
     </>
   );
 }

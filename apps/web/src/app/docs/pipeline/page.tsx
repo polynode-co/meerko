@@ -8,9 +8,9 @@ const stages: [stage: string, how: string, auto: boolean][] = [
   ["new", "Every lead starts here.", true],
   ["contacted", "When the first sequence email to them is sent.", true],
   ["replied", "When they reply.", true],
-  ["meeting", "You or your agent, when a call is booked.", false],
-  ["won", "You or your agent.", false],
-  ["lost", "You or your agent.", false],
+  ["meeting", "You or your AI, when a call is booked.", false],
+  ["won", "You or your AI.", false],
+  ["lost", "You or your AI.", false],
 ];
 
 export default function Page() {

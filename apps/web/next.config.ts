@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/gtm-engineer", destination: "/guides/gtm-engineer", permanent: true },
+      // Settings is one page. The query (Stripe's return) goes along, and the browser keeps the `#`. Emails already sent link it.
+      { source: "/app/workspace", destination: "/app/settings", permanent: false },
       { source: "/clay-alternative", destination: "/alternatives/clay", permanent: true },
     ];
   },

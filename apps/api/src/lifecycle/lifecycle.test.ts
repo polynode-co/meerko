@@ -89,13 +89,13 @@ it("sends the account-state notices as transactional, the rest as marketing (#38
   expect(transactional).toEqual(["mailbox-disconnected", "credits-low", "payment-failed"]);
 });
 
-it("points at the pages the app has today: billing in Settings, sending in Connections", () => {
+it("points at the pages the app has today: billing and sending in Settings", () => {
   const get = (key: string) => LIFECYCLE_EMAILS.find((e) => e.key === key)!;
   for (const key of ["credits-low", "payment-failed"]) {
     expect(get(key).html).toContain('<a href="https://meerko.ai/app/workspace#billing" class="button"');
     expect(get(key).text).toContain("https://meerko.ai/app/workspace#billing");
   }
-  for (const body of [get("approval-waiting").html, get("approval-waiting").text]) expect(body).toContain("change it in Connections, under Sending.");
+  for (const body of [get("approval-waiting").html, get("approval-waiting").text]) expect(body).toContain("change it in Settings, under Sending.");
 });
 
 // Emails already delivered, and the copies PostHog holds until the next sync, load the first design's banners by name.

@@ -42,7 +42,7 @@ const page = (path: string) => `app/app/${path}`;
 /** The full-page onboarding after sign-up, outside the dashboard's layout. */
 const onboarding = (name: string) => `app/onboarding/actions.ts#${name}`;
 const API = { supported: true } as const;
-const SETTINGS = { deliberately_absent: "Managed by a person in the dashboard's Connections" };
+const SETTINGS = { deliberately_absent: "Managed by a person in the dashboard's Settings" };
 const KEY = {
   deliberately_absent: "An API key belongs to one workspace, so make a key in each. OAuth tokens (MCP, `meerko login`) can do it",
 };
@@ -249,7 +249,7 @@ export const CAPABILITIES: Capability[] = [
     id: "icp",
     summary: "Set who you sell to (ICP); every lead is scored 0-100 against it",
     routes: ["getIcp", "setIcp", "clearIcp"],
-    web: yes(action("saveIcp"), action("clearIcp"), page("workspace/page.tsx"), onboarding("saveSellsTo")),
+    web: yes(action("saveIcp"), action("clearIcp"), page("settings/page.tsx"), onboarding("saveSellsTo")),
     mcp: yes("get_workspace", "set_icp"),
     cli: yes("icp show", "icp set", "icp clear"),
     api: API,
@@ -335,7 +335,7 @@ export const CAPABILITIES: Capability[] = [
     id: "update-mailbox",
     summary: "Change a mailbox's daily limit, name or ramp-up",
     routes: ["updateMailbox"],
-    web: { missing: "Connections → Mailboxes can't change a limit, name or ramp" },
+    web: { missing: "Settings → Mailboxes can't change a limit, name or ramp" },
     mcp: yes("manage_mailbox"),
     cli: yes("mailboxes set"),
     api: API,
@@ -521,7 +521,7 @@ export const CAPABILITIES: Capability[] = [
     id: "credits",
     summary: "Credit balance and where to top up",
     routes: ["getCredits"],
-    web: yes(page("layout.tsx"), page("workspace/page.tsx")),
+    web: yes(page("layout.tsx"), page("settings/page.tsx")),
     mcp: yes("get_workspace"),
     cli: yes("credits"),
     api: API,
@@ -530,7 +530,7 @@ export const CAPABILITIES: Capability[] = [
     id: "list-provider-keys",
     summary: "See your own Icypeas/Firecrawl/Generect keys (last 4)",
     routes: ["listProviderKeys"],
-    web: yes(page("workspace/page.tsx")),
+    web: yes(page("settings/page.tsx")),
     mcp: { deliberately_absent: "Provider keys are a person's setup, not an agent's" },
     cli: yes("keys ls"),
     api: API,
@@ -550,7 +550,7 @@ export const CAPABILITIES: Capability[] = [
     id: "list-api-keys",
     summary: "See API keys",
     routes: ["listApiKeys"],
-    web: yes(page("workspace/page.tsx")),
+    web: yes(page("settings/page.tsx")),
     mcp: SETTINGS,
     cli: SETTINGS,
     api: API,
@@ -748,7 +748,7 @@ export const CAPABILITIES: Capability[] = [
     id: "billing",
     summary: "See the plan and subscription",
     routes: ["getBilling"],
-    web: yes(page("workspace/page.tsx")),
+    web: yes(page("settings/page.tsx")),
     mcp: { deliberately_absent: "get_workspace shows the plan and the link to buy credits; the subscription itself is managed in the dashboard" },
     cli: { deliberately_absent: "`meerko credits` shows the plan and the top-up link" },
     api: API,

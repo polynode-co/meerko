@@ -15,7 +15,7 @@ describe("the plan card", () => {
 
   it("starts free from the button and keeps a way straight to Pro", () => {
     expect(plan.href).toBe("/login");
-    expect(plan.proHref).toBe("/login?next=%2Fapp%2Fworkspace%23billing");
+    expect(plan.proHref).toBe("/login?next=%2Fapp%2Fsettings%23billing");
   });
 });
 

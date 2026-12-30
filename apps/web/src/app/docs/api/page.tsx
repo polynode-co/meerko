@@ -31,7 +31,7 @@ function OperationEntry({ op }: { op: ApiOperation }) {
       {op.description && <p>{op.description}</p>}
       {op.repliesScope && (
         <p>
-          Also callable with a <C>replies</C> key, the kind an agent woken by an <L href="/docs/wake-your-agent">Autopilot</L> replies routine gets.
+          Also callable with a <C>replies</C> key, the kind an AI started by an <L href="/docs/wake-your-agent">Autopilot</L> replies routine gets.
         </p>
       )}
       {op.params.length > 0 && <Params title="Parameters" items={op.params} />}
@@ -52,7 +52,7 @@ export default function Page() {
       lead={
         <p>
           Everything the dashboard, the CLI and the MCP server do, over HTTP: {apiOperations.length} endpoints. They are all clients of this
-          same API, so anything your agent can do, a script can too. This page is generated from the API&apos;s own route definitions.
+          same API, so anything your AI can do, a script can too. This page is generated from the API&apos;s own route definitions.
         </p>
       }
       toc={[["auth", "Authentication"], ...apiGroups.map((g) => [g.id, g.label] as [string, string]), ["objects", "Objects"]]}

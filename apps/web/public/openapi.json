@@ -93,7 +93,7 @@
           "workspace"
         ],
         "summary": "Getting started: the five steps to a first sequence, which are done, and which is next",
-        "description": "Connect an AI client, find leads, find their emails, connect a mailbox, start a sequence. Each step is read from the workspace's data.",
+        "description": "Connect your AI, find leads, find their emails, connect a mailbox, start a sequence. Each step is read from the workspace's data.",
         "responses": {
           "200": {
             "description": "Getting started: the five steps to a first sequence, which are done, and which is next",
@@ -241,7 +241,7 @@
                           ]
                         },
                         "prompt": {
-                          "description": "Makes it an AI column: an instruction filled in for each row by your agent",
+                          "description": "Makes it an AI column: an instruction filled in for each row by your AI",
                           "type": "string",
                           "minLength": 1
                         }
@@ -504,7 +504,7 @@
                     ]
                   },
                   "prompt": {
-                    "description": "Makes it an AI column: an instruction filled in for each row by your agent",
+                    "description": "Makes it an AI column: an instruction filled in for each row by your AI",
                     "type": "string",
                     "minLength": 1
                   }
@@ -1430,7 +1430,80 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Icp"
+                "type": "object",
+                "properties": {
+                  "summary": {
+                    "description": "One line: who you sell to, e.g. 'Owner-run consumer brands that sell on Instagram'",
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "industries": {
+                    "description": "LinkedIn industry names, e.g. 'Software Development'",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "countries": {
+                    "description": "Countries by name in any main language, or by alpha-2 code: 'Spain', 'España' and 'ES' are the same. Saved as codes",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "headcount": {
+                    "description": "Company size range",
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    }
+                  },
+                  "titles": {
+                    "description": "Buyer job titles, in every language you sell in",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "keywords": {
+                    "description": "Words a good fit's description or title mentions",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "exclude": {
+                    "description": "Words that rule a lead out, e.g. 'agency', 'Intern'",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  }
+                }
               }
             }
           }
@@ -1510,7 +1583,7 @@
         "tags": [
           "leads"
         ],
-        "summary": "Adjust rows' ICP scores with a reason (the agent's judgement)",
+        "summary": "Adjust rows' ICP scores with a reason (your AI's judgement)",
         "description": "Moves each row's rules-based score by up to ±30.",
         "parameters": [
           {
@@ -1574,7 +1647,7 @@
         },
         "responses": {
           "200": {
-            "description": "Adjust rows' ICP scores with a reason (the agent's judgement)",
+            "description": "Adjust rows' ICP scores with a reason (your AI's judgement)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1674,7 +1747,7 @@
           "leads"
         ],
         "summary": "Read a website's text, to work out who it sells to (free)",
-        "description": "Meerko fetches the home page and returns its text; your agent decides the ideal customer from it. Public sites only, up to 120 an hour per workspace; a 429 says how many more it can read and when.",
+        "description": "Meerko fetches the home page and returns its text; your AI decides the ideal customer from it. Public sites only, up to 120 an hour per workspace; a 429 says how many more it can read and when.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6238,11 +6311,9 @@
           },
           "countries": {
             "description": "Alpha-2 country codes, e.g. ES, US",
-            "maxItems": 50,
             "type": "array",
             "items": {
-              "type": "string",
-              "pattern": "^[A-Za-z]{2}$"
+              "type": "string"
             }
           },
           "headcount": {

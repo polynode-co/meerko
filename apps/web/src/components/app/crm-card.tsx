@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, headLink } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { Toggle } from "@/components/ui/choice";
+import { Details } from "@/components/ui/details";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/tabs";
@@ -18,7 +19,7 @@ const { connectCrm, removeCrm, setCrmAutoSync } = actions;
 
 const NAMES = { hubspot: "HubSpot", attio: "Attio" } as const;
 
-/** Connections → CRM: pushes the leads Meerko contacts to HubSpot or Attio, matched by email. */
+/** Settings → CRM: pushes the leads Meerko contacts to HubSpot or Attio, matched by email. */
 export function CrmCard({ connection, canManage }: { connection: CrmConnection | null; canManage: boolean }) {
   const [saved, save, saving] = useActionState(connectCrm, null);
   const [provider, setProvider] = useState<"hubspot" | "attio">("hubspot");
@@ -48,8 +49,8 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
       />
       <p className={rowSub}>
         {provider === "hubspot"
-          ? "A HubSpot service key (Development → Keys → Service keys) with contacts read and write, plus crm.schemas.contacts.read. A private app token works too."
-          : "An Attio API key with read-write access to records and read access to objects."}
+          ? "Paste a key from HubSpot: create it in HubSpot under Development → Keys → Service keys."
+          : "Paste a key from Attio: create it in Attio's developer settings."}
       </p>
       <div className="flex gap-2">
         <TextInput name="token" type="password" required autoComplete="off" placeholder={tokenName} aria-label={tokenName} wrapClassName="flex-1" />
@@ -57,6 +58,13 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
           {saving ? "Checking…" : "Connect"}
         </Button>
       </div>
+      <Details>
+        <p>
+          {provider === "hubspot"
+            ? "Give the service key these scopes: contacts read and write, plus crm.schemas.contacts.read. A private app token works too."
+            : "Give the API key read-write access to records and read access to objects."}
+        </p>
+      </Details>
     </form>
   );
 
@@ -79,7 +87,7 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
                 </Chip>
               </span>
               <span className={rowSub}>
-                token …{connection.last4} · {connection.lastSyncedAt ? `synced ${formatWhen(connection.lastSyncedAt)}` : "nothing synced yet"}
+                key ending in {connection.last4} · {connection.lastSyncedAt ? `synced ${formatWhen(connection.lastSyncedAt)}` : "nothing synced yet"}
               </span>
               {connection.lastError && <span className="text-[13px] leading-[1.45] break-words text-kit-danger">{connection.lastError}</span>}
             </div>
@@ -90,7 +98,7 @@ export function CrmCard({ connection, canManage }: { connection: CrmConnection |
                 </Toggle>
                 <span className="flex flex-wrap gap-1">
                   <Button variant={connection.lastError ? "outline" : "ghost"} size="sm" disabled={pending} aria-expanded={replacing} onClick={() => setReplacing((r) => !r)}>
-                    Replace token
+                    Replace key
                   </Button>
                   <Button
                     variant="ghost"

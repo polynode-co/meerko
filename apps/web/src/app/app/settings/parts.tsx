@@ -1,32 +1,8 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { focusRing } from "@/components/ui/button";
 
 export { Outcome } from "@/components/ui/notice";
 
-// Pieces shared by the Connections and Settings pages and their cards.
-
-/** The page's sections as in-page links: a column beside them on desktop, a scrolling row above them on a phone. */
-export function SectionNav({ label, items }: { label: string; items: [id: string, name: string, icon: LucideIcon, count?: number][] }) {
-  return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0">
-      <ul className="flex gap-1 lg:sticky lg:top-6 lg:flex-col lg:gap-0.5">
-        {items.map(([id, name, Icon, count]) => (
-          <li key={id}>
-            <a
-              href={`#${id}`}
-              className={`flex h-9 items-center gap-2.5 rounded-kit-sm px-2.5 text-[14px] whitespace-nowrap text-kit-muted transition-colors hover:bg-kit-ink/5 hover:text-kit-text focus-visible:!outline-offset-[-2px] ${focusRing}`}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span className="flex-1">{name}</span>
-              {!!count && <span className="font-label text-[12px]">{count}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
+// Pieces shared by the Settings page and its cards.
 
 /** A section's title with a short note, beside it or under it on a phone, and actions on the right. */
 export function SectionHead({ title, note, children }: { title: ReactNode; note?: ReactNode; children?: ReactNode }) {

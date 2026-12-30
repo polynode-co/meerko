@@ -4,7 +4,7 @@ import referenceJson from "@/generated/reference.json";
 import { apiOperations } from "./api-reference";
 import { toolGroups } from "./tool-groups";
 
-export type DocsGroup = "Get started" | "Connect your agent" | "Concepts" | "Reference";
+export type DocsGroup = "Get started" | "Connect your AI" | "Concepts" | "Reference";
 
 export interface DocPage {
   /** Path under /docs ("" is the hub). */
@@ -16,30 +16,30 @@ export interface DocPage {
   description: string;
 }
 
-export const DOCS_GROUPS: DocsGroup[] = ["Get started", "Connect your agent", "Concepts", "Reference"];
+export const DOCS_GROUPS: DocsGroup[] = ["Get started", "Connect your AI", "Concepts", "Reference"];
 
 export const docPages: DocPage[] = [
   { slug: "", group: "Get started", title: "Introduction", description: "What Meerko is, and where to start." },
-  { slug: "quick-start", group: "Get started", title: "Quick start", description: "Sign in to Meerko Cloud, connect your mailbox and add Meerko to your agent." },
+  { slug: "quick-start", group: "Get started", title: "Quick start", description: "Sign in to Meerko Cloud, connect your mailbox and add Meerko to your AI." },
   { slug: "self-hosting", group: "Get started", title: "Self-hosting", description: "Run the API, the worker, the web app and Postgres on your own machine or servers." },
-  { slug: "claude", group: "Connect your agent", title: "Claude", description: "Add Meerko to Claude on the web, desktop or mobile from the Claude Directory, and sign in." },
-  { slug: "chatgpt", group: "Connect your agent", title: "ChatGPT", description: "Add Meerko to ChatGPT from its plugin directory and use it in any conversation." },
-  { slug: "claude-code", group: "Connect your agent", title: "Claude Code", description: "Add the hosted Meerko MCP server to Claude Code with one command and sign in with your browser." },
-  { slug: "codex-cursor", group: "Connect your agent", title: "Codex & Cursor", description: "Add the hosted Meerko MCP server to OpenAI Codex or Cursor and sign in." },
-  { slug: "mcp-clients", group: "Connect your agent", title: "Other MCP clients", description: "Connect Gemini CLI, Perplexity, Muse, Mistral Vibe or any MCP client that supports remote servers." },
-  { slug: "tables", group: "Concepts", title: "Tables & AI columns", description: "Leads live in rows. AI columns are answered by your agent, row by row." },
-  { slug: "finding-leads", group: "Concepts", title: "Finding leads", description: "Search people and companies from your agent or the dashboard, and save them straight into a table." },
+  { slug: "claude", group: "Connect your AI", title: "Claude", description: "Add Meerko to Claude on the web, desktop or mobile from the Claude Directory, and sign in." },
+  { slug: "chatgpt", group: "Connect your AI", title: "ChatGPT", description: "Add Meerko to ChatGPT from its plugin directory and use it in any conversation." },
+  { slug: "claude-code", group: "Connect your AI", title: "Claude Code", description: "Add the hosted Meerko MCP server to Claude Code with one command and sign in with your browser." },
+  { slug: "codex-cursor", group: "Connect your AI", title: "Codex & Cursor", description: "Add the hosted Meerko MCP server to OpenAI Codex or Cursor and sign in." },
+  { slug: "mcp-clients", group: "Connect your AI", title: "Other MCP clients", description: "Connect Gemini CLI, Perplexity, Muse, Mistral Vibe or any MCP client that supports remote servers." },
+  { slug: "tables", group: "Concepts", title: "Tables & AI columns", description: "Leads live in rows. AI columns are answered by your AI, row by row." },
+  { slug: "finding-leads", group: "Concepts", title: "Finding leads", description: "Search people and companies from your AI or the dashboard, and save them straight into a table." },
   { slug: "emails", group: "Concepts", title: "Emails & verification", description: "Find work emails for your leads and verify them before you send." },
   { slug: "mailboxes", group: "Concepts", title: "Mailboxes", description: "Connect the Gmail, Outlook or IMAP inboxes Meerko sends from, and set their daily limits." },
   { slug: "sequences", group: "Concepts", title: "Sequences", description: "Multi-step emails sent from your own mailbox, in the same thread, inside a send window." },
-  { slug: "replies", group: "Concepts", title: "Replies & drafts", description: "Sort replies by intent and approve the answers your agent drafts." },
-  { slug: "wake-your-agent", group: "Concepts", title: "Autopilot", description: "Have Meerko run your own agent when replies arrive or on a schedule, and show how every run went." },
-  { slug: "slack", group: "Concepts", title: "Slack", description: "Get replies and your agent's drafts in Slack, and approve them there." },
+  { slug: "replies", group: "Concepts", title: "Replies & drafts", description: "Sort replies by intent and approve the answers your AI drafts." },
+  { slug: "wake-your-agent", group: "Concepts", title: "Autopilot", description: "Have Meerko run your own AI when replies arrive or on a schedule, and show how every run went." },
+  { slug: "slack", group: "Concepts", title: "Slack", description: "Get replies and your AI's drafts in Slack, and approve them there." },
   { slug: "crm", group: "Concepts", title: "CRM sync", description: "Push the leads Meerko contacts to HubSpot or Attio, with their stage." },
   { slug: "pipeline", group: "Concepts", title: "Pipeline", description: "Lead stages from new to won, and which moves happen on their own." },
   { slug: "workspaces", group: "Concepts", title: "Workspaces", description: "One workspace per brand, switching between them, and the plan they share." },
   { slug: "credits", group: "Concepts", title: "Credits", description: "What costs credits on Meerko Cloud, and how to use your own provider keys." },
-  { slug: "mcp-tools", group: "Reference", title: "MCP tools", description: "Every tool and command the Meerko MCP server gives your agent." },
+  { slug: "mcp-tools", group: "Reference", title: "MCP tools", description: "Every tool and command the Meerko MCP server gives your AI." },
   { slug: "cli", group: "Reference", title: "CLI", description: "Every meerko command, from your terminal or scripts." },
   { slug: "api", group: "Reference", title: "REST API", description: "Every endpoint of the Meerko HTTP API, from the OpenAPI document." },
   { slug: "api-keys", group: "Reference", title: "API keys", description: "Keys for scripts and self-hosted servers without Google sign-in." },

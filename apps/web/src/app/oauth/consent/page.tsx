@@ -70,7 +70,7 @@ function Page({ email, request, title = "Connect an app", children }: { email?: 
       }
       footer={
         <>
-          <a href="/docs/claude-code">How connecting agents works</a>
+          <a href="/docs/claude-code">How connecting your AI works</a>
           <a href="/docs">Docs</a>
         </>
       }

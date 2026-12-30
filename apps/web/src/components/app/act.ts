@@ -1,17 +1,19 @@
 "use client";
 
+import { unstable_isUnrecognizedActionError as isUnrecognizedAction } from "next/navigation";
 import type * as consent from "@/app/oauth/consent/actions";
 import type * as onboarding from "@/app/onboarding/actions";
 import type * as app from "@/app/app/actions";
 import { perform, type Performed } from "@/app/app/perform";
 
-// Every button and form that calls the server goes through here, so two things are handled once for all of them:
-// an action only runs in the workspace its page was drawn for, and a lost connection leaves the page as it is.
+// Every button and form that calls the server goes through here, so three things are handled once for all of them:
+// an action only runs in the workspace its page was drawn for, and a lost connection or a release since the page was
+// opened leaves the page as it is.
 
 /** What an action answers when it didn't run or its answer never came. The notice says the rest (action-notice.tsx). */
 export type Stopped = { ok: false; error: string };
 export type PageWorkspace = { id: string; name: string };
-export type ActionNotice = { kind: "lost"; offline: boolean } | { kind: "moved"; from: PageWorkspace; to: PageWorkspace };
+export type ActionNotice = { kind: "lost"; offline: boolean } | { kind: "updated" } | { kind: "moved"; from: PageWorkspace; to: PageWorkspace };
 
 type Called<F> = F extends (...args: infer A) => Promise<infer R> ? (...args: A) => Promise<[R] extends [void] ? void : Stopped extends R ? R : R | Stopped> : never;
 type Actions = typeof app & typeof onboarding & typeof consent;
@@ -45,25 +47,37 @@ const isLost = (err: unknown) =>
   err instanceof Error && !("digest" in err) && (err.name === "TypeError" || err.message === "An unexpected response was received from the server.");
 
 const LOST: Stopped = { ok: false, error: "The connection was lost. Try again." };
+const UPDATED: Stopped = { ok: false, error: "Meerko was updated. Reload the page and try again." };
+
+/**
+ * Whether a call failed because the page is from before a release, so the server doesn't know its actions any more and
+ * ran nothing. If so, the notice offers a reload: until then every call from this page fails.
+ */
+export function noticeUpdate(err: unknown): boolean {
+  if (!isUnrecognizedAction(err)) return false;
+  noticeStore.set({ kind: "updated" });
+  return true;
+}
 
 /** Calls the server once. It never repeats a call by itself: the first may have sent or spent something. */
-async function once<T>(call: () => Promise<T>): Promise<T | "lost"> {
+async function once<T>(call: () => Promise<T>): Promise<T | "lost" | "updated"> {
   keepForms = false;
   try {
     return await call();
   } catch (err) {
-    if (!isLost(err)) throw err;
+    const stopped = isLost(err) ? "lost" : noticeUpdate(err) ? "updated" : null;
+    if (!stopped) throw err;
     keepForms = true;
-    return "lost";
+    return stopped;
   }
 }
 
-/** For the sign-in pages, which are outside any workspace: a lost connection is the form's error. */
+/** For the sign-in pages, which are outside any workspace: a lost connection or a release is the form's error. */
 export const orLost =
   <A extends unknown[], R>(action: (...args: A) => Promise<R>) =>
   async (...args: A): Promise<R | Stopped> => {
     const res = await once(() => action(...args));
-    return res === "lost" ? LOST : res;
+    return res === "lost" ? LOST : res === "updated" ? UPDATED : res;
   };
 
 async function send(name: string, args: unknown[]): Promise<unknown> {
@@ -72,7 +86,8 @@ async function send(name: string, args: unknown[]): Promise<unknown> {
   const last = args[0] as { ok?: boolean } | null | undefined;
   const asked = typeof last === "object" && last?.ok === false ? last : {};
   if (notice) noticeStore.set(null);
-  const res: Performed | "lost" = await once(() => perform(from.id, name, args));
+  const res: Performed | "lost" | "updated" = await once(() => perform(from.id, name, args));
+  if (res === "updated") return { ...asked, ...UPDATED };
   if (res !== "lost" && "result" in res) return res.result;
   keepForms = true;
   if (res !== "lost" && res.stopped === "moved") {
