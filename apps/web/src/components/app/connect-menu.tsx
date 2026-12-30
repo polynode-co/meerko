@@ -10,7 +10,7 @@ const CONNECT = "Connect your AI";
 
 /**
  * The sidebar's "Connect your AI": one row per main AI, straight to its listing or its setup steps. Once one is
- * connected the button names it ("Claude connected"), and the menu offers the rest.
+ * connected the button names it ("Claude connected", "Claude +1"), and the menu offers the rest.
  */
 export function ConnectMenu({ agents, connected, collapsed = false, onNavigate }: { agents: ConnectAgent[]; connected: ConnectedAi[]; collapsed?: boolean; onNavigate?: () => void }) {
   const [first, ...others] = connected;
@@ -44,7 +44,7 @@ export function ConnectMenu({ agents, connected, collapsed = false, onNavigate }
                 {/* A narrow sidebar has less room for it. */}
                 <span className="@container min-w-0 flex-1">
                   <span className="block truncate @max-[136px]:text-[12.5px] @max-[136px]:tracking-[-0.2px]">
-                    {!first ? CONNECT : others.length > 0 ? `${first.name} and ${others.length} more` : `${first.name} connected`}
+                    {!first ? CONNECT : others.length > 0 ? `${first.name} +${others.length}` : `${first.name} connected`}
                   </span>
                 </span>
                 <ChevronsUpDown aria-hidden className="mr-[5px] -ml-2 size-3.5 shrink-0 text-kit-muted group-hover:text-kit-text" />

@@ -352,7 +352,7 @@ describe("menus", () => {
       it("puts the one used last first, and counts each AI once", async () => {
         apps.list = [app("Claude", "2026-01-02T00:00:00Z"), app("claude-code", "2026-01-05T00:00:00Z"), app("Claude", "2026-01-03T00:00:00Z")];
         await show(await load());
-        expect($("aside")!.textContent).toContain("Claude Code and 1 more");
+        expect($("aside")!.textContent).toContain("Claude Code +1");
       });
 
       it("still asks for an AI when only the Meerko CLI signed in", async () => {

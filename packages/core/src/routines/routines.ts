@@ -714,7 +714,7 @@ export function routineSetup(r: Pick<RoutineView, "id" | "name" | "when" | "trig
     if (r.when === "replies") {
       return {
         howItRuns:
-          "Your AI can't tell when replies arrive, so Meerko has to start this one: connect a Claude routine, ChatGPT or a webhook. Until then it doesn't run.",
+          "Your AI can't tell when replies arrive, so Meerko has to start this one: connect a Claude routine, ChatGPT, or your own app or script. Until then it doesn't run.",
         setupPrompt,
       };
     }
