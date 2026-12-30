@@ -5,7 +5,7 @@ import { LogoPair, MarketingTop } from "@/components/site/page-top";
 import { DataTable } from "@/components/site/table";
 import { card, display, label, wrap } from "@/components/site/type";
 import { ButtonLink } from "@/components/ui/button";
-import { guideBySlug, versusPages } from "@/lib/content";
+import { alternatives, guideBySlug, versusPages } from "@/lib/content";
 import { CHECKED_ON } from "@/lib/sources";
 import { site } from "@/lib/site";
 import { LogoCard, PricingSection, TopLinks, numbered, type VendorPricing } from "./parts";
@@ -138,7 +138,7 @@ export function VersusPage({ v }: { v: Versus }) {
               (t) =>
                 t.alternative && (
                   <li key={t.name}>
-                    <ArrowLink href={t.alternative}>Meerko vs {t.name}</ArrowLink>
+                    <ArrowLink href={t.alternative}>{alternatives.find((x) => `/alternatives/${x.slug}` === t.alternative)?.listTitle ?? `Meerko vs ${t.name}`}</ArrowLink>
                   </li>
                 ),
             )}

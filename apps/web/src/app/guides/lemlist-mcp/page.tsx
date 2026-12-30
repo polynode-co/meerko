@@ -131,7 +131,7 @@ export default function Page() {
         The MCP server works your lemlist account; it doesn&apos;t replace it. lemlist&apos;s pricing page lists the MCP and CLI among the
         features of its plans,<Cite s={S.pricing} /> and the campaigns your assistant builds run on lemlist, from the senders connected
         to your lemlist team. Finding and verifying emails and phone numbers use lemlist credits.<Cite s={S.tools} /> lemlist&apos;s plans
-        and the lead data add-on are on our <a href="/alternatives/lemlist" className={link}>lemlist alternative</a> page, and how it
+        and the lead data add-on are on our <a href="/alternatives/lemlist" className={link}>lemlist alternatives</a> page, and how it
         compares with Instantly is in <a href="/compare/lemlist-vs-instantly" className={link}>lemlist vs Instantly</a>.
       </p>
 

@@ -265,14 +265,16 @@ export interface AlternativeEntry {
   summary: string;
   /** The vendor's own site icon (public/logos). */
   logo: string;
+  /** Set when the page lists several alternatives instead of comparing one tool with Meerko: how links name it. */
+  listTitle?: string;
 }
 
 export const alternatives: AlternativeEntry[] = [
   { slug: "clay", name: "Clay", logo: "/logos/clay.png", summary: "Clay pricing and features next to Meerko, from Clay's own pages." },
   { slug: "apollo", name: "Apollo", logo: "/logos/apollo.png", summary: "Apollo's plans and features next to Meerko, from Apollo's own pages." },
   { slug: "instantly", name: "Instantly", logo: "/logos/instantly.png", summary: "Instantly pricing and features next to Meerko, from Instantly's own pages." },
-  { slug: "reply-io", name: "Reply.io", logo: "/logos/reply-io.png", summary: "Reply.io's plans and features next to Meerko, from Reply's own pricing page." },
-  { slug: "lemlist", name: "lemlist", logo: "/logos/lemlist.png", summary: "lemlist pricing and features next to Meerko, from lemlist's own pages." },
+  { slug: "reply-io", name: "Reply.io", logo: "/logos/reply-io.png", listTitle: "Reply.io alternatives", summary: "Eight tools to use instead of Reply.io: who each one suits, its price and one real limit." },
+  { slug: "lemlist", name: "lemlist", logo: "/logos/lemlist.png", listTitle: "lemlist alternatives", summary: "Eight tools to use instead of lemlist: who each one suits, its price and one real limit." },
   { slug: "smartlead", name: "Smartlead", logo: "/logos/smartlead.png", summary: "Smartlead pricing and features next to Meerko, from Smartlead's own pages." },
   { slug: "hunter", name: "Hunter", logo: "/logos/hunter.png", summary: "Hunter's email finder, verifier and pricing next to Meerko, from Hunter's own pages." },
   { slug: "oxygen", name: "Oxygen", logo: "/logos/oxygen.png", summary: "Oxygen's plans, credit prices and mailbox fees next to Meerko, from Oxygen's own pricing page." },

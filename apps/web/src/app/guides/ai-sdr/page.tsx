@@ -100,6 +100,10 @@ export default function Page() {
         from your mailbox, reply detection. This is how Meerko works. Your assistant proposes the list and the copy; you
         approve; Meerko sends and watches for replies.
       </p>
+      <p>
+        If you want a regular sales outreach tool instead, our <a href="/alternatives/reply-io" className={link}>Reply.io alternatives</a> list
+        compares eight of them by channel, price and limits.
+      </p>
       <DataTable
         head={["Trade-off", "Hosted autonomous AI SDR", "Your assistant + tools"]}
         widths={["20%", "40%", "40%"]}
