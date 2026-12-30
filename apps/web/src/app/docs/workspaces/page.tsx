@@ -20,7 +20,7 @@ export default function Page() {
         ["dashboard", "In the dashboard"],
         ["agents", "From your AI"],
         ["cli", "From the CLI"],
-        ["billing", "Plan and credits"],
+        ["billing", "Plan & credits"],
         ["api-keys", "API keys"],
       ]}
       tools={["get_workspace", "manage_workspace"]}
@@ -49,7 +49,7 @@ export default function Page() {
         These need the browser sign-in (<C>meerko login</C>).
       </p>
 
-      <H2 id="billing">Plan and credits</H2>
+      <H2 id="billing">Plan &amp; credits</H2>
       <p>
         Billing is per person, not per brand. Every workspace you create runs on the plan and <L href="/docs/credits">credits</L> of your
         first one: upgrading to Pro in any of them upgrades them all, and Free&apos;s one mailbox is one across all of them.

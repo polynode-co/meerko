@@ -253,7 +253,7 @@ describe("collapsed", () => {
 describe("menus", () => {
   const menus = [
     { button: "Workspace: North", items: ["NNorth", "HHarbor", "New workspace"] },
-    { button: "Account: you@north.example", items: ["Plan and credits", "Docs", "Sign out"] },
+    { button: "Account: you@north.example", items: ["Plan & credits", "Docs", "Sign out"] },
   ];
   it.each(menus)("$button works from the keyboard", async ({ button, items }) => {
     await show(await load());

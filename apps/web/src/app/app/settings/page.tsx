@@ -91,7 +91,7 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
       items: [
         { id: "icp", name: "Ideal customer", icon: <Target aria-hidden /> },
         { id: "sending-mode", name: "Sending", icon: <Send aria-hidden /> },
-        ...(billing.enabled ? [{ id: "billing", name: "Plan and credits", icon: <CreditCard aria-hidden /> }] : []),
+        ...(billing.enabled ? [{ id: "billing", name: "Plan & credits", icon: <CreditCard aria-hidden /> }] : []),
         ...(me.user ? [{ id: "workspace", name: "Workspace", icon: <Building2 aria-hidden /> }] : []),
         { id: "api-keys", name: "API keys", icon: <KeyRound aria-hidden />, count: apiKeys.length },
         { id: "provider-keys", name: providerKeys, icon: <Wrench aria-hidden /> },
@@ -120,8 +120,8 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
       <div className="grid gap-5 lg:grid-cols-[176px_minmax(0,1fr)] lg:gap-10">
         <SectionNav label="Settings" groups={groups} />
 
-        {/* On a phone the bar and the row of links stay on top, so a link to a part stops below them. */}
-        <div className="flex min-w-0 flex-col gap-12 max-lg:[&_[id]]:scroll-mt-[124px]">
+        {/* On a phone the bar and the row of links stay on top, so a link to a part stops below them (on top of the page's own scroll padding). */}
+        <div className="flex min-w-0 flex-col gap-12 max-lg:[&_[id]]:scroll-mt-11">
           <Part label="Connections">
             <section id="mailboxes" className="scroll-mt-6">
               <SectionHead title="Mailboxes" note={mailboxes.length ? `${sending.length} sending · ${today.toLocaleString("en")}/day today` : undefined} />
@@ -238,7 +238,7 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
             <ProviderKeysCard keys={keys} title={billing.enabled ? "Provider keys" : "Credits & provider keys"} locked={billing.enabled && billing.plan === "free"}>
               {billing.enabled && billing.plan === "free" ? (
                 <>
-                  Your own keys are a Pro feature on Meerko Cloud; on Free, lookups run on Meerko&apos;s keys and your credits. Upgrade in <a href="#billing" className="rounded-sm text-kit-text underline underline-offset-2">Plan and credits</a>, or{" "}
+                  Your own keys are a Pro feature on Meerko Cloud; on Free, lookups run on Meerko&apos;s keys and your credits. Upgrade in <a href="#billing" className="rounded-sm text-kit-text underline underline-offset-2">Plan &amp; credits</a>, or{" "}
                   <a href="/docs/self-hosting" className="rounded-sm text-kit-text underline underline-offset-2">
                     self-host Meerko
                   </a>{" "}

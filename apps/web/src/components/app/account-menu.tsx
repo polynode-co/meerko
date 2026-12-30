@@ -73,7 +73,7 @@ export function AccountMenu({
       </span>
       {plan && (
         <MenuItem icon={<CreditCard aria-hidden />} href="/app/settings#billing" onClick={onNavigate}>
-          Plan and credits
+          Plan &amp; credits
         </MenuItem>
       )}
       <MenuItem icon={<BookOpen aria-hidden />} href="/docs" onClick={onNavigate}>

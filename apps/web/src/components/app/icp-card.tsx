@@ -7,6 +7,7 @@ import { actions } from "@/components/app/act";
 import { band, Outcome, SectionHead, sectionText } from "@/app/app/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Details } from "@/components/ui/details";
 import { errorClass, labelClass, TextInput } from "@/components/ui/field";
 
 const { clearIcp, saveIcp } = actions;
@@ -27,7 +28,7 @@ export function IcpCard({ icp, countries }: { icp: Icp | null; /** Its countries
   return (
     <section id="icp" className="scroll-mt-6">
       <SectionHead title="Ideal customer" note="who your AI looks for · every lead is scored against it" />
-      <p className={sectionText}>Every lead gets a 0–100 fit score: industry 30, title 25, size 20, country 15, keywords 10. Anything ruled out caps it at 10.</p>
+      <p className={sectionText}>Say who you sell to, and Meerko shows how well each lead fits, from 0 to 100.</p>
       <Card>
         {/* Keyed on the saved profile so the form shows what the AI last saved. Submitted by hand so React doesn't
             reset it after a refusal: what was typed stays, to be corrected. */}
@@ -77,6 +78,11 @@ export function IcpCard({ icp, countries }: { icp: Icp | null; /** Its countries
             )}
           </div>
         </form>
+        <div className="border-t border-kit-line px-[18px] py-3">
+          <Details>
+            <p>The score adds up industry 30, title 25, size 20, country 15 and keywords 10. Anything ruled out caps it at 10.</p>
+          </Details>
+        </div>
         {!icp && (
           <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] ${band}`}>
             <Bot aria-hidden className="size-4 shrink-0 text-kit-accent-ink" />

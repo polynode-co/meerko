@@ -30,7 +30,11 @@ export function SectionNav({ label, groups }: { label: string; groups: NavGroup[
       // At the very bottom the last parts can't reach the line: the one in the address wins, else the last.
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 && window.scrollY > 0;
       const asked = found.find((el) => el.id === window.location.hash.slice(1));
-      const passed = found.filter((el) => el.getBoundingClientRect().top <= READING_LINE).at(-1);
+      const top = (el: HTMLElement) => el.getBoundingClientRect().top;
+      const last = found.filter((el) => top(el) <= READING_LINE).at(-1);
+      // Slack and CRM sit side by side on a wide screen: the one in the address wins, else the first.
+      const beside = last && found.filter((el) => Math.abs(top(el) - top(last)) < 2);
+      const passed = beside && (beside.find((el) => el === asked) ?? beside[0]);
       const next = atEnd ? (asked && asked.getBoundingClientRect().top >= 0 ? asked : found.at(-1)) : (passed ?? found[0]);
       setCurrent(next?.id);
       setStuck((nav.current?.getBoundingClientRect().top ?? 100) <= 57);
