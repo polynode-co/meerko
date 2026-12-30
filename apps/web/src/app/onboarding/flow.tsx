@@ -63,7 +63,7 @@ import {
 } from "@/lib/onboarding-flow";
 import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
 import { snapshot, type Snapshot } from "./actions";
-import { actions } from "@/components/app/act";
+import { actions, noticeUpdate } from "@/components/app/act";
 
 const { approveAndStart, connectGmailHere, connectOutlookHere, enrichEmailsBatch, saveAnswers, saveSellsTo } = actions;
 
@@ -183,18 +183,20 @@ export function OnboardingFlow({
   };
 
   // Keep reading the workspace while a page waits on something outside it.
+  const [outdated, setOutdated] = useState(false);
   const refresh = useCallback(async () => {
     try {
       setSnap(await snapshot());
-    } catch {
-      // A blip: the next tick tries again.
+    } catch (err) {
+      // After a release this page can't read any more, and the notice says to reload. Else a blip: the next tick tries again.
+      if (noticeUpdate(err)) setOutdated(true);
     }
   }, []);
   useEffect(() => {
-    if (!LIVE.includes(step)) return;
+    if (outdated || !LIVE.includes(step)) return;
     const id = setInterval(refresh, POLL_MS);
     return () => clearInterval(id);
-  }, [step, refresh]);
+  }, [step, refresh, outdated]);
 
   useEffect(() => {
     if (hydrated) capture("onboarding_step_viewed", { step, step_number: index + 1 });

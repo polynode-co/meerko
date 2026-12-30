@@ -10,12 +10,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ session: { id: "north", name: "North" }, down: false, calls: [] as string[], refuse: 0 }));
 const NAMES: Record<string, string> = { north: "North", harbor: "Harbor" };
 const offline = vi.hoisted(() => ({ on: false }));
+const release = vi.hoisted(() => ({
+  since: false,
+  check() {
+    if (this.since) throw Object.assign(new Error('Server Action "abc" was not found on the server.'), { name: "UnrecognizedActionError" });
+  },
+}));
 const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "ms_test" }), set() {}, delete() {} }) }));
 vi.mock("next/navigation", () => ({
+  unstable_isUnrecognizedActionError: (err: unknown) => err instanceof Error && err.name === "UnrecognizedActionError",
   useRouter: () => router,
   usePathname: () => "/app",
   redirect: (to: string) => {
@@ -28,10 +35,12 @@ vi.mock("@/app/app/perform", async (original) => {
   return {
     perform: async (...args: Parameters<typeof perform>) => {
       if (offline.on) throw new TypeError("Failed to fetch");
+      release.check();
       return perform(...args);
     },
   };
 });
+vi.mock("@/app/login/actions", () => ({ requestEmailLink: async () => release.check(), redeemEmailLink: async () => release.check() }));
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const fakeApi: typeof fetch = async (input, init) => {
@@ -85,7 +94,7 @@ beforeEach(async () => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   Object.assign(api, { session: { id: "north", name: "North" }, down: false, calls: [], refuse: 0 });
-  offline.on = false;
+  offline.on = release.since = false;
   document.body.innerHTML = "<div id=root></div>";
   root = createRoot($("#root"));
   (await import("./act")).noticeStore.set(null);
@@ -188,6 +197,40 @@ describe("a lost connection", () => {
     await show(null);
     await expect(actions.createTable(null, new Map([["name", "x"]]) as unknown as FormData)).rejects.toMatchObject({ digest: expect.stringContaining("/app/leads/t1") });
     await expect((actions as unknown as Record<string, () => Promise<void>>).noSuchAction!()).rejects.toThrow("Unknown action");
+  });
+});
+
+describe("a page opened before a release (#341)", () => {
+  const UPDATED = "Meerko was updated since you opened this page.";
+
+  it("offers a reload, keeps what's typed and sends nothing", async () => {
+    const { SlackCard } = await import("./slack-card");
+    await show(<SlackCard connection={null} appAvailable={false} canManage />);
+    type("[name=url]", "https://hooks.slack.example/T1");
+    release.since = true;
+    await click($("form button[type=submit]"));
+    expect(text()).toContain(UPDATED);
+    expect(button("Reload")).toBeTruthy();
+    expect($<HTMLInputElement>("[name=url]").value).toBe("https://hooks.slack.example/T1");
+    expect(api.calls).toEqual([]);
+  });
+
+  it("offers it on the sign-in pages too, which bring their own notice", async () => {
+    const { LoginForm } = await import("./login-form");
+    const { EmailLinkConfirm } = await import("./email-link-confirm");
+    release.since = true;
+    await act(async () => root.render(<LoginForm googleUrl={null} emailLinks inviteOnly={false} />));
+    type("[name=email]", "ada@example.com");
+    await act(async () => $<HTMLFormElement>("form").requestSubmit());
+    expect(text()).toContain(UPDATED);
+    expect(button("Reload")).toBeTruthy();
+    expect($<HTMLInputElement>("[name=email]").value).toBe("ada@example.com");
+
+    await act(async () => root.render(<EmailLinkConfirm token="t" />));
+    expect(text()).not.toContain(UPDATED);
+    await click($("form button[type=submit]"));
+    expect(text()).toContain(UPDATED);
+    expect(button("Reload")).toBeTruthy();
   });
 });
 
