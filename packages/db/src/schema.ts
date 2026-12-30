@@ -422,6 +422,23 @@ export const enrollments = pgTable(
     nextSendAt: timestamp("next_send_at", { withTimezone: true }),
     /** The step a person approved to send, when the workspace approves sequence emails. Sent only when it equals nextStep. */
     approvedStep: integer("approved_step"),
+    /**
+     * Names the exact email that was approved (sending/next-email.ts), so nothing else goes out in its place. An email
+     * edited for this person is approved here only, with no approvedStep: a version of Meerko from before edits would
+     * send the sequence's text instead. Null for approvals given before this existed; those stay valid.
+     */
+    approvedText: text("approved_text"),
+    /** The first email's subject, edited for this person. Their follow-ups reply to it. */
+    editedSubject: text("edited_subject"),
+    /** The text edited for this person, and the step it's for. It wins over the sequence's. */
+    editedBody: text("edited_body"),
+    editedStep: integer("edited_step"),
+    /** Set while a person's "Don't send" stands (the state is then "stopped"). */
+    refusedAt: timestamp("refused_at", { withTimezone: true }),
+    /** After "Don't send" is undone, when the email is due. nextSendAt stays null until a person approves, so nothing can send it. */
+    heldSendAt: timestamp("held_send_at", { withTimezone: true }),
+    /** When this person's next email last changed: an approval of a list read before then leaves it waiting. */
+    emailChangedAt: timestamp("email_changed_at", { withTimezone: true }),
     gmailThreadId: text("gmail_thread_id"),
     /** RFC Message-IDs sent so far, for In-Reply-To/References threading. */
     messageIds: jsonb("message_ids").$type<string[]>().notNull().default(sql`'[]'::jsonb`),

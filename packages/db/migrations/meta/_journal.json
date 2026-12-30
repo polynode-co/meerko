@@ -253,6 +253,13 @@
       "when": 1798364775860,
       "tag": "0035_oauth_refresh_grace",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798636517783,
+      "tag": "0036_edit_emails",
+      "breakpoints": true
     }
   ]
 }
