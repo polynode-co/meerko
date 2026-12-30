@@ -9,6 +9,7 @@ import { Button, focusRing } from "@/components/ui/button";
 import { Card, CardHead } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { checkClass } from "@/components/ui/choice";
+import { Details } from "@/components/ui/details";
 import { Dialog, DialogBody, DialogFoot } from "@/components/ui/dialog";
 import { labelClass } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
@@ -27,7 +28,7 @@ function MailboxChip({ status, rampDay, held }: { status: "active" | "error"; ra
   if (held)
     return (
       <Chip tone="danger" icon={CirclePause}>
-        paused · see Connections
+        paused · see Settings
       </Chip>
     );
   if (rampDay)
@@ -52,26 +53,46 @@ function MailIcon({ provider }: { provider?: Mailbox["provider"] }) {
   );
 }
 
+/** Whether inboxes can check that a domain's mail is really from it, in plain words, with the records behind Details. */
 function DomainChecks({ d }: { d: DomainHealth }) {
-  if (d.spf === "managed") return <span className="text-[13px] text-kit-muted">Gmail address: Google handles SPF, DKIM and DMARC</span>;
+  if (d.spf === "managed") return <span className="text-[13px] text-kit-muted">A Gmail address: Google sets it up for you.</span>;
+  const missing = missingOf(d);
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      {(["spf", "dkim", "dmarc"] as const).map((k) => {
-        const ok = d[k] === "pass";
-        if (k === "dkim" && !ok)
-          return (
-            <Chip key={k} tone="note" icon={CircleDashed}>
-              DKIM unconfirmed
-            </Chip>
-          );
-        return (
-          <Chip key={k} tone={ok ? "success" : "danger"} icon={ok ? Check : X}>
-            {k.toUpperCase()}
-            {!ok && <span className="sr-only"> missing</span>}
-          </Chip>
-        );
-      })}
-    </span>
+    <>
+      {missing.length > 0 ? (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-[1.45] text-kit-danger">
+          Not fully set up, so your emails may land in spam.
+          <a href="/guides/email-deliverability" className={`rounded-sm font-semibold underline-offset-4 hover:underline ${focusRing}`}>
+            How to fix it →
+          </a>
+        </span>
+      ) : (
+        <span className="text-[13px] leading-[1.45] text-kit-muted">
+          {d.dkim === "unconfirmed" ? "Almost sure it's set up: one check is left for you. See Details." : "Set up: inboxes can check your emails are really from you."}
+        </span>
+      )}
+      <Details>
+        {missing.length > 0 && <p>Add {listOf(missing)} where you manage the domain.</p>}
+        <span className="flex flex-wrap items-center gap-1.5">
+          {(["spf", "dkim", "dmarc"] as const).map((k) => {
+            const ok = d[k] === "pass";
+            if (k === "dkim" && !ok)
+              return (
+                <Chip key={k} tone="note" icon={CircleDashed}>
+                  DKIM unconfirmed
+                </Chip>
+              );
+            return (
+              <Chip key={k} tone={ok ? "success" : "danger"} icon={ok ? Check : X}>
+                {k.toUpperCase()}
+                {!ok && <span className="sr-only"> missing</span>}
+              </Chip>
+            );
+          })}
+        </span>
+        {d.dkimNote && <p className="[overflow-wrap:anywhere]">{d.dkimNote}</p>}
+      </Details>
+    </>
   );
 }
 
@@ -166,15 +187,7 @@ export function MailboxPoolCard({
               {d.domain}
             </span>
           </span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <DomainChecks d={d} />
-            {missingOf(d).length > 0 && (
-              <a href="/guides/email-deliverability" className={`rounded-sm text-[13px] font-semibold text-kit-danger underline-offset-4 hover:underline ${focusRing}`}>
-                Add {missingOf(d).join(" and ")} →
-              </a>
-            )}
-          </span>
-          {d.dkimNote && <p className="text-[13px] [overflow-wrap:anywhere] text-kit-muted">{d.dkimNote}</p>}
+          <DomainChecks d={d} />
         </div>
       ))}
 
@@ -283,7 +296,10 @@ function EditPoolModal({
               </a>
             }
           >
-            {d.domain} has no {missingOf(d).join(" or ")} record, so Gmail may send its mail to spam.
+            {d.domain} isn&apos;t fully set up for email, so its emails may land in spam.
+            <Details className="mt-1">
+              <p>It has no {listOf(missingOf(d), "or")} record.</p>
+            </Details>
           </Notice>
         ))}
         {error && <Notice tone="error">{error}</Notice>}

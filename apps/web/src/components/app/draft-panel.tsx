@@ -15,10 +15,10 @@ import { label } from "./ui";
 const { approveDraft, classifyReply, discardDraft, sendReply } = actions;
 
 /**
- * Docked under the conversation: the agent's draft answer (edit, set intent, approve or discard), or, with no draft,
+ * Docked under the conversation: the AI's draft answer (edit, set intent, approve or discard), or, with no draft,
  * a box to write the reply yourself. Either way it's sent from the user's mailbox in the same thread.
  * What the person writes is kept in the browser per `conversation` until it's sent or cleared, and is never shown as the
- * agent's: a draft that arrives while they write is offered next to it.
+ * AI's: a draft that arrives while they write is offered next to it.
  * `answered`: the user's email is already the latest in the thread.
  * `waiting`: the reply still needs an answer, so it can be marked as done instead.
  * `blocked`: the mailbox it would go from needs reconnecting, so sending is off. The server refuses it too.
@@ -132,7 +132,7 @@ export function DraftPanel({
           <section className="flex flex-col gap-3">
             {draft && (
               <Notice
-                title="Your agent drafted an answer"
+                title="Your AI drafted an answer"
                 icon={Sparkles}
                 action={
                   <Button size="sm" disabled={pending} onClick={() => keep(null)}>
@@ -192,7 +192,7 @@ export function DraftPanel({
           <StatusChip status="waiting for approval" />
         </span>
         <span className="flex items-center gap-1.5 text-[14px] font-semibold text-kit-accent-ink">
-          <Sparkles aria-hidden className="size-3.5" /> Draft by your agent
+          <Sparkles aria-hidden className="size-3.5" /> Draft by your AI
         </span>
         <span className="text-[14px] text-kit-muted sm:ml-auto">Nothing sends until you approve</span>
       </div>

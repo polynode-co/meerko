@@ -122,7 +122,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       crmFaq("Claude"),
       [
         "Does it connect Claude to HubSpot?",
-        "Meerko writes the leads it has emailed to HubSpot as contacts, matched by email, with the stage as Lead status, within a minute or two of each change. Claude asks Meerko; Meerko writes to HubSpot with a service key you add in Connections. It doesn't read deals or other HubSpot data back into Claude.",
+        "Meerko writes the leads it has emailed to HubSpot as contacts, matched by email, with the stage as Lead status, within a minute or two of each change. Claude asks Meerko; Meerko writes to HubSpot with a service key you add in Settings. It doesn't read deals or other HubSpot data back into Claude.",
       ],
       sendingFaq("Claude"),
       priceFaq("Claude"),
@@ -406,7 +406,7 @@ const corePages: Record<CoreSlug, AssistantPage> = {
       crmFaq("Mistral Vibe"),
       [
         "Does Mistral Vibe send emails without asking?",
-        "No. By default the Meerko workspace holds every sequence email and reply draft until you approve it, whatever the assistant does. Vibe also lets you choose, tool by tool, which ones run without asking (Always allow, in the connector's Functions tab). You can switch Meerko's approvals off later, in Connections.",
+        "No. By default the Meerko workspace holds every sequence email and reply draft until you approve it, whatever the assistant does. Vibe also lets you choose, tool by tool, which ones run without asking (Always allow, in the connector's Functions tab). You can switch Meerko's approvals off later, in Settings.",
       ],
       priceFaq("Mistral Vibe"),
     ],

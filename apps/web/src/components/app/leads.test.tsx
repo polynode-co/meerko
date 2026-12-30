@@ -255,7 +255,7 @@ describe("finding more leads than the credits pay for", () => {
     await type("900");
     expect(text()).toContain("Your 175 credits are enough for 175 leads.");
     expect(text()).toContain("175 credits · 0 left");
-    expect([...document.querySelectorAll("a")].find((a) => a.textContent!.includes("Buy more credits"))!.getAttribute("href")).toBe("/app/workspace#billing");
+    expect([...document.querySelectorAll("a")].find((a) => a.textContent!.includes("Buy more credits"))!.getAttribute("href")).toBe("/app/settings#billing");
     await show(<FindLeads tables={[]} credits={0} />);
     expect(text()).toContain("You have no credits left.");
   });

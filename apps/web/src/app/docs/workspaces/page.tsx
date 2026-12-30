@@ -18,7 +18,7 @@ export default function Page() {
       }
       toc={[
         ["dashboard", "In the dashboard"],
-        ["agents", "From your agent"],
+        ["agents", "From your AI"],
         ["cli", "From the CLI"],
         ["billing", "Plan and credits"],
         ["api-keys", "API keys"],
@@ -28,14 +28,14 @@ export default function Page() {
       <H2 id="dashboard">In the dashboard</H2>
       <p>
         The workspace name at the top of the sidebar opens a list of your workspaces. Pick one to switch to it, or add a new one, which
-        switches you to it straight away. Owners rename a workspace in <L href="/app/workspace#workspace">Settings</L>.
+        switches you to it straight away. Owners rename a workspace in <L href="/app/settings#workspace">Settings</L>.
       </p>
 
-      <H2 id="agents">From your agent</H2>
+      <H2 id="agents">From your AI</H2>
       <p>
         <Tool name="get_workspace" /> lists your workspaces and marks the one the connection acts on, and{" "}
         <Tool name="manage_workspace" /> (<C>action: &quot;switch&quot;</C>) moves it to another. Switching moves that one connection only:
-        your browser and other agents stay where they are. Asking where an agent is now, with <Tool name="get_workspace" />, is worth it
+        your browser and other AIs stay where they are. Asking where an AI is now, with <Tool name="get_workspace" />, is worth it
         before it sends anything.
       </p>
 

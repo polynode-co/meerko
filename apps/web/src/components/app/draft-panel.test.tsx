@@ -44,7 +44,7 @@ describe("DraftPanel", () => {
   it("shows a draft that arrives while the page is open (#309)", async () => {
     await show("ana");
     await show("ana", "Hi Ana, Tuesday?");
-    expect(page()).toContain("Draft by your agent");
+    expect(page()).toContain("Draft by your AI");
     expect(box().value).toBe("Hi Ana, Tuesday?");
     await show("ana", "Hi Ana, Wednesday?");
     expect(box().value).toBe("Hi Ana, Wednesday?");
@@ -55,9 +55,9 @@ describe("DraftPanel", () => {
     await type("My own words");
     await show("ana", "Hi Ana, Tuesday?");
     expect(box().value).toBe("My own words");
-    expect(page()).not.toContain("Draft by your agent");
+    expect(page()).not.toContain("Draft by your AI");
     expect(button("Approve & send")).toBeUndefined();
-    expect(page()).toContain("Your agent drafted an answer");
+    expect(page()).toContain("Your AI drafted an answer");
     expect(page()).toContain("Hi Ana, Tuesday?");
 
     await click("Send reply");
@@ -66,22 +66,22 @@ describe("DraftPanel", () => {
     expect(actions.sendReply).not.toHaveBeenCalled();
   });
 
-  it("switches to the agent's draft when asked", async () => {
+  it("switches to the AI's draft when asked", async () => {
     await show("ana");
     await type("My own words");
     await show("ana", "Hi Ana, Tuesday?");
     await click("Use this draft instead");
-    expect(page()).toContain("Draft by your agent");
+    expect(page()).toContain("Draft by your AI");
     expect(box().value).toBe("Hi Ana, Tuesday?");
   });
 
   it("keeps edits to a draft the agent then rewrites, as the person's own", async () => {
     await show("ana", "Hi Ana, Tuesday?");
     await type("Hi Ana, Tuesday at 10?");
-    expect(page()).toContain("Draft by your agent");
+    expect(page()).toContain("Draft by your AI");
     await show("ana", "Hi Ana, Friday?");
     expect(box().value).toBe("Hi Ana, Tuesday at 10?");
-    expect(page()).not.toContain("Draft by your agent");
+    expect(page()).not.toContain("Draft by your AI");
   });
 
   it("keeps a half-written answer per conversation until it's sent (#310)", async () => {

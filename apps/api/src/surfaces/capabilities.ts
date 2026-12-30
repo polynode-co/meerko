@@ -42,7 +42,7 @@ const page = (path: string) => `app/app/${path}`;
 /** The full-page onboarding after sign-up, outside the dashboard's layout. */
 const onboarding = (name: string) => `app/onboarding/actions.ts#${name}`;
 const API = { supported: true } as const;
-const SETTINGS = { deliberately_absent: "Managed by a person in the dashboard's Connections" };
+const SETTINGS = { deliberately_absent: "Managed by a person in the dashboard's Settings" };
 const KEY = {
   deliberately_absent: "An API key belongs to one workspace, so make a key in each. OAuth tokens (MCP, `meerko login`) can do it",
 };
@@ -335,7 +335,7 @@ export const CAPABILITIES: Capability[] = [
     id: "update-mailbox",
     summary: "Change a mailbox's daily limit, name or ramp-up",
     routes: ["updateMailbox"],
-    web: { missing: "Connections → Mailboxes can't change a limit, name or ramp" },
+    web: { missing: "Settings → Mailboxes can't change a limit, name or ramp" },
     mcp: yes("manage_mailbox"),
     cli: yes("mailboxes set"),
     api: API,

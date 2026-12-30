@@ -74,7 +74,7 @@ async function show(ui: ReactNode, around = api.session.id) {
 }
 const icpCard = async () => {
   const { IcpCard } = await import("./icp-card");
-  return <IcpCard icp={null} />;
+  return <IcpCard icp={null} countries="" />;
 };
 const otherTabMovesTo = (id: string) => void (api.session = { id, name: NAMES[id]! });
 

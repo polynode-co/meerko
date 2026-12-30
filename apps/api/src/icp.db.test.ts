@@ -47,6 +47,13 @@ describe.skipIf(!process.env.DATABASE_URL)("ICP fit scores (db)", () => {
     const { icp } = (await res.json()) as { icp: Record<string, unknown> };
     expect(icp.countries).toEqual(["US", "ES"]);
     expect(icp).not.toHaveProperty("keywords");
+    // By name too, each country once; a value that isn't one is named and nothing is saved.
+    const save = (countries: string[]) => call("/v1/icp", { method: "PUT", body: JSON.stringify({ ...icp, countries }) });
+    expect(((await (await save(["Spain", "España", "uk", "US"])).json()) as { icp: { countries: string[] } }).icp.countries).toEqual(["ES", "GB", "US"]);
+    const refused = await save(["Spain", "Atlantis"]);
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: string }).error).toContain('"Atlantis"');
+    expect((await save(["US", "ES"])).status).toBe(200);
     expect(await scores()).toEqual({ Edna: 100, Virginia: 72, Manuel: 10 });
   });
 

@@ -13,7 +13,7 @@ export default function Page() {
       lead={
         <p>
           A table is a list of leads: one row per person or company, one column per field. Columns appear as you add data, and an AI
-          column is a question your agent answers for every row.
+          column is a question your AI answers for every row.
         </p>
       }
       toc={[
@@ -63,7 +63,7 @@ export default function Page() {
       <H2 id="ai-columns">AI columns</H2>
       <p>
         An AI column has a prompt: an instruction with <C>{"{{column_key}}"}</C> placeholders, like <C>{"Score ICP fit 1-5 for {{company}}: {{description}}"}</C>.
-        Meerko doesn&apos;t run the prompt itself. Your agent does, with its own model and reasoning, so there are no AI credits to buy:
+        Meerko doesn&apos;t run the prompt itself. Your AI does, with its own model and reasoning, so there are no AI credits to buy:
       </p>
       <ol className={numbers}>
         <li>
@@ -74,7 +74,7 @@ export default function Page() {
           prompt already filled in from the row.
         </li>
         <li>
-          Your agent answers each one and writes the answers back with <Tool name="update_rows" /> (up to 1,000 rows per call). It
+          Your AI answers each one and writes the answers back with <Tool name="update_rows" /> (up to 1,000 rows per call). It
           writes <C>N/A</C> when it can&apos;t answer, so the row isn&apos;t returned again.
         </li>
       </ol>
@@ -83,7 +83,7 @@ export default function Page() {
       <H2 id="variables">Columns as variables</H2>
       <p>
         Any column can be used in a sequence as <C>{"{{column_key}}"}</C>, e.g. <C>{"{{first_name}}"}</C> or the <C>{"{{opener}}"}</C>{" "}
-        your agent just wrote. Use the key, not the label. A lead whose row is missing a variable the sequence uses is skipped when
+        your AI just wrote. Use the key, not the label. A lead whose row is missing a variable the sequence uses is skipped when
         you enroll, so nobody gets an email with a gap in it.
       </p>
 

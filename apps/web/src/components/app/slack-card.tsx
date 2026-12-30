@@ -8,13 +8,14 @@ import { band, Outcome, rowSub, rowTitle } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button, focusRing } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { Details } from "@/components/ui/details";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextInput } from "@/components/ui/field";
 
 const { installSlack, removeSlack, saveSlackWebhook, testSlack } = actions;
 
 /**
- * Connections → Notifications: posts new replies and the agent's drafts to a Slack channel. With the Meerko Slack app,
+ * Settings → Slack and digest: posts new replies and the AI's drafts to a Slack channel. With the Meerko Slack app,
  * drafts carry Approve and Discard buttons and `/meerko` shows what's waiting; a pasted incoming webhook only posts.
  * Rendered as a block inside the Notifications card.
  */
@@ -48,7 +49,7 @@ export function SlackCard({
       else setResult({ ok: false, text: res.error });
     });
 
-  const where = connection?.kind === "app" ? `#${connection.channelName ?? "channel"} in ${connection.teamName ?? "Slack"}` : "an incoming webhook";
+  const where = connection?.kind === "app" ? `#${connection.channelName ?? "channel"} in ${connection.teamName ?? "Slack"}` : "one channel";
   const [tone, icon, status] = !connection?.enabled ? (["neutral", CircleOff, "off"] as const) : connection.lastError ? (["note", TriangleAlert, "failing"] as const) : (["success", CircleCheck, "connected"] as const);
 
   return (
@@ -107,16 +108,27 @@ export function SlackCard({
           </div>
           {canManage && appAvailable && !webhookOpen && (
             <button type="button" onClick={() => setWebhookOpen(true)} className={`self-start rounded-sm text-left underline-offset-2 hover:text-kit-text hover:underline ${rowSub} ${focusRing}`}>
-              Or paste an incoming webhook (posts only, no buttons)
+              Or connect one channel by its web address (posts only, no buttons)
             </button>
           )}
           {canManage && webhookOpen && (
-            <form action={save} className="flex gap-2">
-              <TextInput name="url" type="url" required placeholder="https://hooks.slack.com/services/…" aria-label="Slack incoming webhook URL" wrapClassName="flex-1" />
-              <Button type="submit" loading={saving}>
-                {saving ? "Connecting…" : "Connect"}
-              </Button>
-            </form>
+            <>
+              <form action={save} className="flex items-end gap-2">
+                <TextInput name="url" type="url" required label="The channel's web address, from Slack" placeholder="https://hooks.slack.com/services/…" wrapClassName="flex-1" />
+                <Button type="submit" loading={saving}>
+                  {saving ? "Connecting…" : "Connect"}
+                </Button>
+              </form>
+              <Details>
+                <p>
+                  Slack calls it an incoming webhook.{" "}
+                  <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noreferrer" className={`rounded-sm text-kit-text underline underline-offset-2 ${focusRing}`}>
+                    Create one in Slack
+                  </a>{" "}
+                  for the channel you want, then copy its URL here.
+                </p>
+              </Details>
+            </>
           )}
           {!canManage && <p className={rowSub}>Sign in with your account, not an API key, to set this up.</p>}
         </div>

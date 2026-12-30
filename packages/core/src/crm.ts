@@ -393,7 +393,7 @@ export async function syncRowsToCrm(
 ): Promise<CrmSyncResult> {
   await getTable(db, workspaceId, input.tableId);
   const conn = await loadConnection(db, box, workspaceId);
-  if (!conn) throw new NotFoundError("No CRM is connected. Connect HubSpot or Attio in Connections first");
+  if (!conn) throw new NotFoundError("No CRM is connected. Connect HubSpot or Attio in Settings first");
   const scope = [eq(tableRows.tableId, input.tableId)];
   if (input.rowIds) {
     if (input.rowIds.length > CRM_SYNC_BATCH) throw new CrmError(`Sync up to ${CRM_SYNC_BATCH} rows at a time`);

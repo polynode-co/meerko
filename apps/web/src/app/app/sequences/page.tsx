@@ -62,11 +62,11 @@ export default drawnFor(async function SequencesPage() {
                     connect_mailbox: "A sequence sends from your own mailbox, so connect one first",
                   }}
                 />
-                <AgentHint command="write a 3-step sequence for my agencies table and show me a preview">Your agent can write it too.</AgentHint>
+                <AgentHint command="write a 3-step sequence for my agencies table and show me a preview">Your AI can write it too.</AgentHint>
               </div>
             }
           >
-            Write one with “New sequence”, or let your agent draft it.
+            Write one with “New sequence”, or let your AI draft it.
           </EmptyState>
         </Card>
       ) : (

@@ -56,7 +56,7 @@ let root: Root;
 const text = () => document.body.textContent!;
 const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent!.includes(label));
 const click = (label: string) => act(async () => button(label)!.click());
-const open = async (step: "approve_emails" | "done" | "connect_mailbox", mailboxError: { provider: "gmail" | "outlook"; message: string } | null = null) => {
+const open = async (step: "find_leads" | "approve_emails" | "done" | "connect_mailbox", mailboxError: { provider: "gmail" | "outlook"; message: string } | null = null) => {
   const initial = await snapshot();
   if (mailboxError) initial.onboarding.milestones.mailbox_connected = false;
   await act(async () =>
@@ -136,4 +136,20 @@ it("talks about Outlook when Microsoft's sign-in is what failed", async () => {
   expect(text()).toContain("Outlook not connected");
   expect(text()).not.toContain("Google said no");
   expect(button("Try Outlook again")).toBeDefined();
+});
+
+describe("the bottom of a question", () => {
+  it("shows as many bars as steps, and says press Enter", async () => {
+    await open("find_leads");
+    const [, total] = text().match(/Step \d+ of (\d+)/)!;
+    expect(document.querySelectorAll("div[aria-hidden] > span.h-1")).toHaveLength(Number(total));
+    expect(text()).toContain("press Enter");
+  });
+
+  it("doesn't say press Enter while Continue is off", async () => {
+    api.s.rows = [];
+    await open("find_leads");
+    expect(button("Continue")!.disabled).toBe(true);
+    expect(text()).not.toContain("press Enter");
+  });
 });

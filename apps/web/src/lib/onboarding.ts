@@ -12,10 +12,10 @@ export const STEP_TITLE: Record<OnboardingStep, string> = {
 };
 
 export const STEP_SUB: Record<OnboardingStep, string> = {
-  connect_ai: "Claude, ChatGPT, Cursor or any MCP client",
+  connect_ai: "Claude, ChatGPT, Cursor or another AI",
   find_leads: "People who fit who you sell to",
   find_emails: "A verified work email for each lead; misses are free",
-  connect_mailbox: "Gmail, Outlook or any IMAP inbox you send from",
+  connect_mailbox: "Gmail, Outlook or any other inbox you send from",
   start_sequence: "You approve every email before it goes",
 };
 

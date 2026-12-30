@@ -610,7 +610,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   const unsubscribeForm = (token: string) =>
     `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Stop the daily digest</title>
 <body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;line-height:1.5">
-<h1 style="font-size:1.4rem">Stop the daily digest?</h1><p>You won't get the daily email of replies waiting for this workspace. You can turn it back on in Connections, under Notifications.</p>
+<h1 style="font-size:1.4rem">Stop the daily digest?</h1><p>You won't get the daily email of replies waiting for this workspace. You can turn it back on in Settings, under Slack and digest.</p>
 <form method="post"><input type="hidden" name="t" value="${escapeHtml(token)}"><button style="font:inherit;padding:.6rem 1rem;background:#0b0b0c;color:#fff;border:0;cursor:pointer">Stop these emails</button></form></body>`;
 
   app.get("/digest/unsubscribe", (c) => {
@@ -625,7 +625,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
     if (!box || !token || !(await unsubscribeDigest(db, box, token))) return c.html(resultPage("Link not valid", "This unsubscribe link isn't one of ours, or it's incomplete."), 400);
     const [userId, workspaceId] = token.split(".");
     await analytics.capture({ distinctId: userId!, event: EVENTS.digestToggled, workspaceId, properties: { enabled: false, via: "unsubscribe_link" } });
-    return c.html(resultPage("Unsubscribed", "You won't get the daily digest for this workspace any more. Turn it back on any time in Connections, under Notifications."));
+    return c.html(resultPage("Unsubscribed", "You won't get the daily digest for this workspace any more. Turn it back on any time in Settings, under Slack and digest."));
   });
 
   // --- Slack: the app's install callback, button clicks and /meerko. Clicks and commands are signed by Slack. ---
@@ -1859,7 +1859,7 @@ export function createApp(db: Db, deps: AppDeps = {}) {
 
   v1.post("/mailboxes/gmail/connect", async (c) => {
     if (!deps.gmailOAuthConnect) {
-      throw new HTTPException(400, { message: "This server connects Gmail with an app password: use `meerko mailboxes connect`, or Connections → Mailboxes in the dashboard" });
+      throw new HTTPException(400, { message: "This server connects Gmail with an app password: use `meerko mailboxes connect`, or Settings → Mailboxes in the dashboard" });
     }
     const { login_hint, return_to } = await parse(oauthConnectInput, await c.req.json().catch(() => ({})));
     // Without MEERKO_APP_URL the server can't vouch for any return URL, so the callback shows its own page instead.

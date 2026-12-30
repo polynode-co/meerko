@@ -5,7 +5,7 @@ import { AroundWorkspace } from "@/components/app/page-workspace";
 import { PostHogIdentify } from "@/components/analytics/posthog-identify";
 import { Sidebar } from "@/components/app/sidebar";
 import { TopBar } from "@/components/app/top-bar";
-import { connectAgents } from "@/lib/connect-agents";
+import { connectAgents, connectedAis } from "@/lib/connect-agents";
 import { load, mcpUrl } from "@/lib/meerko";
 import { isListedServer } from "@/lib/official-listings";
 import { readSidebarSize, SIDEBAR_COOKIE } from "@/lib/sidebar-state";
@@ -13,8 +13,8 @@ import { readSidebarSize, SIDEBAR_COOKIE } from "@/lib/sidebar-state";
 export const metadata: Metadata = { title: "Meerko", robots: { index: false } };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const [me, mailboxes, needsYou, credits, workspaces] = await load((c) =>
-    Promise.all([c.me(), c.listMailboxes(), c.repliesPage({ needsYou: true, limit: 1 }), c.getCredits(), c.listWorkspaces()]),
+  const [me, mailboxes, needsYou, credits, workspaces, apps] = await load((c) =>
+    Promise.all([c.me(), c.listMailboxes(), c.repliesPage({ needsYou: true, limit: 1 }), c.getCredits(), c.listWorkspaces(), c.listConnectedApps()]),
   );
   const mailbox = mailboxes[0] ?? null;
   const size = readSidebarSize((await cookies()).get(SIDEBAR_COOKIE)?.value);
@@ -29,6 +29,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         mailboxNeedsReconnect={mailbox?.status === "error"}
         inboxCount={needsYou.conversations}
         agents={connectAgents(isListedServer(mcpUrl()))}
+        connected={connectedAis(apps)}
         credits={credits}
         initialSize={size}
       />

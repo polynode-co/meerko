@@ -38,7 +38,7 @@ const workspaces = [
   { id: "2", name: "Harbor", role: "owner" as const, current: false },
   { id: "3", name: "Field", role: "member" as const, current: false },
 ];
-const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, agents: connectAgents(true), credits: { enabled: true, balance: 640 } };
+const sidebar: SidebarProps = { workspace: "North", workspaces, userEmail: "you@north.example", mailboxNeedsReconnect: false, inboxCount: 3, agents: connectAgents(true), connected: [], credits: { enabled: true, balance: 640 } };
 const longName = "North and Harbor Growth Partners International";
 const long = {
   ...sidebar,
@@ -50,6 +50,7 @@ const long = {
 };
 const sidebars: (SidebarProps & { title: string } & Partial<SidebarSize>)[] = [
   { ...sidebar, title: "Open" },
+  { ...sidebar, title: "An AI connected", connected: [{ name: "Claude", brand: "claude" }] },
   { ...long, title: "Long names, a warning, 120 replies" },
   { ...long, title: "The same, narrowest", width: WIDTH.min },
   { ...long, title: "The same, widest", width: WIDTH.max },
@@ -187,7 +188,7 @@ export function KitSheet() {
             </Select>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Textarea label="Brief" placeholder="Write here" hint="What your agent should know." />
+            <Textarea label="Brief" placeholder="Write here" hint="What your AI should know." />
             <Textarea label="Brief" defaultValue="Too long" error="Keep it under 500 characters." />
             <FileDrop name="csv" title="Choose a CSV file" hint="header row · up to 10,000 rows" accept=".csv" />
             <FileDrop name="csv2" title="Choose a CSV file" hint="header row · up to 10,000 rows" accept=".csv" error="That file has no header row." />
@@ -397,7 +398,7 @@ export function KitSheet() {
               Google said: access_denied. Try connecting again.
             </Callout>
             <Callout icon={ShieldCheck}>A note to read before you go on.</Callout>
-            <AgentHint command="find 50 fintech CTOs in Spain">Or ask your agent.</AgentHint>
+            <AgentHint command="find 50 fintech CTOs in Spain">Or ask your AI.</AgentHint>
             <CopyField label="MCP address" value="https://api.example/mcp" />
             <PromptRow text="Show me my Meerko workspace and what to do next." />
           </div>
@@ -444,12 +445,12 @@ export function KitSheet() {
                   </>
                 }
               >
-                Find leads, import a CSV, or ask your agent to build a table for you.
+                Find leads, import a CSV, or ask your AI to build a table for you.
               </EmptyState>
             </Card>
             <Card>
               <EmptyState icon={Mail} title="No leads yet">
-                Ask your agent to find leads and they&apos;ll land here.
+                Ask your AI to find leads and they&apos;ll land here.
               </EmptyState>
             </Card>
           </div>

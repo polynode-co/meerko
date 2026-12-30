@@ -45,11 +45,11 @@ it("escapes what people wrote, and lists the rest as a count", () => {
 it("names the page where a paused mailbox and the digest are changed today, and links to its section", () => {
   const held = [{ email: "me@acme.example", detail: "6 hard bounces" }];
   const digest = digestMail({ to: "a@b.example", workspaceName: "Acme", waiting: 1, newCount: 1, replies: [reply], held, appUrl, unsubscribeUrl });
-  for (const body of [digest.html, digest.text]) expect(body).toContain("Resume it in Connections once it's fixed.");
-  expect(digest.html).toMatch(/turn them back on in <a href="https:\/\/app\.example\/app\/settings#notifications"[^>]*>Connections<\/a>/);
+  for (const body of [digest.html, digest.text]) expect(body).toContain("Resume it in Settings once it's fixed.");
+  expect(digest.html).toMatch(/turn them back on in <a href="https:\/\/app\.example\/app\/settings#notifications"[^>]*>Settings<\/a>/);
   const paused = mails["paused mailbox"]!.mail;
-  expect(paused.html).toContain("Resume it in Connections → Mailboxes");
-  expect(paused.text).toContain(`Resume it in Connections → Mailboxes: ${appUrl}/app/settings#mailboxes`);
+  expect(paused.html).toContain("Resume it in Settings → Mailboxes");
+  expect(paused.text).toContain(`Resume it in Settings → Mailboxes: ${appUrl}/app/settings#mailboxes`);
 });
 
 it("tells a person what to do about spam refusals, without tool names", () => {

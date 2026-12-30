@@ -22,7 +22,7 @@ const { EMAIL_COLORS: C, EMAIL_MONO: MONO, EMAIL_SANS: SANS, emailBlock, emailFr
 export const SITE = "https://meerko.ai";
 const HOME = `${SITE}/`;
 export const APP_URL = `${SITE}/app`;
-/** The page the app calls Connections: mailboxes, sending, notifications. */
+/** The page the app calls Settings: mailboxes, sending, notifications. */
 export const SETTINGS_URL = `${APP_URL}/settings`;
 /** Settings → Billing. */
 export const BILLING_URL = `${APP_URL}/workspace#billing`;

@@ -10,9 +10,11 @@ const posthog = vi.hoisted(() => ({ __loaded: true, reset: vi.fn(), capture: vi.
 const actions = vi.hoisted(() => ({ logout: vi.fn(async () => {}), switchWorkspace: vi.fn(async (_: FormData) => {}), createWorkspace: vi.fn(async () => null) }));
 const jar = vi.hoisted(() => ({ read: () => ({}) as Record<string, string> }));
 const server = vi.hoisted(() => ({ mcp: "" }));
+const apps = vi.hoisted(() => ({ list: [] as { id: string; name: string; userEmail: string; createdAt: string; lastUsedAt: string | null }[] }));
 const api = vi.hoisted(() => ({
   me: async () => ({ user: { id: "u1", email: "you@north.example" }, workspace: { id: "1", name: "North" } }),
   listMailboxes: async () => [{ status: "active" }],
+  listConnectedApps: async () => apps.list,
   repliesPage: async () => ({ replies: [], next: null, conversations: 0 }),
   getCredits: async () => ({ enabled: true, balance: 640 }),
   listWorkspaces: async () => [
@@ -61,6 +63,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   window.history.pushState(null, "", "/app");
   jar.read = browserCookies;
+  apps.list = [];
   document.body.innerHTML = "<div id=root></div>";
   root = createRoot($("#root")!);
 });
@@ -222,8 +225,8 @@ describe("collapsed", () => {
   it("keeps every link's name for screen readers", async () => {
     document.cookie = `${SIDEBAR_COOKIE}=collapsed; path=/app`;
     await show(await load());
-    expect([...document.querySelectorAll("aside nav a")].map((a) => a.textContent)).toEqual(["Overview", "Inbox", "Leads", "Sequences", "Autopilot", "Connections", "Settings"]);
-    expect(named("Connect your agent")).toBeTruthy();
+    expect([...document.querySelectorAll("aside nav a")].map((a) => a.textContent)).toEqual(["Overview", "Inbox", "Leads", "Sequences", "Autopilot", "Settings"]);
+    expect(named("Connect your AI")).toBeTruthy();
   });
 
   it("answers Cmd and Ctrl + B, but not while typing or on a phone", async () => {
@@ -301,14 +304,14 @@ describe("menus", () => {
     expect($("dialog[open] input[name=name]")).toBeTruthy();
   });
 
-  describe("Connect your agent", () => {
+  describe("Connect your AI", () => {
     const rows = () => [...document.querySelectorAll<HTMLAnchorElement>("[role=menu] a")];
     const groups = () => Object.fromEntries([...document.querySelectorAll("[role=menu] [role=group]")].map((g) => [g.getAttribute("aria-label"), [...g.querySelectorAll("a")].map((a) => a.getAttribute("href"))]));
     const setup = ["/claude-code#setup", "/codex#setup", "/cursor#setup", "/gemini#setup", "/mistral#setup"];
 
-    it("links the listings, the setup steps and all agents, in a new tab", async () => {
+    it("links the listings, the setup steps and all AIs, in a new tab", async () => {
       await show(await load());
-      named("Connect your agent").focus();
+      named("Connect your AI").focus();
       await press("ArrowDown");
       expect(groups()).toEqual({ "Opens Meerko in": Object.values(OFFICIAL_LISTINGS), "Setup steps": setup });
       expect(rows().at(-1)!.getAttribute("href")).toBe("/integrations");
@@ -317,25 +320,52 @@ describe("menus", () => {
       await press("End");
       expect(document.activeElement).toBe(rows().at(-1));
       await press("Escape");
-      expect(document.activeElement).toBe(named("Connect your agent"));
+      expect(document.activeElement).toBe(named("Connect your AI"));
     });
 
     it("counts a click on a listing, and only on a listing", async () => {
       await show(await load());
       for (const [i, client] of ["claude", "chatgpt", "perplexity"].entries()) {
-        await click(named("Connect your agent"));
+        await click(named("Connect your AI"));
         await click(rows()[i]);
         expect(posthog.capture).toHaveBeenLastCalledWith("official_listing_clicked", { client, location: "sidebar" });
       }
-      await click(named("Connect your agent"));
+      await click(named("Connect your AI"));
       await click(rows()[3]);
       expect(posthog.capture).toHaveBeenCalledTimes(3);
+    });
+
+    describe("once an AI is connected", () => {
+      const app = (name: string, lastUsedAt: string | null = null) => ({ id: name, name, userEmail: "you@north.example", createdAt: "2026-01-01T00:00:00Z", lastUsedAt });
+
+      it("names it, links Settings and offers the others", async () => {
+        apps.list = [app("Claude")];
+        await show(await load());
+        expect($("aside")!.textContent).not.toContain("Connect your AI");
+        expect(named("Claude connected").textContent).toBe("Claude connected");
+        await click(named("Claude connected"));
+        expect(rows()[0].getAttribute("href")).toBe("/app/settings#agent");
+        expect(groups()).toEqual({ "Add another": [OFFICIAL_LISTINGS.chatgpt, OFFICIAL_LISTINGS.perplexity, ...setup] });
+        expect(rows().at(-1)!.getAttribute("href")).toBe("/integrations");
+      });
+
+      it("puts the one used last first, and counts each AI once", async () => {
+        apps.list = [app("Claude", "2026-01-02T00:00:00Z"), app("claude-code", "2026-01-05T00:00:00Z"), app("Claude", "2026-01-03T00:00:00Z")];
+        await show(await load());
+        expect($("aside")!.textContent).toContain("Claude Code and 1 more");
+      });
+
+      it("still asks for an AI when only the Meerko CLI signed in", async () => {
+        apps.list = [app("Meerko CLI (laptop)")];
+        await show(await load());
+        expect(named("Connect your AI")).toBeTruthy();
+      });
     });
 
     it("never sends a self-hosted install to the Cloud listings", async () => {
       server.mcp = "http://localhost:8787/mcp";
       await show(await load());
-      await click(named("Connect your agent"));
+      await click(named("Connect your AI"));
       expect(groups()).toEqual({ "Setup steps": [...Object.values(OWN_SERVER_STEPS), ...setup] });
       await click(rows()[0]);
       expect(posthog.capture).not.toHaveBeenCalled();

@@ -11,7 +11,7 @@ export default function Page() {
       slug="api-keys"
       lead={
         <p>
-          Agents and the CLI sign in with your browser, so most people never need a key. Keys are for scripts, CI and self-hosted servers
+          Your AI and the CLI sign in with your browser, so most people never need a key. Keys are for scripts, CI and self-hosted servers
           without Google or email sign-in. Each key belongs to one workspace and can use everything in it.
         </p>
       }
@@ -30,13 +30,13 @@ export default function Page() {
           ["Claude Code, Codex, Cursor…", <>The browser (OAuth). <L href="/docs/claude-code">Setup</L>.</>],
           ["The CLI on your machine", <>The browser: <C>pnpm meerko login</C>.</>],
           ["Scripts, CI, servers", "An API key."],
-          ["Self-hosted, no Google sign-in", "An API key, for agents and the CLI too."],
+          ["Self-hosted, no Google sign-in", "An API key, for your AI and the CLI too."],
         ]}
       />
 
       <H2 id="create">Creating a key</H2>
       <p>
-        In the dashboard, open <L href="/app/workspace#api-keys">Settings → API keys</L>, name the key and create it. Keys start with <C>mk_</C>{" "}
+        In the dashboard, open <L href="/app/settings#api-keys">Settings → API keys</L>, name the key and create it. Keys start with <C>mk_</C>{" "}
         and are shown once, so copy it straight away. Creating and revoking keys needs you signed in to the dashboard with Google.
         Self-hosted installs also get a key from <C>pnpm db:seed</C>.
       </p>
@@ -60,7 +60,7 @@ export default function Page() {
       <H2 id="revoke">Revoking</H2>
       <p>
         Delete a key from the same list in Settings. Anything using it stops working straight away. The list shows when each key was last
-        used, which helps spot the ones nobody needs. Apps that signed in with the browser are in <L href="/app/settings#agent">Connections → Your agent</L>.
+        used, which helps spot the ones nobody needs. Apps that signed in with the browser are in <L href="/app/settings#agent">Settings → Your AI</L>.
       </p>
 
       <H2 id="security">How keys are stored</H2>

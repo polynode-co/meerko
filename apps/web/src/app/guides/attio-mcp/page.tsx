@@ -166,7 +166,7 @@ export default function Page() {
       <Sample title="Meerko MCP server URL">{mcpUrl()}</Sample>
       <ol start={3} className={numbers}>
         <li>
-          Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>), and Attio in Connections → CRM
+          Connect the mailbox you send from (<a href="/docs/mailboxes" className={link}>Mailboxes</a>), and Attio in Settings → CRM
           with an API key.
         </li>
         <li>Ask for the list, the sequence and the sync in plain language:</li>
@@ -188,7 +188,7 @@ export default function Page() {
       </p>
       <Callout>
         <p>
-          Add the Attio key in the dashboard&apos;s Connections, or with{" "}
+          Add the Attio key in the dashboard&apos;s Settings, or with{" "}
           <code className={code}>pnpm meerko crm connect attio</code>, never in a chat. Meerko stores it encrypted, so it
           doesn&apos;t pass through your assistant.
         </p>

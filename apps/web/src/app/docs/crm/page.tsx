@@ -34,9 +34,9 @@ export default function Page() {
         ]}
       />
       <p>
-        One CRM per workspace. Connect it in <L href="/app/settings#crm">Connections → CRM</L>, or with{" "}
+        One CRM per workspace. Connect it in <L href="/app/settings#crm">Settings → CRM</L>, or with{" "}
         <C>pnpm meerko crm connect hubspot</C> (or <C>attio</C>), which asks for the token without showing it. Never paste a token into
-        a chat with your agent. Turn auto-sync off to push only when you ask; disconnecting leaves the contacts already in the CRM.
+        a chat with your AI. Turn auto-sync off to push only when you ask; disconnecting leaves the contacts already in the CRM.
         Running the pipeline from a chat is covered in <L href="/guides/claude-crm">Claude as a CRM</L> and{" "}
         <L href="/guides/chatgpt-crm">ChatGPT as a CRM</L>.
       </p>
@@ -45,7 +45,7 @@ export default function Page() {
       <p>
         Create a <strong className={strong}>service key</strong> in HubSpot under Development → Keys → Service keys (
         <L href={crmSources.hubspotServiceKeys.url}>HubSpot&apos;s announcement</L>; HubSpot stopped new legacy private apps in October
-        2026). Give it these scopes, then paste it in Connections:
+        2026). Give it these scopes, then paste it in Settings:
       </p>
       <Fields
         head={["Scope", "Why"]}
@@ -56,14 +56,14 @@ export default function Page() {
         ]}
       />
       <p>
-        A private app token you already have works the same way. To have your agent read and update the rest of your HubSpot data too,
+        A private app token you already have works the same way. To have your AI read and update the rest of your HubSpot data too,
         connect HubSpot&apos;s own MCP server alongside Meerko (<L href="/guides/hubspot-mcp">HubSpot MCP guide</L>).
       </p>
 
       <H2 id="attio">Connect Attio</H2>
       <p>
         Generate an API key in Attio&apos;s developer settings (<L href={crmSources.attioApiKey.url}>Attio&apos;s guide</L>) with read-write
-        access to records and read access to object configuration, and paste it in Connections. To have your agent read and update the
+        access to records and read access to object configuration, and paste it in Settings. To have your AI read and update the
         rest of your Attio data too, connect Attio&apos;s own MCP server alongside Meerko (<L href="/guides/attio-mcp">Attio MCP guide</L>).
       </p>
 
@@ -87,13 +87,13 @@ export default function Page() {
       <H2 id="manual">Syncing by hand</H2>
       <p>
         <strong className={strong}>Sync to HubSpot</strong> (or Attio) on a table pushes every row with an email that isn&apos;t there yet,
-        including leads you haven&apos;t emailed. From the terminal it&apos;s <C>pnpm meerko crm sync &lt;tableId&gt;</C>; your agent uses{" "}
+        including leads you haven&apos;t emailed. From the terminal it&apos;s <C>pnpm meerko crm sync &lt;tableId&gt;</C>; your AI uses{" "}
         <Tool name="sync_crm" />:
       </p>
       <AskAgent>Push the leads in my &quot;First customers&quot; table that fit 70+ to my CRM.</AskAgent>
       <Callout>
         <p>
-          If the CRM rejects the token (it was revoked, or lacks a scope), auto-sync turns off and Connections shows the error. Connect
+          If the CRM rejects the token (it was revoked, or lacks a scope), auto-sync turns off and Settings shows the error. Connect
           again with a new token and it picks up where it stopped.
         </p>
       </Callout>

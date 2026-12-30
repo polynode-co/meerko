@@ -14,7 +14,7 @@ export default function Page() {
       slug="slack"
       lead={
         <p>
-          Meerko posts new replies and the drafts your agent wrote to a Slack channel. With the Meerko Slack app, each draft has{" "}
+          Meerko posts new replies and the drafts your AI wrote to a Slack channel. With the Meerko Slack app, each draft has{" "}
           <strong>Approve and send</strong> and <strong>Discard</strong> buttons, so a reply that lands at night can be answered from your
           phone in the morning.
         </p>
@@ -31,14 +31,14 @@ export default function Page() {
       <H2 id="how">How it works</H2>
       <Cards
         items={[
-          [MessageSquare, "Drafts, one message each", "Within a minute or two of your agent saving a draft, Meerko posts it with the reply it answers."],
+          [MessageSquare, "Drafts, one message each", "Within a minute or two of your AI saving a draft, Meerko posts it with the reply it answers."],
           [CheckCircle2, "Approve where you read it", "Approve sends the draft from your mailbox in the same thread. Edit in Meerko opens the inbox."],
-          [ShieldCheck, "Still a person's call", "Your agent can't send. Only a member of your Meerko workspace can press Approve."],
+          [ShieldCheck, "Still a person's call", "Your AI can't send. Only a member of your Meerko workspace can press Approve."],
         ]}
       />
       <p>
         Replies without a draft are posted together once they&apos;re 2 minutes old. If you{" "}
-        <L href="/docs/wake-your-agent">wake your agent</L> too, Meerko gives it 15 minutes to draft first, so each reply shows up once,
+        <L href="/docs/wake-your-agent">wake your AI</L> too, Meerko gives it 15 minutes to draft first, so each reply shows up once,
         with its draft. Bounces, out-of-office replies and unsubscribes are never posted. When a draft is approved or discarded anywhere,
         its Slack message shows who did it and loses its buttons.
       </p>
@@ -46,14 +46,14 @@ export default function Page() {
       <H2 id="connect">Connect Slack</H2>
       <Step n={1} id="connect-add" title="Add to Slack">
         <p>
-          Under <L href="/app/settings#slack">Connections → Notifications</L>, click <strong>Add to Slack</strong>, pick the channel on Slack&apos;s
-          page and allow. You&apos;re sent back to Connections.
+          Under <L href="/app/settings#slack">Settings → Slack and digest</L>, click <strong>Add to Slack</strong>, pick the channel on Slack&apos;s
+          page and allow. You&apos;re sent back to Settings.
         </p>
       </Step>
       <Step n={2} id="connect-test" title="Send a test">
         <p>
           Click <strong>Send test</strong>: a message appears in the channel. If the app is removed from Slack, Meerko turns the connection
-          off and Connections says why.
+          off and Settings says why.
         </p>
       </Step>
 
@@ -78,8 +78,8 @@ export default function Page() {
 
       <H2 id="webhook">Without the app: an incoming webhook</H2>
       <p>
-        Create an <L href="https://api.slack.com/messaging/webhooks">incoming webhook</L> in Slack and paste its URL under Connections →
-        Notifications. Meerko posts the same messages, with a <strong>Review in Meerko</strong> link instead of buttons, and <C>/meerko</C>{" "}
+        Create an <L href="https://api.slack.com/messaging/webhooks">incoming webhook</L> in Slack and paste its URL under Settings →
+        Slack and digest. Meerko posts the same messages, with a <strong>Review in Meerko</strong> link instead of buttons, and <C>/meerko</C>{" "}
         isn&apos;t available.
       </p>
 
@@ -97,7 +97,7 @@ export default function Page() {
           [<C key="g">SLACK_SIGNING_SECRET</C>, "Signing Secret"],
         ]}
       />
-      <p>Without them, Connections offers only the incoming webhook.</p>
+      <p>Without them, Settings offers only the incoming webhook.</p>
     </DocsShell>
   );
 }

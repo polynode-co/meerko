@@ -5,16 +5,14 @@ import { expect, it } from "vitest";
 
 const root = path.join(import.meta.dirname, "../../../..");
 
-/** Where things are: mailboxes, your agent, sending, notifications and the CRM in Connections; the rest in Settings. */
-const WRONG = [
-  /Connections(<\/L>)? → (Connected apps|Slack|API keys|Manage billing)/,
-  /(Plan & credits|Plan &amp; credits|Provider keys|ideal customer|same list|store one per workspace) in Connections/,
-  /(Icypeas key|Firecrawl key|rename a workspace)[^.]*in Connections/,
-  /(turn it|digest)[^.]*in Settings/i,
-  /see Settings|Settings → (Slack|Wake your agent|Mailboxes|Connected apps|Notifications)/,
-];
+/** Everything is in Settings: Connections is a group of its parts, not a page. */
+const WRONG = [/Connections(<\/L>)? →/, /\b(in|from|to|under) (<L href="[^"]*">)?Connections\b/, /Connections page/, /see Connections/];
 
-it("texts and links name the page where the thing is", () => {
+/** The person's AI has one name. The public home, comparison and search pages, and comments, may say agent. */
+const AI_NAMES = [/\byour (own )?agents?\b(?!-)/i, /\bask the agent\b/i, /\bagent (drafted|connected|pending)\b/i];
+const SAYS_YOUR_AI = /^(apps\/web\/src\/(app\/(app|onboarding|oauth|docs)|components\/(app|ui)|lib\/(docs|onboarding|connect-agents))|apps\/api\/(src|posthog)|packages\/(core|mcp|cli)\/src)/;
+
+it("texts name the page where the thing is, and the person's AI the same way", () => {
   const files = execFileSync("git", ["ls-files", ".env.example", "*.md", "apps", "packages", "integrations"], { cwd: root, encoding: "utf8" })
     .split("\n")
     .filter((f) => /\.(tsx?|md|json)$|\.env\.example$/.test(f) && !/\.test\.tsx?$|migrations\//.test(f));
@@ -22,7 +20,7 @@ it("texts and links name the page where the thing is", () => {
   const found = files.flatMap((f) => {
     // One line, so a sentence broken over two is read whole.
     const text = readFileSync(path.join(root, f), "utf8").replace(/\s+/g, " ");
-    return WRONG.flatMap((re) => text.match(re)?.[0] ?? []).map((m) => `${f}: ${m.slice(0, 120)}`);
+    return [...WRONG, ...(SAYS_YOUR_AI.test(f) ? AI_NAMES : [])].flatMap((re) => text.match(re)?.[0] ?? []).map((m) => `${f}: ${m.slice(0, 120)}`);
   });
   expect(found).toEqual([]);
 });

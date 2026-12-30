@@ -168,7 +168,7 @@ export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
     "",
     advice[n.reason],
     "",
-    settings ? `Resume it in Connections → Mailboxes: ${settings}` : "Resume it with `meerko mailboxes resume <id>` or from your agent (manage_mailbox).",
+    settings ? `Resume it in Settings → Mailboxes: ${settings}` : "Resume it with `meerko mailboxes resume <id>` or from your AI (manage_mailbox).",
     "It won't resume on its own.",
   ].join("\n");
   const html = emailDocument({
@@ -179,7 +179,7 @@ export function mailboxHoldMail(n: HoldNotice & { to: string }): SystemMail {
       emailBlock({ p: `In ${n.workspaceName}. Why: ${n.detail}.` }) +
       emailBlock({ p: "Its queued emails wait; the workspace's other mailboxes keep sending." }) +
       emailBlock({ p: advice[n.reason] }) +
-      (settings ? emailBlock({ button: "Resume it in Connections → Mailboxes", href: settings }) : "") +
+      (settings ? emailBlock({ button: "Resume it in Settings → Mailboxes", href: settings }) : "") +
       emailHelp("It won't resume on its own."),
   });
   return { to: n.to, subject: `Paused: ${n.mailbox} stopped sending`, text, html };

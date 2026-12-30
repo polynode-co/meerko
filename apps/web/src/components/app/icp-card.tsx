@@ -14,10 +14,10 @@ const { clearIcp, saveIcp } = actions;
 const joined = (v?: string[]) => (v ?? []).join(", ");
 
 /** Settings → Ideal customer: who this brand sells to. Every lead in every table is scored 0-100 against it. */
-export function IcpCard({ icp }: { icp: Icp | null }) {
+export function IcpCard({ icp, countries }: { icp: Icp | null; /** Its countries by name. */ countries: string }) {
   const [state, save, saving] = useActionState(saveIcp, null);
   const [clearing, startClear] = useTransition();
-  // saveIcp's own refusals are about one field, so they show there; anything else is said beside the button.
+  // A refusal about one field shows there; anything else is said beside the button.
   const error = state && !state.ok ? state.error : undefined;
   const countryError = error?.startsWith("Countries") ? error : undefined;
   const sizeError = error && /company size/i.test(error) ? error : undefined;
@@ -29,7 +29,7 @@ export function IcpCard({ icp }: { icp: Icp | null }) {
       <SectionHead title="Ideal customer" note="who your AI looks for · every lead is scored against it" />
       <p className={sectionText}>Every lead gets a 0–100 fit score: industry 30, title 25, size 20, country 15, keywords 10. Anything ruled out caps it at 10.</p>
       <Card>
-        {/* Keyed on the saved profile so the form shows what the agent last saved. Submitted by hand so React doesn't
+        {/* Keyed on the saved profile so the form shows what the AI last saved. Submitted by hand so React doesn't
             reset it after a refusal: what was typed stays, to be corrected. */}
         <form
           key={JSON.stringify(icp)}
@@ -43,7 +43,7 @@ export function IcpCard({ icp }: { icp: Icp | null }) {
           <div className="sm:col-span-2">{input("summary", "In one line", icp?.summary ?? "", "Owner-run consumer brands that sell on Instagram")}</div>
           {input("industries", "Industries", joined(icp?.industries), "Software Development, Financial Services", "LinkedIn industry names, comma-separated")}
           {input("titles", "Buyer titles", joined(icp?.titles), "Founder, Owner, Head of Marketing", "In every language you sell in")}
-          {input("countries", "Countries", joined(icp?.countries), "ES, US, GB", "Two-letter codes", countryError)}
+          {input("countries", "Countries", countries, "Spain, United States, UK", "By name or code (Spain, ES), comma-separated", countryError)}
           <div role="group" aria-labelledby="icp-size" className="flex min-w-0 flex-col gap-1.5">
             <span id="icp-size" className={labelClass}>
               Company size
@@ -80,8 +80,8 @@ export function IcpCard({ icp }: { icp: Icp | null }) {
         {!icp && (
           <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] ${band}`}>
             <Bot aria-hidden className="size-4 shrink-0 text-kit-accent-ink" />
-            <span className="font-semibold text-kit-accent-ink">Or ask your agent</span>
-            <span className="font-label text-[13px] text-kit-text max-sm:basis-full">“set my ICP from my website, acme.com”</span>
+            <span className="font-semibold text-kit-accent-ink">Or ask your AI</span>
+            <span className="font-label text-[13px] text-kit-text max-sm:basis-full">“set my ideal customer from my website, acme.com”</span>
           </div>
         )}
       </Card>

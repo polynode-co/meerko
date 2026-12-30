@@ -3,7 +3,7 @@ import { AskAgent, C, Facts, Fields, H2, L, Tool } from "@/components/site/prose
 import { strong } from "@/components/site/type";
 import { docsSources } from "@/lib/sources";
 
-export const metadata = docsMetadata("finding-leads", "Find B2B leads from your coding agent | Meerko docs");
+export const metadata = docsMetadata("finding-leads", "Find B2B leads from your AI | Meerko docs");
 
 export default function Page() {
   return (
@@ -12,7 +12,7 @@ export default function Page() {
       h1="Finding leads"
       lead={
         <p>
-          Describe who you sell to and your agent turns it into a search: people by title, company, location and more, or companies by
+          Describe who you sell to and your AI turns it into a search: people by title, company, location and more, or companies by
           industry, size and growth. Results land in a table, ready for <L href="/docs/emails">email finding</L>.
         </p>
       }
@@ -29,9 +29,9 @@ export default function Page() {
     >
       <H2 id="first-customers">Start from your website</H2>
       <p>
-        Not sure how to describe who you sell to? Give your agent your website. <Tool name="read_website" /> reads your home page (Meerko
-        runs no AI of its own), your agent works out your customers from it and tells you, and once you agree it saves 10 matching
-        companies and a decision-maker at each. That costs about 20 credits; emails come later, for the ones you pick. In agents that
+        Not sure how to describe who you sell to? Give your AI your website. <Tool name="read_website" /> reads your home page (Meerko
+        runs no AI of its own), your AI works out your customers from it and tells you, and once you agree it saves 10 matching
+        companies and a decision-maker at each. That costs about 20 credits; emails come later, for the ones you pick. In AIs that
         support prompts, it&apos;s the <C>first-customers</C> prompt; in the dashboard, <L href="/app/welcome">Welcome</L> walks you
         through it.
       </p>
@@ -40,15 +40,15 @@ export default function Page() {
       <H2 id="fit">Fit scores</H2>
       <p>
         Tell Meerko who you sell to, your ideal customer profile (ICP), and every lead in every table gets a fit score from 0 to 100. Set
-        it in <L href="/app/workspace#icp">Settings → Ideal customer</L>, or let your agent save it with <Tool name="set_icp" /> after
+        it in <L href="/app/settings#icp">Settings → Ideal customer</L>, or let your AI save it with <Tool name="set_icp" /> after
         reading your website. The score is plain rules, so it&apos;s instant and free: industry 30, job title 25, company size 20,
         country 15 and keywords 10, counting only what your ICP sets and the lead has; anything you rule out caps a lead at 10. Hover a
         score to see why.
       </p>
       <p>
-        Rules can&apos;t tell a denim factory from a fashion brand, so your agent can move a score by up to 30 points with a one-line
+        Rules can&apos;t tell a denim factory from a fashion brand, so your AI can move a score by up to 30 points with a one-line
         reason (<Tool name="update_rows" /> with <C>icp_reviews</C>). Then spend credits where they count: Find &amp; verify emails offers <strong className={strong}>Fit 70+ only</strong>,
-        and agents pass <C>min_icp_score</C> to <Tool name="enrich_rows" />.
+        and your AI passes <C>min_icp_score</C> to <Tool name="enrich_rows" />.
       </p>
       <AskAgent>Score the leads in my &quot;First customers&quot; table against my ICP, fix any score that looks wrong, then find emails for the ones at 70 or more.</AskAgent>
 

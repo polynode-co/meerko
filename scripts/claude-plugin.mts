@@ -131,7 +131,7 @@ const TOOLS_SECTION = [
   "  sends one test email, at once, from a mailbox to the address you give.",
   "- **Sends wait for your approval by default.** A new workspace approves every email: each sequence email and each",
   "  reply draft waits until you approve it, in the Meerko dashboard or by telling Claude to approve it. Starting a",
-  "  sequence doesn't skip that. Only you can turn this off, signed in to the dashboard's Connections page: no tool",
+  "  sequence doesn't skip that. Only you can turn this off, signed in to the dashboard's Settings page: no tool",
   "  changes the setting. If you do turn it off, sequence emails go when they are due and draft_reply sends its answer",
   "  at once. The tools that start, approve or test a send tell Claude to confirm with you first.",
   "- **Tools that delete or overwrite.** delete_data permanently deletes a table with its rows, the rows you choose, a",

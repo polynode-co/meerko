@@ -31,7 +31,7 @@ export default drawnFor(async function FindLeadsPage() {
         }
       />
       <FindLeads tables={tables.map((t) => ({ id: t.id, name: t.name }))} credits={credits.enabled ? credits.balance : null}>
-        <AgentHint command="find 50 fintech CTOs in Spain">Or ask your agent.</AgentHint>
+        <AgentHint command="find 50 fintech CTOs in Spain">Or ask your AI.</AgentHint>
       </FindLeads>
     </Page>
   );

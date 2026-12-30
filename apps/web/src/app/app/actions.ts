@@ -104,11 +104,11 @@ export async function renameWorkspace(_: unknown, form: FormData): Promise<Actio
 /** The new key is returned once, for the Settings page to show; only its prefix is stored. */
 export async function createApiKey(_: unknown, form: FormData): Promise<ActionResult & { key?: string }> {
   const name = String(form.get("name") ?? "").trim();
-  if (!name) return { ok: false, error: "Give the key a name, like the machine or agent that will use it" };
+  if (!name) return { ok: false, error: "Give the key a name, like the computer or app that will use it" };
   const scope = form.get("scope") === "replies" ? "replies" : "full";
   try {
     const { key } = await (await meerko()).createApiKey(name, scope);
-    revalidatePath("/app/workspace");
+    revalidatePath("/app/settings");
     return { ok: true, key };
   } catch (err) {
     if (err instanceof MeerkoApiError) return { ok: false, error: err.message };
@@ -202,7 +202,7 @@ export async function setDigest(enabled: boolean) {
 
 export async function saveSlackWebhook(_: unknown, form: FormData): Promise<ActionResult> {
   const url = String(form.get("url") ?? "").trim();
-  if (!url) return { ok: false, error: "Paste the incoming webhook URL from Slack" };
+  if (!url) return { ok: false, error: "Paste the channel's web address from Slack" };
   try {
     await (await meerko()).setSlackWebhook(url);
     revalidatePath("/app/settings");
@@ -213,7 +213,7 @@ export async function saveSlackWebhook(_: unknown, form: FormData): Promise<Acti
   }
 }
 
-/** Starts the Meerko Slack app's install: the browser goes to Slack, then back to Connections. */
+/** Starts the Meerko Slack app's install: the browser goes to Slack, then back to Settings. */
 export async function installSlack(): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
     return { ok: true, url: await (await meerko()).slackInstallUrl() };
@@ -281,16 +281,16 @@ export async function saveProviderKey(_: unknown, form: FormData): Promise<Actio
   if (!isProvider(provider)) return { ok: false, error: "Pick Icypeas, Firecrawl or Generect" };
   if (key.length < 8) return { ok: false, error: "Paste the full API key" };
   const name = PROVIDER_NAMES[provider];
-  return run((c) => c.setProviderKey(provider, key).then((r) => `${name} key …${r.last4} saved. Lookups through it cost no credits.`), ["/app/workspace"]);
+  return run((c) => c.setProviderKey(provider, key).then((r) => `${name} key …${r.last4} saved. Lookups through it cost no credits.`), ["/app/settings"]);
 }
 
 export async function removeProviderKey(provider: string) {
   if (!isProvider(provider)) return { ok: false, error: "Unknown provider" } as ActionResult;
-  return run((c) => c.deleteProviderKey(provider).then(() => "Key removed"), ["/app/workspace"]);
+  return run((c) => c.deleteProviderKey(provider).then(() => "Key removed"), ["/app/settings"]);
 }
 
 export async function revokeApiKey(id: string) {
-  return run((c) => c.revokeApiKey(id).then(() => "Key revoked"), ["/app/workspace"]);
+  return run((c) => c.revokeApiKey(id).then(() => "Key revoked"), ["/app/settings"]);
 }
 
 /** Saves a sequence's mailbox pool and how new leads are spread over it. */
@@ -309,11 +309,11 @@ export async function approveDraft(draftId: string, body: string) {
   }, ["/app/inbox", "/app"]);
 }
 
-/** A reply written in the inbox: saved as a draft and approved at once, so it sends exactly like an agent's draft. */
+/** A reply written in the inbox: saved as a draft and approved at once, so it sends exactly like the AI's draft. */
 export async function sendReply(replyId: string, body: string) {
   if (!body.trim()) return { ok: false, error: "Write a reply first" } as const;
   return run(async (c) => {
-    // A draft the agent saved in the meantime: send the person's words in its place.
+    // A draft the AI saved in the meantime: send the person's words in its place.
     const waiting = (await c.listDrafts()).find((d) => d.replyId === replyId);
     if (waiting) return `Sent to ${(await c.approveDraft(waiting.id, body)).to}`;
     const draft = await c.draftReply(replyId, body);
@@ -322,7 +322,7 @@ export async function sendReply(replyId: string, body: string) {
     try {
       return `Sent to ${(await c.approveDraft(draft.id)).to}`;
     } catch (err) {
-      // It stays in the person's reply box. Left as a draft, it would show up as the agent's.
+      // It stays in the person's reply box. Left as a draft, it would show up as the AI's.
       await c.discardDraft(draft.id).catch(() => {});
       throw err;
     }
@@ -367,7 +367,7 @@ export async function resumeMailbox(mailboxId: string): Promise<ActionResult> {
   return run((c) => c.updateMailbox(mailboxId, { resume: true }).then((m) => `${m.email} is sending again.`), ["/app/settings"]);
 }
 
-/** Creates an empty table and opens it, to add leads to by hand or with the agent. */
+/** Creates an empty table and opens it, to add leads to by hand or with their AI. */
 export async function createTable(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   const name = String(form.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Give the table a name" };
@@ -481,27 +481,26 @@ export async function saveIcp(_: ActionResult | null, form: FormData): Promise<A
   const max = n("maxHeadcount");
   if ((min !== undefined && !(min >= 0)) || (max !== undefined && !(max >= 0))) return { ok: false, error: "Company size must be whole numbers" };
   if (min !== undefined && max !== undefined && min > max) return { ok: false, error: "The minimum company size is above the maximum" };
-  const countries = icpList(form.get("countries")).map((c) => c.toUpperCase());
-  if (countries.some((c) => !/^[A-Z]{2}$/.test(c))) return { ok: false, error: "Countries are two-letter codes: ES, US, GB" };
   return run(
     (c) =>
       c
         .setIcp({
           summary: String(form.get("summary") ?? "").trim() || undefined,
           industries: icpList(form.get("industries")),
-          countries,
+          // Names or codes: the API reads both, and says which one it doesn't know.
+          countries: icpList(form.get("countries")),
           headcount: min !== undefined || max !== undefined ? { min, max } : undefined,
           titles: icpList(form.get("titles")),
           keywords: icpList(form.get("keywords")),
           exclude: icpList(form.get("exclude")),
         })
         .then(() => "Saved. Every lead is rescored."),
-    ["/app/workspace", "/app/leads", "/app"],
+    ["/app/settings", "/app/leads", "/app"],
   );
 }
 
 export async function clearIcp() {
-  return run((c) => c.clearIcp().then(() => "ICP removed."), ["/app/workspace", "/app/leads"]);
+  return run((c) => c.clearIcp().then(() => "Ideal customer removed."), ["/app/settings", "/app/leads"]);
 }
 
 /** Connects an inbox with an app password: Gmail, a preset provider or any IMAP/SMTP server. A refusal comes back as the form's error. */
@@ -522,7 +521,7 @@ export async function connectMailbox(_: ActionResult | null, form: FormData): Pr
 }
 
 /** Google's consent page (Gmail API), where the server has it on. */
-/** Sends the browser to Microsoft's sign-in for an Outlook mailbox; the API's callback brings it back to Connections. */
+/** Sends the browser to Microsoft's sign-in for an Outlook mailbox; the API's callback brings it back to Settings. */
 export async function connectOutlook(): Promise<ActionResult | void> {
   let url: string;
   try {
@@ -555,7 +554,7 @@ async function toStripe(fn: (c: MeerkoClient) => Promise<string>) {
     url = await fn(await meerko());
   } catch (err) {
     if (!(err instanceof MeerkoApiError)) throw err;
-    url = `/app/workspace?billing_error=${encodeURIComponent(err.message)}#billing`;
+    url = `/app/settings?billing_error=${encodeURIComponent(err.message)}#billing`;
   }
   redirect(url);
 }

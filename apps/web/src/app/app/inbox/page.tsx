@@ -103,7 +103,7 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
       </div>
 
       {lost.length > 0 && (
-        <MailboxAlert action="Reconnect in Connections">
+        <MailboxAlert action="Reconnect in Settings">
           Meerko lost access to {lost.join(", ")}.{" "}
           {allLost
             ? `New replies don't arrive and nothing can be sent until you reconnect ${lost.length === 1 ? "it" : "them"}.`
@@ -257,7 +257,7 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
                     />
                     {!draft && !answered && (
                       <div className="pt-4">
-                        <AgentHint command="draft replies to my new replies">Or let your agent draft it.</AgentHint>
+                        <AgentHint command="draft replies to my new replies">Or let your AI draft it.</AgentHint>
                       </div>
                     )}
                   </footer>

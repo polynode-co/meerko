@@ -732,7 +732,7 @@ const pages: Spec[] = [
       title: "Connect Meerko to LM Studio in four steps",
       sub: "In LM Studio 0.3.17 or later, which added remote MCP servers.",
       steps: [
-        { title: "Create a key", body: "In Meerko, open Settings → API keys and create one. It starts with mk_ and is shown once.", link: { href: "/app/workspace#api-keys", label: "API keys" } },
+        { title: "Create a key", body: "In Meerko, open Settings → API keys and create one. It starts with mk_ and is shown once.", link: { href: "/app/settings#api-keys", label: "API keys" } },
         { title: "Open mcp.json", body: "In LM Studio's right-hand sidebar, switch to the Program tab and click Install, then Edit mcp.json." },
         {
           title: "Add Meerko",
@@ -1004,7 +1004,7 @@ const pages: Spec[] = [
       title: "Connect Meerko to Make in four steps",
       sub: "Make's MCP Client app is in open beta.",
       steps: [
-        { title: "Create a key", body: "In Meerko, open Settings → API keys and create one. It starts with mk_ and is shown once.", link: { href: "/app/workspace#api-keys", label: "API keys" } },
+        { title: "Create a key", body: "In Meerko, open Settings → API keys and create one. It starts with mk_ and is shown once.", link: { href: "/app/settings#api-keys", label: "API keys" } },
         { title: "Add the module", body: "In your scenario, add the MCP Client app's Call a tool or Execute an action with AI module, and create a connection." },
         { title: "Add Meerko", body: "Under MCP Server choose + New MCP Server, paste the URL below and your key in API Key / Access token, then Save.", copyUrl: true },
         { title: "Give it a task", body: "Pick the tool, or write the task and choose which tools the AI may use." },

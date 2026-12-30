@@ -137,3 +137,11 @@ export function checkLocation(value: string): LocationCheck {
   const suggestion = closestCountry(value);
   return { value, country: null, ...(suggestion ? { suggestion } : {}) };
 }
+
+/** Why a list of countries can't be read, naming each value that isn't one; null when every value is a country. */
+export function unknownCountries(values: readonly string[]): string | null {
+  const unknown = values.map(checkLocation).filter((l) => !l.country);
+  if (!unknown.length) return null;
+  const said = unknown.map((l) => `"${l.value}"${l.suggestion ? ` (did you mean ${countryNames(l.suggestion)[0]}?)` : ""}`);
+  return `Countries: Meerko doesn't know ${said.length > 1 ? `${said.slice(0, -1).join(", ")} or ${said.at(-1)}` : said[0]}. Use a country's name or its code, like Spain or ES.`;
+}

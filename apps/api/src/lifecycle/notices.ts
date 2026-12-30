@@ -27,7 +27,7 @@ const welcomeLayout = (step: NextStep) =>
     headline: "Welcome to Meerko",
     blocks: [
       p("Thanks for signing up. I'm Iker, and I build Meerko."),
-      p("Meerko is outbound for your AI. You tell Claude, ChatGPT or any MCP client who you sell to; Meerko finds the people, finds their emails and sends the sequence from your own inbox. You approve every email before it goes out."),
+      p("Meerko is outbound for your AI. You tell Claude, ChatGPT or another AI who you sell to; Meerko finds the people, finds their emails and sends the sequence from your own inbox. You approve every email before it goes out."),
       p(STEP_COPY[step].welcome),
       // The step's prompt and button, without its explanation: the line above is the welcome's version of it.
       ...STEP_COPY[step].blocks.filter((b) => !("p" in b)),
@@ -78,7 +78,7 @@ export const approvalWaiting: LifecycleEmail = {
       prompt("Show me the emails waiting for approval and approve the ones that look right."),
       button("Review the emails", `${APP_URL}/sequences/{{ event.properties.sequence_id }}`),
     ],
-    help: "Each follow-up waits for its own approval. To let Meerko send on its own, change it in Connections, under Sending.",
+    help: "Each follow-up waits for its own approval. To let Meerko send on its own, change it in Settings, under Sending.",
     reason: "You get this because you started a sequence that sends only what you approve.",
     unsubscribe: true,
   }),
