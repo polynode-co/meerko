@@ -1,15 +1,17 @@
 "use client";
 
 import { ArrowRight, Search, Table2 } from "lucide-react";
-import { startTransition, useActionState, useId, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import type { LocationCheck } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
 import { Button, linkClass } from "@/components/ui/button";
 import { capsLabel, Card, CardHead } from "@/components/ui/card";
-import { Field, Select, TextInput } from "@/components/ui/field";
+import { NumberRange, Select, TextInput } from "@/components/ui/field";
+import { TagField } from "@/components/ui/tag-field";
 import { Segmented } from "@/components/ui/tabs";
 import { Notice, Outcome } from "@/components/ui/notice";
 import { countryName } from "@/lib/country-name";
+import { COMMA_INDUSTRIES } from "@/lib/entries";
 
 const { findLeads } = actions;
 
@@ -62,19 +64,6 @@ function SearchError({ error }: { error: string }) {
   );
 }
 
-function Headcount({ label }: { label: string }) {
-  const id = useId();
-  return (
-    <Field id={id} label={label}>
-      <span className="flex items-center gap-2.5 text-[14px] text-kit-muted">
-        <TextInput id={id} name="minHeadcount" type="number" min={0} aria-label="Minimum headcount" placeholder="Min" />
-        to
-        <TextInput name="maxHeadcount" type="number" min={0} aria-label="Maximum headcount" placeholder="Max" />
-      </span>
-    </Field>
-  );
-}
-
 /**
  * Search people or companies, count them for free, then save some into a table. `credits` is the balance on Meerko
  * Cloud, or null where searches aren't metered (self-hosting, or the workspace's own Icypeas key). `children` goes
@@ -124,19 +113,23 @@ export function FindLeads({ tables, credits, children }: { tables: { id: string;
             <legend className="sr-only">{k === "people" ? "People filters" : "Company filters"}</legend>
             {k === "people" ? (
               <>
-                <TextInput name="titles" label="Job titles" hint="Comma-separated. Add variants and other languages." placeholder="CTO, VP Engineering" />
-                <TextInput name="excludeTitles" label="Exclude titles" hint="Comma-separated." placeholder="Intern, Assistant" />
+                <TagField name="titles" label="Job titles" add="Add a title" hint="Add variants and other languages." placeholder="CTO, VP Engineering" />
+                <TagField name="excludeTitles" label="Exclude titles" add="Add a title" placeholder="Intern, Assistant" />
               </>
             ) : (
-              <TextInput name="names" label="Company names" hint="Comma-separated." placeholder="Acme, Globex" />
+              <TagField name="names" label="Company names" add="Add a company" placeholder="Acme, Globex" />
             )}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <TextInput name="location" label={k === "people" ? "Location" : "Headquarters"} hint="Countries by name or code (Spain, ES), or a city or region." placeholder="Spain" />
+              <TagField name="location" label={k === "people" ? "Location" : "Headquarters"} add="Add a place" hint="Countries by name or code (Spain, ES), or a city or region." placeholder="Spain" />
               {kind === k && counted && <LocationReadout locations={counted.locations ?? []} />}
             </div>
-            <TextInput name="industry" label="Industry" hint="LinkedIn industry names." placeholder="Software Development" />
-            <TextInput name="keywords" label="Keywords" hint={k === "people" ? "Words in their profile." : "Words that describe the company."} placeholder="fintech, payments" />
-            <Headcount label={k === "people" ? "Company headcount" : "Headcount"} />
+            <TagField name="industry" label="Industry" add="Add an industry" hint="LinkedIn industry names." placeholder="Software Development" known={COMMA_INDUSTRIES} />
+            <TagField name="keywords" label="Keywords" add="Add a word" hint={k === "people" ? "Words in their profile." : "Words that describe the company."} placeholder="fintech, payments" />
+            <NumberRange
+              label={k === "people" ? "Company headcount" : "Headcount"}
+              min={{ name: "minHeadcount", label: "Minimum headcount" }}
+              max={{ name: "maxHeadcount", label: "Maximum headcount" }}
+            />
           </fieldset>
         ))}
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3 border-t border-kit-line bg-kit-head px-[18px] py-3.5">
@@ -156,7 +149,7 @@ export function FindLeads({ tables, credits, children }: { tables: { id: string;
 
       <div className="flex min-w-0 flex-col gap-4">
         <Card>
-          <CardHead title="Add them to a table" className="lg:min-h-[65px]" />
+          <CardHead title="Add them to a table" className="lg:min-h-[69px]" />
           <div className="flex flex-col gap-4 p-[18px]">
             <TextInput name="limit" type="number" min={1} max={1000} defaultValue={25} required label="How many" hint="Up to 1,000 at a time." onChange={(e) => setLimit(Number(e.target.value) || 0)} />
             <Select name="tableId" label="Table" value={tableId} onChange={(e) => setTableId(e.target.value)}>

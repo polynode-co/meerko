@@ -26,7 +26,7 @@ import { decodeText, detectDelimiter, mapColumns, splitNames } from "@meerko/sdk
 import { apiUrl, meerko, safeNext, session, SESSION_COOKIE, setSessionCookie } from "@/lib/meerko";
 import { PER_PRESS } from "@/lib/enrich-cost";
 import { sentEntries } from "@/lib/entries";
-import { buildLeadQuery, defaultTableName } from "@/lib/lead-query";
+import { buildLeadQuery, defaultTableName, leadForm } from "@/lib/lead-query";
 import { site } from "@/lib/site";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -818,7 +818,8 @@ export type FindLeadsResult = ActionResult & { kind?: LeadKind; total?: number; 
  */
 export async function findLeads(_: FindLeadsResult | null, form: FormData): Promise<FindLeadsResult> {
   const kind = form.get("kind") === "companies" ? "companies" : "people";
-  const built = buildLeadQuery(kind, Object.fromEntries(form.entries()));
+  const search = leadForm(form);
+  const built = buildLeadQuery(kind, search);
   if ("error" in built) return { ok: false, error: built.error };
 
   if (form.get("intent") === "count") {
@@ -835,7 +836,7 @@ export async function findLeads(_: FindLeadsResult | null, form: FormData): Prom
   if (!Number.isInteger(limit) || limit < 1 || limit > 1000) return { ok: false, error: "Add between 1 and 1,000 at a time" };
   const tableId = String(form.get("tableId") ?? "") || undefined;
   // An empty name is easy to miss (the placeholder looks filled in), so name the table after the search instead.
-  const tableName = tableId ? undefined : String(form.get("tableName") ?? "").trim() || defaultTableName(kind, Object.fromEntries(form.entries()));
+  const tableName = tableId ? undefined : String(form.get("tableName") ?? "").trim() || defaultTableName(kind, search);
 
   let result;
   try {

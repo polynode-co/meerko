@@ -141,7 +141,7 @@ function RoutineForm({ routine, hasReplies, onDone }: { routine?: Routine; hasRe
               {DAYS.map((d, i) => (
                 <label
                   key={d}
-                  className="relative cursor-pointer rounded-kit-sm border border-kit-line-strong bg-white px-2.5 py-1.5 text-[14px] leading-[22px] text-kit-muted transition-colors hover:border-kit-dim has-checked:border-kit-ink has-checked:bg-kit-ink has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-kit-ink"
+                  className="relative cursor-pointer rounded-kit-sm border border-kit-edge bg-white px-2.5 py-1.5 text-[14px] leading-[22px] text-kit-muted transition-colors hover:border-kit-ink has-checked:border-kit-ink has-checked:bg-kit-ink has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-kit-ink"
                 >
                   <input type="checkbox" name="days" value={i + 1} defaultChecked={days.includes(i + 1)} className="absolute inset-0 cursor-[inherit] opacity-0" />
                   {d}
