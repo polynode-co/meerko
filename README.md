@@ -25,7 +25,7 @@ docker compose -f docker-compose.selfhost.yml run --rm tools packages/core/src/s
 
 The dashboard is on http://localhost:3000 (sign in with the API key) and the API on http://localhost:8787.
 
-**From source** (Node 20+, pnpm and Docker for Postgres):
+**From source** (Node 22.12+, pnpm and Docker for Postgres):
 
 ```bash
 git clone --branch main https://github.com/polynode-co/meerko meerko && cd meerko

@@ -46,7 +46,7 @@ export default function Page() {
           ["Web · :3000", "The dashboard: leads, sequences, the inbox and settings."],
         ]}
       />
-      <p>You need Node 20 or later, pnpm and Docker.</p>
+      <p>You need Node 22.12 or later, pnpm and Docker.</p>
 
       <Step n={1} id="install" title="Install">
         {sh([`git clone --branch main ${site.githubUrl} ~/meerko`, "cd ~/meerko", "pnpm install", "cp .env.example .env"])}

@@ -26,7 +26,7 @@ export default function Page() {
     >
       <H2 id="setup">Set up</H2>
       <p>
-        The CLI runs from a clone of the repo (Node 20+ and pnpm). Log in once: your browser opens, you continue with Google and click{" "}
+        The CLI runs from a clone of the repo (Node 22.12+ and pnpm). Log in once: your browser opens, you continue with Google and click{" "}
         <strong className={strong}>Allow</strong>. The sign-in is saved to <C>~/.meerko/config.json</C>, readable only by you, and renews
         on its own.
       </p>

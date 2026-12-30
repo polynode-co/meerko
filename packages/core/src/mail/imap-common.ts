@@ -44,7 +44,17 @@ const IMAP_TIMEOUTS = { connectionTimeout: 30_000, greetingTimeout: 16_000, sock
 // TLS always: implicit on 993 and 465, STARTTLS (required) on 587. The certificate is checked against the host name.
 export const defaultConnectors: ImapConnectors = {
   imap: (auth, server) =>
-    new ImapFlow({ host: server.address ?? server.host, servername: server.host, port: server.port, secure: true, auth, logger: false, ...IMAP_TIMEOUTS }),
+    new ImapFlow({
+      host: server.address ?? server.host,
+      servername: server.host,
+      port: server.port,
+      secure: true,
+      auth,
+      logger: false,
+      // ImapFlow 2.13+ tells the mail server which operating system and release this runs on; nobody needs to know.
+      clientInfo: { os: false },
+      ...IMAP_TIMEOUTS,
+    }),
   smtp: (auth, server) =>
     nodemailer.createTransport({
       host: server.address ?? server.host,
