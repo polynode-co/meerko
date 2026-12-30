@@ -49,8 +49,8 @@ export default function Page() {
         <p>
           Then run <C>/mcp</C> in Claude Code, pick <C>meerko</C> and sign in: your browser opens, you continue with Google and click{" "}
           <strong className={strong}>Allow</strong>. Working in Claude on the web or desktop instead?{" "}
-          <ListingL client="claude">Connect Claude to Meerko</ListingL>: Meerko&apos;s listing in the Claude Directory opens, and you connect
-          it there (<L href="/docs/claude">the steps</L>). ChatGPT? See <L href="/docs/chatgpt">ChatGPT</L>. Another AI? See{" "}
+          <ListingL client="claude">Connect Claude to Meerko</ListingL>: on Meerko&apos;s plugin page in Claude, press{" "}
+          <strong className={strong}>Add</strong>, then sign in (<L href="/docs/claude">the steps</L>). ChatGPT? See <L href="/docs/chatgpt">ChatGPT</L>. Another AI? See{" "}
           <L href="/docs/codex-cursor">Codex & Cursor</L> and{" "}
           <L href="/docs/mcp-clients">other clients</L>.
         </p>

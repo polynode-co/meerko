@@ -169,7 +169,7 @@ export default function Page() {
           <a href={site.signupUrl} className={link}>Sign up</a> with Google. The Free plan has 200 credits and one mailbox.
         </li>
         <li>
-          Add Meerko to Claude from <ListingA client="claude">its listing in the Claude Directory</ListingA> (
+          Open <ListingA client="claude">Meerko&apos;s plugin page in Claude</ListingA>, press Add and sign in (
           <a href="/docs/claude" className={link}>Claude setup</a>). In ChatGPT, use{" "}
           <ListingA client="chatgpt">its listing in ChatGPT&apos;s plugin directory</ListingA> instead.
         </li>

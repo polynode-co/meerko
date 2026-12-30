@@ -114,6 +114,14 @@ describe("on Meerko Cloud", () => {
     expect(hrefs()).toContain(OFFICIAL_LISTINGS[client]);
     expect(document.body.textContent).not.toContain("isn't Meerko Cloud");
   });
+
+  it("tells people to press Add on Claude's plugin page, in the first-run page, the checklist and the docs", async () => {
+    const { default: ClaudeDocs } = await pages.claude();
+    for (const ui of [await onboardingPage("claude", LISTED_MCP_URL), await places.getting_started(LISTED_MCP_URL), <ClaudeDocs key="docs" />]) {
+      await show(ui);
+      expect(document.body.textContent).toMatch(/plugin page.* press Add/i);
+    }
+  });
 });
 
 describe("on an install with its own address", () => {

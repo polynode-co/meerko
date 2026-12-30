@@ -4,10 +4,13 @@
 // listings don't connect (self-hosted) links OWN_SERVER_STEPS in all those places instead, never a listing.
 //
 // The listings connect Meerko Cloud's MCP server. The site and scripts/perplexity-plugin.mts read every URL from here;
-// the root README, which can't import, repeats them.
+// the root README, which can't import, repeats them (official-listings.test.ts compares the two).
+//
+// Claude's directory has two pages for Meerko. This is the plugin's: the same connection plus its skills (#347). You
+// press Add there, then sign in to Meerko. The `%40` stays encoded, as in the address Claude gives.
 
 export const OFFICIAL_LISTINGS = {
-  claude: "https://claude.ai/plugins/id/plugin_01VZk1ygej44uZeR6JoNWARa",
+  claude: "https://claude.ai/plugins/id/282fff19-f313-494f-9320-d9846d8eadb5%40anthropic-plugin-directory",
   chatgpt: "https://chatgpt.com/plugins/plugin_asdk_app_6b0463cf58c081919496d0d2f27ecaf0",
   perplexity: "https://www.perplexity.ai/plugins/connectors/meerko",
 } as const;

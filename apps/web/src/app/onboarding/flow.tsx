@@ -783,7 +783,7 @@ function Install({ agent, urls }: { agent: AgentChoice; urls: { mcp: string } })
       return (
         <>
           <Num n={1}>
-            <span>Open Meerko in the Claude Directory and connect it.</span>
+            <span>Open Meerko&apos;s plugin page in Claude and press Add.</span>
             <ButtonLink href={OFFICIAL_LISTINGS.claude} target="_blank" rel="noopener" onClick={() => listingClicked("claude")} variant="accent" icon={<ArrowUpRight aria-hidden />}>
               Connect Claude to Meerko
             </ButtonLink>
