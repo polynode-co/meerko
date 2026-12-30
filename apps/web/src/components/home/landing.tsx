@@ -2,6 +2,7 @@ import { ArrowRight, Check, CornerDownLeft, Layers, MessageCircle, Send, Sliders
 import Image from "next/image";
 import { FIND_FIRST_CUSTOMERS_PROMPT } from "@meerko/sdk/first-prompts";
 import { toolCount } from "@/lib/assistant-kit";
+import { mcpUrl } from "@/lib/meerko";
 import { FREE_CREDITS, proPrices } from "@/lib/pricing";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
@@ -68,7 +69,7 @@ function Hero() {
               ["chatgpt", "Connect ChatGPT to Meerko"],
             ] as const
           ).map(([client, label]) => (
-            <ListingLink key={client} client={client} location="home" className="flex min-h-9 items-center gap-2 whitespace-nowrap underline-offset-4 hover:text-[#0a0a0a] hover:underline">
+            <ListingLink key={client} client={client} mcpUrl={mcpUrl()} location="home" className="flex min-h-9 items-center gap-2 whitespace-nowrap underline-offset-4 hover:text-[#0a0a0a] hover:underline">
               <Logo src={logo[client]} size={16} />
               {label}
             </ListingLink>
@@ -312,7 +313,7 @@ function Steps() {
                     <p>{note}</p>
                   </div>
                   {i === steps.length - 1 && (
-                    <ListingLink client="claude" location="home" className={`${blackButton} w-fit`}>
+                    <ListingLink client="claude" mcpUrl={mcpUrl()} location="home" className={`${blackButton} w-fit`}>
                       Connect Claude to Meerko
                     </ListingLink>
                   )}

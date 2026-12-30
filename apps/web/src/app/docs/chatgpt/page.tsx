@@ -2,18 +2,22 @@ import { MessageSquare } from "lucide-react";
 import { CodeBlock } from "@/components/site/code-block";
 import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { C, Callout, H2, L, ListingL, Step } from "@/components/site/prose";
+import { ChatGptOwnServer } from "@/components/site/own-server";
 import { strong } from "@/components/site/type";
+import { mcpUrl } from "@/lib/meerko";
+import { isListedServer } from "@/lib/official-listings";
 
 export const metadata = docsMetadata("chatgpt", "Connect Meerko to ChatGPT | Meerko docs");
 
 export default function Page() {
+  const listed = isListedServer(mcpUrl());
   return (
     <DocsShell
       slug="chatgpt"
       h1="Connect Meerko to ChatGPT"
       lead={
         <p>
-          Add Meerko to ChatGPT from its plugin directory and run your outbound from a ChatGPT conversation: find leads, send sequences from
+          Add Meerko to ChatGPT {listed ? "from its plugin directory" : "as a custom MCP server"} and run your outbound from a ChatGPT conversation: find leads, send sequences from
           your own inbox and answer replies. No terminal, no API key.
         </p>
       }
@@ -25,14 +29,20 @@ export default function Page() {
       ]}
     >
       <Step n={1} id="add" title="Add Meerko">
-        <p>
-          <ListingL client="chatgpt">Connect ChatGPT to Meerko</ListingL>: Meerko&apos;s listing in ChatGPT&apos;s plugin directory opens.
-          Connect it there. There is no URL to paste.
-        </p>
-        <p>
-          Your plan and, on a work account, your workspace&apos;s policies decide which plugins you can add; if you can&apos;t add Meerko,
-          ask your ChatGPT admin.
-        </p>
+        {listed ? (
+          <>
+            <p>
+              <ListingL client="chatgpt">Connect ChatGPT to Meerko</ListingL>: Meerko&apos;s listing in ChatGPT&apos;s plugin directory
+              opens. Connect it there. There is no URL to paste.
+            </p>
+            <p>
+              Your plan and, on a work account, your workspace&apos;s policies decide which plugins you can add; if you can&apos;t add
+              Meerko, ask your ChatGPT admin.
+            </p>
+          </>
+        ) : (
+          <ChatGptOwnServer />
+        )}
       </Step>
 
       <Step n={2} id="sign-in" title="Sign in">

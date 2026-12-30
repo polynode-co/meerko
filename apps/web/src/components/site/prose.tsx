@@ -1,5 +1,6 @@
 import { type LucideIcon, ShieldCheck } from "lucide-react";
 import { ListingLink } from "@/components/analytics/listing-link";
+import { mcpUrl } from "@/lib/meerko";
 import type { ListedClient, ListingLocation } from "@/lib/official-listings";
 import { Callout as Note } from "../ui/notice";
 import { Sample } from "./code-block";
@@ -43,7 +44,7 @@ export function L({ href, children }: { href: string; children: React.ReactNode 
 /** A link to Meerko's listing in an AI client's directory (lib/official-listings.ts): a new tab, and the click is counted. */
 export function ListingL({ client, location = "docs", children }: { client: ListedClient; location?: ListingLocation; children: React.ReactNode }) {
   return (
-    <ListingLink client={client} location={location} className={link}>
+    <ListingLink client={client} mcpUrl={mcpUrl()} location={location} className={link}>
       {children}
     </ListingLink>
   );

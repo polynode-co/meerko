@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { cookies } from "next/headers";
-import { SESSION_COOKIE } from "@/lib/meerko";
+import { mcpUrl, SESSION_COOKIE } from "@/lib/meerko";
 import type { ListingLocation } from "@/lib/official-listings";
 import { site } from "@/lib/site";
 import { ListingLink } from "../analytics/listing-link";
@@ -33,7 +33,7 @@ export async function SiteHeader({ listing = "header" }: { listing?: ListingLoca
               Log in
             </a>
           )}
-          <ListingLink client="claude" location={listing} className="mr-2 hidden px-1.5 whitespace-nowrap hover:underline sm:inline lg:hidden xl:inline">
+          <ListingLink client="claude" mcpUrl={mcpUrl()} location={listing} className="mr-2 hidden px-1.5 whitespace-nowrap hover:underline sm:inline lg:hidden xl:inline">
             Connect Claude
           </ListingLink>
           <a href={signedIn ? "/app" : site.signupUrl} className="group relative flex h-11 items-center gap-3 bg-[#f5f4f3] pr-4 pl-[5px] text-[16px] whitespace-nowrap transition hover:bg-[#ebeae8] lg:h-[50px] lg:text-[17px]">

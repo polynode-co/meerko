@@ -9,7 +9,7 @@ import { captureListingClick } from "@/components/analytics/listing-link";
 import { buttonClass, ButtonLink, focusRing } from "@/components/ui/button";
 import { capsLabel, Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy";
-import { OFFICIAL_LISTINGS, type ListedClient } from "@/lib/official-listings";
+import { isListedServer, OFFICIAL_LISTINGS, OWN_SERVER_STEPS, type ListedClient } from "@/lib/official-listings";
 import { STEP_HREF, STEP_PROMPT, STEP_SUB, STEP_TITLE } from "@/lib/onboarding";
 
 /**
@@ -147,30 +147,35 @@ function PromptRow({ prompt, onCopy }: { prompt: string; onCopy: () => void }) {
   );
 }
 
-/** One row per AI client, each with the way in it offers: its official listing, a command, or the MCP address. */
+/**
+ * One row per AI client, each with the way in it offers: its official listing, a command, or the MCP address. The
+ * listings only connect Meerko Cloud, so on any other install Claude and ChatGPT get the steps to add its address.
+ */
 function ConnectAi({ mcpUrl, track }: { mcpUrl: string; track: Track }) {
-  const listing = (client: ListedClient, label: string) => (
+  const listed = isListedServer(mcpUrl);
+  const connect = (client: ListedClient, label: string) => (
     <External
-      href={OFFICIAL_LISTINGS[client]}
+      href={listed ? OFFICIAL_LISTINGS[client] : OWN_SERVER_STEPS[client]}
       label={label}
       accent={client === "claude"}
       onClick={() => {
-        track(client);
-        captureListingClick(client, "getting_started");
+        track(listed ? client : `guide_${client}`);
+        if (listed) captureListingClick(client, "getting_started");
       }}
     />
   );
+  const ownServer = "Steps to add the MCP address below as a custom connector";
   const command = `claude mcp add --transport http --scope user meerko ${mcpUrl}`;
   const rows: { name: string; how: string; action: ReactNode }[] = [
     {
       name: "Claude",
-      how: "Opens Meerko in the Claude Directory; connect and sign in",
-      action: listing("claude", "Connect Claude to Meerko"),
+      how: listed ? "Opens Meerko in the Claude Directory; connect and sign in" : ownServer,
+      action: connect("claude", "Connect Claude to Meerko"),
     },
     {
       name: "ChatGPT",
-      how: "Opens Meerko in ChatGPT's apps; connect and sign in",
-      action: listing("chatgpt", "Connect ChatGPT to Meerko"),
+      how: listed ? "Opens Meerko in ChatGPT's apps; connect and sign in" : ownServer,
+      action: connect("chatgpt", "Connect ChatGPT to Meerko"),
     },
     {
       name: "Claude Code",

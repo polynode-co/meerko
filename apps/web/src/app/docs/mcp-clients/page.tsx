@@ -2,7 +2,9 @@ import { CodeBlock } from "@/components/site/code-block";
 import { DocsShell, docsMetadata } from "@/components/site/docs-shell";
 import { C, Fields, H2, L, ListingL } from "@/components/site/prose";
 import { numbers, strong } from "@/components/site/type";
+import { PerplexityOwnServer } from "@/components/site/own-server";
 import { mcpUrl } from "@/lib/meerko";
+import { isListedServer, OWN_SERVER_STEPS } from "@/lib/official-listings";
 import { PLUGIN_SKILLS_GITHUB } from "@/lib/perplexity-plugin";
 import { docsSources } from "@/lib/sources";
 
@@ -10,6 +12,7 @@ export const metadata = docsMetadata("mcp-clients", "Connect Meerko to Perplexit
 
 export default function Page() {
   const url = mcpUrl();
+  const listed = isListedServer(url);
   return (
     <DocsShell
       slug="mcp-clients"
@@ -18,7 +21,15 @@ export default function Page() {
         <p>
           Meerko&apos;s MCP server is a remote server that signs you in with OAuth, the way the MCP spec describes. Any client that supports
           remote servers and OAuth can connect with just the URL. Using Claude? <ListingL client="claude">Connect Claude to Meerko</ListingL>{" "}
-          opens Meerko&apos;s listing in the Claude Directory. More in <L href="/claude">Claude for sales</L>,{" "}
+          {listed ? (
+            <>opens Meerko&apos;s listing in the Claude Directory.</>
+          ) : (
+            <>
+              has the steps for this server&apos;s address, as do <L href={OWN_SERVER_STEPS.chatgpt}>ChatGPT</L> and{" "}
+              <L href="#perplexity">Perplexity</L>.
+            </>
+          )}{" "}
+          More in <L href="/claude">Claude for sales</L>,{" "}
           <L href="/chatgpt">ChatGPT for sales</L>, <L href="/perplexity">Perplexity</L> and <L href="/mistral">Mistral Vibe</L>, and each
           client has its own page: <L href="/cursor">Cursor</L>, <L href="/vscode">VS Code</L>, <L href="/gemini">Gemini</L>,{" "}
           <L href="/grok">Grok</L>, <L href="/n8n">n8n</L>, <L href="/make">Make</L> and <L href="/integrations">more</L>.
@@ -61,11 +72,16 @@ export default function Page() {
       />
 
       <H2 id="perplexity">Perplexity</H2>
-      <p>
-        <ListingL client="perplexity">Connect Perplexity to Meerko</ListingL>: Meerko&apos;s listing in Perplexity&apos;s connector
-        directory opens. Connect it there, then continue with Google on Meerko&apos;s page, check what Perplexity will be able to do, and
-        click <strong className={strong}>Allow</strong>. There is no URL to paste. More in <L href="/perplexity">Meerko for Perplexity</L>.
-      </p>
+      {listed ? (
+        <p>
+          <ListingL client="perplexity">Connect Perplexity to Meerko</ListingL>: Meerko&apos;s listing in Perplexity&apos;s connector
+          directory opens. Connect it there, then continue with Google on Meerko&apos;s page, check what Perplexity will be able to do, and
+          click <strong className={strong}>Allow</strong>. There is no URL to paste. More in{" "}
+          <L href="/perplexity">Meerko for Perplexity</L>.
+        </p>
+      ) : (
+        <PerplexityOwnServer />
+      )}
       <p>
         Then name the connector in your request: <C>Using Meerko, find 5 CTOs at fintechs in Spain</C>.
       </p>

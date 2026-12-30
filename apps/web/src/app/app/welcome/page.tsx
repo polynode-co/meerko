@@ -92,7 +92,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           <Step n={2} title="Connect your AI" sub="Add Meerko to the assistant you already use; it signs in with this account">
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               {connectCtas.map((c, i) => (
-                <ListingLink key={c.client} client={c.client} location="welcome" className={buttonClass(i === 0 ? "accent" : "outline")}>
+                <ListingLink key={c.client} client={c.client} mcpUrl={mcpUrl()} location="welcome" className={buttonClass(i === 0 ? "accent" : "outline")}>
                   <ArrowUpRight aria-hidden />
                   {c.label.replace(/ →$/, "")}
                 </ListingLink>

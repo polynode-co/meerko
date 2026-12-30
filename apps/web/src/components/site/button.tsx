@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { mcpUrl } from "@/lib/meerko";
 import type { ListedClient, ListingLocation } from "@/lib/official-listings";
 import { ListingLink } from "../analytics/listing-link";
 import { buttonClass, type ButtonVariant } from "../ui/button";
@@ -20,7 +21,7 @@ export function ListingButton({
   children: ReactNode;
 }) {
   return (
-    <ListingLink client={client} location={location} className={buttonClass(variant)}>
+    <ListingLink client={client} mcpUrl={mcpUrl()} location={location} className={buttonClass(variant)}>
       {icon}
       {children}
       {trailing}

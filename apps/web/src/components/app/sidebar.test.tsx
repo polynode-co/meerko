@@ -3,7 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { OFFICIAL_LISTINGS } from "@/lib/official-listings";
+import { OFFICIAL_LISTINGS, OWN_SERVER_STEPS } from "@/lib/official-listings";
 import { SIDEBAR_COOKIE } from "@/lib/sidebar-state";
 
 const posthog = vi.hoisted(() => ({ __loaded: true, reset: vi.fn(), capture: vi.fn(), get_explicit_consent_status: vi.fn(() => "granted"), opt_in_capturing: vi.fn(), opt_out_capturing: vi.fn() }));
@@ -336,8 +336,7 @@ describe("menus", () => {
       server.mcp = "http://localhost:8787/mcp";
       await show(await load());
       await click(named("Connect your agent"));
-      const own = "/docs/mcp-clients#values";
-      expect(groups()).toEqual({ "Setup steps": [own, own, own, ...setup] });
+      expect(groups()).toEqual({ "Setup steps": [...Object.values(OWN_SERVER_STEPS), ...setup] });
       await click(rows()[0]);
       expect(posthog.capture).not.toHaveBeenCalled();
     });
