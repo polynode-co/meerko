@@ -9,6 +9,8 @@ const variants = {
   /** Yellow: only for connecting an AI and for the onboarding's next step. */
   accent: "bg-kit-accent text-kit-ink not-disabled:hover:bg-[#e5a900]",
   secondary: "bg-kit-soft text-kit-text not-disabled:hover:bg-[#ebeae8]",
+  /** Grey: the normal button of Settings' sections. */
+  filled: "bg-kit-fill text-kit-text not-disabled:hover:bg-kit-fill-hover",
   outline: "border border-kit-line-strong bg-white text-kit-text not-disabled:hover:border-kit-text",
   ghost: "text-kit-muted not-disabled:hover:bg-kit-ink/5 not-disabled:hover:text-kit-text",
   /** Red: the confirming click of something destructive. */
@@ -17,10 +19,11 @@ const variants = {
   dangerGhost: "text-kit-danger not-disabled:hover:bg-kit-danger-soft",
 } as const;
 export type ButtonVariant = keyof typeof variants;
-/** md is 40px high, sm is 32. */
-export type ButtonSize = "md" | "sm";
+/** md is 40px high, sm is 32. lg is 44, as high as a field, to sit beside one. */
+export type ButtonSize = "lg" | "md" | "sm";
 
 const sizes = {
+  lg: "h-11 gap-2 px-[18px] text-[14px] [&_svg]:size-4",
   md: "h-10 gap-2 px-4 text-[14px] [&_svg]:size-4",
   sm: "h-8 gap-1.5 px-2.5 text-[13px] [&_svg]:size-3.5",
 };
@@ -29,7 +32,7 @@ export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2
 
 /** The look alone, for a control that can't be a Button or ButtonLink. */
 export function buttonClass(variant: ButtonVariant = "outline", size: ButtonSize = "md") {
-  return `inline-flex shrink-0 items-center justify-center rounded-kit font-medium whitespace-nowrap transition-colors select-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:shrink-0 ${focusRing} ${sizes[size]} ${variants[variant]}`;
+  return `inline-flex shrink-0 items-center justify-center rounded-kit font-medium whitespace-nowrap transition-colors select-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:shrink-0 ${focusRing} ${sizes[size]} ${variants[variant]} ${size === "lg" && variant === "primary" ? "!font-semibold" : ""}`;
 }
 
 interface Look {
@@ -97,7 +100,7 @@ export function ButtonLink({ variant, size, icon, trailing, full, marked, href, 
 /** A square button with only an icon. `label` is what a screen reader says, and the tooltip. */
 export function IconButton({ label, icon, variant = "ghost", size = "sm", className = "", type = "button", ...rest }: { label: string; icon: ReactNode; variant?: ButtonVariant; size?: ButtonSize } & ComponentProps<"button">) {
   return (
-    <button type={type} aria-label={label} title={label} className={`${buttonClass(variant, size)} !px-0 [&_svg]:!size-4 ${size === "sm" ? "w-8" : "w-10"} ${className}`} {...rest}>
+    <button type={type} aria-label={label} title={label} className={`${buttonClass(variant, size)} !px-0 [&_svg]:!size-4 ${size === "sm" ? "w-8" : size === "lg" ? "w-11" : "w-10"} ${className}`} {...rest}>
       {icon}
     </button>
   );

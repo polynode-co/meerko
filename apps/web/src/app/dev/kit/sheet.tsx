@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Mail, MoreHorizontal, Pencil, Plus, Send, ShieldCheck, Sparkles, Table2, Trash2, Upload, Webhook } from "lucide-react";
+import { ArrowRight, ArrowUpRight, KeyRound, Mail, MoreHorizontal, Pencil, Plus, Send, ShieldCheck, Sparkles, Table2, Trash2, Upload, Webhook } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { SidebarContent, type SidebarProps } from "@/components/app/sidebar";
 import { SidebarEdge, sidebarWidth, type Drag } from "@/components/app/sidebar-edge";
@@ -12,7 +12,8 @@ import { Checkbox, RadioCard, RadioRow, Toggle } from "@/components/ui/choice";
 import { CopyField, PromptRow } from "@/components/ui/copy";
 import { ConfirmDialog, Dialog, DialogBody, DialogFoot, SidePanel } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SearchInput, Select, Textarea, TextInput } from "@/components/ui/field";
+import { LongText, NumberRange, SearchInput, Select, Textarea, TextInput } from "@/components/ui/field";
+import { TagField } from "@/components/ui/tag-field";
 import { FileDrop } from "@/components/ui/file-drop";
 import { Glow } from "@/components/ui/glow";
 import { PageHeading, SectionHeading, StepHeading } from "@/components/ui/heading";
@@ -120,9 +121,9 @@ export function KitSheet() {
         />
 
         <Section title="Buttons" from="ui/button">
-          {(["md", "sm"] as const).map((size) => (
+          {(["lg", "md", "sm"] as const).map((size) => (
             <div key={size} className={line}>
-              {(["primary", "accent", "secondary", "outline", "ghost", "danger", "dangerGhost"] as ButtonVariant[]).map((v) => (
+              {(["primary", "accent", "filled", "secondary", "outline", "ghost", "danger", "dangerGhost"] as ButtonVariant[]).map((v) => (
                 <Button key={v} variant={v} size={size}>
                   {v}
                 </Button>
@@ -168,10 +169,12 @@ export function KitSheet() {
           </div>
         </Section>
 
-        <Section title="Fields" from="ui/field · ui/file-drop">
+        <Section title="Fields" from="ui/field · ui/tag-field · ui/file-drop">
           <div className={grid}>
             <TextInput label="Company" placeholder="yourcompany.com" />
-            <TextInput label="Job title" defaultValue="Head of Growth" hint="Comma-separated." />
+            <TextInput label="Job title" defaultValue="Head of Growth" hint="As it reads on LinkedIn." />
+            <TextInput label="API key" placeholder="Paste the key" icon={<KeyRound />} />
+            <NumberRange label="Company size" min={{ name: "min", defaultValue: 2, label: "Minimum headcount" }} max={{ name: "max", defaultValue: 50, label: "Maximum headcount" }} />
             <TextInput label="Email (required)" defaultValue="alex@" error="Enter a full email address." />
             <TextInput label="Disabled" defaultValue="Can't change this" disabled />
             <SearchInput label="Search" placeholder="Search leads" />
@@ -187,7 +190,12 @@ export function KitSheet() {
               <option>contacted</option>
             </Select>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <TagField name="titles" label="Job titles" add="Add a title" placeholder="Founder, Owner" hint="Enter or a comma adds one." />
+            <TagField name="countries" label="Countries" add="Add a country" defaultValue={["Spain", "Sapin"]} error={'"Sapin" isn\'t a country we know.'} isWrong={(c) => c === "Sapin"} />
+            <TagField name="stages" label="A long list" add="Add one" defaultValue={Array.from({ length: 21 }, (_, i) => `Entry ${i + 1}`)} />
+            <TagField name="off" label="Disabled" add="Add one" defaultValue={["Spain"]} disabled />
+            <LongText label="In one line" defaultValue="One line that wraps and grows, so a long sentence is all in sight, however much there is to say about it" />
             <Textarea label="Brief" placeholder="Write here" hint="What your AI should know." />
             <Textarea label="Brief" defaultValue="Too long" error="Keep it under 500 characters." />
             <FileDrop name="csv" title="Choose a CSV file" hint="header row · up to 10,000 rows" accept=".csv" />

@@ -23,7 +23,7 @@ export function TestEmail({ mailboxId, defaultTo, canSend, before, after, classN
       <span className={`flex flex-wrap items-center justify-end gap-1.5 ${className}`}>
         {before}
         {canSend && !open && (
-          <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="filled" size="sm" onClick={() => setOpen(true)}>
             Send test
           </Button>
         )}
@@ -38,7 +38,7 @@ export function TestEmail({ mailboxId, defaultTo, canSend, before, after, classN
           className="flex w-full flex-wrap items-center justify-end gap-2"
         >
           <TextInput value={to} onChange={(e) => setTo(e.target.value)} type="email" placeholder="you@company.com" required autoFocus aria-label="Send the test to" wrapClassName="flex-1 sm:max-w-[260px]" />
-          <Button type="submit" loading={pending}>
+          <Button type="submit" size="lg" variant="primary" loading={pending}>
             {pending ? "Sending…" : "Send"}
           </Button>
           {result && (

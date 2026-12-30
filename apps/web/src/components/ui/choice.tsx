@@ -4,7 +4,7 @@ import { focusRing } from "./button";
 // Checkbox, toggle and radios. The checkbox and radios are the browser's own inputs, so they work in a plain form.
 
 /** The 18px box alone, e.g. in a table row; give it an aria-label. The tick (`bg-kit-tick`) is in globals.css. */
-export const checkClass = `size-[18px] shrink-0 align-middle cursor-pointer appearance-none rounded-[5px] border border-kit-line-strong bg-white bg-[length:0] bg-center bg-no-repeat transition-colors hover:border-kit-dim checked:border-kit-ink checked:bg-kit-ink checked:bg-[length:12px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-kit-danger bg-kit-tick ${focusRing}`;
+export const checkClass = `size-[18px] shrink-0 align-middle cursor-pointer appearance-none rounded-[5px] border border-kit-edge bg-white bg-[length:0] bg-center bg-no-repeat transition-colors hover:border-kit-ink checked:border-kit-ink checked:bg-kit-ink checked:bg-[length:12px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-kit-danger bg-kit-tick ${focusRing}`;
 
 /** A checkbox, with its label beside it when it has `children`. Takes everything a plain input takes. */
 export function Checkbox({ children, className = "", ...rest }: { children?: ReactNode } & Omit<ComponentProps<"input">, "type">) {
@@ -18,7 +18,7 @@ export function Checkbox({ children, className = "", ...rest }: { children?: Rea
   );
 }
 
-/** An on/off switch; the caller's onClick does the work. `label` names it, and `children` show beside it ("Sending on"). */
+/** An on/off switch: an outline when off, black with a yellow knob when on. The caller's onClick does the work. `label` names it, and `children` show beside it ("Sending on"). */
 export function Toggle({ on, onClick, disabled, label, children }: { on: boolean; onClick: () => void; disabled?: boolean; label: string; children?: ReactNode }) {
   return (
     <button
@@ -28,17 +28,20 @@ export function Toggle({ on, onClick, disabled, label, children }: { on: boolean
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex shrink-0 items-center gap-2.5 rounded-full text-[14px] text-kit-text disabled:opacity-50 ${focusRing}`}
+      className={`group/toggle inline-flex shrink-0 items-center gap-2.5 rounded-full text-[14px] font-medium text-kit-text disabled:opacity-50 ${focusRing}`}
     >
-      <span aria-hidden className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none ${on ? "bg-kit-ink" : "bg-kit-line-strong"}`}>
-        <span className={`size-4 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${on ? "translate-x-4" : ""}`} />
+      <span
+        aria-hidden
+        className={`flex h-[26px] w-11 items-center rounded-full border p-[3px] transition-colors motion-reduce:transition-none ${on ? "border-kit-black bg-kit-black" : "border-kit-edge bg-white group-enabled/toggle:group-hover/toggle:border-kit-ink"}`}
+      >
+        <span className={`size-[18px] rounded-full transition motion-reduce:transition-none ${on ? "translate-x-[18px] bg-kit-accent" : "bg-kit-edge group-enabled/toggle:group-hover/toggle:bg-kit-ink"}`} />
       </span>
       {children}
     </button>
   );
 }
 
-const radio = `size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-kit-line-strong bg-white bg-[radial-gradient(circle,var(--color-kit-ink)_4px,transparent_4.5px)] bg-[length:0] bg-center bg-no-repeat checked:border-kit-dim checked:bg-[length:100%] disabled:cursor-not-allowed ${focusRing}`;
+const radio = `size-[18px] shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-kit-edge bg-white bg-[radial-gradient(circle,var(--color-kit-ink)_4px,transparent_4.5px)] bg-[length:0] bg-center bg-no-repeat checked:border-kit-ink checked:bg-[length:100%] disabled:cursor-not-allowed ${focusRing}`;
 
 type RadioProps = { icon?: ReactNode; children: ReactNode } & Omit<ComponentProps<"input">, "type">;
 

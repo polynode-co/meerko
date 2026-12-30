@@ -21,11 +21,11 @@ export function DigestCard({ enabled, lastSentAt }: { enabled: boolean; lastSent
     });
 
   return (
-    <div id="digest" className="flex scroll-mt-6 items-center gap-4 border-b border-kit-line px-[18px] py-3.5 last:border-0">
+    <div id="digest" className="flex scroll-mt-6 items-center gap-4">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={rowTitle}>Daily digest</span>
         <span className={rowSub}>
-          replies waiting, each morning{lastSentAt ? ` · last sent ${new Date(lastSentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}
+          Replies waiting, each morning{lastSentAt ? ` · last sent ${new Date(lastSentAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}
         </span>
         {error && <Outcome ok={false}>{error}</Outcome>}
       </span>

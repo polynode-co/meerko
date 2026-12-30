@@ -51,7 +51,7 @@ export function StatTile({ label, value, note, href }: { label: ReactNode; value
   );
 }
 
-const tileSizes = { 30: "size-[30px] text-kit-muted", 32: "size-8 text-kit-muted", 34: "size-[34px] text-kit-text" };
+const tileSizes = { 30: "size-[30px] text-kit-muted", 32: "size-8 text-kit-muted", 34: "size-[34px] text-kit-text", 36: "size-9 text-kit-text" };
 
 /**
  * An icon on a soft square: in front of a row, or over a small empty state. `brand` puts that product's logo in the
@@ -59,8 +59,8 @@ const tileSizes = { 30: "size-[30px] text-kit-muted", 32: "size-8 text-kit-muted
  */
 export function IconTile({ icon: Icon, brand, label, size = 34 }: { icon: LucideIcon; brand?: Brand; label?: string; size?: keyof typeof tileSizes }) {
   return (
-    <span aria-hidden={brand && label ? undefined : true} className={`grid shrink-0 place-items-center rounded-kit-sm bg-kit-soft ${tileSizes[size]}`}>
-      {brand ? <BrandLogo brand={brand} label={label} size={size === 34 ? 17 : 16} /> : <Icon className={size === 34 ? "size-[17px]" : "size-4"} />}
+    <span aria-hidden={brand && label ? undefined : true} className={`grid shrink-0 place-items-center rounded-kit-sm ${size === 36 ? "bg-kit-fill" : "bg-kit-soft"} ${tileSizes[size]}`}>
+      {brand ? <BrandLogo brand={brand} label={label} size={size === 36 ? 18 : size === 34 ? 17 : 16} /> : <Icon className={size >= 34 ? "size-[17px]" : "size-4"} />}
     </span>
   );
 }

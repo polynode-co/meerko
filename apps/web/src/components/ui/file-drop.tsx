@@ -3,7 +3,7 @@
 import { FileUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { buttonClass } from "./button";
-import { errorClass } from "./field";
+import { FieldError } from "./field";
 
 /**
  * A file field you can also drop a file on. It's a real file input, so it goes in a form by its `name`; `onFile` hears
@@ -68,7 +68,7 @@ export function FileDrop({
         }}
         className={`flex flex-col items-center gap-2 rounded-kit border border-dashed p-5 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-kit-ink ${
           disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-        } ${message ? "border-kit-danger bg-white" : over ? "border-kit-ink bg-kit-soft" : "border-kit-line-strong bg-kit-surface hover:border-kit-dim"}`}
+        } ${message ? "border-kit-danger bg-white" : over ? "border-kit-ink bg-kit-soft" : "border-kit-edge bg-kit-field hover:border-kit-ink"}`}
       >
         <FileUp aria-hidden className="size-5 text-kit-muted" />
         <span className="text-[15px] font-semibold text-kit-text">{title}</span>
@@ -92,9 +92,7 @@ export function FileDrop({
         />
       </label>
       {message && (
-        <p id={`${id}-error`} role="alert" className={errorClass}>
-          {message}
-        </p>
+        <FieldError id={`${id}-error`}>{message}</FieldError>
       )}
     </div>
   );

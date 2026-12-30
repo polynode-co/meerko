@@ -4,11 +4,10 @@ import { EyeOff, FilePenLine, KeyRound, Plus } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import type { ApiKey } from "@meerko/sdk";
 import { actions } from "@/components/app/act";
-import { band, headBand, Outcome, row, rowSub, rowTitle, SectionHead } from "@/app/app/settings/parts";
+import { columnNames, Outcome, rowSub, rows, rowTitle, Section, StatusWord } from "@/app/app/settings/parts";
 import { formatWhen } from "@/components/app/ui";
 import { Button, focusRing } from "@/components/ui/button";
-import { capsLabel, Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { capsLabel } from "@/components/ui/card";
 import { RadioCard } from "@/components/ui/choice";
 import { CopyButton } from "@/components/ui/copy";
 import { Details } from "@/components/ui/details";
@@ -23,8 +22,8 @@ const SCOPES = [
   { value: "replies", name: "Drafts only", note: "read replies, save drafts · for an AI that Autopilot starts" },
 ] as const;
 
-/** The list's columns, once its card is wide enough. Narrower, a key takes two lines. */
-const columns = "@2xl:grid-cols-[minmax(0,1fr)_142px_132px_110px_72px]";
+/** The list's columns, once there's room for them. Narrower, a key takes three lines. */
+const columns = "gap-x-4 @min-[560px]:grid-cols-[minmax(0,1fr)_110px_108px_96px_68px]";
 
 /** Keys for the CLI, MCP server and scripts. A new key is shown once; Meerko keeps only its prefix. */
 export function ApiKeysCard({ keys, apiUrl, canManage, cloud }: { keys: ApiKey[]; apiUrl: string; canManage: boolean; /** Meerko Cloud, whose customers have no copy of the code to run commands in. */ cloud: boolean }) {
@@ -41,60 +40,60 @@ export function ApiKeysCard({ keys, apiUrl, canManage, cloud }: { keys: ApiKey[]
   const closeReveal = () => (setSeen(newKey ?? undefined), setOpen(false));
 
   return (
-    <section id="api-keys" className="scroll-mt-6">
-      <SectionHead title="API keys" note="only for scripts and tools you run · your AI signs in without one">
-        {canManage && (
-          <Button size="sm" icon={<Plus />} onClick={() => setOpen(true)}>
+    <Section
+      id="api-keys"
+      title="API keys"
+      note="Only for scripts and tools you run · your AI signs in without one"
+      actions={
+        canManage && (
+          <Button size="sm" variant="primary" icon={<Plus />} onClick={() => setOpen(true)}>
             Create key
           </Button>
-        )}
-      </SectionHead>
-      <Card className="@container">
-        {keys.length > 0 && (
-          <div className={`hidden @2xl:grid ${columns} ${headBand}`}>
+        )
+      }
+    >
+      {keys.length === 0 && <p className="text-[15px] leading-[1.5] text-kit-muted">No API keys yet.</p>}
+      {keys.length > 0 && (
+        <div className={rows}>
+          <div className={`!-mb-1.5 hidden @min-[560px]:grid ${columns} ${columnNames} !pb-0`}>
             <span>Name</span>
             <span>Scope</span>
             <span>Key</span>
             <span>Last used</span>
           </div>
-        )}
-        {keys.length === 0 && <p className="px-[18px] py-3.5 text-[15px] leading-[1.5] text-kit-muted">No API keys yet.</p>}
-        {keys.map((k) => (
-          <div key={k.id} className={`grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1.5 py-2.5 ${columns} ${row}`}>
-            <span className={`truncate ${rowTitle}`}>{k.name}</span>
-            <span className="@max-2xl:justify-self-end">
-              <Chip tone={k.scope === "replies" ? "info" : "neutral"} icon={k.scope === "replies" ? FilePenLine : KeyRound}>
-                {k.scope === "replies" ? "drafts only" : "full access"}
-              </Chip>
-            </span>
-            <span className={`flex min-w-0 gap-1.5 @2xl:contents ${rowSub}`}>
-              <span className="truncate font-label text-[13px] text-kit-muted">{k.prefix}…</span>
-              <span aria-hidden className="@2xl:hidden">
-                ·
+          {keys.map((k) => (
+            <div key={k.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 @max-[560px]:nth-2:border-0 @max-[560px]:nth-2:pt-0 ${columns}`}>
+              <span className={`truncate @max-[560px]:col-span-2 ${rowTitle}`}>{k.name}</span>
+              <span className="@max-[560px]:row-start-3">
+                <StatusWord tone="neutral" icon={k.scope === "replies" ? FilePenLine : KeyRound}>
+                  {k.scope === "replies" ? "drafts only" : "full access"}
+                </StatusWord>
               </span>
-              <span className="text-[13px] whitespace-nowrap text-kit-muted">{k.lastUsedAt ? `used ${formatWhen(k.lastUsedAt)}` : "never used"}</span>
-            </span>
-            {canManage && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-self-end"
-                disabled={revoking}
-                onClick={() => setAsking(k)}
-                aria-label={`Revoke ${k.name}`}
-              >
-                Revoke
-              </Button>
-            )}
-          </div>
-        ))}
-        {error && (
-          <Outcome ok={false} className={band}>
-            {error}
-          </Outcome>
-        )}
-        {!canManage && <p className={`${band} ${rowSub}`}>Sign in with your account, not an API key, to create or revoke keys.</p>}
-      </Card>
+              <span className={`flex min-w-0 gap-1.5 @max-[560px]:col-span-2 @max-[560px]:row-start-2 @min-[560px]:contents ${rowSub}`}>
+                <span className="truncate font-label text-[13px] text-kit-muted">{k.prefix}…</span>
+                <span aria-hidden className="@min-[560px]:hidden">
+                  ·
+                </span>
+                <span className="text-[13px] whitespace-nowrap text-kit-muted">{k.lastUsedAt ? `used ${formatWhen(k.lastUsedAt)}` : "never used"}</span>
+              </span>
+              {canManage && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-end @max-[560px]:row-start-3"
+                  disabled={revoking}
+                  onClick={() => setAsking(k)}
+                  aria-label={`Revoke ${k.name}`}
+                >
+                  Revoke
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {error && <Outcome ok={false}>{error}</Outcome>}
+      {!canManage && <p className={rowSub}>Sign in with your account, not an API key, to create or revoke keys.</p>}
 
       {asking && (
         <ConfirmDialog
@@ -170,7 +169,7 @@ export function ApiKeysCard({ keys, apiUrl, canManage, cloud }: { keys: ApiKey[]
           </DialogFoot>
         </Dialog>
       )}
-    </section>
+    </Section>
   );
 }
 
