@@ -17,11 +17,11 @@ vi.mock("@/components/app/getting-started", () => ({ GettingStarted: () => null 
 vi.mock("@/components/app/drawn-for", () => ({ drawnFor: <T,>(page: T) => page }));
 
 const AS_OF = "2026-10-05T08:30:00.123456+00:00";
-const email = (i: number): PendingEmail => ({ enrollment_id: `e${i}`, sequence_id: "s1", sequence_name: "S", to: `p${i}@example.com`, step: 1, subject: "Hi", body: "Hello", send_at: null });
+const email = (i: number): PendingEmail => ({ enrollment_id: `e${i}`, sequence_id: "s1", sequence_name: "S", to: `p${i}@example.com`, step: 1, subject: "Hi", body: "Hello", send_at: null, text_version: "v1" });
 
 describe("Approve all", () => {
   let root: Root;
-  const approve = vi.fn(async (_: unknown) => ({ approved: 1 }));
+  const approve = vi.fn(async (_: unknown): Promise<{ approved: number; text_changed?: true }> => ({ approved: 1 }));
   const button = (text: string, within: ParentNode = document) => [...within.querySelectorAll("button")].find((b) => b.textContent === text)!;
   const click = (el: HTMLElement) => act(async () => el.click());
   const show = async (n: number, total: number, asOf: string | null = AS_OF) => {
@@ -44,7 +44,7 @@ describe("Approve all", () => {
   it("approves exactly the emails on the screen when it shows them all", async () => {
     await show(2, 2);
     await click(button("Approve all 2"));
-    expect(approve).toHaveBeenCalledExactlyOnceWith({ emails: [{ enrollment_id: "e0", step: 1 }, { enrollment_id: "e1", step: 1 }] });
+    expect(approve).toHaveBeenCalledExactlyOnceWith({ emails: [{ enrollment_id: "e0", step: 1, text_version: "v1" }, { enrollment_id: "e1", step: 1, text_version: "v1" }] });
   });
 
   it("asks first when there are more, with the real number, and approves those as the page was drawn", async () => {
@@ -55,7 +55,21 @@ describe("Approve all", () => {
     expect(dialog.textContent).toContain("Approve all 5,000?");
     expect(dialog.textContent).toContain("You have seen 20 of them.");
     await click(button("Approve all 5,000", dialog));
-    expect(approve).toHaveBeenCalledExactlyOnceWith({ sequenceId: "s1", asOf: AS_OF, total: 5000 });
+    expect(approve).toHaveBeenCalledExactlyOnceWith({ sequenceId: "s1", asOf: AS_OF, total: 5000, textVersion: "v1" });
+  });
+
+  it("says that the text changed when the page is older than it, and stays to say it (#324)", async () => {
+    const { revalidatePath } = await import("next/cache");
+    vi.mocked(revalidatePath).mockClear();
+    approve.mockResolvedValueOnce({ approved: 0, text_changed: true });
+    await show(2, 2);
+    await click(button("Approve all 2"));
+    expect(document.body.textContent).toContain("The text of these emails changed after you opened this page, so they were not approved. Reload the page and read them again.");
+    expect(document.body.textContent).not.toContain("Approved 0");
+    expect(revalidatePath).not.toHaveBeenCalled();
+    await click(button("Approve all 2"));
+    expect(document.body.textContent).toContain("Approved 1 email");
+    expect(revalidatePath).toHaveBeenCalledWith("/app", "layout");
   });
 
   it("approves nothing when the person says no", async () => {

@@ -175,6 +175,8 @@ export interface PendingEmail {
   subject: string;
   body: string;
   send_at: string | null;
+  /** Names the sequence's text as it was read: approveEmails takes it back, and approves no other text. Missing from an older API. */
+  text_version?: string;
 }
 
 export interface PendingEmails {
@@ -186,11 +188,13 @@ export interface PendingEmails {
 }
 
 export interface ApproveEmails {
-  emails?: Pick<PendingEmail, "enrollment_id" | "step">[];
+  emails?: Pick<PendingEmail, "enrollment_id" | "step" | "text_version">[];
   enrollmentIds?: string[];
   sequenceId?: string;
   asOf?: string;
   total?: number;
+  /** With enrollmentIds or sequenceId: the `text_version` of the emails that were read. */
+  textVersion?: string;
 }
 
 /** An active sequence is "sending" only when some email can go out. */
@@ -956,8 +960,9 @@ export class MeerkoClient {
     return this.request<{ sequence: Sequence }>("GET", `/sequences/${id}`).then((r) => r.sequence);
   }
 
+  /** `waitingAgain`: approved emails that wait for approval again, because the change gave them another text. Missing from an older API. */
   updateSequence(id: string, patch: Partial<SequenceInput>) {
-    return this.request<{ sequence: Sequence }>("PATCH", `/sequences/${id}`, patch).then((r) => r.sequence);
+    return this.request<{ sequence: Sequence & { waitingAgain?: number } }>("PATCH", `/sequences/${id}`, patch).then((r) => r.sequence);
   }
 
   previewSequence(id: string, rowId?: string) {
@@ -1100,14 +1105,16 @@ export class MeerkoClient {
   /**
    * Approve these emails exactly, some leads' next email, or every lead waiting in a sequence. Each goes when it's due.
    * With `sequenceId`, pass the `asOf` and `total` pendingEmails answered, so nothing that came later is approved.
+   * With `text_version`, emails whose text changed since keep waiting, and `text_changed` says so.
    */
   approveEmails(input: ApproveEmails) {
-    return this.request<{ approved: number }>("POST", "/pending-emails/approve", {
+    return this.request<{ approved: number; text_changed?: true }>("POST", "/pending-emails/approve", {
       emails: input.emails,
       enrollment_ids: input.enrollmentIds,
       sequence_id: input.sequenceId,
       as_of: input.asOf,
       total: input.total,
+      text_version: input.textVersion,
     });
   }
 

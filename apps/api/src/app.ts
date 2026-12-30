@@ -1977,13 +1977,14 @@ export function createApp(db: Db, deps: AppDeps = {}) {
   });
 
   v1.post("/pending-emails/approve", async (c) => {
-    const { emails, enrollment_ids, sequence_id, as_of, total } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
+    const { emails, enrollment_ids, sequence_id, as_of, total, text_version } = await parse(approveEmailsInput, await c.req.json().catch(() => ({})));
     const res = await approveEmails(db, c.var.workspaceId, {
-      emails: emails?.map((e) => ({ enrollmentId: e.enrollment_id, step: e.step })),
+      emails: emails?.map((e) => ({ enrollmentId: e.enrollment_id, step: e.step, textVersion: e.text_version })),
       enrollmentIds: enrollment_ids,
       sequenceId: sequence_id,
       asOf: as_of,
       total,
+      textVersion: text_version,
     });
     await analytics.capture({ distinctId: actor(c), event: EVENTS.emailsApproved, workspaceId: c.var.workspaceId, properties: { count: res.approved, whole_sequence: !!sequence_id } });
     return c.json(res);

@@ -722,7 +722,7 @@ seqs
       console.log(`  Subject: ${e.subject}`);
       console.log(e.body.split("\n").map((l) => `    ${l}`).join("\n"));
     }
-    console.log(`\n${list.length} of ${total} waiting.${id && as_of ? ` Approve all ${total}: \`meerko seq approve ${id} --as-of ${as_of} --total ${total}\`` : ""}`);
+    console.log(`\n${list.length} of ${total} waiting.${id && as_of ? ` Approve all ${total}: \`meerko seq approve ${id} --as-of ${as_of} --total ${total}${list[0]!.text_version ? ` --text-version=${list[0]!.text_version}` : ""}\`` : ""}`);
   });
 
 seqs
@@ -731,9 +731,11 @@ seqs
   .option("-l, --lead <enrollmentId...>", "only these leads (ids from `meerko seq pending`)")
   .option("--as-of <time>", "only what was already waiting then (`meerko seq pending` prints it)")
   .option("--total <n>", "approve at most this many")
-  .action(async (id: string | undefined, opts: { lead?: string[]; asOf?: string; total?: string }) => {
+  .option("--text-version <version>", "only if the sequence's text is still the one you read (`meerko seq pending` prints it)")
+  .action(async (id: string | undefined, opts: { lead?: string[]; asOf?: string; total?: string; textVersion?: string }) => {
     if (!id && !opts.lead?.length) throw new Error("Pass a sequence id, or --lead <enrollmentId...>");
-    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead, asOf: opts.asOf, total: opts.total === undefined ? undefined : Number(opts.total) });
+    const res = await MeerkoClient.fromEnv().approveEmails({ sequenceId: opts.lead?.length ? undefined : id, enrollmentIds: opts.lead, asOf: opts.asOf, total: opts.total === undefined ? undefined : Number(opts.total), textVersion: opts.textVersion });
+    if (res.text_changed) console.log("The text changed after you read it. Read the new emails with `meerko seq pending`, then approve.");
     console.log(`Approved ${res.approved} ${res.approved === 1 ? "email" : "emails"}. Each goes when it's due.`);
   });
 
