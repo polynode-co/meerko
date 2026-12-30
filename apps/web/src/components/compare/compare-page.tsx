@@ -1,15 +1,14 @@
-import { ArrowRight, BookOpen, Upload } from "lucide-react";
-import { CodeBlock } from "@/components/site/code-block";
-import { CardGrid, CheckList, ClosingPanel, Faq, LinkCard, LogoTile, Section, SectionHead, SourceList, Steps, type Source } from "@/components/site/marketing";
+import { ArrowRight, Upload } from "lucide-react";
+import { CheckList, ClosingPanel, Faq, Section, SectionHead, SourceList, type Source } from "@/components/site/marketing";
 import { SitePage } from "@/components/site/page";
 import { LogoPair, MarketingTop } from "@/components/site/page-top";
 import { Bullets } from "@/components/site/prose";
 import { DataTable } from "@/components/site/table";
 import { ButtonLink } from "@/components/ui/button";
-import { alternativeBySlug, alternatives, guideBySlug } from "@/lib/content";
+import { alternativeBySlug } from "@/lib/content";
 import { CHECKED_ON } from "@/lib/sources";
 import { site } from "@/lib/site";
-import { LogoCard, PricingSection, TopLinks, numbered, type VendorPricing } from "./parts";
+import { LogoCard, OtherComparisons, PricingSection, SwitchSection, TopLinks, numbered, type VendorPricing } from "./parts";
 
 // /alternatives/<vendor>: Meerko next to one other tool.
 
@@ -49,12 +48,6 @@ const onlyMeerko = [
   { title: "Self-host for $0", body: "Run it on your own infra with your own provider keys.", href: "/docs/self-hosting" },
   { title: "Your Postgres", body: "Self-hosted, every lead, email and reply stays in your database.", href: "/docs/self-hosting#what-runs" },
 ];
-
-const guideIcon = (
-  <LogoTile size={40}>
-    <BookOpen aria-hidden className="size-[18px]" strokeWidth={1.75} />
-  </LogoTile>
-);
 
 export function ComparePage({ c }: { c: Comparison }) {
   const { logo } = alternativeBySlug(c.slug);
@@ -134,23 +127,7 @@ export function ComparePage({ c }: { c: Comparison }) {
         </PricingSection>
       )}
 
-      <Section id="switch">
-        <SectionHead id="switch" label="Switch in an afternoon" title={`Bring your ${c.name} tables with you.`} />
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)] lg:gap-12">
-          <Steps items={[`Export your ${c.name} table as CSV.`, "Import it: unknown columns become Meerko columns.", "Ask your agent to enrich, write a sequence and start it."]} />
-          {/* The CLI's real commands and output format (packages/cli). */}
-          <CodeBlock
-            title="zsh — import"
-            lines={[
-              { text: `$ meerko tables create "Fintech CTOs"` },
-              { text: `Created table "Fintech CTOs" (8f2c…)`, tone: "muted" },
-              { text: `$ meerko tables import 8f2c… ${c.name.toLowerCase()}-export.csv` },
-              { text: "Imported 1240 rows. New columns: linkedin, title, funding", tone: "muted" },
-              { text: "› enrich them and draft a 3-step sequence", tone: "accent" },
-            ]}
-          />
-        </div>
-      </Section>
+      <SwitchSection name={c.name} />
 
       {c.faq && (
         <Section>
@@ -161,23 +138,7 @@ export function ComparePage({ c }: { c: Comparison }) {
 
       <Section>
         <SectionHead title="Other comparisons" />
-        <CardGrid>
-          {alternatives
-            .filter((a) => a.slug !== c.slug)
-            .map((a) => (
-              <LinkCard key={a.slug} href={`/alternatives/${a.slug}`} icon={<LogoTile src={a.logo} size={40} />} title={`Meerko vs ${a.name}`}>
-                {a.summary}
-              </LinkCard>
-            ))}
-          {c.guides?.map(guideBySlug).map((g) => (
-            <LinkCard key={g.slug} href={`/guides/${g.slug}`} icon={guideIcon} title={g.title}>
-              {g.summary}
-            </LinkCard>
-          ))}
-          <LinkCard href="/guides" icon={guideIcon} title="Outbound guides">
-            Cold email, follow-ups, deliverability and Gmail limits.
-          </LinkCard>
-        </CardGrid>
+        <OtherComparisons slug={c.slug} guides={c.guides} />
         <SourceList sources={sources} />
         <div className="pt-6 lg:pt-14">
           <ClosingPanel

@@ -31,11 +31,15 @@ export default function AlternativesHub() {
               cta="Compare"
               lead={
                 <span className="flex items-center gap-2.5">
-                  <LogoMark size={26} />
-                  <span className="sr-only">Meerko</span>
-                  <span className="text-[13px] leading-5 text-(--text-muted)">vs</span>
+                  {!a.listTitle && (
+                    <>
+                      <LogoMark size={26} />
+                      <span className="sr-only">Meerko</span>
+                      <span className="text-[13px] leading-5 text-(--text-muted)">vs</span>
+                    </>
+                  )}
                   <Image src={a.logo} alt="" width={22} height={22} className="size-[22px] object-contain" />
-                  <span className={h3}>{a.name}</span>
+                  <span className={h3}>{a.listTitle ?? a.name}</span>
                 </span>
               }
             >

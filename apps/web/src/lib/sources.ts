@@ -65,11 +65,16 @@ export const apolloSources = {
   mcpProduct: { label: "Apollo MCP", url: "https://www.apollo.io/product/mcp" },
   extension: { label: "Apollo Chrome Extension", url: "https://www.apollo.io/product/chrome-extension" },
   data: { label: "Apollo Data", url: "https://www.apollo.io/product/b2b-data" },
+  /** For the alternatives lists, checked 30 Dec 2026. */
+  linkedin: { label: "Apollo Knowledge Base: Complete LinkedIn tasks in a sequence", url: "https://knowledge.apollo.io/hc/en-us/articles/5646233248269-Complete-LinkedIn-Tasks-in-a-Sequence" },
 };
 export const instantlySources = {
   pricing: { label: "Instantly pricing", url: "https://instantly.ai/pricing" },
   /** Checked 28 Dec 2026, for /compare/lemlist-vs-instantly. */
   mcp: { label: "Instantly developer docs: MCP introduction", url: "https://developer.instantly.ai/mcp/introduction" },
+  /** For the alternatives lists, checked 30 Dec 2026. */
+  markdown: { label: "Instantly pricing, text version", url: "https://instantly.ai/pricing.md" },
+  linkedin: { label: "Instantly: LinkedIn prospecting", url: "https://instantly.ai/blog/linkedin-prospecting/" },
 };
 
 /** Reply.io, lemlist, Smartlead and Hunter, for /alternatives and /compare. Each vendor's own pricing page, checked 5 Nov 2026. */
@@ -87,10 +92,19 @@ export const lemlistSources = {
 export const oxygenSources = { pricing: { label: "Oxygen pricing", url: "https://www.oxygen-agent.com/pricing" } };
 /** Mailshake, for /alternatives/mailshake. Mailshake's own pricing page (plans, add-ons and FAQ), checked 7 Dec 2026. */
 export const mailshakeSources = { pricing: { label: "Mailshake pricing", url: "https://mailshake.com/pricing/" } };
-export const smartleadSources ={ pricing: { label: "Smartlead pricing", url: "https://www.smartlead.ai/pricing" } };
+export const smartleadSources = {
+  pricing: { label: "Smartlead pricing", url: "https://www.smartlead.ai/pricing" },
+  /** For the alternatives lists, checked 30 Dec 2026. */
+  markdown: { label: "Smartlead pricing, text version", url: "https://www.smartlead.ai/pricing.md" },
+  channels: { label: "Smartlead: types of outreach tools", url: "https://www.smartlead.ai/blog/outreach-tools-types" },
+};
 export const hunterSources = { pricing: { label: "Hunter pricing", url: "https://hunter.io/pricing" } };
 /** Woodpecker, for /alternatives/woodpecker. Woodpecker's own pricing page (plans, add-ons, feature list and FAQ), checked 7 Dec 2026. */
-export const woodpeckerSources = { pricing: { label: "Woodpecker pricing", url: "https://woodpecker.co/pricing/" } };
+export const woodpeckerSources = {
+  pricing: { label: "Woodpecker pricing", url: "https://woodpecker.co/pricing/" },
+  /** US dollar prices, for the alternatives lists, checked 30 Dec 2026. */
+  markdown: { label: "Woodpecker pricing in US dollars, text version", url: "https://woodpecker.co/pricing.md" },
+};
 /** Lusha, for /alternatives/lusha. Lusha's own pricing page (plans, feature table and FAQ) and Engage page (FAQ), checked 14 Dec 2026. */
 export const lushaSources = {
   pricing: { label: "Lusha pricing", url: "https://www.lusha.com/pricing/" },
@@ -109,7 +123,24 @@ export const zoominfoSources = {
   mcpTools: { label: "ZoomInfo docs: Available MCP Tools", url: "https://docs.gtm.ai/docs/available-mcp-tools" },
 };
 /** Snov.io, for /alternatives/snov. Snov.io's own pricing page (plan cards, plan comparison table and FAQ), checked 30 Dec 2026. */
-export const snovSources = { pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" } };
+export const snovSources = {
+  pricing: { label: "Snov.io pricing", url: "https://snov.io/pricing" },
+  /** For the alternatives lists, checked 30 Dec 2026. */
+  linkedin: { label: "Snov.io Knowledge Base: LinkedIn Automation FAQ", url: "https://snov.io/knowledgebase/faq-linkedin-automation/" },
+};
+/** Klenty and La Growth Machine, for the alternatives lists, checked 30 Dec 2026. */
+export const klentySources = {
+  pricing: { label: "Klenty sales engagement pricing", url: "https://www.klenty.com/sales-engagement-platform/pricing/" },
+  linkedin: { label: "Klenty Help Center: LinkedIn integration", url: "https://support.klenty.com/en/articles/10678176-linkedin-integration" },
+};
+export const lgmSources = { pricing: { label: "La Growth Machine pricing", url: "https://lagrowthmachine.com/pricing/" } };
+/** Our own pages, for Meerko's entry in the alternatives lists. */
+export const meerkoSources = {
+  pricing: { label: "Meerko pricing", url: "/pricing" },
+  sequences: { label: "Meerko docs: Sequences", url: "/docs/sequences" },
+  mailboxes: { label: "Meerko docs: Mailboxes", url: "/docs/mailboxes" },
+  selfHosting: { label: "Meerko docs: Self-hosting", url: "/docs/self-hosting" },
+};
 /** Outreach, for /alternatives/outreach. Its own pages, checked 28 Dec 2026: no prices are published (packages are quoted by sales). */
 export const outreachSources = {
   pricing: { label: "Outreach pricing and packages", url: "https://www.outreach.ai/pricing" },
