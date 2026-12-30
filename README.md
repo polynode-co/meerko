@@ -99,7 +99,7 @@ Meerko Cloud uses [PostHog](https://posthog.com) (EU cloud), with one project pe
 | `packages/cli` | The `meerko` CLI (alias `mk`) |
 | `packages/mcp` | MCP server for coding agents |
 
-Run checks with `pnpm typecheck` and `pnpm test`. The docs' MCP and CLI reference is generated from `packages/mcp` and `packages/cli`: after changing a tool or command, run `pnpm docs:reference` (the web typecheck fails while it's stale).
+Run checks with `pnpm typecheck` and `pnpm test`; [CONTRIBUTING.md](CONTRIBUTING.md) says how to include the database tests. The docs' MCP and CLI reference is generated from `packages/mcp` and `packages/cli`: after changing a tool or command, run `pnpm docs:reference` (the web typecheck fails while it's stale).
 
 ## License
 
