@@ -1,0 +1,124 @@
+<!doctype html>
+<!--
+  Source of apps/web/public/og/meerko-light.jpg (1200×630), the picture social sites show for a link to meerko.ai.
+  Render it from the repo root with headless Chrome:
+
+    chrome --headless --hide-scrollbars --allow-file-access-from-files --window-size=1200,630 \
+      --force-device-scale-factor=1 --virtual-time-budget=8000 --screenshot=share.png docs/design/share-image.html
+    sips -s format jpeg -s formatOptions 88 share.png --out apps/web/public/og/meerko-light.jpg
+
+  The colours, glow and cubes are the home page's (home.module.css, ui/glow.tsx). The credits number is FREE_CREDITS in
+  apps/web/src/lib/pricing.ts. Social sites keep their copy per address, so save a new drawing under a new file name and
+  point apps/web/src/app/layout.tsx at it.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Meerko share image</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fustat:wght@400;500&display=block" rel="stylesheet" />
+    <style>
+      :root {
+        --accent: #f4b400;
+        --glow-pale: oklch(from var(--accent) calc(l + 0.1) calc(c * 0.62) calc(h + 4));
+        --glow-deep: oklch(from var(--accent) calc(l - 0.02) c calc(h - 7));
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #fff;
+        color: #0a0a0a;
+        font-family: "Fustat", ui-sans-serif, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        padding: 64px 72px 60px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(52% 130% at 52% 0%, color-mix(in srgb, var(--glow-deep) 80%, transparent), transparent),
+          radial-gradient(44% 130% at 16% 0%, color-mix(in srgb, var(--glow-pale) 70%, transparent), transparent),
+          radial-gradient(40% 130% at 100% 0%, color-mix(in srgb, var(--accent) 50%, transparent), transparent), color-mix(in srgb, var(--glow-pale) 45%, white);
+        mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.81) 20%, rgb(0 0 0 / 0.54) 45%, rgb(0 0 0 / 0.31) 70%, rgb(0 0 0 / 0.14));
+      }
+      .glow svg {
+        width: 100%;
+        height: 100%;
+      }
+      .brand,
+      h1,
+      .foot {
+        position: relative;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 58px;
+        line-height: 1;
+        letter-spacing: -2.2px;
+      }
+      .brand img {
+        width: 88px;
+      }
+      h1 {
+        font-size: 84px;
+        font-weight: 400;
+        line-height: 1.08;
+        letter-spacing: -4.4px;
+        word-spacing: 3px;
+        text-wrap: balance;
+      }
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 36px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="glow">
+        <svg aria-hidden="true">
+          <defs>
+            <!-- One tile of the cube pattern in ui/glow.tsx: side 72, 125 wide, 216 high. -->
+            <g id="cube" stroke="#fff" stroke-opacity="0.35" fill="#fff">
+              <path d="M0 -72L62.5 -36L0 0L-62.5 -36Z" fill-opacity="0.26" />
+              <path d="M-62.5 -36L0 0V72L-62.5 36Z" fill-opacity="0.1" />
+              <path d="M62.5 -36L0 0V72L62.5 36Z" fill-opacity="0" />
+            </g>
+            <pattern id="cubes" width="125" height="216" patternUnits="userSpaceOnUse">
+              <use href="#cube" />
+              <use href="#cube" x="125" />
+              <use href="#cube" x="62.5" y="108" />
+              <use href="#cube" y="216" />
+              <use href="#cube" x="125" y="216" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#cubes)" />
+        </svg>
+      </div>
+      <div class="brand"><img src="../../apps/web/public/meerko-mark.svg" alt="" />meerko</div>
+      <h1>Your AI finds your next customers and emails them from your inbox.</h1>
+      <div class="foot"><span>meerko.ai</span><span>200 free credits</span></div>
+    </div>
+  </body>
+</html>

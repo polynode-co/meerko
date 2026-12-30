@@ -89,13 +89,13 @@ function ApprovalCard({ className = "" }: { className?: string }) {
         <LuciaPhoto className="size-11" />
         <div className="flex flex-col gap-1">
           <span className="text-[17px] leading-none tracking-[-0.2px]">Lucía M.</span>
-          <span className="text-[13px] leading-none text-black/60">Head of Growth, Ledgr</span>
+          <span className="text-[13px] leading-none text-black/60">Head of Growth, Quondero</span>
         </div>
         <span className="ml-auto text-[13px] whitespace-nowrap text-black/60">Email 1 of 3</span>
       </div>
       <div className={`${css.inter} flex flex-col gap-2.5 bg-[#f3f2ef] p-3.5 text-[13.5px] leading-[1.5] tracking-[-0.1px]`}>
         <p>Hi Lucía,</p>
-        <p>Ledgr has two growth roles open. While you hire, who is keeping outbound moving?</p>
+        <p>Quondero has two growth roles open. While you hire, who is keeping outbound moving?</p>
         <p>Worth a 15-minute call this week?</p>
       </div>
       <div className="flex items-center justify-between">
