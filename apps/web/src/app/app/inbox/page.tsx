@@ -86,7 +86,7 @@ export default drawnFor(async function InboxPage({ searchParams }: { searchParam
   const blocked = allLost || (!!leadMailbox && lost.includes(leadMailbox));
 
   return (
-    <Page className={`lg:h-[calc(100dvh-52px)] ${lost.length ? "lg:min-h-[760px]" : "lg:min-h-[640px]"}`}>
+    <Page className={`lg:h-[calc(100dvh-52px-var(--strip,0px))] ${lost.length ? "lg:min-h-[760px]" : "lg:min-h-[640px]"}`}>
       <InboxLive view={view} stamp={inboxStamp(inbox)} />
       <div className={picked ? "max-lg:hidden" : ""}>
         <PageHeading

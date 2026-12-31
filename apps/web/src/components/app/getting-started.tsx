@@ -94,7 +94,7 @@ export function GettingStarted({ onboarding, mcpUrl }: { onboarding: Onboarding;
               </div>
               {current && (
                 // Under the text on a desktop, and as wide as the card on a phone.
-                <div className="col-span-2 mt-3 flex min-w-0 flex-col gap-3 sm:col-span-1 sm:col-start-2">
+                <div data-asks-mailbox={s.id === "connect_mailbox" || undefined} className="col-span-2 mt-3 flex min-w-0 flex-col gap-3 sm:col-span-1 sm:col-start-2">
                   {s.id === "connect_ai" ? <ConnectAi mcpUrl={mcpUrl} track={track} /> : <StepAction step={s.id} track={track} />}
                 </div>
               )}
