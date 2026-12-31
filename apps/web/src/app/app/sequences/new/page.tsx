@@ -34,7 +34,7 @@ export default drawnFor(async function NewSequencePage({ searchParams }: { searc
           <EmptyState
             title="Connect a mailbox first"
             actions={
-              <ButtonLink href="/app/settings#mailboxes" variant="primary" icon={<Plug aria-hidden />} marked>
+              <ButtonLink data-asks-mailbox href="/app/settings#mailboxes" variant="primary" icon={<Plug aria-hidden />} marked>
                 Go to Settings
               </ButtonLink>
             }

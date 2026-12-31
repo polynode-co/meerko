@@ -390,7 +390,7 @@ export async function disconnectMailbox(mailboxId: string): Promise<ActionResult
   return run(async (c) => {
     const { deleted } = await c.deleteMailbox(mailboxId);
     return deleted ? "Mailbox disconnected." : "That mailbox was already gone.";
-  }, ["/app/settings"]);
+  }, ["/app"]);
 }
 
 /** Lifts the hold Meerko put on a mailbox after too many bounces or spam rejections. */
@@ -543,7 +543,7 @@ export async function connectMailbox(_: ActionResult | null, form: FormData): Pr
   return run(async (c) => {
     const mailbox = servers ? await c.connectImapMailbox({ ...account, servers }) : await c.connectGmailAppPassword(account);
     return `Connected ${mailbox.email}. Send yourself a test email to see how it lands.`;
-  }, ["/app/settings"]);
+  }, ["/app"]);
 }
 
 /** Google's consent page (Gmail API), where the server has it on. */

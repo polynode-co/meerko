@@ -125,7 +125,7 @@ export default drawnFor(async function SettingsPage({ searchParams }: { searchPa
           <Part label="Connections">
             <Section id="mailboxes" title="Mailboxes" note={mailboxes.length ? `${sending.length} sending · ${today.toLocaleString("en")}/day today` : undefined}>
               {mailboxes.length === 0 ? (
-                <p className="text-[15px] leading-[1.55] text-kit-muted">
+                <p data-asks-mailbox className="text-[15px] leading-[1.55] text-kit-muted">
                   Connect the inbox you send from: Gmail, Google Workspace, Outlook, Microsoft 365, Zoho, Fastmail or any other email provider.
                 </p>
               ) : (

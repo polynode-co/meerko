@@ -13,7 +13,7 @@ export function NextStep({ onboarding, skip, why }: { onboarding: Onboarding; sk
   const step = onboarding.next_step;
   if (!step || step === skip) return null;
   return (
-    <div className="flex w-full flex-col gap-3 rounded-kit border border-kit-line bg-white px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div data-asks-mailbox={step === "connect_mailbox" || undefined} className="flex w-full flex-col gap-3 rounded-kit border border-kit-line bg-white px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className={capsLabel}>
           Next step · {onboarding.done_count} of {onboarding.steps.length} done
