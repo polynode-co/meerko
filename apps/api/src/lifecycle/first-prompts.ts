@@ -1,5 +1,5 @@
 import { firstPrompts as promptsFor } from "@meerko/sdk/first-prompts";
-import { MCP_TOOL_CALLED_PROPERTY, MILESTONES } from "./sequence.ts";
+import { CONNECTED_SINCE_RECORDED, MCP_TOOL_CALLED_PROPERTY, MILESTONES } from "./sequence.ts";
 import { APP_URL, button, layout, p, prompt } from "./shell.ts";
 import type { LifecycleEmail } from "./types.ts";
 
@@ -30,17 +30,20 @@ const byIcp = (render: (icpSet: boolean) => string) =>
 export const firstPrompts: LifecycleEmail = {
   key: "first-prompts",
   name: "Connected, nothing asked yet: first prompts",
-  // The dev graph, a draft built on 2026-12-29: ai_client_connected (not the CLI) → wait 1 day → branch on
-  // `mcp_tool_called_at` → exit (set), or this email → exit; `trigger_masking` once per person. prd has no copy yet.
-  // The onboarding's day-1 email skips whoever this one goes to (`FIRST_PROMPTS_DUE`): build both changes in prd together.
+  // The graph, the same in dev and prd: ai_client_connected (not the CLI) → wait 1 day → branch on `mcp_tool_called_at` →
+  // exit (set), or branch on `ai_client_connected_at` → this email (after `TOOL_CALLS_RECORDED_SINCE`) → exit, or exit;
+  // `trigger_masking` once per person. Built in prd on 2027-01-01 (#360) as a draft: Iker switches it on. The onboarding's
+  // day-1 email skips whoever this one goes to (`FIRST_PROMPTS_DUE`), so its staged draft is published right after.
   targets: {
+    prd: { workflowId: "01a2d0b3-7625-0000-a466-6190b3f05fd6", actionId: "email_first_prompts" },
     dev: { workflowId: "01a2c0e1-2dbc-0000-bb71-a52a617f62b4", actionId: "email_first_prompts" },
   },
   trigger: {
     event: "ai_client_connected",
     after: "1 day",
-    skipIf: "they have called any MCP tool, before or since; the Meerko CLI connecting doesn't count; once per person",
+    skipIf: "they have called any MCP tool, before or since; the Meerko CLI connecting doesn't count; or they first connected before tool calls were recorded; once per person",
     unlessSet: [MCP_TOOL_CALLED_PROPERTY],
+    onlyAfter: CONNECTED_SINCE_RECORDED,
   },
   sender: "iker",
   category: "marketing",

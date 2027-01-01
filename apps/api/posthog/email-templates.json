@@ -31,6 +31,10 @@
       "key": "first-prompts",
       "name": "Connected, nothing asked yet: first prompts",
       "targets": {
+        "prd": {
+          "workflowId": "01a2d0b3-7625-0000-a466-6190b3f05fd6",
+          "actionId": "email_first_prompts"
+        },
         "dev": {
           "workflowId": "01a2c0e1-2dbc-0000-bb71-a52a617f62b4",
           "actionId": "email_first_prompts"
@@ -39,10 +43,13 @@
       "trigger": {
         "event": "ai_client_connected",
         "after": "1 day",
-        "skipIf": "they have called any MCP tool, before or since; the Meerko CLI connecting doesn't count; once per person",
+        "skipIf": "they have called any MCP tool, before or since; the Meerko CLI connecting doesn't count; or they first connected before tool calls were recorded; once per person",
         "unlessSet": [
           "mcp_tool_called_at"
-        ]
+        ],
+        "onlyAfter": {
+          "ai_client_connected_at": "2026-12-30T10:00:00Z"
+        }
       },
       "category": "marketing",
       "subject": "What to ask your AI, now Meerko is connected",
@@ -68,14 +75,17 @@
       "trigger": {
         "event": "sign_up",
         "after": "1 day",
-        "skipIf": "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they connected an AI and have called no MCP tool. They still get day 3",
+        "skipIf": "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they first connected an AI since tool calls are recorded and have called no MCP tool. They still get day 3",
         "unlessAll": {
           "set": [
             "ai_app_connected_at"
           ],
           "notSet": [
             "mcp_tool_called_at"
-          ]
+          ],
+          "after": {
+            "ai_client_connected_at": "2026-12-30T10:00:00Z"
+          }
         }
       },
       "category": "marketing",

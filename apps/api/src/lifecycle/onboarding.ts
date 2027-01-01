@@ -14,9 +14,13 @@ import type { LifecycleEmail, WorkflowStep } from "./types.ts";
  * The graph, as rebuilt in dev on 2026-12-11 (#139): sign_up → wait 1 day → `email_1`, skipped for whoever the
  * first-prompts email goes to (`FIRST_PROMPTS_DUE`, `branch_first_prompts_d1`, #248) → wait 2 days → branch on the
  * person's `mailbox_connected_at` → `email_2a` (set) and exit, or `email_2b` → wait up to 4 days for
- * `mailbox_connected` (exit if it comes) → `email_3`. A started sequence (the conversion) exits at any point. prd still
- * has the older graph, where day 1 also skipped anyone who connected a mailbox on day 1 and the day-3 branch waited on
- * the `mailbox_connected` event: build the dev graph there when this ships.
+ * `mailbox_connected` (exit if it comes) → `email_3`. A started sequence (the conversion) exits at any point.
+ *
+ * prd still has the older graph, which waits on events instead: up to 1 day for `mailbox_connected` (if it comes, no
+ * day-1 email), then up to 2 days more for it, and someone who connected one gets `email_2a` only after 2 more days
+ * without a `sequence_started`. Its `branch_first_prompts_d1`, between the first wait and `email_1`, is a staged draft
+ * since 2027-01-01 (#360): publish it right after switching on the first-prompts workflow, not before, or it skips day 1
+ * with nothing in its place. The rest of the dev graph isn't in prd yet.
  */
 const PRD = "01a1ca4b-0976-0000-b18f-a6d6bd32dcab";
 /** The dev copy (draft: dev has no email sender). */
@@ -88,7 +92,7 @@ export const onboardingDay1: LifecycleEmail = {
   trigger: {
     event: "sign_up",
     after: "1 day",
-    skipIf: "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they connected an AI and have called no MCP tool. They still get day 3",
+    skipIf: "a sequence started (the workflow's exit), or the first-prompts email goes to them instead: they first connected an AI since tool calls are recorded and have called no MCP tool. They still get day 3",
     unlessAll: FIRST_PROMPTS_DUE,
   },
   sender: "iker",

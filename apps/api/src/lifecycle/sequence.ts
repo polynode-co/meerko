@@ -47,10 +47,24 @@ export const AI_APP_CONNECTED_PROPERTY = "ai_app_connected_at";
 const isMeerkoCli = (clientName: unknown) => typeof clientName === "string" && /meerko cli/i.test(clientName);
 
 /**
- * Who the first-prompts email goes to or is due to: they connected an AI and have called no tool. Onboarding's day-1
- * email skips them (#248), so they don't get both on the same day.
+ * `mcp_tool_called_at` is only set since the release of 2026-12-30, so someone who first connected before it can have
+ * used tools without having it. First prompts goes only to people first connected after this (#360): the first round
+ * hour once that release was live. Both workflows in PostHog compare `ai_client_connected_at` with this same date.
  */
-export const FIRST_PROMPTS_DUE = { set: [AI_APP_CONNECTED_PROPERTY], notSet: [MCP_TOOL_CALLED_PROPERTY] } as const;
+export const TOOL_CALLS_RECORDED_SINCE = "2026-12-30T10:00:00Z";
+
+/** First connected since tool calls are recorded: the date check both workflows make. */
+export const CONNECTED_SINCE_RECORDED = { [MILESTONES.ai_client_connected.property]: TOOL_CALLS_RECORDED_SINCE };
+
+/**
+ * Who the first-prompts email goes to or is due to: they connected an AI, first did so since tool calls are recorded,
+ * and have called no tool. Onboarding's day-1 email skips them (#248), so they don't get both on the same day.
+ */
+export const FIRST_PROMPTS_DUE = {
+  set: [AI_APP_CONNECTED_PROPERTY],
+  notSet: [MCP_TOOL_CALLED_PROPERTY],
+  after: CONNECTED_SINCE_RECORDED,
+} as const;
 
 /** The person properties an event sets once: its milestone's, and {@link AI_APP_CONNECTED_PROPERTY}. Empty for most. */
 export function setOnceProperties(event: string, properties: Record<string, unknown> = {}): string[] {

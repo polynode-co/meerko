@@ -5,7 +5,7 @@ import { firstPrompts } from "@meerko/sdk/first-prompts";
 import { Liquid } from "liquidjs";
 import { describe, expect, it, vi } from "vitest";
 import { LIFECYCLE_EMAILS } from "./index.ts";
-import { MCP_TOOL_CALLED_PROPERTY, MILESTONES, nextStep, reachableSteps, samplePerson, setOnceProperties, STATE_AT, STEPS, type Milestone, type NextStep, type UserState } from "./sequence.ts";
+import { MCP_TOOL_CALLED_PROPERTY, MILESTONES, nextStep, reachableSteps, samplePerson, setOnceProperties, STATE_AT, STEPS, TOOL_CALLS_RECORDED_SINCE, type Milestone, type NextStep, type UserState } from "./sequence.ts";
 import { heroUrl } from "./shell.ts";
 import { STEP_COPY } from "./steps.ts";
 import type { LifecycleEmail } from "./types.ts";
@@ -103,19 +103,28 @@ describe("welcome", () => {
   });
 });
 
+/** A second after and a second before tool calls are recorded. */
+const SINCE = new Date(Date.parse(TOOL_CALLS_RECORDED_SINCE) + 1000).toISOString();
+const BEFORE = new Date(Date.parse(TOOL_CALLS_RECORDED_SINCE) - 1000).toISOString();
+
 /** What a workflow does with a person `hours` after its event: the wait, then the person properties it checks. */
 function sendsEmail({ trigger }: LifecycleEmail, event: string, hours: number, properties: Record<string, string>): boolean {
-  const { unlessSet = [], unlessAll } = trigger;
+  const { unlessSet = [], onlyAfter = {}, unlessAll } = trigger;
+  const allAfter = (dates: Readonly<Record<string, string>>) =>
+    Object.entries(dates).every(([k, date]) => Date.parse(properties[k] ?? "") > Date.parse(date));
   if (event !== trigger.event || hours < Number.parseInt(trigger.after!) * 24) return false;
   if (unlessSet.some((k) => properties[k])) return false;
-  return !(unlessAll && unlessAll.set.every((k) => properties[k]) && unlessAll.notSet.every((k) => !properties[k]));
+  if (!allAfter(onlyAfter)) return false;
+  return !(unlessAll && unlessAll.set.every((k) => properties[k]) && unlessAll.notSet.every((k) => !properties[k]) && allAfter(unlessAll.after));
 }
 
 describe("onboarding day 1 and first prompts, for someone who signs up (#248)", () => {
   /** The day-one emails someone gets who did all this within a day of signing up, `clients` being what they connected. */
-  const dayOne = ({ clients = [], calledTool = false }: { clients?: string[]; calledTool?: boolean }) => {
+  const dayOne = ({ clients = [], calledTool = false, firstConnected = SINCE }: { clients?: string[]; calledTool?: boolean; firstConnected?: string }) => {
     const names = clients.flatMap((client_name) => setOnceProperties("ai_client_connected", { client_name }));
-    const properties = Object.fromEntries([...names, ...(calledTool ? [MCP_TOOL_CALLED_PROPERTY] : [])].map((k) => [k, "2026-12-01T10:00:00.000Z"]));
+    const properties = Object.fromEntries([...names, ...(calledTool ? [MCP_TOOL_CALLED_PROPERTY] : [])].map((k) => [k, SINCE]));
+    // Set once, so a later connection doesn't move it.
+    if (properties.ai_client_connected_at) properties.ai_client_connected_at = firstConnected;
     // The first-prompts trigger's own filter: the CLI connecting doesn't start it.
     const events = ["sign_up", ...(clients.some((c) => !c.startsWith("Meerko CLI")) ? ["ai_client_connected"] : [])];
     return ["first-prompts", "onboarding-day-1-next-step"].filter((key) => {
@@ -130,6 +139,7 @@ describe("onboarding day 1 and first prompts, for someone who signs up (#248)", 
     ["connected an AI and called a tool", { clients: ["Claude"], calledTool: true }, "onboarding-day-1-next-step"],
     ["called a tool with an API key", { calledTool: true }, "onboarding-day-1-next-step"],
     ["connected nothing", {}, "onboarding-day-1-next-step"],
+    ["first connected before tool calls were recorded, then again", { clients: ["Claude"], firstConnected: BEFORE }, "onboarding-day-1-next-step"],
     ["only signed in to the Meerko CLI", { clients: ["Meerko CLI (laptop)"] }, "onboarding-day-1-next-step"],
   ])("sends one email, the right one: %s", (_l, person, key) => {
     expect(dayOne(person)).toEqual([key]);
@@ -142,13 +152,18 @@ describe("first prompts (connected, nothing asked yet)", () => {
 
   it("goes a day after an AI connects, to someone who called no tool", () => {
     expect(email.trigger.after).toBe("1 day");
-    expect(sends("ai_client_connected", 24, {})).toBe(true);
-    expect(sends("ai_client_connected", 23, {})).toBe(false);
-    expect(sends("sign_up", 24, {})).toBe(false);
+    expect(sends("ai_client_connected", 24, { ai_client_connected_at: SINCE })).toBe(true);
+    expect(sends("ai_client_connected", 23, { ai_client_connected_at: SINCE })).toBe(false);
+    expect(sends("sign_up", 24, { ai_client_connected_at: SINCE })).toBe(false);
   });
 
   it("skips anyone who called a tool", () => {
-    expect(sends("ai_client_connected", 24, { [MCP_TOOL_CALLED_PROPERTY]: "2026-12-01T10:00:00.000Z" })).toBe(false);
+    expect(sends("ai_client_connected", 24, { ai_client_connected_at: SINCE, [MCP_TOOL_CALLED_PROPERTY]: SINCE })).toBe(false);
+  });
+
+  it("skips anyone first connected before tool calls were recorded, or with no date", () => {
+    expect(sends("ai_client_connected", 24, { ai_client_connected_at: BEFORE })).toBe(false);
+    expect(sends("ai_client_connected", 24, {})).toBe(false);
   });
 
   it.each([
