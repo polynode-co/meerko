@@ -75,8 +75,13 @@ export interface Trigger {
   skipIf?: string;
   /** The person properties the graph checks after the wait: with any of them set, it doesn't send. */
   unlessSet?: readonly string[];
-  /** The same check for a combination: with every `set` property set and every `notSet` one absent, it doesn't send. */
-  unlessAll?: { set: readonly string[]; notSet: readonly string[] };
+  /** Person properties that must hold a date after the one given; a missing one doesn't count. Otherwise it doesn't send. */
+  onlyAfter?: Readonly<Record<string, string>>;
+  /**
+   * The same checks for a combination: with every `set` property set, every `notSet` one absent and every `after` one
+   * past its date, it doesn't send.
+   */
+  unlessAll?: { set: readonly string[]; notSet: readonly string[]; after: Readonly<Record<string, string>> };
 }
 
 /** The From display name and reply-to for each sender. The sync writes both on every step. */
